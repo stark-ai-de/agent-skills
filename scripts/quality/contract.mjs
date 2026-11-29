@@ -71,21 +71,23 @@ const assertOverrides = (config) => {
     exportRestrictions.length - 1,
     "Requalify the facade adaptation after an upstream change",
   );
-  assert.deepEqual(config.overrides, [
-    { files: ["site/src/**/*.{js,jsx,ts,tsx}"], env: { browser: true } },
-    {
-      ...react,
-      files: ["docs/listing/openai/review-video/src/**/*.{js,jsx,ts,tsx}"],
-      plugins: [...core.plugins, ...react.plugins],
-      env: { browser: true },
+  assert.equal(config.overrides.length, 3);
+  assert.deepEqual(config.overrides[0], {
+    files: ["site/src/**/*.{js,jsx,ts,tsx}"],
+    env: { browser: true },
+  });
+  assert.deepEqual(config.overrides[1], {
+    ...react,
+    files: ["docs/listing/openai/review-video/src/**/*.{js,jsx,ts,tsx}"],
+    plugins: [...core.plugins, ...react.plugins],
+    env: { browser: true },
+  });
+  assert.deepEqual(config.overrides[2], {
+    files: ["scripts/lib/animated-image.mjs"],
+    rules: {
+      "eslint-js/no-restricted-syntax": ["error", ...functionRestrictions, ...countedExports],
     },
-    {
-      files: ["scripts/lib/animated-image.mjs"],
-      rules: {
-        "eslint-js/no-restricted-syntax": ["error", ...functionRestrictions, ...countedExports],
-      },
-    },
-  ]);
+  });
 };
 
 const assertCommands = (manifest, workflow) => {
@@ -95,6 +97,10 @@ const assertCommands = (manifest, workflow) => {
       .filter(([name]) => name.startsWith("quality:"))
       .toSorted(),
     [
+      [
+        "quality:architecture:site",
+        "depcruise --config .dependency-cruiser.mjs --ts-config site/tsconfig.json --no-ignore-known --no-cache --output-type err site/src",
+      ],
       ["quality:baseline:history", "node scripts/quality/baseline-history.mjs"],
       ["quality:baseline:prune", "code-quality baseline prune lint"],
       ["quality:check", "code-quality check"],
@@ -174,5 +180,6 @@ export const assertConsumerContract = (subject) => {
     "quality:baseline:history",
     "lint",
     "quality:lint:types",
+    "quality:architecture:site",
   ]);
 };

@@ -25,7 +25,7 @@ This guide is non-normative. Read Long for obligations; use this sequence within
 
 Contents: [Applicability](#applicability-and-local-mapping) · [Installation](#install-the-reviewed-package) · [Configuration](#configure-one-policy-owner) · [Ownership](#shared-policy-and-consumer-extensions) · [Migration](#qualify-compatibility-and-migrate-existing-debt) · [Toolchain](#typescript-package-runtime-and-build-ownership) · [Proof](#proof-and-update-checklist).
 
-Use [the complete adoption recipes](../assets/shared-quality-adoption-recipes.md) for a new Node consumer, an existing-debt baseline wrapper, required CI, daily report/fix/prune usage, and reviewed policy/path migrations. Record the resulting implementation handoff in the existing setup report; do not create another evidence ledger.
+This superseded guide records the earlier preset-only integration. For current setup, repair, updates and daily commands, follow [the AC-ADR-071 Guide](ac-adr-071-run-shared-quality-through-the-package-and-adoption-skill.guide.md), which routes adoption through the Code Quality skill. Record the resulting implementation handoff in the existing setup report; do not create another evidence ledger.
 
 ### Applicability and local mapping
 

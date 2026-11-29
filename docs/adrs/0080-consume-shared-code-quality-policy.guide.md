@@ -67,7 +67,7 @@ These are consumer compatibility exceptions; the shared preset remains imported.
 Follow the [daily, upgrade and file-move workflow](../../tools/quality/README.md) for command effects and migration limits.
 
 - `pnpm run lint` preserves the repository's passing native correctness gate.
-- `pnpm run quality:report` shows debt by rule/file; pass explicit files for original messages and locations. Use `pnpm --silent run quality:report -- --json` for machine-readable evidence.
+- `pnpm run quality:report` shows debt by rule/file; pass explicit files for original messages and locations. Use `pnpm --silent run quality:report --json` for machine-readable evidence.
 - `pnpm run quality:fix -- <files>` applies deliberate shared-policy fixes to explicit maintained files. It does not change allowances; saving in the editor does not trigger shared lint fixes.
 - `pnpm run quality:check` executes the full shared core, strict, modularity and anti-slop policy and compares validated findings with reviewed non-increasing allowances.
 - `pnpm run validate:quality` owns the quality configuration/report contract and quality regression proof in required validation.

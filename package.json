@@ -151,7 +151,8 @@
     "quality:check:changed": "code-quality changed",
     "quality:doctor": "code-quality doctor",
     "quality:baseline:history": "node scripts/quality/baseline-history.mjs",
-    "quality:lint:types": "node scripts/quality/lint-types.mjs"
+    "quality:lint:types": "node scripts/quality/lint-types.mjs",
+    "quality:architecture:site": "depcruise --config .dependency-cruiser.mjs --ts-config site/tsconfig.json --no-ignore-known --no-cache --output-type err site/src"
   },
   "devDependencies": {
     "@lucide/icons": "1.59.0",

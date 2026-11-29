@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import satisfies from "semver/functions/satisfies.js";
 
+import { formatAjvErrors } from "./ajv-errors.mjs";
 import {
   githubRepositorySlug as deriveGithubRepositorySlug,
   listingArtifactPaths,
@@ -24,10 +25,6 @@ export const PINNED_AGENT_PLUGINS_MCP_SCHEMA_PATH =
 
 function resolveRoot(root = moduleRoot) {
   return path.resolve(root);
-}
-
-function formatAjvErrors(errors = []) {
-  return errors.map((error) => `${error.instancePath || "/"} ${error.message}`);
 }
 
 function readJson(filePath) {

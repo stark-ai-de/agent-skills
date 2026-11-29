@@ -2,20 +2,33 @@
 
 [ADR-0081](../../docs/adrs/0081-standardize-the-shared-code-quality-workflow.short.md) ([Long, canonical](../../docs/adrs/0081-standardize-the-shared-code-quality-workflow.long.md) · [Guide](../../docs/adrs/0081-standardize-the-shared-code-quality-workflow.guide.md)) requires the shared package and workflow. `code-quality.config.mjs` defines maintained source, framework scope, tool configuration and local extensions. The installed `@servrox/code-quality` package defines the shared rules and executes the gates. Use `pnpm run quality:check` for the same full gate used by Validate CI.
 
-| Task                               | Command                                                |
-| ---------------------------------- | ------------------------------------------------------ |
-| Verify package, scripts and scope  | `pnpm run quality:doctor`                              |
-| Run the complete gate              | `pnpm run quality:check`                               |
-| Check changed files                | `pnpm run quality:check:changed`                       |
-| Compare with a branch              | `pnpm run quality:check:changed -- --base origin/main` |
-| Inspect findings                   | `pnpm run quality:report`                              |
-| Inspect selected files             | `pnpm run quality:report -- scripts/example.mjs`       |
-| Export a machine-readable report   | `pnpm --silent run quality:report -- --json`           |
-| Apply safe fixes to selected files | `pnpm run quality:fix -- scripts/example.mjs`          |
-| Prune reduced lint allowances      | `pnpm run quality:baseline:prune`                      |
-| Verify this consumer integration   | `pnpm run validate:quality`                            |
+Install both dependency sets before running the full gate on a fresh checkout. The review video is an isolated project outside the root workspace; its React and Remotion types are required by the type-aware check.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm --dir docs/listing/openai/review-video install --frozen-lockfile
+```
+
+| Task                               | Command                                             |
+| ---------------------------------- | --------------------------------------------------- |
+| Verify package, scripts and scope  | `pnpm run quality:doctor`                           |
+| Run the complete gate              | `pnpm run quality:check`                            |
+| Check changed files                | `pnpm run quality:check:changed`                    |
+| Compare with a branch              | `pnpm run quality:check:changed --base origin/main` |
+| Inspect findings                   | `pnpm run quality:report`                           |
+| Inspect selected files             | `pnpm run quality:report -- scripts/example.mjs`    |
+| Export a machine-readable report   | `pnpm --silent run quality:report --json`           |
+| Apply safe fixes to selected files | `pnpm run quality:fix -- scripts/example.mjs`       |
+| Prune reduced lint allowances      | `pnpm run quality:baseline:prune`                   |
+| Verify this consumer integration   | `pnpm run validate:quality`                         |
+
+Pass options such as `--base` and `--json` directly to the pnpm script. Use `--` only before explicit source paths; pnpm forwards it to the package, where it ends option parsing.
+
+The Git-scoped `quality:check:changed` command checks without the lint migration allowance. Existing debt in touched files can therefore fail this focused check. Use `quality:report -- <files>` to inspect those findings against the approved allowance, and the full `quality:check` to evaluate the required suite.
 
 The complete gate runs shared lint, format, Knip, clone detection and dependency analysis. The `lint` extension preserves native correctness for repository scripts. The `quality:lint:types` extension runs the enabled type-aware rules for the site and review-video source. The complete shared lint gate covers the ordinary rules in those sources. Format uses the root Oxfmt configuration and `.oxfmtignore`. Fixes require explicit maintained files. Review the resulting diff and run the complete gate before committing.
+
+The `quality:architecture:site` extension also analyzes the site with `site/tsconfig.json`. Astro preserves value imports under `verbatimModuleSyntax`, including imports referenced only in type positions; these edges must participate in runtime-cycle checks. Explicit `import type` edges remain erased. The full architecture gate continues to cover the other maintained source without imposing the site's compiler settings on the review video.
 
 ## Existing lint debt
 

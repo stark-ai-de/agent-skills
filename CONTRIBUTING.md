@@ -79,6 +79,7 @@ Required shared quality checks (also run by hosted Validate):
 
 ```bash
 pnpm install --frozen-lockfile
+pnpm --dir docs/listing/openai/review-video install --frozen-lockfile
 pnpm run format:check
 pnpm run lint
 pnpm run validate:quality

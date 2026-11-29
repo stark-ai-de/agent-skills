@@ -1633,10 +1633,10 @@
       "sha256": "16fba1f41aac19375ce0a32a86067e0770795c784edc2aad9e089d3a6ddbce5c"
     },
     {
-      "byteLength": 19261,
+      "byteLength": 19325,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.guide.md",
-      "sha256": "dc4af8c7fd41fb072a6539c4366ece7d540619e380575ee46b70a27316ba7121"
+      "sha256": "3a4c8df84eda6ab08e948ce6849ff406657d341481bbcea76d3ce92557e4f131"
     },
     {
       "byteLength": 10064,
@@ -3025,5 +3025,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "753f95c6b829b1c99cce12aedebab7dab09af3b21e8ef1c76f02f8126fff32ee"
+  "treeHash": "caab045f145eb53e5aadf31c9cf4fdac5ee6a83c031a0312918551e5ca4d7af1"
 }

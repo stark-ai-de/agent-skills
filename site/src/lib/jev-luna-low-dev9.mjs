@@ -1,3 +1,5 @@
+import { median } from "./jev-next-skill-evidence.mjs";
+
 /** @typedef {typeof import("../../../skill-evals/jev-capability-advisor/benchmarks/native-luna-low-dev9-2026-09-25.json")} Dev9Evidence */
 /** @typedef {Dev9Evidence["observations"][number]} Observation */
 
@@ -9,13 +11,6 @@ const fail = (message) => {
 /** @param {boolean} condition - Required evidence property. @param {string} message - Evidence contract failure. */
 const requireEvidence = (condition, message) => {
   if (!condition) fail(message);
-};
-
-/** @param {number[]} values - Validated observation measurements. */
-const median = (values) => {
-  const sorted = [...values].sort((left, right) => left - right);
-  const center = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[center] : (sorted[center - 1] + sorted[center]) / 2;
 };
 
 /** @param {Observation[]} rows - Validated audited observations. */

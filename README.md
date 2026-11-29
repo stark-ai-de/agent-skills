@@ -271,8 +271,11 @@ An explicit public-release request may start directly in `skills/<category>/<ski
 ## Development
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
+pnpm --dir docs/listing/openai/review-video install --frozen-lockfile
 ```
+
+The full quality gate also checks the isolated review video's types, so install its dependencies alongside the root workspace.
 
 Select checks from changed contracts and owning boundaries under [ADR-0041](docs/adrs/0041-select-validation-from-changed-contracts-and-owning-boundaries.short.md) ([Long, canonical](docs/adrs/0041-select-validation-from-changed-contracts-and-owning-boundaries.long.md) · [Guide](docs/adrs/0041-select-validation-from-changed-contracts-and-owning-boundaries.guide.md)). Run the local `pnpm run validate` aggregate for release intent or another mandatory gate; hosted Validate remains required for every pull request. OpenAI-native adapter packaging is proven with `pnpm run validate:openai-plugin` or hosted `validate:release-proof`, not by writing `adapters/`.
 

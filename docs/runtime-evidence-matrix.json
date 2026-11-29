@@ -655,6 +655,7 @@
       "evidenceRefs": [
         "code-quality.config.mjs",
         "scripts/quality/contract.test.mjs",
+        "scripts/quality/architecture.test.mjs",
         "scripts/quality/shared-cli.test.mjs",
         "pnpm run validate:quality"
       ],

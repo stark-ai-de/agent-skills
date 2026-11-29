@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import Ajv2020 from "ajv/dist/2020.js";
 
+import { formatAjvErrors } from "./ajv-errors.mjs";
 import {
   loadValidatedRelease,
   PINNED_AGENT_PLUGINS_SCHEMA_PATH,
@@ -17,10 +18,6 @@ const SNAPSHOT_DIR = "scripts/vendor/snapshots";
 
 function resolveRoot(root = moduleRoot) {
   return path.resolve(root);
-}
-
-function formatAjvErrors(errors = []) {
-  return errors.map((error) => `${error.instancePath || "/"} ${error.message}`);
 }
 
 function factsChecksum(facts) {

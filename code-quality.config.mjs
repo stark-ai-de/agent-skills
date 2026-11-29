@@ -12,5 +12,10 @@ export default {
   duplicates: { ignore: sourceIgnores },
   architecture: { config: ".dependency-cruiser.mjs" },
   changedBase: "HEAD",
-  extensions: ["quality:baseline:history", "lint", "quality:lint:types"],
+  extensions: [
+    "quality:baseline:history",
+    "lint",
+    "quality:lint:types",
+    "quality:architecture:site",
+  ],
 };

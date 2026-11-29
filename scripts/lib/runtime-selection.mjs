@@ -103,10 +103,10 @@ export function runtimeAlignmentErrors(boundaries, occurrences) {
 export const normalRootCommands = (rootScripts, occurrences) =>
   Object.entries(rootScripts).filter(([name, command]) => {
     if (
-      /^code-quality\s/u.test(command) ||
+      /^(?:code-quality|depcruise)\s/u.test(command) ||
       ["quality:baseline:history", "quality:lint:types", "validate:quality"].includes(name)
     ) {
-      const runtimes = /^code-quality\s/u.test(command)
+      const runtimes = /^(?:code-quality|depcruise)\s/u.test(command)
         ? ["node"]
         : packageCommandRuntimes(command, rootScripts);
 
