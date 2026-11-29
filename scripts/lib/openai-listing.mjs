@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { pluginArtifactPaths, pluginIdentity } from "./release-descriptor.mjs";
 
-export function listingPath(root) {
+function listingPath(root) {
   return pluginArtifactPaths(root).listing;
 }
 

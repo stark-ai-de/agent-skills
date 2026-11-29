@@ -40,7 +40,7 @@ function requireGithubRepositorySlug(packageJson: {
   return slug;
 }
 
-export function getListingSourcePath(repoRoot: string): string {
+function getListingSourcePath(repoRoot: string): string {
   const source = JSON.parse(readFileSync(path.join(repoRoot, PLUGIN_SOURCE_PATH), "utf8")) as {
     pluginId?: string;
     displayName?: string;
@@ -106,7 +106,7 @@ export function pluginMarketplaceSource(repoRoot = findRepoRoot()): string {
   return requireGithubRepositorySlug(packageJson);
 }
 
-export const PLUGIN_MARKETPLACE_SOURCE = pluginMarketplaceSource();
+const PLUGIN_MARKETPLACE_SOURCE = pluginMarketplaceSource();
 
 export function pluginMarketplaceAddCommand() {
   return `codex plugin marketplace add ${PLUGIN_MARKETPLACE_SOURCE}`;

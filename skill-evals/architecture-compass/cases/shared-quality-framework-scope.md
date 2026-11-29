@@ -10,7 +10,7 @@ A monorepo contains a React application, Playwright tests, plain Node helpers an
 
 ## Deterministic Assertions
 
-- contains: AC-ADR-069
+- contains: AC-ADR-071
 - contains: React
 - contains: Playwright
 - contains: entrypoints

@@ -182,6 +182,9 @@ select `cursor`; that glyph is a browser window, not Cursor the product. The
 only reviewed swap is `code` for `codegraph-ast-grep` if the search glyph is
 too generic in the portal UI.
 
+In the later twelve-skill bundle, Code Quality uses the observed browser-window
+glyph `cursor`. The current listing source owns assignments and keeps them unique.
+
 ### Packaged skill icons and portal limits
 
 Each bundled skill now ships `assets/openai-icon.png` and references it unchanged

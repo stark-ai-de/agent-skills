@@ -2,7 +2,7 @@
 import { mkdir, open, readFile, rename, rm, lstat, realpath, readdir } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID, createHash } from "node:crypto";
-import { renderReport, validateReport } from "../render-report.mjs";
+import { acquireStoreLock } from "./store-lock.mjs";
 const revisionPattern = /^\d{13}-[a-f0-9-]{36}$/;
 const validRevision = (v) => {
   if (!revisionPattern.test(v)) throw new TypeError("Invalid revision");
@@ -116,20 +116,16 @@ export async function history(directory, { head } = {}) {
   }
   return result;
 }
-export async function publishRevision(report, directory, { expected = null } = {}) {
+export async function publishRevision(
+  report,
+  directory,
+  { expected = null, renderReport, validateReport },
+) {
   validateReport(report);
   if (expected !== null) validRevision(expected);
   const base = await root(directory, true),
     lock = path.join(base, ".writer-lock");
-  try {
-    await mkdir(lock, { mode: 0o700 });
-  } catch (e) {
-    if (e.code === "EEXIST")
-      throw new Error(
-        `Report store is locked: ${lock}. Inspect the owning process before manual recovery; lock is never stolen.`,
-      );
-    throw e;
-  }
+  await acquireStoreLock(lock);
   let temporary;
   try {
     await put(

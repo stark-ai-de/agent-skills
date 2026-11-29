@@ -881,12 +881,6 @@ function materialUnits(sourcePath, text, errors) {
   return units;
 }
 
-export function extractLegacyMaterialUnits(text) {
-  const errors = [];
-  const units = materialUnits("<inline>", text, errors);
-  return { errors, units };
-}
-
 function sourceUnitKey(heading, marker) {
   return `${normalize(heading)}\u0000${normalize(marker)}`;
 }
@@ -1942,7 +1936,7 @@ export function inspectVisibleMarkdownTarget(text, heading, markers = []) {
   return { markerCounts, matches: 1, text: section.rawContent };
 }
 
-export function canonicalMaterialFingerprint(marker) {
+function canonicalMaterialFingerprint(marker) {
   return canonicalEvidenceText(marker, { semantic: true }).replace(/^\s*-\s*/, "");
 }
 
@@ -1955,7 +1949,7 @@ function materialFingerprintVariants(marker) {
   );
 }
 
-export function sourceMaterialFingerprints(marker) {
+function sourceMaterialFingerprints(marker) {
   if (typeof marker !== "string") return [];
   const rendered = decodeReferencesOutsideCodeSpans(marker, {
     stripMatchedCodeDelimiters: true,

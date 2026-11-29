@@ -41,6 +41,10 @@
         "source": "skills/engineering-workflows/architecture-zoom"
       },
       {
+        "name": "code-quality",
+        "source": "skills/engineering-workflows/code-quality"
+      },
+      {
         "name": "codegraph-ast-grep",
         "source": "skills/engineering-workflows/codegraph-ast-grep"
       },
@@ -66,7 +70,7 @@
       }
     ]
   },
-  "bundleHash": "2806c10676efe2d2c1d57f478ed7a6c9fc76d1dc5cc95f3a493b3351c16dd373",
+  "bundleHash": "9a52916f5d79f1b221d098ef9e6ab46599b4aff6558bbf9743cbafea1ea8edcb",
   "files": [
     {
       "byteLength": 10271,
@@ -78,7 +82,7 @@
       "byteLength": 1492,
       "mode": "0644",
       "path": "README.md",
-      "sha256": "766e1d4a5900c0268018847e90a7eb8279a15fef246d6e11280e788c1ab76536"
+      "sha256": "ac2c2c5b013ff50673df99a3a5fd16a8f433615720f5028b958b56bcecccf8fc"
     },
     {
       "byteLength": 241,
@@ -90,7 +94,7 @@
       "byteLength": 756,
       "mode": "0644",
       "path": "plugin.json",
-      "sha256": "8a0cb361ff2a507211fb07b5643f8c2e95d05b1ef7ed6248d4bc250c9a5dd5c3"
+      "sha256": "75e0f377a9e6d910f454dc10190dd889518d7272207b9535895163c112e5f7ec"
     },
     {
       "byteLength": 2128,
@@ -174,7 +178,7 @@
       "byteLength": 13030,
       "mode": "0644",
       "path": "skills/animated-readme-logo/SKILL.md",
-      "sha256": "9b7b9f43b2fe69e44f6b2b5fc6b5e0fca29b88d7d05e55f222d0d21274556790"
+      "sha256": "bd14ca1f28bd689ec7847f51526d8c0e080398f98cd17607bfcd7116e611be3c"
     },
     {
       "byteLength": 591,
@@ -273,10 +277,10 @@
       "sha256": "7c2fc6a9c57ca53147358e42a6601a37e1dc71f18c77a1d281f6d97b9e6bd575"
     },
     {
-      "byteLength": 29757,
+      "byteLength": 29750,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/lib/animated-image.mjs",
-      "sha256": "6e0ed88a4cf068ec09038d6c0a8886f138d1c0ab8e12f1fdb87d74ecdf6832ef"
+      "sha256": "165203e66108b426dda987cf40e27e86b04765333da7a17b911315d3254d1759"
     },
     {
       "byteLength": 16666,
@@ -291,10 +295,10 @@
       "sha256": "a37e1bc72c46376a710e18cf4c4f863d3a4cc90e22903df55f53f443e3c70f3f"
     },
     {
-      "byteLength": 17920,
+      "byteLength": 18107,
       "mode": "0644",
       "path": "skills/architecture-compass/SKILL.md",
-      "sha256": "4d30fd1bf373a3dc39840c8377d4e79e28f7c19a9f5896acde6094da479b7878"
+      "sha256": "90f7bcf66524a31eeca2148858e529c69be877e715d37a1a000d5581f8ca8f53"
     },
     {
       "byteLength": 692,
@@ -387,16 +391,10 @@
       "sha256": "dcaf228aedb426b3f8194a2dbc64cd4d01fc2eae2c49704d35a980763e3c3ae4"
     },
     {
-      "byteLength": 16785,
+      "byteLength": 16831,
       "mode": "0644",
       "path": "skills/architecture-compass/assets/setup-report-template.md",
-      "sha256": "f0fe2236a73e4643d3c788f484506ac87a06897f881cb32abcac8bc3c145337b"
-    },
-    {
-      "byteLength": 17597,
-      "mode": "0644",
-      "path": "skills/architecture-compass/assets/shared-quality-adoption-recipes.md",
-      "sha256": "88ccf4d24e843d9aa3e2e1cf469485b4d42113b90ea8b85aca9d8c73669b6d89"
+      "sha256": "f7d0ab5d9a01125fe5295ad9079805d9e9725aaec67691dae891a2b908c6afaa"
     },
     {
       "byteLength": 6103,
@@ -501,10 +499,10 @@
       "sha256": "74f7e0fb4be9347b1edd6d461ab3534345dcf7a5cdbb02e1f2a52f0034c7c8d3"
     },
     {
-      "byteLength": 18106,
+      "byteLength": 18102,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-006-assign-workspace-ownership-and-source-roles.guide.md",
-      "sha256": "f5e1a4a8ab63513ad2d98dcf7c7075be9de11f963b79645567c7940b8e119c3c"
+      "sha256": "5af6b8212467d4d36d25bf00bb33f68aefe03c7ce6e047d3e2d86a219896372c"
     },
     {
       "byteLength": 5881,
@@ -648,7 +646,7 @@
       "byteLength": 6445,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-014-select-application-runtimes-deployment-hosts-and-additional-targets-by-evidence.guide.md",
-      "sha256": "955dbbeaded28c586b9214d52d2ec00c87be542bfb7b090eedf469c0f99d8fcf"
+      "sha256": "43d9bbd9115445010ae2201921e63c237dae38b8a06ed0597fd42e897ea7b4b7"
     },
     {
       "byteLength": 5571,
@@ -1476,7 +1474,7 @@
       "byteLength": 2493,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-060-isolate-test-execution-by-effects-and-runtime-contracts.guide.md",
-      "sha256": "22c77a61af6f9c28340a7d926e26b50165569b0be40279a00cd32b1d6f2aa391"
+      "sha256": "9dac53c9f658ad6313487919d24648fba2d9be3d5b4e04413ef8a94c9efdc524"
     },
     {
       "byteLength": 5331,
@@ -1530,7 +1528,7 @@
       "byteLength": 17233,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-063-enforce-tailwind-design-system-contracts-with-shadcn-lint.guide.md",
-      "sha256": "b457176d858fe9ceeb16c53a763b1ba42a8fe96e1038ec2e0d7776332e5f0ae3"
+      "sha256": "c308691ac51e4229a75a671fc9868dc87cadf50d6780dff00309d60dd9a71e61"
     },
     {
       "byteLength": 7421,
@@ -1584,7 +1582,7 @@
       "byteLength": 27811,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-066-use-portless-for-local-development-endpoints.guide.md",
-      "sha256": "8fbf8080f83a085ec54baae76c1f566a71262333642375b1e51e9587b2a0e996"
+      "sha256": "f8dbcf63fcc5bb471c7aa92629543cc2fe77e3e5cf29edfab6b829caad1fd601"
     },
     {
       "byteLength": 7109,
@@ -1635,46 +1633,82 @@
       "sha256": "16fba1f41aac19375ce0a32a86067e0770795c784edc2aad9e089d3a6ddbce5c"
     },
     {
-      "byteLength": 19252,
+      "byteLength": 19261,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.guide.md",
-      "sha256": "3e9e584e814cbc4ea071f20dacde13ff0b09e3c9ddb11b64330c78fe5245d7ea"
+      "sha256": "dc4af8c7fd41fb072a6539c4366ece7d540619e380575ee46b70a27316ba7121"
     },
     {
-      "byteLength": 10055,
+      "byteLength": 10064,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.long.md",
-      "sha256": "c228e11f6bffeedaa7f5aa44459beeb55cb67fcb24bdd01d7e0b31914b4ef161"
+      "sha256": "2661fe0b0a5ac17d02ebd21bdcadc929ee5bfdc81fa1fde21ad5575ff560186e"
     },
     {
-      "byteLength": 1552,
+      "byteLength": 1561,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.short.md",
-      "sha256": "935ac7b7f51ea157a5e4bcf8411ef04d8e8c8030920a8a7e00998e787e12501c"
+      "sha256": "b7e13cb83a069ff79bb724780b0867446000201af797fe4da027faf27c0eea18"
     },
     {
-      "byteLength": 5423,
+      "byteLength": 5432,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-070-use-shared-quality-in-the-public-skill-repository-profile.guide.md",
-      "sha256": "3555a72bfded68584b8201ced8e20e17b45d9b0a6138b7d004e987067a8867d1"
+      "sha256": "53575e366472d67278f06996c01eed7d3735b37ee648cc0fe806c87e727ff789"
     },
     {
-      "byteLength": 5632,
+      "byteLength": 5641,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-070-use-shared-quality-in-the-public-skill-repository-profile.long.md",
-      "sha256": "48f171e18520f3d3bb757a246070e3a256ff9ac7dc48e1b0aa6184886cfa41d2"
+      "sha256": "c2d4c5034140af9aa6bd27a89ae67d7b3ca14154b8e633cafb76ba43d934dca7"
     },
     {
-      "byteLength": 1342,
+      "byteLength": 1351,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-070-use-shared-quality-in-the-public-skill-repository-profile.short.md",
-      "sha256": "17251a86331962734e72d73c3772d1e30e6f5a841ff909013603300a80a75388"
+      "sha256": "c2845f6b7c99e092a28f48e3e6539dcb03d1ab58dc49ea7d142229e6dcf79647"
     },
     {
-      "byteLength": 58162,
+      "byteLength": 5412,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-071-run-shared-quality-through-the-package-and-adoption-skill.guide.md",
+      "sha256": "7c4a9ad3999ce7033215dcfda90641d52974d2d55d1a389ac715f13b0992e0cb"
+    },
+    {
+      "byteLength": 5548,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-071-run-shared-quality-through-the-package-and-adoption-skill.long.md",
+      "sha256": "d37e9cc10c9a3ce7b1379f4228b1b25a02153066813bbfac8385bed789a97a2a"
+    },
+    {
+      "byteLength": 1897,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-071-run-shared-quality-through-the-package-and-adoption-skill.short.md",
+      "sha256": "a7bfb2ae61a6b3170ba8b1f2412e1b4a2d9410fc3417119b36adfcbb0d0ce766"
+    },
+    {
+      "byteLength": 2269,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-072-adopt-shared-quality-in-the-public-skill-repository-profile.guide.md",
+      "sha256": "a0a6f7eb8c2a68ede5f9ca98e5572bcefa1130c96e42005434ab8093bd574efd"
+    },
+    {
+      "byteLength": 5807,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-072-adopt-shared-quality-in-the-public-skill-repository-profile.long.md",
+      "sha256": "407922e4a3537440ecbb79e042675e413d8262507766450cd923956e2e0677be"
+    },
+    {
+      "byteLength": 1776,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-072-adopt-shared-quality-in-the-public-skill-repository-profile.short.md",
+      "sha256": "3a17b9f02a918157a15f4bf8acb12ac53e53ce2759bc27848c022affecea689c"
+    },
+    {
+      "byteLength": 59332,
       "mode": "0644",
       "path": "skills/architecture-compass/references/adr-catalog.md",
-      "sha256": "b9ccf159b42eee913724b5bfe84edf2d44ecf863860163984c60795507d74dd6"
+      "sha256": "086a1e602f4ccd0353f7313db894b37f2c6fd41c41e15f0c7c91779808250f1c"
     },
     {
       "byteLength": 6988,
@@ -1765,6 +1799,18 @@
       "mode": "0644",
       "path": "skills/architecture-zoom/references/orchestration.md",
       "sha256": "a7123c56c7528629676df7cdf8bd003bf1bcf2c8f660b0aabf5801cf56e03422"
+    },
+    {
+      "byteLength": 6138,
+      "mode": "0644",
+      "path": "skills/code-quality/SKILL.md",
+      "sha256": "775bd07d65a22600a480bbc7c14fa1aab0724cc82ec6fa500205c36d672410ff"
+    },
+    {
+      "byteLength": 420,
+      "mode": "0644",
+      "path": "skills/code-quality/agents/openai.yaml",
+      "sha256": "5cd99160481509663062ca86706798d00eb8e23d816a139f5dfe96dd5008491e"
     },
     {
       "byteLength": 13285,
@@ -2046,7 +2092,7 @@
       "byteLength": 13948,
       "mode": "0644",
       "path": "skills/drawio-diagrams/SKILL.md",
-      "sha256": "b26b0cb35aa196677d1abdea7a855f8e14cbbf67f425c58181e12d77a4dd91ed"
+      "sha256": "67c60d341a810d130a46b9481af6f0e5513a4a0dffa200cf3d12f364de08d950"
     },
     {
       "byteLength": 1308,
@@ -2229,10 +2275,10 @@
       "sha256": "6aaafdec0b1dd9b1d4f76a66e04c317d9d86761af8d31bff38f9873dc2db9d93"
     },
     {
-      "byteLength": 20646,
+      "byteLength": 20632,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/lib/transactional-render-output.mjs",
-      "sha256": "4fda2d3a28574db141a48bde9e614bf4af4a5ad878abe604912b6e6c3c97cca7"
+      "sha256": "1dc42e4605442de24034343277176955bdaec8218318c207c9fe7f7ecb1f989e"
     },
     {
       "byteLength": 3075,
@@ -2418,7 +2464,7 @@
       "byteLength": 12797,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/SKILL.md",
-      "sha256": "890cb9a4042607caac0917c0030bf5fd0130a2acfe0a06c519fc9d2869dae8f4"
+      "sha256": "27c6d098bd4ef62caea0e9c9bc2dfd2f8627cdf228d095753a97c69d3d4b8d16"
     },
     {
       "byteLength": 488,
@@ -2559,16 +2605,22 @@
       "sha256": "5cd63a876031bdfab3fb277108c507adbe9af3e5a056a1ee64383f3648f527aa"
     },
     {
-      "byteLength": 15222,
+      "byteLength": 1562,
       "mode": "0644",
-      "path": "skills/karakeep-knowledge/scripts/knowledge/code-records.mjs",
-      "sha256": "cbe5efc792b9b72892186c82012765f42593913ca94fcac5d8715f03a640be34"
+      "path": "skills/karakeep-knowledge/scripts/knowledge/code-grant.mjs",
+      "sha256": "3ed1833232805b69177d17744eac028a1a72eca18c9b429971fd87f5d8313d19"
     },
     {
-      "byteLength": 7517,
+      "byteLength": 13785,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/code-records.mjs",
+      "sha256": "c3e43c5fb85aff726bae5a46ef487b7be825a9bc262fb8871da637064a86f677"
+    },
+    {
+      "byteLength": 7510,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/git.mjs",
-      "sha256": "d1627b2aaac7961f357fac401fc3bfee6d25f64b7123688489c83c54078621e7"
+      "sha256": "b0e7cf6e37e2027ed94d87111fbd8ec0650b70928db5b4e82938d1331fc531b7"
     },
     {
       "byteLength": 11043,
@@ -2577,16 +2629,16 @@
       "sha256": "da9200fba5d8aa25357880eb9412a57d3c90470a0c0afb5fcb2f235d55dd7227"
     },
     {
-      "byteLength": 48648,
+      "byteLength": 48634,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/reconcile.mjs",
-      "sha256": "b2208a321b3e8b3f2a62d34e3c12322581b8a8fffadd01c470da1ed10a658fe2"
+      "sha256": "39570106bc3a2e2df81b19bc52741c7dea6ff21c1b8d16fd95568a21f2a28353"
     },
     {
-      "byteLength": 11030,
+      "byteLength": 11040,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/state.mjs",
-      "sha256": "11fb31425eb8a20eae3d9032b9bb91eafbd5de31fd237ea208f5414bcb06601d"
+      "sha256": "edeee73e0010f865bd14446820caa5d0548b722394bea7d7d0b140d7e0e9e9b0"
     },
     {
       "byteLength": 1607,
@@ -2676,7 +2728,7 @@
       "byteLength": 11772,
       "mode": "0644",
       "path": "skills/visual-reports/SKILL.md",
-      "sha256": "869ba97eec6801b8b0773e56ed5eb629b131448d23ded685c2828a7f94c467d2"
+      "sha256": "24df3fb012b9d4842e25d23ae43c75ba4978a709520f41bad297b12396d00103"
     },
     {
       "byteLength": 779,
@@ -2823,10 +2875,10 @@
       "sha256": "0396d116fdb717e695adff6599fefd70e84a8e93c31c33335ee7133969370e79"
     },
     {
-      "byteLength": 2218,
+      "byteLength": 2274,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/benchmark.mjs",
-      "sha256": "fdab7787996fee727dff4edf2b70b8a88f40c7553f029c0107d5d430c7574c3c"
+      "sha256": "0c63198ba5b6472016702105ed63f26fd3c2fa001d6991f431c0df46e9c7109b"
     },
     {
       "byteLength": 9410,
@@ -2841,16 +2893,16 @@
       "sha256": "754d7e6815b956f61558c35aebd2924cba7cd10e0863e7b4b1a266285e9a1dbd"
     },
     {
-      "byteLength": 22236,
+      "byteLength": 22135,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/blocks-v2.mjs",
-      "sha256": "b4d7b6da90a17dfc22781c7e1168539e77ecf8da4d9e245a284b9a2f88d62469"
+      "sha256": "1f26fcb2b3ddf97a71ad4ec9e058328954b6bce890798d9648eb026af4f94364"
     },
     {
-      "byteLength": 3818,
+      "byteLength": 4118,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/cli.mjs",
-      "sha256": "a0eaf0b0e68497f296a0895dba2ffcfc672f69a8a0a5183ee67307639a311fbf"
+      "sha256": "5870983a027801a607d9394a4fb453dcdcf46e09c5ed055bd705723bca10418c"
     },
     {
       "byteLength": 1684,
@@ -2865,10 +2917,10 @@
       "sha256": "f038c1928f91cedfae11ff213bb39873821e54fdbd4510f0b59f004b8180e7fc"
     },
     {
-      "byteLength": 10062,
+      "byteLength": 10023,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/markdown-input.mjs",
-      "sha256": "2d55bdecafdea35373cb4d7ffb359171a3eb90c53052b6a023b5057ee3c2e4ea"
+      "sha256": "ab35aaf6d262ee4da2b02eba561eda02341a8b6f14d91e1f5b8968f73f9eec6c"
     },
     {
       "byteLength": 4977,
@@ -2877,16 +2929,22 @@
       "sha256": "f85717a87becce1c8b064efc08a763e819e5b8d4d5b4749005d2ccd720680137"
     },
     {
-      "byteLength": 13729,
+      "byteLength": 13715,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/report-state.mjs",
-      "sha256": "2e7f0bfbeccdeef58cf89a40e2037660fc757a62454229d245bb31672e4f98a6"
+      "sha256": "ae706f758d426efb05e33d9e4a91134004ba0915f54d20eb5eceb8863e3e0ac0"
     },
     {
-      "byteLength": 7141,
+      "byteLength": 6932,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/report-store.mjs",
-      "sha256": "3a83b5595f2baa92a33499064b157c2afaca0f1bad54d974c455930ef0b893b9"
+      "sha256": "f7b1abd5d639c2019a7b9f54856f461f1297226c15b737df6f31a4a45df35b77"
+    },
+    {
+      "byteLength": 441,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/store-lock.mjs",
+      "sha256": "1237df1cdf6782fa357beac49f84bc1baec1bf0660254ad54573c50fc96d31f3"
     },
     {
       "byteLength": 4771,
@@ -2895,16 +2953,16 @@
       "sha256": "a769bc45c86f966b0a078e2045f0eafd1003adf2f76e87ea2782c2e4c561642a"
     },
     {
-      "byteLength": 41009,
+      "byteLength": 41056,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/render-report.mjs",
-      "sha256": "1c3bae8dea15d6a3149c49f7693ef4c78d02c19ff12788c942de1887a4398df7"
+      "sha256": "c7e6793608f3ba83e69e2c9af7baab4400788e752e124a0ac257829329f6f141"
     },
     {
-      "byteLength": 26007,
+      "byteLength": 25944,
       "mode": "0644",
       "path": "skills/visual-reports/tests/browser-delivery.mjs",
-      "sha256": "8de2470ce21d6c3e80d455db07e132338985f26dac85203a492bd58c13e9172e"
+      "sha256": "45f10888d1375bc3fc713f4ca157be7129d6742833d9198084791660689d93ef"
     },
     {
       "byteLength": 15887,
@@ -2913,10 +2971,10 @@
       "sha256": "d0035ec0ead44c570a1c88c39a93a7c30212c5c0cd7ec37efdaa7569553706a2"
     },
     {
-      "byteLength": 21624,
+      "byteLength": 21611,
       "mode": "0644",
       "path": "skills/visual-reports/tests/browser-topics.mjs",
-      "sha256": "3b76d891aceb06fe63e5f163877298202d844021af5011c3b8f03dc5fb6f6701"
+      "sha256": "f6e81b46015becdacbecd8c6577a069bd98fd9ac34182585aebee550fc3a1d0d"
     },
     {
       "byteLength": 5077,
@@ -2937,29 +2995,35 @@
       "sha256": "1112b9b8a59c41dd2c83588d4de0e252d38fda96a03b7da1d0b07f5241a15523"
     },
     {
+      "byteLength": 503,
+      "mode": "0644",
+      "path": "skills/visual-reports/tests/report-actions.mjs",
+      "sha256": "f8de8b3a4a90fc0d6e326446c94016e69c125ac95e7762726f6e5da232b1d7c3"
+    },
+    {
       "byteLength": 11935,
       "mode": "0644",
       "path": "skills/visual-reports/tests/report-state.test.mjs",
       "sha256": "07ff065e1237a631052beb812cb863157317ad3d834bd742aab8d693814c5181"
     },
     {
-      "byteLength": 6550,
+      "byteLength": 6537,
       "mode": "0644",
       "path": "skills/visual-reports/tests/topics.test.mjs",
-      "sha256": "0083e38e1dd5de6ce3bdc8f1e0ad58e543d56a5882f2a7089d273dd1c35c1845"
+      "sha256": "37cce988e41dacc2783e133a6e395760f2abbb26c5f067bf8deecdbc81f78815"
     },
     {
-      "byteLength": 21600,
+      "byteLength": 21578,
       "mode": "0644",
       "path": "skills/visual-reports/tests/v2.test.mjs",
-      "sha256": "4a8e4b5edd9ed3abd4a36309a76c90d346bd9feff68c9ac4207f053602604593"
+      "sha256": "e66bf076d43bfc3f7d9e530e31c32714ded9b6af3fd39a4efbf45f8f98efe181"
     }
   ],
   "plugin": {
     "id": "stark-ai-developer",
-    "version": "1.24.1"
+    "version": "1.25.0"
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "03f29c979da9d1829b26c838415dbe12a623c0bbd68db30b5dbfe50fdd7ab45a"
+  "treeHash": "753f95c6b829b1c99cce12aedebab7dab09af3b21e8ef1c76f02f8126fff32ee"
 }

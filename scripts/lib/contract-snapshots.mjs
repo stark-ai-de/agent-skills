@@ -12,8 +12,8 @@ import {
 } from "./release-descriptor.mjs";
 
 const moduleRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-export const SNAPSHOT_SCHEMA_PATH = "scripts/vendor/snapshots/snapshot.schema.json";
-export const SNAPSHOT_DIR = "scripts/vendor/snapshots";
+const SNAPSHOT_SCHEMA_PATH = "scripts/vendor/snapshots/snapshot.schema.json";
+const SNAPSHOT_DIR = "scripts/vendor/snapshots";
 
 function resolveRoot(root = moduleRoot) {
   return path.resolve(root);
@@ -27,17 +27,17 @@ function factsChecksum(facts) {
   return crypto.createHash("sha256").update(JSON.stringify(facts)).digest("hex");
 }
 
-export function snapshotPath(contractId) {
+function snapshotPath(contractId) {
   return `${SNAPSHOT_DIR}/${contractId}.json`;
 }
 
-export function loadSnapshot(root, contractId) {
+function loadSnapshot(root, contractId) {
   const relative = snapshotPath(contractId);
   const absolute = path.join(resolveRoot(root), relative);
   return JSON.parse(fs.readFileSync(absolute, "utf8"));
 }
 
-export function loadSnapshotFacts(root, contractId) {
+function loadSnapshotFacts(root, contractId) {
   const snapshot = loadSnapshot(root, contractId);
   if (!snapshot.facts || typeof snapshot.facts !== "object") {
     throw new Error(`[FOUND-001] ${snapshotPath(contractId)} is missing facts`);

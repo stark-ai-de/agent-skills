@@ -13,32 +13,29 @@ import react from "@servrox/code-quality/oxlint/react";
 import strict from "@servrox/code-quality/oxlint/strict";
 import { load } from "js-yaml";
 
+import quality from "../../code-quality.config.mjs";
 import format from "../../oxfmt.config.mjs";
 import lint from "../../oxlint.config.mjs";
-import { sourceIgnores, sourceRoots } from "./scope.mjs";
+import { sourceIgnores } from "./scope.mjs";
 
 const assertDependency = (manifest, lock) => {
-  const source = manifest.devDependencies?.["@servrox/code-quality"];
+  const name = "@servrox/code-quality";
+  assert.equal(manifest.devDependencies?.[name], "latest");
+  assert.match(provider.version, /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u);
 
-  assert.match(
-    source ?? "",
-    /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u,
-    "Use an exact reviewed stable npm version of @servrox/code-quality",
+  const entry = lock.importers["."].devDependencies[name];
+  assert.equal(entry.specifier, "latest");
+  assert.equal(
+    entry.version.split("(")[0],
+    provider.version,
+    "Installed provider differs from the lockfile",
   );
-  assert.equal(provider.version, source, "Installed provider must match the exact manifest pin");
-
-  const entry = lock.importers["."].devDependencies["@servrox/code-quality"];
-  const resolved = lock.packages[`@servrox/code-quality@${source}`];
-  assert.equal(entry.specifier, source, "Manifest and lockfile must share the pin");
-  assert.equal(entry.version.split("(")[0], source, "Lockfile must resolve the exact npm version");
-  assert.ok(resolved, "Lockfile must contain the selected npm package");
-  assert.equal(resolved.resolution.tarball, undefined, "Do not override the registry tarball");
+  const resolved = lock.packages[`${name}@${provider.version}`];
+  assert.equal(resolved.resolution.tarball, undefined, "Use the registry tarball");
   assert.match(resolved.resolution.integrity, /^sha512-[A-Za-z\d+/]{86}==$/u);
 
-  for (const [name, version] of Object.entries(provider.peerDependencies)) {
-    if (!provider.peerDependenciesMeta?.[name]?.optional) {
-      assert.equal(manifest.devDependencies[name], version, `Use the provider's qualified ${name}`);
-    }
+  for (const [peer, version] of Object.entries(provider.peerDependencies)) {
+    assert.equal(manifest.devDependencies[peer], version, `Use the provider's qualified ${peer}`);
   }
 };
 
@@ -83,7 +80,7 @@ const assertOverrides = (config) => {
       env: { browser: true },
     },
     {
-      files: ["scripts/lib/animated-image.mjs", "scripts/lib/visual-assertions.mjs"],
+      files: ["scripts/lib/animated-image.mjs"],
       rules: {
         "eslint-js/no-restricted-syntax": ["error", ...functionRestrictions, ...countedExports],
       },
@@ -93,16 +90,24 @@ const assertOverrides = (config) => {
 
 const assertCommands = (manifest, workflow) => {
   assert.equal(manifest.scripts.lint, "oxlint --config oxlint.json scripts");
-  assert.equal(manifest.scripts["quality:check"], "bun --bun scripts/quality/check.mjs");
-  assert.equal(manifest.scripts["quality:report"], "bun --bun scripts/quality/inspect.mjs report");
-  assert.equal(manifest.scripts["quality:fix"], "bun --bun scripts/quality/inspect.mjs fix");
-  assert.equal(
-    manifest.scripts["quality:baseline:prune"],
-    "bun --bun scripts/quality/check.mjs --prune-baseline",
+  assert.deepEqual(
+    Object.entries(manifest.scripts)
+      .filter(([name]) => name.startsWith("quality:"))
+      .toSorted(),
+    [
+      ["quality:baseline:history", "node scripts/quality/baseline-history.mjs"],
+      ["quality:baseline:prune", "code-quality baseline prune lint"],
+      ["quality:check", "code-quality check"],
+      ["quality:check:changed", "code-quality changed"],
+      ["quality:doctor", "code-quality doctor"],
+      ["quality:fix", "code-quality fix"],
+      ["quality:lint:types", "node scripts/quality/lint-types.mjs"],
+      ["quality:report", "code-quality report"],
+    ],
   );
   assert.equal(
     manifest.scripts["validate:quality"],
-    'bun exec "bun --bun test --timeout 60000 scripts/quality/*.test.mjs && pnpm run quality:check"',
+    "node --test scripts/quality/*.test.mjs && pnpm run quality:doctor && pnpm run quality:check",
   );
   assert.ok(manifest.scripts.validate.startsWith('bun exec "pnpm run validate:quality && '));
 
@@ -120,7 +125,7 @@ export const readConsumerContract = () => ({
   legacy: JSON.parse(readFileSync("oxlint.json", "utf-8")),
   lint,
   format,
-  roots: sourceRoots,
+  quality,
 });
 
 export const assertConsumerContract = (subject) => {
@@ -136,7 +141,7 @@ export const assertConsumerContract = (subject) => {
   });
   assert.equal(subject.legacy.categories.correctness, "error");
   assert.deepEqual(subject.legacy.rules, {});
-  assert.deepEqual(subject.roots, [
+  assert.deepEqual(subject.quality.roots, [
     ".github",
     "docs/listing/openai/review-video",
     "scripts",
@@ -145,7 +150,29 @@ export const assertConsumerContract = (subject) => {
     "skills",
     "incubator",
     "skill-evals",
+    ".dependency-cruiser.mjs",
+    "code-quality.config.mjs",
+    "knip.config.mjs",
     "oxlint.config.mjs",
     "oxfmt.config.mjs",
+  ]);
+  assert.deepEqual(subject.quality.lint, {
+    config: "oxlint.config.mjs",
+    disableNestedConfig: true,
+    baseline: "tools/quality/lint-baseline.json",
+  });
+  assert.deepEqual(subject.quality.format, {
+    config: "oxfmt.config.mjs",
+    ignorePath: ".oxfmtignore",
+    threads: 1,
+    roots: ["."],
+  });
+  assert.deepEqual(subject.quality.deadcode, { config: "knip.config.mjs" });
+  assert.deepEqual(subject.quality.duplicates, { ignore: sourceIgnores });
+  assert.deepEqual(subject.quality.architecture, { config: ".dependency-cruiser.mjs" });
+  assert.deepEqual(subject.quality.extensions, [
+    "quality:baseline:history",
+    "lint",
+    "quality:lint:types",
   ]);
 };

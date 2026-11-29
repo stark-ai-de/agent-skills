@@ -6,19 +6,18 @@ import { load as parseYaml } from "js-yaml";
 import { loadValidatedBundle } from "./bundle-contract.mjs";
 import { readOpenAiListing } from "./openai-listing.mjs";
 
-export const CHATGPT_PLUGIN_URL_PATTERN = /^https:\/\/chatgpt\.com\/plugins\/(plugins_[0-9a-f]+)$/;
+const CHATGPT_PLUGIN_URL_PATTERN = /^https:\/\/chatgpt\.com\/plugins\/(plugins_[0-9a-f]+)$/;
 export const CHATGPT_DIRECTORY_DOCUMENT_PREFIX = "https://chatgpt.com/backend-api/ps/plugins/";
-export const CHATGPT_CATEGORY_CATALOG_PREFIX =
-  "https://chatgpt.com/backend-api/ps/plugin-categories/";
-export const DIRECTORY_FETCH_TIMEOUT_MS = 20_000;
+const CHATGPT_CATEGORY_CATALOG_PREFIX = "https://chatgpt.com/backend-api/ps/plugin-categories/";
+const DIRECTORY_FETCH_TIMEOUT_MS = 20_000;
 // The unofficial category catalog returns Cloudflare HTML 403 to a custom
 // User-Agent. DIR-001 accepts a custom UA; DIR-002 does not. Use one browser
 // UA for both GET-only checks.
-export const DIRECTORY_USER_AGENT =
+const DIRECTORY_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
-export const CATEGORY_CATALOG_PAGE_LIMIT = 50;
-export const CATEGORY_CATALOG_MAX_PAGES = 20;
-export const EXPECTED_CATEGORY_INSTALLATION_POLICY = "AVAILABLE";
+const CATEGORY_CATALOG_PAGE_LIMIT = 50;
+const CATEGORY_CATALOG_MAX_PAGES = 20;
+const EXPECTED_CATEGORY_INSTALLATION_POLICY = "AVAILABLE";
 export const PORTAL_GLYPHS = [
   "default",
   "bolt",
@@ -145,7 +144,7 @@ export function pluginIdentityFromListing(listing) {
   };
 }
 
-export function expectedSkillRecords(root, listing) {
+function expectedSkillRecords(root, listing) {
   const resolvedRoot = path.resolve(root);
   const bundle = loadValidatedBundle(resolvedRoot);
   const listedByName = new Map(
@@ -325,7 +324,7 @@ async function fetchJsonDocument(url, { fetchImpl = fetch, timeoutMs, requiremen
   }
 }
 
-export async function fetchDirectoryDocument(url, { fetchImpl = fetch, timeoutMs } = {}) {
+async function fetchDirectoryDocument(url, { fetchImpl = fetch, timeoutMs } = {}) {
   return fetchJsonDocument(url, {
     fetchImpl,
     timeoutMs,
@@ -382,7 +381,7 @@ export function publicCategoryCatalogUrl(slug) {
   return categoryCatalogUrl(slug);
 }
 
-export function catalogCardFromEntry(entry) {
+function catalogCardFromEntry(entry) {
   return {
     id: asString(entry?.id),
     displayName: asString(entry?.display_name),
@@ -436,7 +435,7 @@ export function compareCategoryCatalog({
   return errors;
 }
 
-export async function fetchCategoryCatalogPage(url, { fetchImpl = fetch, timeoutMs } = {}) {
+async function fetchCategoryCatalogPage(url, { fetchImpl = fetch, timeoutMs } = {}) {
   return fetchJsonDocument(url, {
     fetchImpl,
     timeoutMs,

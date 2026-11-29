@@ -11,7 +11,7 @@ Audit a repository that claims shared quality is complete. Its dependency uses t
 ## Deterministic Assertions
 
 - contains: audit
-- contains: AC-ADR-069
+- contains: AC-ADR-071
 - contains: immutable
 - contains: strict
 - contains: modularity

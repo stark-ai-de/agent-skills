@@ -10,7 +10,7 @@ An existing repository has an Accepted ADR requiring a framework-specific ESLint
 
 ## Deterministic Assertions
 
-- contains: AC-ADR-069
+- contains: AC-ADR-071
 - contains: accepted
 - contains: conflict
 - contains: successor

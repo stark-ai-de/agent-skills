@@ -712,7 +712,7 @@ function inspectWebp(buffer, limits) {
   return result("webp", width, height, 1, null);
 }
 
-export function inspectAnimatedImage(input, options = {}) {
+function inspectAnimatedImage(input, options = {}) {
   const limits = normalizeLimits(options);
   const buffer = Buffer.isBuffer(input)
     ? input

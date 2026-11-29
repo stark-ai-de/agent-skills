@@ -8,6 +8,9 @@ export const sourceRoots = [
   "skills",
   "incubator",
   "skill-evals",
+  ".dependency-cruiser.mjs",
+  "code-quality.config.mjs",
+  "knip.config.mjs",
   "oxlint.config.mjs",
   "oxfmt.config.mjs",
 ];

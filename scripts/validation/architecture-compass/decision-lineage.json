@@ -519,6 +519,16 @@
       "id": "AC-ADR-070",
       "disposition": "material",
       "relations": [{ "type": "generalizes", "sources": ["ADR-0035", "ADR-0080"] }]
+    },
+    {
+      "id": "AC-ADR-071",
+      "disposition": "material",
+      "relations": [{ "type": "adapts", "sources": ["ADR-0081"] }]
+    },
+    {
+      "id": "AC-ADR-072",
+      "disposition": "material",
+      "relations": [{ "type": "generalizes", "sources": ["ADR-0035", "ADR-0081"] }]
     }
   ]
 }

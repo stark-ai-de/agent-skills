@@ -510,9 +510,12 @@ export function validateOpenAiListing(root) {
     ) {
       errors.push(`listing.skills.${entry.name} has invalid routing`);
     }
-    if (!PORTAL_GLYPHS.includes(listed.portalGlyph) || listed.portalGlyph === "cursor") {
+    if (
+      !PORTAL_GLYPHS.includes(listed.portalGlyph) ||
+      (listed.portalGlyph === "cursor" && entry.name !== "code-quality")
+    ) {
       errors.push(
-        `listing.skills.${entry.name} portalGlyph must be a reviewed Apps Management glyph other than cursor`,
+        `listing.skills.${entry.name} portalGlyph must be a reviewed Apps Management glyph for the skill`,
       );
     }
     errors.push(...validateOpenAiYaml(root, entry));
@@ -550,5 +553,3 @@ export function validateOpenAiListing(root) {
   }
   return { bundle, listing, errors: [...new Set(errors)] };
 }
-
-export { contrastRatio };

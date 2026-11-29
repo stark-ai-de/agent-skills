@@ -157,8 +157,12 @@ const expectedCategories = new Map([
   [68, "governance"],
   [69, "stack-tooling"],
   [70, "stack-tooling"],
+  [71, "stack-tooling"],
+  [72, "stack-tooling"],
 ]);
 const expectedStems = new Map([
+  [71, "ac-adr-071-run-shared-quality-through-the-package-and-adoption-skill"],
+  [72, "ac-adr-072-adopt-shared-quality-in-the-public-skill-repository-profile"],
   [69, "ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership"],
   [70, "ac-adr-070-use-shared-quality-in-the-public-skill-repository-profile"],
   [67, "ac-adr-067-coordinate-product-planning-through-intent-bound-skill-contracts"],
@@ -1911,29 +1915,35 @@ for (const file of assetFiles) {
 
 const qualityGuideFile = path.join(
   referencesDir,
-  "ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.guide.md",
+  "ac-adr-071-run-shared-quality-through-the-package-and-adoption-skill.guide.md",
 );
 const qualityGuideText = readRegularFile(qualityGuideFile);
-const qualityManifestPins = [
-  ...qualityGuideText.matchAll(/"@servrox\/code-quality":\s*"(?<pin>[^"]+)"/g),
-];
-if (
-  qualityManifestPins.length !== 1 ||
-  qualityManifestPins.some(
-    (match) => !/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(match.groups.pin),
-  )
-) {
-  fail(
-    `${relative(qualityGuideFile)}: shared-quality installation requires an exact stable npm version`,
+const qualitySkillFile = path.join(path.dirname(skillDir), "code-quality", "SKILL.md");
+const qualitySkillText = readRegularFile(qualitySkillFile);
+const manifestSelectors = (text) =>
+  [...text.matchAll(/"@servrox\/code-quality":\s*"(?<selector>[^"]+)"/gu)].map(
+    (match) => match.groups.selector,
   );
-}
-for (const preset of ["core", "strict", "modularity", "anti-slop"]) {
-  if (!qualityGuideText.includes(`from "@servrox/code-quality/oxlint/${preset}"`)) {
-    fail(`${relative(qualityGuideFile)}: missing mandatory shared-quality import ${preset}`);
+for (const [file, content] of [
+  [qualityGuideFile, qualityGuideText],
+  [qualitySkillFile, qualitySkillText],
+]) {
+  const selectors = manifestSelectors(content);
+  if (selectors.length !== 1 || selectors[0] !== "latest") {
+    fail(
+      `${relative(file)}: use npm latest in the manifest and the qualified release in the lockfile`,
+    );
   }
 }
-if (!qualityGuideText.includes('from "@servrox/code-quality/oxfmt"')) {
-  fail(`${relative(qualityGuideFile)}: missing mandatory shared-quality formatter import`);
+for (const tool of ["Oxlint", "Oxfmt", "Knip", "jscpd", "Dependency Cruiser"]) {
+  if (!qualitySkillText.includes(tool)) {
+    fail(`${relative(qualitySkillFile)}: missing standard check ${tool}`);
+  }
+}
+for (const script of ["check", "check:changed", "report", "fix", "doctor"]) {
+  if (!qualitySkillText.includes(`\`quality:${script}\``)) {
+    fail(`${relative(qualitySkillFile)}: missing standard root script quality:${script}`);
+  }
 }
 
 const setupReportFile = path.join(assetsDir, "setup-report-template.md");

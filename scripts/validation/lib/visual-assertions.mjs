@@ -53,7 +53,6 @@ const ASSERTION_KIND_HANDLERS = new Map([
     { parse: parseGlobOnlyAssertion, evaluate: evaluateDrawioNativeStencilsEqual },
   ],
 ]);
-export const SUPPORTED_VISUAL_ASSERTION_KINDS = new Set(ASSERTION_KIND_HANDLERS.keys());
 const MAX_PNG_FILE_BYTES = 64 * 1024 * 1024;
 const MAX_PNG_DIMENSION = 32768;
 const MAX_PNG_PIXELS = 16_000_000;
@@ -1268,7 +1267,7 @@ function localMarkdownArtifact(markdownRel, target) {
   return relative;
 }
 
-export function svgInfo(file) {
+function svgInfo(file) {
   const script = `
 import base64
 import json

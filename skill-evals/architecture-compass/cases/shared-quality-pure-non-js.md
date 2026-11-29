@@ -11,7 +11,7 @@ Use Architecture Compass to audit a Rust library with Rust-only maintenance code
 ## Deterministic Assertions
 
 - contains: audit
-- contains: AC-ADR-069
+- contains: AC-ADR-071
 - contains: non-applicability
 - contains: Rust
 - contains: read-only

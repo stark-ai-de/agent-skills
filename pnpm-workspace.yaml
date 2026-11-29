@@ -20,10 +20,16 @@ strictDepBuilds: true
 blockExoticSubdeps: true
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
-# Reviewed npm adoption; owner/removal condition in the ADR-0080 Guide.
+# Verified npm release 0.3.0. Prune this exact admission once a frozen install passes without it.
 minimumReleaseAgeExclude:
-  - "@servrox/code-quality@0.2.0"
+  - "@servrox/code-quality@0.3.0"
 trustPolicy: no-downgrade
 allowBuilds:
   esbuild: true
   sharp: true
+
+# Dependency Cruiser needs the JavaScript compiler API. The site keeps its own TypeScript.
+packageExtensions:
+  "dependency-cruiser@18.9.0":
+    dependencies:
+      typescript: "6.0.3"

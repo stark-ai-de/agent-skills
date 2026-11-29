@@ -10,7 +10,7 @@ export const selectorArms = [
   "lomesh",
   "native",
 ];
-export const chartArms = selectorArms.filter((arm) => arm !== "suggester");
+const chartArms = new Set(selectorArms.filter((arm) => arm !== "suggester"));
 const fail = (message) => {
   throw new Error(`Jev selector comparison: ${message}`);
 };
@@ -230,7 +230,7 @@ export function selectorComparison(report) {
   const nativeMedian = grouped.native.skill.medianMs;
   const allRows = report.selectors.map((definition) => {
     const { skill, none, all } = grouped[definition.arm];
-    const included = chartArms.includes(definition.arm);
+    const included = chartArms.has(definition.arm);
     const factor = !included || definition.arm === "native" ? null : nativeMedian / skill.medianMs;
     if (report.audit.skill_speed_factor_vs_native && factor !== null)
       require(Math.abs(report.audit.skill_speed_factor_vs_native[definition.arm] - factor) <

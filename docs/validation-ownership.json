@@ -173,7 +173,7 @@
       "id": "shared-code-quality",
       "command": "pnpm run validate:quality",
       "owner": "scripts/quality/contract.test.mjs",
-      "proof": "Immutable shared package/preset/CI wiring, effective consumer negative controls, complete Oxlint reports and non-increasing migration budgets. Existing native correctness and formatting remain required.",
+      "proof": "Frozen npm package integrity, standard root scripts, consumer scope and shared presets, and non-increasing migration budgets. The shared CLI runs lint, format, dead-code, duplication and dependency checks alongside native script correctness.",
       "cadence": "every aggregate run; hosted Validate compares allowances with the pull-request base"
     }
   ]

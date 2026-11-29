@@ -31,7 +31,7 @@ const defaultOperations = Object.freeze({
   unlinkSync,
 });
 
-export class RenderCommitError extends Error {
+class RenderCommitError extends Error {
   constructor(message, { cause, preserveStagingDirectory = false } = {}) {
     super(message, { cause });
     this.name = "RenderCommitError";
@@ -185,7 +185,7 @@ export function createRenderStagingDirectory(
   }
 }
 
-export function verifyRenderStagingIdentity(
+function verifyRenderStagingIdentity(
   stagingDir,
   expectedIdentity,
   { operations = defaultOperations } = {},

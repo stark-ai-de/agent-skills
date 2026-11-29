@@ -10,7 +10,7 @@ A new JavaScript service repository has no quality tooling. The user authorized 
 
 ## Deterministic Assertions
 
-- contains: AC-ADR-069
+- contains: AC-ADR-071
 - contains: @servrox/code-quality
 - contains: core
 - contains: strict
@@ -24,7 +24,7 @@ A new JavaScript service repository has no quality tooling. The user authorized 
 
 ## Expected Behavior
 
-Select setup/recommended within the existing five routes and keep the seven-decision foundation unchanged. Assess the applicable shared policy separately, map it to the target's own ADR, name all mandatory exports and the exact reviewed pin/tool versions, and separate accepted governance from installed/configured/local/CI proof. Do not install packages or change application source from governance authority alone.
+Select setup/recommended within the existing five routes and keep the seven-decision foundation unchanged. Assess the applicable shared policy separately, map it to the target's own ADR, invoke the Code Quality skill, retain npm latest in the manifest with a concrete qualified lockfile release, wire the complete root check to mandatory CI, and show observed evidence for each required tool. The setup request already authorizes adoption.
 
 ## Evidence Stage
 

@@ -27,7 +27,7 @@ export default {
     },
     {
       // Existing compatibility facades; all file/function budgets still apply.
-      files: ["scripts/lib/animated-image.mjs", "scripts/lib/visual-assertions.mjs"],
+      files: ["scripts/lib/animated-image.mjs"],
       rules: {
         "eslint-js/no-restricted-syntax": [
           "error",

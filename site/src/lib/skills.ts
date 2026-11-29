@@ -33,8 +33,6 @@ const PUBLIC_PRESENTATION_SOURCES_BY_SKILL: Readonly<Record<string, readonly str
     "site/src/components/JevBenchmarkPromo.astro",
     "site/src/components/JevBenchmarkLink.astro",
     "site/src/components/JevFeatureStatus.astro",
-    "site/src/components/JevLunaLowDev9.astro",
-    "site/src/components/JevNextSkillComparison.astro",
     "site/src/lib/jev-luna-low-dev9.mjs",
     "site/src/lib/jev-next-skill-benchmarks.mjs",
     "site/src/lib/jev-native-next-skill.mjs",
@@ -93,7 +91,7 @@ assertSummaryBehavior();
 
 export type SkillKind = "public" | "incubator";
 export type SkillInstallHost = "claude-code" | "codex" | "cursor";
-export type SkillTargetRuntime = "claude-code" | "codex" | "cursor";
+type SkillTargetRuntime = "claude-code" | "codex" | "cursor";
 
 const ALL_INSTALL_HOSTS: readonly SkillInstallHost[] = ["codex", "cursor", "claude-code"];
 
@@ -112,7 +110,7 @@ const TARGET_RUNTIME_BY_CATEGORY: Readonly<Partial<Record<string, SkillTargetRun
   "cursor-operations": "cursor",
 };
 
-export interface SkillMetadata {
+interface SkillMetadata {
   author?: string;
   category?: string;
   internal?: boolean;
@@ -153,7 +151,7 @@ export interface CatalogSkill {
   version?: string;
 }
 
-export interface SkillInstallCommand {
+interface SkillInstallCommand {
   command: string;
   host: SkillInstallHost;
 }
@@ -177,7 +175,7 @@ export function repoUrl(pathname = "") {
   return cleanPath ? `${REPO_BLOB_URL}/${cleanPath}` : REPO_SOURCE_URL;
 }
 
-export function repoTreeUrl(pathname = "") {
+function repoTreeUrl(pathname = "") {
   const cleanPath = pathname.replace(/^\/+/, "");
   return cleanPath ? `${REPO_TREE_URL}/${cleanPath}` : REPO_SOURCE_URL;
 }
@@ -188,15 +186,6 @@ export async function getPublicSkills() {
 
 export async function getIncubatorSkills() {
   return readSkills("incubator");
-}
-
-export async function getAllSkills() {
-  const [publicSkills, incubatorSkills] = await Promise.all([
-    getPublicSkills(),
-    getIncubatorSkills(),
-  ]);
-
-  return [...publicSkills, ...incubatorSkills];
 }
 
 export function groupByCategory(skills: CatalogSkill[]) {
@@ -215,10 +204,6 @@ export function groupByCategory(skills: CatalogSkill[]) {
       skills: groupedSkills.sort(compareSkillNames),
     }))
     .sort((a, b) => a.label.localeCompare(b.label));
-}
-
-export function sourceRootFor(kind: SkillKind) {
-  return kind === "public" ? "skills" : "incubator/skills";
 }
 
 export function collectionLabel(kind: SkillKind) {

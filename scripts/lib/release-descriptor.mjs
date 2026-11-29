@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,7 +34,7 @@ function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
 }
 
-export function identityFromSource(source) {
+function identityFromSource(source) {
   return {
     ...listingIdentityFromSource(source),
     openaiProfile: openAiIdentityFromSource(source),
@@ -63,7 +62,7 @@ export function membershipFromSource(source) {
   };
 }
 
-export function loadPluginSourceFile(root = moduleRoot) {
+function loadPluginSourceFile(root = moduleRoot) {
   const resolvedRoot = resolveRoot(root);
   const descriptorPath = path.join(resolvedRoot, PLUGIN_SOURCE_PATH);
   const schemaPath = path.join(resolvedRoot, PLUGIN_SOURCE_SCHEMA_PATH);
@@ -217,10 +216,6 @@ export function pluginArtifactPaths(root = moduleRoot) {
     postReleaseReceiptSchema: `${evalRoot}/evidence/post-release-receipt.schema.json`,
     manualClientLifecycleTemplate: `${evalRoot}/evidence/manual-client-lifecycle-receipt.template.json`,
   };
-}
-
-export function sha256File(filePath) {
-  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }
 
 export function validateToolchainPins(root = moduleRoot) {

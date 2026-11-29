@@ -55,7 +55,7 @@ export function sourceTreeEntries(root, { gitRoot = root } = {}) {
   ).sort((left, right) => comparePosixPaths(left.path, right.path));
 }
 
-export function hashReleaseInputRecords(entries) {
+function hashReleaseInputRecords(entries) {
   const parts = [];
   for (const entry of entries) {
     const mode = entry.mode === "0755" ? "0755" : "0644";

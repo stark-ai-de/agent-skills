@@ -173,9 +173,9 @@
       "evidenceRefs": [
         "package.json#scripts.format",
         "package.json#scripts.lint",
-        "scripts/quality/oxlint.mjs"
+        "oxlint.config.mjs"
       ],
-      "rationale": "Oxfmt 0.78.0 and Oxlint 1.93.0 retain their native execution boundary. Node 24 loads shared JavaScript configuration/plugins; the Bun quality parent explicitly invokes the Node wrapper. The existing style is preserved by three consumer overrides; hosted checks remain separate.",
+      "rationale": "Oxfmt and Oxlint retain their native execution boundary. The shared package invokes Oxc under its Node-owned CLI. Consumer overrides preserve the established formatter style.",
       "fallbackOrder": ["native"],
       "revisit": "Revisit if the installed Oxc entrypoints stop being native executables."
     },
@@ -639,7 +639,7 @@
     },
     {
       "id": "shared-quality-node-cli",
-      "surfaces": ["internal:shared-quality:node-cli"],
+      "surfaces": ["package:root:shared-quality"],
       "candidates": [
         {
           "id": "node",
@@ -653,17 +653,14 @@
       ],
       "winner": "node",
       "evidenceRefs": [
-        "scripts/quality/oxlint.mjs",
+        "code-quality.config.mjs",
         "scripts/quality/contract.test.mjs",
-        "scripts/quality/usability-fixture.mjs",
-        "scripts/quality/usability.test.mjs",
-        "scripts/quality/adoption-fixture.mjs",
-        "scripts/quality/adoption.test.mjs",
+        "scripts/quality/shared-cli.test.mjs",
         "pnpm run validate:quality"
       ],
-      "rationale": "Oxlint 1.93.0 JavaScript configuration and ESLint-compatible plugins require the Node wrapper. The Bun-owned quality orchestration explicitly selects Node children for analyzer and isolated consumer fixtures.",
+      "rationale": "The published Node CLI owns shared check, report and repair. Repository tests verify the consumer scope, presets, report and CI entry point.",
       "fallbackOrder": ["node"],
-      "revisit": "Requalify when Oxlint changes its JavaScript config/plugin runtime contract."
+      "revisit": "Requalify when a shared CLI release changes its output or JavaScript configuration runtime."
     }
   ]
 }
