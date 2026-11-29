@@ -73,7 +73,13 @@ Install one skill into the agent detected for the current project:
 npx skills@latest add stark-ai-de/agent-skills --skill architecture-compass
 ```
 
-For shared checks in a JavaScript or TypeScript repository, use [Code Quality](skills/engineering-workflows/code-quality/SKILL.md). Architecture Compass routes authorized adoption through the same skill.
+Install [Code Quality](skills/engineering-workflows/code-quality/SKILL.md) for shared JavaScript and TypeScript checks:
+
+```bash
+npx skills@latest add stark-ai-de/agent-skills --skill code-quality
+```
+
+Architecture Compass routes authorized adoption through the same skill.
 
 Update installed skills:
 

@@ -12,6 +12,14 @@
 
 ### Removed
 
+## 0.37.0 (2026-11-29)
+
+## What's Changed
+* feat(skills): publish standalone code-quality setup by @servrox in https://github.com/stark-ai-de/agent-skills/pull/213
+
+
+**Full Changelog**: https://github.com/stark-ai-de/agent-skills/compare/v0.36.0...v0.37.0
+
 ## 0.36.0 (2026-11-27)
 
 ## What's Changed
