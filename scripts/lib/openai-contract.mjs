@@ -9,7 +9,7 @@ import { loadActiveSnapshotFacts } from "./contract-snapshots.mjs";
 import { packageAuthorName, pluginIdentity, readRepoPackage } from "./release-descriptor.mjs";
 import { assertInside } from "./plugin-projections.mjs";
 import { readOpenAiListing } from "./openai-projection.mjs";
-import { PORTAL_GLYPHS } from "./openai-directory.mjs";
+import { portalGlyphErrors } from "./openai-portal-glyph.mjs";
 
 const SAFE_HEX = /^#[0-9A-Fa-f]{6}$/;
 const CHATGPT_PLUGIN_BADGE_PATH = "docs/assets/chatgpt-plugin-badge.svg";
@@ -510,15 +510,10 @@ export function validateOpenAiListing(root) {
     ) {
       errors.push(`listing.skills.${entry.name} has invalid routing`);
     }
-    if (
-      !PORTAL_GLYPHS.includes(listed.portalGlyph) ||
-      (listed.portalGlyph === "cursor" && entry.name !== "code-quality")
-    ) {
-      errors.push(
-        `listing.skills.${entry.name} portalGlyph must be a reviewed Apps Management glyph for the skill`,
-      );
-    }
-    errors.push(...validateOpenAiYaml(root, entry));
+    errors.push(
+      ...portalGlyphErrors(entry.name, listed.portalGlyph),
+      ...validateOpenAiYaml(root, entry),
+    );
     try {
       const metadata = parseYaml(
         fs.readFileSync(path.join(root, entry.source, "agents", "openai.yaml"), "utf8"),

@@ -9,6 +9,7 @@ import { PUBLIC_ARCHITECTURE_ADR_IDS } from "../../lib/architecture-compass-inve
 import { validateLegacyReferenceEvidence } from "./verify-legacy-reference-source-lock.mjs";
 import { validateLegacyCaseLineage } from "../lib/legacy-case-lineage.mjs";
 
+import { sharedQualityContractErrors } from "./shared-quality-contract.mjs";
 import { simplificationContractErrors } from "./simplification-contract.mjs";
 
 const root = process.cwd();
@@ -1917,33 +1918,13 @@ const qualityGuideFile = path.join(
   referencesDir,
   "ac-adr-071-run-shared-quality-through-the-package-and-adoption-skill.guide.md",
 );
-const qualityGuideText = readRegularFile(qualityGuideFile);
 const qualitySkillFile = path.join(path.dirname(skillDir), "code-quality", "SKILL.md");
-const qualitySkillText = readRegularFile(qualitySkillFile);
-const manifestSelectors = (text) =>
-  [...text.matchAll(/"@servrox\/code-quality":\s*"(?<selector>[^"]+)"/gu)].map(
-    (match) => match.groups.selector,
-  );
-for (const [file, content] of [
-  [qualityGuideFile, qualityGuideText],
-  [qualitySkillFile, qualitySkillText],
-]) {
-  const selectors = manifestSelectors(content);
-  if (selectors.length !== 1 || selectors[0] !== "latest") {
-    fail(
-      `${relative(file)}: use npm latest in the manifest and the qualified release in the lockfile`,
-    );
-  }
-}
-for (const tool of ["Oxlint", "Oxfmt", "Knip", "jscpd", "Dependency Cruiser"]) {
-  if (!qualitySkillText.includes(tool)) {
-    fail(`${relative(qualitySkillFile)}: missing standard check ${tool}`);
-  }
-}
-for (const script of ["check", "check:changed", "report", "fix", "doctor"]) {
-  if (!qualitySkillText.includes(`\`quality:${script}\``)) {
-    fail(`${relative(qualitySkillFile)}: missing standard root script quality:${script}`);
-  }
+
+for (const error of sharedQualityContractErrors(
+  { file: relative(qualityGuideFile), text: readRegularFile(qualityGuideFile) },
+  { file: relative(qualitySkillFile), text: readRegularFile(qualitySkillFile) },
+)) {
+  fail(error);
 }
 
 const setupReportFile = path.join(assetsDir, "setup-report-template.md");

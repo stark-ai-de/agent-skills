@@ -7,6 +7,12 @@ import { TextDecoder } from "node:util";
 import { load } from "js-yaml";
 
 import { validateLegacyCaseLineage } from "../lib/legacy-case-lineage.mjs";
+import {
+  findHeredocEnd,
+  shellEscapePair,
+  optionHasInlineValue as shellOptionHasInlineValue,
+  skipWrapperOptions,
+} from "./shell-token-positions.mjs";
 import { starterPromptFindings } from "./starter-prompt-contract.mjs";
 import { validateRoutingCapture } from "./validate-routing-capture.mjs";
 
@@ -377,11 +383,7 @@ function heredocExpansionBodies(text) {
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
     const heredoc = parseHeredocStart(lines[lineIndex]);
     if (!heredoc) continue;
-    const closingIndex = lines.findIndex((candidate, candidateIndex) => {
-      if (candidateIndex <= lineIndex) return false;
-      const normalized = heredoc.stripTabs ? candidate.replace(/^\t+/, "") : candidate;
-      return normalized === heredoc.delimiter;
-    });
+    const closingIndex = findHeredocEnd(lines, lineIndex, heredoc);
     if (closingIndex === -1) continue;
     if (!heredoc.quoted) bodies.push(lines.slice(lineIndex + 1, closingIndex).join("\n"));
     lineIndex = closingIndex;
@@ -407,11 +409,7 @@ function stripShellHeredocs(text) {
           stageCommandCandidates(stage, "sink").some((command) => shells.has(command)),
         );
     if (!heredoc || bodyIsExecutedByShell) continue;
-    const closingIndex = lines.findIndex((candidate, candidateIndex) => {
-      if (candidateIndex <= lineIndex) return false;
-      const normalized = heredoc.stripTabs ? candidate.replace(/^\t+/, "") : candidate;
-      return normalized === heredoc.delimiter;
-    });
+    const closingIndex = findHeredocEnd(lines, lineIndex, heredoc);
     // Malformed or unterminated delimiters must not suppress later command scanning.
     if (closingIndex !== -1) lineIndex = closingIndex;
   }
@@ -549,10 +547,6 @@ function commandBasename(token) {
     : basename;
 }
 
-function optionHasInlineValue(token) {
-  return token.includes("=") || /^-[A-Za-z].+/.test(token);
-}
-
 function unwrapShellCommand(tokens) {
   let index = 0;
   const skipGroupingAndAssignments = () => {
@@ -631,26 +625,24 @@ function unwrapShellCommand(tokens) {
         "-C",
         "--config",
       ]);
-      while (tokens[index]?.startsWith("-")) {
-        const option = tokens[index];
-        index += 1;
-        if (optionsWithValues.has(option) && !optionHasInlineValue(option)) index += 1;
-        if (option === "--") break;
-      }
+      index = skipWrapperOptions(tokens, index, optionsWithValues);
     } else if (wrapper === "env") {
       const optionsWithValues = new Set(["-C", "--chdir", "-S", "--split-string", "-u", "--unset"]);
       let splitString = "";
       while (tokens[index]?.startsWith("-")) {
         const option = tokens[index];
         index += 1;
-        if ((option === "-S" || option === "--split-string") && !optionHasInlineValue(option)) {
+        if (
+          (option === "-S" || option === "--split-string") &&
+          !shellOptionHasInlineValue(option)
+        ) {
           splitString = tokens[index] ?? "";
           index += 1;
         } else if (/^-S.+/.test(option)) {
           splitString = option.slice(2);
         } else if (option.startsWith("--split-string=")) {
           splitString = option.slice("--split-string=".length);
-        } else if (optionsWithValues.has(option) && !optionHasInlineValue(option)) {
+        } else if (optionsWithValues.has(option) && !shellOptionHasInlineValue(option)) {
           index += 1;
         }
         if (option === "--") break;
@@ -658,52 +650,22 @@ function unwrapShellCommand(tokens) {
       if (splitString) return unwrapShellCommand(shellTokens(splitString));
       skipGroupingAndAssignments();
     } else if (wrapper === "exec") {
-      while (tokens[index]?.startsWith("-")) {
-        const option = tokens[index];
-        index += 1;
-        if (option === "-a" && !optionHasInlineValue(option)) index += 1;
-        if (option === "--") break;
-      }
+      index = skipWrapperOptions(tokens, index, new Set(["-a"]));
     } else if (wrapper === "time") {
       const optionsWithValues = new Set(["-f", "--format", "-o", "--output"]);
-      while (tokens[index]?.startsWith("-")) {
-        const option = tokens[index];
-        index += 1;
-        if (optionsWithValues.has(option) && !optionHasInlineValue(option)) index += 1;
-        if (option === "--") break;
-      }
+      index = skipWrapperOptions(tokens, index, optionsWithValues);
     } else if (wrapper === "nohup") {
       if (tokens[index] === "--") index += 1;
     } else if (wrapper === "nice") {
-      while (tokens[index]?.startsWith("-")) {
-        const option = tokens[index];
-        index += 1;
-        if (new Set(["-n", "--adjustment"]).has(option) && !optionHasInlineValue(option))
-          index += 1;
-        if (option === "--") break;
-      }
+      index = skipWrapperOptions(tokens, index, new Set(["-n", "--adjustment"]));
     } else if (wrapper === "stdbuf") {
-      while (tokens[index]?.startsWith("-")) {
-        const option = tokens[index];
-        index += 1;
-        if (
-          new Set(["-i", "--input", "-o", "--output", "-e", "--error"]).has(option) &&
-          !optionHasInlineValue(option)
-        )
-          index += 1;
-        if (option === "--") break;
-      }
+      index = skipWrapperOptions(
+        tokens,
+        index,
+        new Set(["-i", "--input", "-o", "--output", "-e", "--error"]),
+      );
     } else if (wrapper === "timeout") {
-      while (tokens[index]?.startsWith("-")) {
-        const option = tokens[index];
-        index += 1;
-        if (
-          new Set(["-k", "--kill-after", "-s", "--signal"]).has(option) &&
-          !optionHasInlineValue(option)
-        )
-          index += 1;
-        if (option === "--") break;
-      }
+      index = skipWrapperOptions(tokens, index, new Set(["-k", "--kill-after", "-s", "--signal"]));
       if (index < tokens.length) index += 1;
     }
     skipGroupingAndAssignments();
@@ -788,15 +750,10 @@ function readShellWord(text, start) {
   while (/\s/.test(text[index] ?? "")) index += 1;
   const quote = text[index] === "'" || text[index] === '"' ? text[index] : null;
   const contentStart = quote ? index + 1 : index;
-  let escaped = false;
   for (index = contentStart; index < text.length; index += 1) {
     const character = text[index];
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (character === "\\" && quote !== "'") {
-      escaped = true;
+    if (shellEscapePair(character, quote)) {
+      index += 1;
       continue;
     }
     if ((quote && character === quote) || (!quote && /\s/.test(character))) break;
@@ -845,15 +802,10 @@ function downloadSubstitutions(text) {
 function parenthesizedBody(text, openIndex) {
   let depth = 1;
   let quote = null;
-  let escaped = false;
   for (let index = openIndex + 1; index < text.length; index += 1) {
     const character = text[index];
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (character === "\\" && quote !== "'") {
-      escaped = true;
+    if (shellEscapePair(character, quote)) {
+      index += 1;
       continue;
     }
     if (quote) {
@@ -874,15 +826,10 @@ function parenthesizedBody(text, openIndex) {
 function executableSubstitutionBodies(text) {
   const bodies = [];
   let quote = null;
-  let escaped = false;
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index];
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (character === "\\" && quote !== "'") {
-      escaped = true;
+    if (shellEscapePair(character, quote)) {
+      index += 1;
       continue;
     }
     if (quote === "'") {

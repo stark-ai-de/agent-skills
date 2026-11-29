@@ -230,7 +230,7 @@ async function readSkills(kind: SkillKind) {
     dot: false,
   });
 
-  const skills = (await Promise.all(files.sort().map((file) => readSkillFile(kind, file)))).filter(
+  const skills = (await Promise.all(files.sort().map(readSkillFile.bind(undefined, kind)))).filter(
     (skill): skill is CatalogSkill => Boolean(skill),
   );
 
@@ -246,6 +246,17 @@ function skillGlobFor(kind: SkillKind) {
   return kind === "public" ? "skills/**/SKILL.md" : "incubator/skills/**/SKILL.md";
 }
 
+const skillPage = async (content: string, skillDir: string, documentationPath?: string) => {
+  if (documentationPath === undefined) {
+    return { markdown: content, sourceDir: skillDir };
+  }
+
+  return {
+    markdown: await readFile(path.join(repoRoot, documentationPath), "utf8"),
+    sourceDir: path.dirname(documentationPath),
+  };
+};
+
 async function readSkillFile(kind: SkillKind, relativePath: string) {
   const sourcePath = normalizePath(relativePath);
   const fullPath = path.join(repoRoot, sourcePath);
@@ -255,7 +266,7 @@ async function readSkillFile(kind: SkillKind, relativePath: string) {
   const metadata = normalizeMetadata(data.metadata);
   const name = asString(data.name);
 
-  if (!name) {
+  if (name === undefined) {
     throw new Error(`Missing frontmatter name in ${sourcePath}`);
   }
 
@@ -265,7 +276,7 @@ async function readSkillFile(kind: SkillKind, relativePath: string) {
   }
 
   const description = asString(data.description);
-  if (!description) {
+  if (description === undefined) {
     throw new Error(`Missing frontmatter description in ${sourcePath}`);
   }
 
@@ -280,17 +291,15 @@ async function readSkillFile(kind: SkillKind, relativePath: string) {
   const hasOpenAiMetadata = existsSync(path.join(repoRoot, openAiMetadataPath));
   const evalPath = publicEvalPath(name);
   const documentationPath = kind === "public" ? PUBLIC_DOCUMENTATION_BY_SKILL[name] : undefined;
-  const pageMarkdown = documentationPath
-    ? await readFile(path.join(repoRoot, documentationPath), "utf8")
-    : parsed.content;
-  const pageSourceDir = documentationPath ? path.dirname(documentationPath) : skillDir;
+  const page = await skillPage(parsed.content, skillDir, documentationPath);
   const html = sanitizeSkillHtml(
-    await marked.parse(normalizeSkillMarkdown(pageMarkdown, pageSourceDir)),
+    await marked.parse(normalizeSkillMarkdown(page.markdown, page.sourceDir)),
   );
   const { modifiedAt, publishedAt } = sourceDates(sourcePath);
-  const presentationSources = documentationPath
-    ? [documentationPath, ...(PUBLIC_PRESENTATION_SOURCES_BY_SKILL[name] ?? [])]
-    : [];
+  const presentationSources =
+    documentationPath === undefined
+      ? []
+      : [documentationPath, ...(PUBLIC_PRESENTATION_SOURCES_BY_SKILL[name] ?? [])];
   const presentationModifiedAt = presentationSources.reduce((latest, source) => {
     const date = sourceDates(source).modifiedAt;
     return date > latest ? date : latest;
@@ -304,9 +313,9 @@ async function readSkillFile(kind: SkillKind, relativePath: string) {
     defaultInstallHost,
     description,
     documentationPath,
-    documentationUrl: documentationPath ? repoUrl(documentationPath) : undefined,
+    documentationUrl: documentationPath === undefined ? undefined : repoUrl(documentationPath),
     evalPath,
-    evalUrl: evalPath ? repoUrl(evalPath) : undefined,
+    evalUrl: evalPath === undefined ? undefined : repoUrl(evalPath),
     fileTree,
     featured: kind === "public" && name === "jev-capability-advisor",
     hasOpenAiMetadata,
@@ -424,7 +433,7 @@ function supportedInstallHostsFor(name: string, targetRuntime: SkillTargetRuntim
   }
 
   const explicitHosts = CROSS_HOST_INSTALL_HOSTS_BY_SKILL[name];
-  if (!explicitHosts) {
+  if (explicitHosts === undefined) {
     return [targetRuntime];
   }
 
@@ -506,7 +515,7 @@ function normalizeSkillMarkdown(markdown: string, sourceDir = "") {
 
         if (!activeFence) {
           activeFence = { marker: fence[0], length: fence.length };
-        } else if (fence[0] === activeFence.marker && fence.length >= activeFence.length) {
+        } else if (fence.startsWith(activeFence.marker) && fence.length >= activeFence.length) {
           activeFence = undefined;
         }
 
@@ -566,7 +575,7 @@ function assertMarkdownNormalizationBehavior() {
 
 function summarizeDescription(value: string, maxLength = 116) {
   const normalized = value.replace(/\s+/g, " ").trim();
-  const sentenceMatch = normalized.match(/[.!?](?=\s|$)/);
+  const sentenceMatch = /[.!?](?=\s|$)/u.exec(normalized);
   const firstSentence =
     sentenceMatch?.index === undefined ? normalized : normalized.slice(0, sentenceMatch.index + 1);
 
@@ -661,9 +670,7 @@ function assertCrossHostInstallMatrix(publicSkills: CatalogSkill[]) {
     const seenHosts = new Set<SkillInstallHost>();
     for (const host of hosts) {
       if (!knownHosts.has(host)) {
-        throw new Error(
-          `Cross-host install matrix for ${name} contains unknown host: ${String(host)}`,
-        );
+        throw new Error(`Cross-host install matrix for ${name} contains unknown host: ${host}`);
       }
       if (seenHosts.has(host)) {
         throw new Error(`Cross-host install matrix for ${name} contains duplicate host: ${host}`);

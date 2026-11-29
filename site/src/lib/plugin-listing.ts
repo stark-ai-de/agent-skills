@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import type { CatalogSkill } from "./skills";
+import { isListing, isListingIdentity } from "./listing-validation";
 import {
   githubRepositorySlug,
   listingArtifactPaths,
@@ -30,31 +31,13 @@ export interface StarkAiDeveloperListing {
   }>;
 }
 
-function requireGithubRepositorySlug(packageJson: {
-  repository?: string | { url?: string };
-}): string {
-  const slug = githubRepositorySlug(packageJson.repository);
-  if (!slug) {
-    throw new Error("package.json repository must be a GitHub URL");
-  }
-  return slug;
-}
-
 function getListingSourcePath(repoRoot: string): string {
-  const source = JSON.parse(readFileSync(path.join(repoRoot, PLUGIN_SOURCE_PATH), "utf8")) as {
-    pluginId?: string;
-    displayName?: string;
-    listingId?: string;
-    outputs?: { portableProjection?: string };
-  };
-  if (
-    typeof source.pluginId !== "string" ||
-    typeof source.displayName !== "string" ||
-    typeof source.listingId !== "string" ||
-    typeof source.outputs?.portableProjection !== "string"
-  ) {
+  const source: unknown = JSON.parse(readFileSync(path.join(repoRoot, PLUGIN_SOURCE_PATH), "utf8"));
+
+  if (!isListingIdentity(source)) {
     throw new Error(`${PLUGIN_SOURCE_PATH} is missing listing identity fields`);
   }
+
   return listingArtifactPaths(source).listing;
 }
 
@@ -62,26 +45,12 @@ export function getStarkAiDeveloperListing(): StarkAiDeveloperListing {
   const repoRoot = findRepoRoot();
   const listingRelative = getListingSourcePath(repoRoot);
   const listingPath = path.join(repoRoot, listingRelative);
-  const listing = JSON.parse(readFileSync(listingPath, "utf8")) as StarkAiDeveloperListing;
-  if (
-    typeof listing.plugin?.name !== "string" ||
-    typeof listing.plugin.version !== "string" ||
-    typeof listing.plugin.displayName !== "string" ||
-    typeof listing.plugin.shortDescription !== "string" ||
-    typeof listing.plugin.longDescription !== "string" ||
-    typeof listing.plugin.developerName !== "string" ||
-    !Array.isArray(listing.plugin.capabilities) ||
-    !Array.isArray(listing.plugin.starterPrompts) ||
-    typeof listing.plugin.urls?.website !== "string" ||
-    typeof listing.plugin.urls?.chatgptPlugin !== "string" ||
-    !listing.plugin.urls.chatgptPlugin.startsWith("https://chatgpt.com/plugins/") ||
-    !Array.isArray(listing.skills) ||
-    listing.skills.some(
-      (skill) => typeof skill?.name !== "string" || typeof skill.intent !== "string",
-    )
-  ) {
+  const listing: unknown = JSON.parse(readFileSync(listingPath, "utf8"));
+
+  if (!isListing(listing)) {
     throw new Error(`${listingRelative} is missing required public copy fields`);
   }
+
   return listing;
 }
 
@@ -100,10 +69,20 @@ export function resolvePluginCatalogSkills(
 }
 
 export function pluginMarketplaceSource(repoRoot = findRepoRoot()): string {
-  const packageJson = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8")) as {
-    repository?: string | { url?: string };
-  };
-  return requireGithubRepositorySlug(packageJson);
+  const packageJson: unknown = JSON.parse(
+    readFileSync(path.join(repoRoot, "package.json"), "utf8"),
+  );
+  const repository =
+    typeof packageJson === "object" && packageJson !== null && "repository" in packageJson
+      ? packageJson.repository
+      : undefined;
+  const slug = githubRepositorySlug(repository);
+
+  if (slug === undefined) {
+    throw new Error("package.json repository must be a GitHub URL");
+  }
+
+  return slug;
 }
 
 const PLUGIN_MARKETPLACE_SOURCE = pluginMarketplaceSource();
