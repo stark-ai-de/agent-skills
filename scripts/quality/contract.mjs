@@ -17,6 +17,7 @@ import quality from "../../code-quality.config.mjs";
 import format from "../../oxfmt.config.mjs";
 import lint from "../../oxlint.config.mjs";
 import { sourceIgnores } from "./scope.mjs";
+import { typeRules } from "./type-rules.mjs";
 
 const assertDependency = (manifest, lock) => {
   const name = "@servrox/code-quality";
@@ -71,7 +72,7 @@ const assertOverrides = (config) => {
     exportRestrictions.length - 1,
     "Requalify the facade adaptation after an upstream change",
   );
-  assert.equal(config.overrides.length, 3);
+  assert.equal(config.overrides.length, 4);
   assert.deepEqual(config.overrides[0], {
     files: ["site/src/**/*.{js,jsx,ts,tsx}"],
     env: { browser: true },
@@ -87,6 +88,22 @@ const assertOverrides = (config) => {
     rules: {
       "eslint-js/no-restricted-syntax": ["error", ...functionRestrictions, ...countedExports],
     },
+  });
+};
+
+const assertTypeCoverage = (override, gate) => {
+  assert.deepEqual(override.files, ["**/*"]);
+  assert.deepEqual(override.excludeFiles, [
+    "site/src/**",
+    "docs/listing/openai/review-video/src/**",
+  ]);
+  assert.deepEqual(Object.keys(override.rules).toSorted(), [...typeRules].toSorted());
+  assert.deepEqual(new Set(Object.values(override.rules)), new Set(["off"]));
+  assert.deepEqual(gate, {
+    config: "oxlint.config.mjs",
+    disableNestedConfig: true,
+    typeAware: true,
+    baseline: "tools/quality/lint-baseline.json",
   });
 };
 
@@ -138,6 +155,7 @@ export const assertConsumerContract = (subject) => {
   assertDependency(subject.manifest, subject.lock);
   assertPresets(subject.lint);
   assertOverrides(subject.lint);
+  assertTypeCoverage(subject.lint.overrides[3], subject.quality.lint);
   assertCommands(subject.manifest, subject.workflow);
   assert.deepEqual(subject.format, {
     ...sharedFormat,
@@ -162,11 +180,6 @@ export const assertConsumerContract = (subject) => {
     "oxlint.config.mjs",
     "oxfmt.config.mjs",
   ]);
-  assert.deepEqual(subject.quality.lint, {
-    config: "oxlint.config.mjs",
-    disableNestedConfig: true,
-    baseline: "tools/quality/lint-baseline.json",
-  });
   assert.deepEqual(subject.quality.format, {
     config: "oxfmt.config.mjs",
     ignorePath: ".oxfmtignore",

@@ -5,6 +5,7 @@ export default {
   lint: {
     config: "oxlint.config.mjs",
     disableNestedConfig: true,
+    typeAware: true,
     baseline: "tools/quality/lint-baseline.json",
   },
   format: { config: "oxfmt.config.mjs", ignorePath: ".oxfmtignore", threads: 1, roots: ["."] },

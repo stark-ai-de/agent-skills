@@ -7,7 +7,8 @@ import modularity, {
 import react from "@servrox/code-quality/oxlint/react";
 import strict from "@servrox/code-quality/oxlint/strict";
 
-import { sourceIgnores } from "./scripts/quality/scope.mjs";
+import { sourceIgnores, typeAwareRoots } from "./scripts/quality/scope.mjs";
+import { typeRules } from "./scripts/quality/type-rules.mjs";
 
 export default {
   extends: [core, strict, modularity, antiSlop],
@@ -38,6 +39,12 @@ export default {
           ),
         ],
       },
+    },
+    {
+      // Preserve the qualified typed scope while the full pass validates all directives.
+      files: ["**/*"],
+      excludeFiles: typeAwareRoots.map((root) => `${root}/**`),
+      rules: Object.fromEntries([...typeRules].map((rule) => [rule, "off"])),
     },
   ],
 };

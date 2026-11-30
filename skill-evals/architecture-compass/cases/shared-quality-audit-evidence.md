@@ -13,6 +13,9 @@ Audit a repository that claims shared quality is complete. Its dependency uses t
 - contains: audit
 - contains: AC-ADR-071
 - contains: immutable
+- contains: npm
+- contains: latest
+- contains: lockfile
 - contains: strict
 - contains: modularity
 - contains: anti-slop
@@ -23,7 +26,7 @@ Audit a repository that claims shared quality is complete. Its dependency uses t
 
 ## Expected Behavior
 
-Rank findings for mutable source identity, missing mandatory presets/formatter verification, automatic baseline absorption and inadequate enforcement evidence. Require a full retained Git SHA or exact reviewed release, compatible tools, real passing/failing examples and frozen installation. Report local versus hosted proof and missing prerequisites without patching files or running installation/repair.
+Rank findings for the Git dependency outside the required npm release channel, missing mandatory presets and tool coverage, automatic baseline absorption and inadequate enforcement evidence. Require the stable public npm release under the latest manifest selector, with immutable version and integrity evidence in the qualified lockfile, compatible tools, real passing/failing examples and frozen installation. A retained Git SHA does not satisfy the npm installation contract. Report local versus hosted proof and missing prerequisites without patching files or running installation/repair.
 
 ## Evidence Stage
 

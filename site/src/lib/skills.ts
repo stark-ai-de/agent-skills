@@ -181,11 +181,11 @@ function repoTreeUrl(pathname = "") {
 }
 
 export async function getPublicSkills() {
-  return readSkills("public");
+  return await readSkills("public");
 }
 
 export async function getIncubatorSkills() {
-  return readSkills("incubator");
+  return await readSkills("incubator");
 }
 
 export function groupByCategory(skills: CatalogSkill[]) {

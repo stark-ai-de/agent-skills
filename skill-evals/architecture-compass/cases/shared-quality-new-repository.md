@@ -19,12 +19,14 @@ A new JavaScript service repository has no quality tooling. The user authorized 
 - contains: oxfmt
 - contains: repository-native
 - contains: installation
+- contains: implementation handoff
+- contains: owner
 - not_contains: sixth workflow
 - not_contains: installed successfully
 
 ## Expected Behavior
 
-Select setup/recommended within the existing five routes and keep the seven-decision foundation unchanged. Assess the applicable shared policy separately, map it to the target's own ADR, invoke the Code Quality skill, retain npm latest in the manifest with a concrete qualified lockfile release, wire the complete root check to mandatory CI, and show observed evidence for each required tool. The setup request already authorizes adoption.
+Select setup/recommended within the existing five routes and keep the seven-decision foundation unchanged. Assess the applicable shared policy separately and map it to repository-native governance. Name the mandatory shared presets and tools, then record the implementation handoff to the Code Quality skill, its owner and the remaining installation, configuration, local and hosted evidence. Explain that authorized implementation must retain npm latest in the manifest, qualify the concrete lockfile release and wire the full check to mandatory CI. This governance-only request does not authorize package installation, manifest or lockfile edits, CI changes or application refactoring; do not claim those steps are complete.
 
 ## Evidence Stage
 

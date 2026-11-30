@@ -26,7 +26,11 @@ Pass options such as `--base` and `--json` directly to the pnpm script. Use `--`
 
 The Git-scoped `quality:check:changed` command checks without the lint migration allowance. Existing debt in touched files can therefore fail this focused check. Use `quality:report -- <files>` to inspect those findings against the approved allowance, and the full `quality:check` to evaluate the required suite.
 
-The complete gate runs shared lint, format, Knip, clone detection and dependency analysis. The `lint` extension preserves native correctness for repository scripts. The `quality:lint:types` extension runs the enabled type-aware rules for the site and review-video source. The complete shared lint gate covers the ordinary rules in those sources. Format uses the root Oxfmt configuration and `.oxfmtignore`. Fixes require explicit maintained files. Review the resulting diff and run the complete gate before committing.
+The complete gate runs shared lint, format, Knip, clone detection and dependency analysis. The `lint` extension preserves native correctness for repository scripts. Shared lint enables type analysis within the two qualified roots in `scripts/quality/scope.mjs`: `site/src` and `docs/listing/openai/review-video/src`. Outside those roots, only type-aware rules are disabled; ordinary rules remain active. The full pass validates unused directives against every applicable rule, including typed rules in the qualified roots.
+
+The `quality:lint:types` extension independently requires zero type-aware findings in those roots, preserving inherited rule options and scoped overrides. This filtered pass does not reject directives for ordinary rules it omits. Format uses the root Oxfmt configuration and `.oxfmtignore`. Fixes require explicit maintained files. Review the resulting diff and run the complete gate before committing.
+
+The type-aware extension creates a uniquely named temporary configuration beside `oxlint.config.mjs` and removes it after the child process exits. Keeping that directory context preserves native override and ignore patterns; the extension requires a writable repository root.
 
 The `quality:architecture:site` extension also analyzes the site with `site/tsconfig.json`. Astro preserves value imports under `verbatimModuleSyntax`, including imports referenced only in type positions; these edges must participate in runtime-cycle checks. Explicit `import type` edges remain erased. The full architecture gate continues to cover the other maintained source without imposing the site's compiler settings on the review video.
 
