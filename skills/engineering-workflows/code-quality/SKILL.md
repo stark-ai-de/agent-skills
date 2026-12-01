@@ -59,7 +59,7 @@ Run these scripts from the repository root with the owning package manager, for 
 | `quality:fix`           | Apply supported fixes to explicitly selected files and recheck them   |
 | `quality:doctor`        | Inspect versions, scripts, configuration and source coverage          |
 
-Save a diagnostic report with `pnpm run quality:report --json > /tmp/quality-report.json`.
+Save a diagnostic report with `pnpm --silent run quality:report --json > /tmp/quality-report.json`.
 `quality:report` returns zero for a successfully collected report even when `ok` is false.
 A blocked gate makes the report command fail. Use `quality:check` for the blocking CI result.
 
