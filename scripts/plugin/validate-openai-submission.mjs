@@ -11,6 +11,7 @@ import {
   isGeneratedCachePath,
   listTrackedSourceFiles,
 } from "../lib/plugin-projections.mjs";
+import { archivedImageErrors, openAiImageFiles } from "../lib/openai-images.mjs";
 import { openAiManifestFromListing, readOpenAiListing } from "../lib/openai-projection.mjs";
 import { listingForProfile, openAiProfile, profilePackageFiles } from "../lib/openai-profiles.mjs";
 import {
@@ -200,20 +201,19 @@ try {
     }
   }
 
-  const expectedRoots = new Set([
+  const imageFiles = openAiImageFiles(listing);
+  const expectedFiles = new Set([
     ".codex-plugin/plugin.json",
-    "assets/composer-icon.png",
-    "assets/logo.png",
+    ...imageFiles.map(({ name }) => `assets/${name}`),
+    ...extra.map((file) => file.path),
     "LICENSE",
     "README.md",
     "SOURCE-MANIFEST.json",
   ]);
-  for (const rootEntry of expectedRoots) {
-    if (!Object.prototype.hasOwnProperty.call(files, rootEntry)) {
-      errors.push(`OpenAI submission archive is missing ${rootEntry}`);
-    }
-  }
-  const expectedFiles = new Set([...expectedRoots, ...extra.map((file) => file.path)]);
+
+  const verifiedImages = listingValidation.errors.length === 0 ? imageFiles : [];
+  errors.push(...archivedImageErrors(root, files, verifiedImages));
+
   for (const file of extra)
     if (!files[file.path] || hashBytes(files[file.path]) !== hashBytes(Buffer.from(file.content)))
       errors.push(`submission profile file mismatch: ${file.path}`);

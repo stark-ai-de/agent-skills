@@ -7,6 +7,7 @@ import { load as parseYaml } from "js-yaml";
 import { loadValidatedBundle } from "./bundle-contract.mjs";
 import { loadActiveSnapshotFacts } from "./contract-snapshots.mjs";
 import { packageAuthorName, pluginIdentity, readRepoPackage } from "./release-descriptor.mjs";
+import { reviewCaseErrors } from "./openai-review-cases.mjs";
 import { assertInside } from "./plugin-projections.mjs";
 import { readOpenAiListing } from "./openai-projection.mjs";
 import { PORTAL_GLYPHS } from "./openai-directory.mjs";
@@ -276,7 +277,11 @@ export function validateOpenAiYaml(root, entry) {
   return errors;
 }
 
-function validateMcpSubmission(submission, errors) {
+function validateMcpSubmission(root, submission, errors) {
+  if (submission === undefined) {
+    return;
+  }
+
   if (!isMapping(submission)) {
     errors.push("listing.mcpSubmission must be a mapping");
     return;
@@ -286,25 +291,12 @@ function validateMcpSubmission(submission, errors) {
   if (!isMapping(review) || !isMapping(review.test_cases)) {
     errors.push("listing.mcpSubmission.review.test_cases must be a mapping");
   } else {
-    for (const kind of ["positive", "negative"]) {
-      const cases = review.test_cases[kind];
-      if (!Array.isArray(cases) || cases.length === 0) {
-        errors.push(`listing.mcpSubmission.review.test_cases.${kind} must be a nonempty array`);
-        continue;
-      }
-      for (const entry of cases) {
-        const fields =
-          kind === "positive"
-            ? ["description", "prompt", "tools_triggered", "expected_behavior"]
-            : ["description", "prompt", "expected_behavior"];
-        if (
-          !isMapping(entry) ||
-          fields.some((field) => typeof entry[field] !== "string" || !entry[field].trim())
-        ) {
-          errors.push(`listing.mcpSubmission.review.test_cases.${kind} contains an invalid case`);
-        }
-      }
-    }
+    errors.push(
+      ...reviewCaseErrors(
+        review.test_cases,
+        loadActiveSnapshotFacts(root, "openaiSubmission").reviewCaseCounts,
+      ),
+    );
     if (
       typeof review.commerce !== "boolean" ||
       typeof review.commerce_description !== "string" ||
@@ -353,7 +345,7 @@ export function validateOpenAiListing(root) {
   } catch (error) {
     return { bundle, listing: null, errors: [error.message] };
   }
-  if (listing.mcpSubmission !== undefined) validateMcpSubmission(listing.mcpSubmission, errors);
+  validateMcpSubmission(root, listing.mcpSubmission, errors);
   const plugin = listing.plugin;
   if (!isMapping(plugin)) {
     errors.push("listing.plugin must be a mapping");
