@@ -10,7 +10,7 @@ Parent product: [stark AI Focus plugin](focus-plugin-spec.md).
 
 ## 1. Outcome and authorization
 
-Provide one portable skill that enables, updates, diagnoses and removes Bionic Reading for a selected coding agent. The skill chooses a supported display extension where available and a persistent prompt integration otherwise. Develop the extension and installer in this repository as a separately versioned workspace package. The independently named Focus plugin also provides a conversational ChatGPT Web route from the same canonical skill; that route does not run the local installer.
+Provide one portable skill that enables, updates, diagnoses and removes Bionic Reading for a selected coding agent. The skill chooses a supported display extension where available and a persistent prompt integration otherwise. Develop the extension and installer in this repository as a separately versioned workspace package. The independently named Focus plugin also provides a conversational ChatGPT Web route from the same canonical skill; that route does not run the local installer. Its first release includes a separate selected-text Reader route through MCP, consuming this package's pure formatter under the parent contract.
 
 The maintainer requested a final, implementation-ready specification and pull request in `stark-ai-de/agent-skills`. This document fixes the initial architecture, command contracts, algorithms and delivery sequence. Acceptance of the proposed ADR follows normal PR review; implementation, personal installation, package publication, catalog promotion and merge remain separate actions.
 
@@ -28,12 +28,12 @@ Required capabilities are:
 - Selection of the executing agent by trustworthy host evidence, with an explicit target override.
 - Personal-profile installation only in v1 for local coding agents, with read-only diagnosis of project overrides.
 - Current-conversation activation in ChatGPT Web through the installed Focus plugin, without a local executable or account-global setting change.
-- Deterministic, Markdown-aware rendering for Pi and an original shared prompt template for other supported clients.
+- Deterministic, Markdown-aware rendering for Pi, the same pure formatter for the parent-owned Reader service, and an original shared prompt template for other supported clients.
 - Owned configuration changes, repeatable setup, bounded updates, drift diagnosis and removal that preserves later user changes.
 - A versioned compatibility manifest, JSON CLI results, fixture tests, native-host qualification and independent npm release ownership.
 - A clearly reported manual prompt fallback when the target cannot be configured automatically.
 
-Excluded from this release are project-scope writes, incremental formatting of unfinished responses, browser extensions, Open WebUI, ChatGPT account settings, Cursor settings automation, arbitrary third-party agents, custom frontends, response-rewriting lifecycle hooks, terminal prototype patches, model-provider middleware, historical transcript rewriting and changes to other reading preferences. These are possible later adapters, not implied support. The Focus parent specification owns broader response-structure preferences and optional future MCP/UI capabilities. Personal profiles and final-response rendering keep the local implementation bounded; project precedence still matters for diagnosis.
+Excluded from this feature release are project-scope writes, incremental formatting of unfinished responses, browser extensions, Open WebUI, ChatGPT account settings, Cursor settings automation, arbitrary third-party agents, general-purpose custom frontends, response-rewriting lifecycle hooks, terminal prototype patches, model-provider middleware, historical transcript rewriting and changes to other reading preferences. These are possible later adapters, not implied support. The dedicated Reader UI and MCP service are part of the Focus plugin's first release and are owned by the parent specification, alongside broader response-structure preferences. This exception does not imply support for arbitrary frontends or transcript-wide rendering. Personal profiles and final-response rendering keep the local implementation bounded; project precedence still matters for diagnosis.
 
 The spec PR changes documentation and its indexes only. It creates no installable skill, package implementation, dependency, workflow, runtime configuration or generated plugin projection.
 
@@ -59,7 +59,7 @@ Earlier suggestions that all agents could share a renderer, that Cursor user rul
 
 ## 4. Architecture and ownership
 
-The skill is the operational entry point. The package owns executable detection, planning, configuration editing, rendering, installation state and canonical prompt generation. The skill applies its generated prompt asset directly for the conversational ChatGPT route; it does not bootstrap the package for that route. Host adapters contain only the differences required by their supported integration surfaces.
+The skill is the operational entry point. The package owns executable detection, planning, configuration editing, rendering, installation state and canonical prompt generation. The skill applies its generated prompt asset directly for the conversational ChatGPT route; it does not bootstrap the package for that route. Host adapters contain only the differences required by their supported integration surfaces. The parent-owned `packages/focus-mcp/` consumes the public pure transform for completed, explicitly selected Reader input; it does not copy the formatter or use installer internals. Reader requests are a separate plugin tool route and do not add workflows to this skill's four-workflow inventory.
 
 ```mermaid
 flowchart TD
@@ -279,7 +279,7 @@ Do not create a global `AGENTS.md`, because doing so can suppress the user's exi
 
 ### ChatGPT Web through the Focus plugin
 
-When the installed Focus plugin exposes this skill, apply the packaged prompt asset in the current conversation. No Node runtime, package download, local executor, MCP server or configuration-directory write is required. The plugin and skill admission/packaging contract belongs to the [Focus specification](focus-plugin-spec.md); the feature name and npm package remain `bionic-reading` and `@stark-ai/bionic-reading`.
+When the installed Focus plugin exposes this skill, apply the packaged prompt asset in the current conversation. This conversational preference route requires no Node runtime, package download, local executor, MCP call or configuration-directory write. The plugin additionally includes the parent-owned Reader MCP service from its first release. An explicit selected-text request uses that separate Reader tool route; it does not implicitly enable conversational emphasis, change a local installation or run the four workflows below. The plugin, Reader and skill admission/packaging contracts belong to the [Focus specification](focus-plugin-spec.md); the feature name and npm package remain `bionic-reading` and `@stark-ai/bionic-reading`.
 
 The four workflows retain explicit, host-appropriate meanings:
 
@@ -563,9 +563,9 @@ Package preparation and npm publication are distinct. The package workflow verif
 
 The compatibility manifest and skill bootstrap reference exact qualified runtime versions. An update first resolves an authorized stable candidate, compares its compatibility and the existing installation state, then executes that exact candidate's installer as specified in section 10. It must not update the agent application, every extension, unrelated dependencies, the catalog root version or system runtimes.
 
-On public skill promotion, move the canonical candidate to `skills/productivity/bionic-reading/`, remove the internal marker, add OpenAI metadata where applicable, register the new public productivity category as required, update existing catalog/eval/manifests and regenerate selected plugin projections. Focus membership and its independent generated artifact follow the parent specification; adding this feature does not automatically add it to the existing Developer products. Generated copies must be byte-identical; do not hand-edit them. A skills-only archive remains skills-only. Do not embed the npm runtime into every plugin or modify existing product identities without a separate reviewed distribution change.
+On public skill promotion, move the canonical candidate to `skills/productivity/bionic-reading/`, remove the internal marker, add OpenAI metadata where applicable, register the new public productivity category as required, update existing catalog/eval/manifests and regenerate selected plugin projections. Focus membership and its independent generated artifact follow the parent specification; adding this feature does not automatically add it to the existing Developer products. Generated copies must be byte-identical; do not hand-edit them. The Focus artifact includes its required remote MCP configuration from the first release; any Reader UI assets follow the parent packaging contract. The service deploys separately and consumes a pinned formatter build. Do not embed the npm runtime or server bundle in the ChatGPT plugin archive, change existing skills-only product payloads, or modify existing product identities without a separate reviewed distribution change.
 
-Rollout order is: core and installer fixtures; Pi/Codex disposable-profile qualification; Claude/OpenCode qualification; packed-package clean install and scoped release tests; explicit package release; explicit public skill admission and selected bundle integration. Every stage may be reviewed independently while preserving the same interfaces.
+Rollout order for local integrations is: core and installer fixtures; Pi/Codex disposable-profile qualification; Claude/OpenCode qualification; packed-package clean install and scoped release tests; explicit package release; explicit public skill admission and selected bundle integration. The parent Reader implementation may consume the qualified pure core in parallel with local-host work and follows its own service/UI qualification and first-publication gates. Every stage may be reviewed independently while preserving the same interfaces.
 
 ## 15. ADR gate, risks and completion
 

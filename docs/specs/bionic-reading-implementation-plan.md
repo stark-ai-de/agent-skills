@@ -4,11 +4,11 @@
 
 **Goal:** Enable Bionic Reading through one portable setup skill and a separately versioned runtime with supported host integrations.
 
-**Architecture:** The skill delegates deterministic work to `@stark-ai/bionic-reading`. The package contains a pure Markdown transform, a native Pi extension, targeted prompt adapters and an ownership-aware installer. One repository holds the sources; runtime and catalog release identities remain distinct.
+**Architecture:** The skill delegates deterministic work to `@stark-ai/bionic-reading`. The package contains a pure Markdown transform, a native Pi extension, targeted prompt adapters and an ownership-aware installer. The Focus Reader MCP service consumes that same public transform; its UI, transport and deployment follow the parent specification. One repository holds the sources; runtime, plugin and catalog release identities remain distinct.
 
 **Tech stack:** Existing pnpm workspace and TypeScript 7 build lane on Node.js 24.18.0 or later; ES2022 ESM compatible with Node.js 22.19.0 or later; Node's built-in test runner; public Pi extension API; unified 11.0.5, remark-parse 11.0.0, remark-gfm 4.0.1, remark-math 6.0.0 and remark-frontmatter 5.0.0; jsonc-parser 3.3.1 for narrow JSON/JSONC edits. Use the existing shared quality policy.
 
-**Spec:** [Bionic Reading specification](bionic-reading-spec.md), a feature of the independently distributed [Focus plugin](focus-plugin-spec.md). The parent owns plugin composition, packaging and ChatGPT Web qualification; this plan owns the renderer and installer. [ADR-0081](../adrs/0081-own-bionic-reading-as-a-skill-and-versioned-package.short.md) ([Long, canonical](../adrs/0081-own-bionic-reading-as-a-skill-and-versioned-package.long.md) · [Guide](../adrs/0081-own-bionic-reading-as-a-skill-and-versioned-package.guide.md)) remains Proposed. This plan is not execution or publication authorization.
+**Spec:** [Bionic Reading specification](bionic-reading-spec.md), a feature of the independently distributed [Focus plugin](focus-plugin-spec.md). The parent owns plugin composition, packaging, its first-release Reader/MCP service and ChatGPT Web qualification; this plan owns the shared formatter and local installer. [ADR-0081](../adrs/0081-own-bionic-reading-as-a-skill-and-versioned-package.short.md) ([Long, canonical](../adrs/0081-own-bionic-reading-as-a-skill-and-versioned-package.long.md) · [Guide](../adrs/0081-own-bionic-reading-as-a-skill-and-versioned-package.guide.md)) remains Proposed. This plan is not execution or publication authorization.
 
 ## Global constraints
 
@@ -18,9 +18,9 @@
 - Initial Pi qualification target: v1.7.0 at `fb0fe823539f6d04850f6e34748c01f01f212e1f`; explicit assistant filtering has a feature floor of v1.5.1.
 - Consumer runtime floor: Node.js 22.19.0; test the packed package there and on the repository's Node.js 24.18.0-or-later development lane without downgrading TypeScript.
 - Preserve source bytes outside inserted emphasis; disabled and streaming rendering are byte-identical. Format completed responses only.
-- Native rendering never changes model context or stored session messages. Prompt routes disclose their different behavior.
+- Native Pi rendering never changes model context or stored session messages. Prompt routes disclose their different behavior; the parent Reader receives only explicitly selected input through its separate tool route.
 - `setup`, `update`, `doctor`, `uninstall` are the complete skill workflow inventory.
-- Personal profiles are the only v1 filesystem-installation scope. The Focus plugin adds current-conversation ChatGPT activation without local execution. Diagnose project overrides without writing project files; other-machine targets require explicit intent.
+- Personal profiles are the only v1 filesystem-installation scope. The Focus plugin adds current-conversation ChatGPT activation without local execution and a separate Reader MCP tool route. Reader use does not run installation workflows or enable conversation preferences. Diagnose project overrides without writing project files; other-machine targets require explicit intent.
 - Run the exact selected package release for setup/update; its executable and bundled assets determine the installed version. `--version` only prints program version.
 - Omitted setup/update options preserve recorded preferences. Uninstall must resolve owned files without a current host executable or version.
 - No prototype patches, response-rewriting lifecycle hooks, speculative client settings or automatic updates of other software.
@@ -43,7 +43,7 @@ The following input classes require explicit tests in their owning tasks:
 
 **Consumes:** specification sections 4 and 7; repository compiler/runtime/quality configuration.
 
-**Produces:** the exact `BionicOptions`, `RenderContext`, `TransformResult` and `transformMarkdown(markdown, options, context)` public contract from the spec; a packed ESM export independent of Pi.
+**Produces:** the exact `BionicOptions`, `RenderContext`, `TransformResult` and `transformMarkdown(markdown, options, context)` public contract from the spec; a packed ESM export independent of Pi. This is the dependency boundary for the parent Reader service, which supplies `{ isStreaming: false }` for completed selected input and reuses the same fixtures, options and preservation contract. The Reader may be implemented after this task without waiting for unrelated local-host adapters; it must not fork the transform or bootstrap npm inside ChatGPT.
 
 - [ ] Add failing golden fixtures asserting `Reading helps us focus.` becomes `**Read**ing **hel**ps us **foc**us.` with the defaults, short words remain plain, and disabled input is identical.
 - [ ] Add preservation fixtures for every construct in section 7, combining marks, emoji, paths, flags, identifiers, entities, escaped text and repeated application to a partially bold word.
@@ -124,7 +124,7 @@ The following input classes require explicit tests in their owning tasks:
 - [ ] Write the skill's trigger/route logic and references: existing-authorization reuse, explicit target, cloud/local boundary, personal-profile announcement, exact-release invocation and stale-evidence reporting. Separate `runtimeVersion` from observed `installationVersion` in output.
 - [ ] Exercise an update across two package fixtures with different template versions. Prove the selected release's executable applies its own template/migration and preserves stored options; do not pass a desired version into the old CLI.
 - [ ] Test realistic agent invocations for setup/update/doctor/uninstall, bare options requests, ambiguous targets, remote execution and an existing conflicting Claude style. Use independent evaluators without leaking expected outcomes.
-- [ ] Add the ChatGPT conversational setup/update/doctor/disable route using the packaged asset; distinguish it from plugin package management and persistent local setup. Assert it needs no executor, package bootstrap or account-setting write.
+- [ ] Add the ChatGPT conversational setup/update/doctor/uninstall route using the packaged asset, with uninstall meaning conversation disable; distinguish it from plugin package management, the parent Reader tool route and persistent local setup. Assert it needs no executor, package bootstrap, MCP call or account-setting write. Explicit selected-text Reader requests follow the parent route without enabling either presentation skill or running installation workflows.
 - [ ] Generate the skill's fallback template from the canonical package asset and assert byte identity. Install the candidate skill through clean-copy discovery; verify offline/manual output without registry access, then run its package bootstrap in a clean directory to prove no repository-relative runtime dependency.
 - [ ] Run the owning package, skill, formatting and quality gates. Preserve the existing compiler lane and migration allowances.
 
