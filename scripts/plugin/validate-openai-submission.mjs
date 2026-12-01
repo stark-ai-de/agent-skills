@@ -11,11 +11,8 @@ import {
   isGeneratedCachePath,
   listTrackedSourceFiles,
 } from "../lib/plugin-projections.mjs";
-import {
-  openAiImageFiles,
-  openAiManifestFromListing,
-  readOpenAiListing,
-} from "../lib/openai-projection.mjs";
+import { archivedImageErrors, openAiImageFiles } from "../lib/openai-images.mjs";
+import { openAiManifestFromListing, readOpenAiListing } from "../lib/openai-projection.mjs";
 import { listingForProfile, openAiProfile, profilePackageFiles } from "../lib/openai-profiles.mjs";
 import {
   assertNoPathCollisions,
@@ -205,30 +202,18 @@ try {
   }
 
   const imageFiles = openAiImageFiles(listing);
-  const expectedRoots = new Set([
+  const expectedFiles = new Set([
     ".codex-plugin/plugin.json",
     ...imageFiles.map(({ name }) => `assets/${name}`),
+    ...extra.map((file) => file.path),
     "LICENSE",
     "README.md",
     "SOURCE-MANIFEST.json",
   ]);
-  for (const rootEntry of expectedRoots) {
-    if (!Object.prototype.hasOwnProperty.call(files, rootEntry)) {
-      errors.push(`OpenAI submission archive is missing ${rootEntry}`);
-    }
-  }
-  if (listingValidation.errors.length === 0) {
-    for (const image of imageFiles) {
-      const archived = files[`assets/${image.name}`];
-      if (
-        archived &&
-        hashBytes(archived) !== hashBytes(fs.readFileSync(path.join(root, image.source)))
-      ) {
-        errors.push(`OpenAI submission archive changed assets/${image.name}`);
-      }
-    }
-  }
-  const expectedFiles = new Set([...expectedRoots, ...extra.map((file) => file.path)]);
+
+  const verifiedImages = listingValidation.errors.length === 0 ? imageFiles : [];
+  errors.push(...archivedImageErrors(root, files, verifiedImages));
+
   for (const file of extra)
     if (!files[file.path] || hashBytes(files[file.path]) !== hashBytes(Buffer.from(file.content)))
       errors.push(`submission profile file mismatch: ${file.path}`);

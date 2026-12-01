@@ -1,3 +1,16 @@
+const reviewSteps = (profile, repository, releaseSha) =>
+  ({
+    http: [
+      "- For initial remote MCP review verify the stable public HTTPS endpoint, domain challenge, tool scan, exactly five positive and three negative cases, representative demo and current legal URLs.",
+      "- Imported review cases are package-managed. Edit the source and upload a new ZIP; enter any reviewer credentials only in the secure portal form.",
+      `- After publication, hosted tool changes use daily or manual scans and independent automated checks. Preserve compatibility with held live definitions; see [MCP updates](https://github.com/${repository}/blob/${releaseSha}/docs/publishing.md#mcp-updates-after-publication).`,
+    ],
+    none: ["- Skills-only plugins do not need MCP review cases or a demo recording."],
+    stdio: [
+      "- Confirm partner allowlisting for local MCP submissions, test the packaged server in a clean desktop installation, and follow the [desktop-only submission requirements](https://developers.openai.com/plugins/deploy/desktop-only).",
+    ],
+  })[profile?.transport ?? "none"];
+
 function publicPublisher(listing) {
   const publisher = listing?.publisher;
   if (!publisher || typeof publisher !== "object" || Array.isArray(publisher)) {
@@ -118,13 +131,7 @@ export function renderOpenAiSubmissionChecklist(
         ]),
     "- An in-progress review or repairable package, permission, DNS or service error does not trigger fallback. Resolve product review findings on the same route.",
     "- Keep private eligibility and portal observations in the maintainer workflow. Do not wait for support before an otherwise permitted new submission.",
-    ...((listing.submissionProfile?.transport ?? "none") === "http"
-      ? [
-          "- For initial MCP review verify the stable public HTTPS endpoint, domain challenge, tool scan, exactly five positive and three negative cases, representative demo and current legal URLs.",
-          "- Imported review cases are package-managed. Edit the source and upload a new ZIP; enter any reviewer credentials only in the secure portal form.",
-          `- After publication, hosted tool changes use daily or manual scans and independent automated checks. Preserve compatibility with held live definitions; see [MCP updates](https://github.com/${repository}/blob/${releaseSha}/docs/publishing.md#mcp-updates-after-publication).`,
-        ]
-      : ["- Skills-only plugins do not need MCP review cases or a demo recording."]),
+    ...reviewSteps(listing.submissionProfile, repository, releaseSha),
     "",
     "## Checklist",
     "",

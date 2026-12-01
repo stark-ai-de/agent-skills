@@ -109,8 +109,8 @@ not a freeze and must not reuse the freeze hash:
 - 2,249,344 bytes
 - dirty working tree; evidence JSON was not regenerated
 
-The current `SOURCE_TREE_HASH_RECIPE` hashes `site/public/logo.png` and
-`site/public/logo-dark.png`. The committed evidence recipe still cites
+The current `SOURCE_TREE_HASH_RECIPE` includes the two listing logos and both
+[Composer icons](#composer-icon-handoff). The committed evidence recipe still cites
 `site/public/icon-512.png` until a maintainer regenerates evidence from a
 clean tagged identity. Do not treat the committed evidence file as current
 proof of the logo swap or of the ChatGPT plugin URL.

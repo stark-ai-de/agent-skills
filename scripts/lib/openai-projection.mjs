@@ -4,6 +4,7 @@ import process from "node:process";
 import { listingForProfile, profilePackageFiles } from "./openai-profiles.mjs";
 
 import { canonicalJson, hashBytes, loadValidatedBundle } from "./bundle-contract.mjs";
+import { openAiImageFiles, stagedImageErrors } from "./openai-images.mjs";
 import { LISTING_PATH, readOpenAiListing } from "./openai-listing.mjs";
 import {
   RETIRED_OPENAI_ADAPTER_TARGET,
@@ -46,18 +47,6 @@ function resolveAsset(root, relativeAsset) {
   const asset = path.resolve(root, relativeAsset);
   assertInside(root, asset);
   return asset;
-}
-
-export function openAiImageFiles(listing) {
-  const { assets } = listing.plugin;
-  return Object.entries({
-    logo: "logo.png",
-    composerIcon: "composer-icon.png",
-    ...(assets.logoDark !== undefined ? { logoDark: "logo-dark.png" } : {}),
-    ...(assets.composerIconDark !== undefined
-      ? { composerIconDark: "composer-icon-dark.png" }
-      : {}),
-  }).map(([field, name]) => ({ field, name, source: assets[field] }));
 }
 
 export function openAiManifestFromListing(listing) {
@@ -285,24 +274,7 @@ export function validateOpenAiProjection({ root, targetRoot, bundle, listing }) 
   }
   const assetsRoot = path.join(targetRoot, "assets");
   if (fs.existsSync(assetsRoot)) {
-    const assetNames = fs.readdirSync(assetsRoot).sort();
-    const expectedAssets = prepareOpenAiWrite(root, listing).assetFiles;
-    if (
-      JSON.stringify(assetNames) !== JSON.stringify(expectedAssets.map(({ name }) => name).sort())
-    ) {
-      errors.push("OpenAI adapter assets do not match the listing image fields");
-    }
-    for (const { name, source } of expectedAssets) {
-      const actual = path.join(assetsRoot, name);
-      if (
-        !fs.existsSync(actual) ||
-        !fs.lstatSync(actual).isFile() ||
-        fs.lstatSync(actual).isSymbolicLink() ||
-        hashBytes(fs.readFileSync(actual)) !== hashBytes(fs.readFileSync(source))
-      ) {
-        errors.push(`OpenAI adapter image mismatch: assets/${name}`);
-      }
-    }
+    errors.push(...stagedImageErrors(assetsRoot, prepareOpenAiWrite(root, listing).assetFiles));
   }
 
   if (fs.existsSync(path.join(targetRoot, "skills"))) {
@@ -349,4 +321,5 @@ export function syncOpenAiProjection({ root = process.cwd(), target, check = fal
   return { ...result, listing, pluginManifest };
 }
 
-export { LISTING_PATH, readOpenAiListing };
+export { LISTING_PATH };
+export { readOpenAiListing };
