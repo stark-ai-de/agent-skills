@@ -10,7 +10,7 @@ For spec policy, naming, ADR linkage, and documentation update rules, see [`../s
 
 ## Tracked Specs
 
-- [`focus-plugin-spec.md`](focus-plugin-spec.md) - Independent stark AI Focus plugin with two canonical productivity skills and a selected-text Reader backed by MCP from its first release; owns ChatGPT Web behavior, root-manifest packaging, service/UI qualification and release evidence. Parent of the Bionic feature contract. Documentation only; implementation, deployment and publication remain pending.
+- [`focus-plugin-spec.md`](focus-plugin-spec.md) - Independent stark AI Focus plugin with an adaptive human/handoff router, independent Bionic Reading and a selected-text Reader backed by MCP from its first release; owns ChatGPT Web behavior, root-manifest packaging, service/UI qualification and release evidence. Parent of the Bionic feature contract. Documentation only; implementation, deployment and publication remain pending.
 
 - [`bionic-reading-spec.md`](bionic-reading-spec.md) - Focus feature contract for conversational formatting and portable setup/update/doctor/uninstall, native Pi renderer, prompt integrations, reversible ownership and independent runtime distribution; [implementation plan](bionic-reading-implementation-plan.md). Documentation only; runtime and public admission remain pending.
 
@@ -35,3 +35,5 @@ For spec policy, naming, ADR linkage, and documentation update rules, see [`../s
 - [`stark-ai-developer-agent-plugin-spec.md`](stark-ai-developer-agent-plugin-spec.md) - phased portable Agent Plugins core and separate OpenAI adapter contract for **stark AI Developer**.
 
 - [`review-fix-swarm-spec.md`](review-fix-swarm-spec.md) - Bounded review/fix/simplification contract, fixture safety, semantic adjudication and CODEX pilot qualification.
+
+- [Output defaults checkpoint](output-defaults-spec.md) — historical input to the Focus router and dependency decision.

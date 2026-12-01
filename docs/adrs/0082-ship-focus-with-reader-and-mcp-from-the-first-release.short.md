@@ -34,3 +34,5 @@ The maintainer selected the Reader with MCP for the first publication of the bro
 - Risk: Service availability, safe rendering and selected-text handling need their own tests and operational evidence; a valid archive alone is insufficient.
 
 Follow the [Focus specification](../specs/focus-plugin-spec.md). This decision remains Proposed; no plugin, service deployment or public listing is created by the documentation PR.
+
+The [Focus router dependency decision](0083-bundle-reviewed-focus-profile-dependencies.long.md) governs generated profiles. Bionic emphasis and the selected-text Reader have separate activation and state.

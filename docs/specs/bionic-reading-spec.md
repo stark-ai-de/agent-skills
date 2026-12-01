@@ -8,6 +8,8 @@ Proposed skill: `bionic-reading`.
 Proposed runtime package: `@stark-ai/bionic-reading`.
 Parent product: [stark AI Focus plugin](focus-plugin-spec.md).
 
+Verify that router auto/manual/off/reset and Ponytail selections leave Bionic state untouched. Apply emphasis once to eligible prose after routing. Reader controls affect only the open view. The [parent routing matrix](focus-plugin-spec.md#3-adaptive-output-routing) owns cross-axis fixtures.
+
 ## 1. Outcome and authorization
 
 Provide one portable skill that enables, updates, diagnoses and removes Bionic Reading for a selected coding agent. The skill chooses a supported display extension where available and a persistent prompt integration otherwise. Develop the extension and installer in this repository as a separately versioned workspace package. The independently named Focus plugin also provides a conversational ChatGPT Web route from the same canonical skill; that route does not run the local installer. Its first release includes a separate selected-text Reader route through MCP, consuming this package's pure formatter under the parent contract.

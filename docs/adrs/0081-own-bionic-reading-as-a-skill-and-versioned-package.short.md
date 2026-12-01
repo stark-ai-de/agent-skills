@@ -34,3 +34,5 @@ The feature includes both a portable agent workflow and executable integrations 
 - Risk: Treating co-location as release coupling could alter catalog/profile artifacts or make installed skills depend on unavailable sibling source files.
 
 See the [implementation specification](../specs/bionic-reading-spec.md) for capability selection, configuration ownership, host evidence and acceptance criteria. This record remains Proposed until maintainer acceptance.
+
+The [Focus router dependency decision](0083-bundle-reviewed-focus-profile-dependencies.long.md) governs generated profiles. Bionic emphasis and the selected-text Reader have separate activation and state.

@@ -10,6 +10,8 @@
 
 **Spec:** [Bionic Reading specification](bionic-reading-spec.md), a feature of the independently distributed [Focus plugin](focus-plugin-spec.md). The parent owns plugin composition, packaging, its first-release Reader/MCP service and ChatGPT Web qualification; this plan owns the shared formatter and local installer. [ADR-0081](../adrs/0081-own-bionic-reading-as-a-skill-and-versioned-package.short.md) ([Long, canonical](../adrs/0081-own-bionic-reading-as-a-skill-and-versioned-package.long.md) · [Guide](../adrs/0081-own-bionic-reading-as-a-skill-and-versioned-package.guide.md)) remains Proposed. This plan is not execution or publication authorization.
 
+Verify that router auto/manual/off/reset and Ponytail selections leave Bionic state untouched. Apply emphasis once to eligible prose after routing. Reader controls affect only the open view. The [parent routing matrix](focus-plugin-spec.md#3-adaptive-output-routing) owns cross-axis fixtures.
+
 ## Global constraints
 
 - Defaults: `enabled: true`, `prefixRatio: 0.5`, `minWordLength: 3`.

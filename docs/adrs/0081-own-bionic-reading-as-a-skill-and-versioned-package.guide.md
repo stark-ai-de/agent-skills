@@ -47,3 +47,5 @@ This guide is non-normative. [Long](0081-own-bionic-reading-as-a-skill-and-versi
 ## Revisit
 
 Create a new ADR that supersedes this record if ownership moves to a separate repository, independent consumers require package decomposition, or package/catalog publication coupling changes. For an accepted decision, update both sides of any supersession without rewriting the locked decision text.
+
+The [Focus router dependency decision](0083-bundle-reviewed-focus-profile-dependencies.long.md) governs generated profiles. Bionic emphasis and the selected-text Reader have separate activation and state.

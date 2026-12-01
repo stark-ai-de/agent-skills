@@ -24,7 +24,7 @@ This guide is non-normative. [Long](0082-ship-focus-with-reader-and-mcp-from-the
 ## How to apply
 
 - Keep the two canonical skill candidates under `incubator/skills/productivity/`; admit them explicitly before public packaging under `skills/productivity/`.
-- Own Focus identity and membership in `plugins/stark-ai-focus.source.json`; generate the root-manifest package from unchanged skill trees, with its required remote MCP configuration.
+- Own Focus identity and membership in `plugins/stark-ai-focus.source.json`; generate the root-manifest package from canonical skill trees plus generated profile references and notices, with its required remote MCP configuration.
 - Own the Reader MCP implementation, UI and deployment evidence under `packages/focus-mcp/`. Consume the public Bionic formatter; do not copy it or import installer internals.
 - Keep the explicit Reader tool route separate from conversation preferences and local-agent installation. Opening the Reader neither enables a mode nor changes a local profile.
 - Include the useful Reader in the first qualified release. Keep synchronization, account state and reminders deferred; preserve existing Developer generators, versions and release subjects.
@@ -49,3 +49,5 @@ This guide is non-normative. [Long](0082-ship-focus-with-reader-and-mcp-from-the
 ## Revisit
 
 Review a successor decision if source ownership moves to another repository, the product identity splits, account-backed storage is added, or shared canonical/runtime ownership changes. Recheck mutable platform support before qualifying a new distribution. This guide's date records design/source inspection, not a live plugin installation or service deployment.
+
+The [Focus router dependency decision](0083-bundle-reviewed-focus-profile-dependencies.long.md) governs generated profiles. Bionic emphasis and the selected-text Reader have separate activation and state.
