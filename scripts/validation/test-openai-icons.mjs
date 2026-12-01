@@ -3,20 +3,27 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
 
 import { unzipSync } from "fflate";
 
 import { createDirectoryArchive } from "../lib/plugin-projections.mjs";
-import { withOpenAiStage } from "../lib/openai-projection.mjs";
+import { validateOpenAiProjection, withOpenAiStage } from "../lib/openai-projection.mjs";
 import { decodedPngInfo } from "./lib/visual-assertions.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
 const bundle = JSON.parse(
-  fs.readFileSync(path.join(repositoryRoot, "plugins/stark-ai-developer.source.json"), "utf8"),
+  fs.readFileSync(path.join(repositoryRoot, "plugins/stark-ai-developer.source.json"), "utf-8"),
 );
+
 const listing = JSON.parse(
-  fs.readFileSync(path.join(repositoryRoot, "docs/listing/openai/stark-ai-developer.json"), "utf8"),
+  fs.readFileSync(
+    path.join(repositoryRoot, "docs/listing/openai/stark-ai-developer.json"),
+    "utf-8",
+  ),
 );
+
 const expectedColors = ["0021c7", "7fa0ff"];
 const pixelDigests = new Set();
 
@@ -55,9 +62,9 @@ for (const skill of bundle.skills) {
   assert.equal(pixelDigests.has(info.pixelDigest), false, `${skill.name} icon must be original`);
   pixelDigests.add(info.pixelDigest);
 
-  const yaml = fs.readFileSync(yamlPath, "utf8");
+  const yaml = fs.readFileSync(yamlPath, "utf-8");
   assert.equal(
-    (yaml.match(/^\s+icon_(?:small|large): "\.\/assets\/openai-icon\.png"$/gm) ?? []).length,
+    (yaml.match(/^\s+icon_(?:small|large): "\.\/assets\/openai-icon\.png"$/gmu) ?? []).length,
     2,
     `${skill.name} must route both OpenAI icon sizes to the canonical PNG`,
   );
@@ -80,33 +87,84 @@ for (const skill of bundle.skills) {
 }
 assert.equal(pixelDigests.size, bundle.skills.length);
 
+const validateArchive = (archivePath, profile) =>
+  spawnSync(
+    process.execPath,
+    [
+      path.join(repositoryRoot, "scripts/plugin/validate-openai-submission.mjs"),
+      "--archive",
+      archivePath,
+      "--profile",
+      profile,
+    ],
+    { cwd: repositoryRoot, encoding: "utf-8" },
+  );
+
+const verifyImageSubstitution = (staged, profile, archivePath) => {
+  const valid = validateArchive(archivePath, profile);
+  assert.equal(valid.status, 0, valid.stderr || valid.stdout);
+  fs.copyFileSync(
+    path.join(repositoryRoot, listing.plugin.assets.composerIcon),
+    path.join(staged.stage, "assets/composer-icon-dark.png"),
+  );
+  assert.ok(
+    validateOpenAiProjection({
+      root: repositoryRoot,
+      targetRoot: staged.stage,
+      bundle,
+      listing: staged.listing,
+    }).errors.some((error) => error.includes("image mismatch: assets/composer-icon-dark.png")),
+  );
+  createDirectoryArchive({ sourceRoot: staged.stage, output: archivePath });
+  const tampered = validateArchive(archivePath, profile);
+  assert.notEqual(tampered.status, 0, "a substituted dark Composer image must be rejected");
+  assert.match(
+    tampered.stderr + tampered.stdout,
+    /archive changed assets\/composer-icon-dark\.png/,
+  );
+};
+
 const archiveRoot = fs.mkdtempSync(path.join(os.tmpdir(), "agent-skills-openai-icons-"));
 try {
-  withOpenAiStage(repositoryRoot, (staged) => {
-    const archivePath = path.join(archiveRoot, "openai.zip");
-    createDirectoryArchive({ sourceRoot: staged.stage, output: archivePath });
-    const archive = unzipSync(fs.readFileSync(archivePath));
-    for (const skill of bundle.skills) {
-      const sourceBytes = fs.readFileSync(
-        path.join(repositoryRoot, skill.source, "assets/openai-icon.png"),
-      );
-      const archiveBytes = archive[`skills/${skill.name}/assets/openai-icon.png`];
-      assert.ok(archiveBytes, `${skill.name} icon must be present in openai.zip`);
-      assert.equal(Buffer.compare(sourceBytes, Buffer.from(archiveBytes)), 0);
-    }
-    for (const [archiveName, sourceRelative] of [
-      ["assets/logo.png", listing.plugin.assets.logo],
-      ["assets/composer-icon.png", listing.plugin.assets.composerIcon],
-    ]) {
-      const sourceBytes = fs.readFileSync(path.join(repositoryRoot, sourceRelative));
-      assert.equal(
-        Buffer.compare(sourceBytes, fs.readFileSync(path.join(staged.stage, archiveName))),
-        0,
-        `${archiveName} staged bytes`,
-      );
-      assert.equal(Buffer.compare(sourceBytes, Buffer.from(archive[archiveName])), 0);
-    }
-  });
+  for (const profile of ["existing-skills-only", "new-remote"]) {
+    withOpenAiStage(
+      repositoryRoot,
+      (staged) => {
+        const manifest = JSON.parse(
+          fs.readFileSync(path.join(staged.stage, ".codex-plugin/plugin.json"), "utf-8"),
+        );
+        assert.equal(manifest.interface.logoDark, "./assets/logo-dark.png");
+        assert.equal(manifest.interface.composerIconDark, "./assets/composer-icon-dark.png");
+        const archivePath = path.join(archiveRoot, "openai.zip");
+        createDirectoryArchive({ sourceRoot: staged.stage, output: archivePath });
+        const archive = unzipSync(fs.readFileSync(archivePath));
+        for (const skill of bundle.skills) {
+          const sourceBytes = fs.readFileSync(
+            path.join(repositoryRoot, skill.source, "assets/openai-icon.png"),
+          );
+          const archiveBytes = archive[`skills/${skill.name}/assets/openai-icon.png`];
+          assert.ok(archiveBytes, `${skill.name} icon must be present in openai.zip`);
+          assert.equal(Buffer.compare(sourceBytes, Buffer.from(archiveBytes)), 0);
+        }
+        for (const [archiveName, sourceRelative] of [
+          ["assets/logo.png", listing.plugin.assets.logo],
+          ["assets/logo-dark.png", listing.plugin.assets.logoDark],
+          ["assets/composer-icon.png", listing.plugin.assets.composerIcon],
+          ["assets/composer-icon-dark.png", listing.plugin.assets.composerIconDark],
+        ]) {
+          const sourceBytes = fs.readFileSync(path.join(repositoryRoot, sourceRelative));
+          assert.equal(
+            Buffer.compare(sourceBytes, fs.readFileSync(path.join(staged.stage, archiveName))),
+            0,
+            `${archiveName} staged bytes`,
+          );
+          assert.equal(Buffer.compare(sourceBytes, Buffer.from(archive[archiveName])), 0);
+        }
+        verifyImageSubstitution(staged, profile, archivePath);
+      },
+      { profile },
+    );
+  }
 } finally {
   fs.rmSync(archiveRoot, { recursive: true, force: true });
 }
