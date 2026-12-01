@@ -52,7 +52,7 @@ export function splitNote(note = "") {
 function section(meta) {
   return label + JSON.stringify(meta, null, 2) + "\n" + fence;
 }
-export function fields(bookmark) {
+function fields(bookmark) {
   return {
     title: bookmark.title ?? null,
     text: bookmark.content?.type === "text" ? bookmark.content.text : null,
@@ -370,7 +370,7 @@ async function normalizedItems(inspection, intent, p, store, operation, runDir) 
   }
   return items;
 }
-export function delta(item, current, record) {
+function delta(item, current, record) {
   requireThat(record?.owned, "conflict", "Managed field ownership is not established.");
   const seen = fields(current),
     desired = { title: item.title, text: item.text, section: section(item.meta) },

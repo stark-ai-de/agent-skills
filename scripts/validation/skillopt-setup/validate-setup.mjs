@@ -5,6 +5,12 @@ import os from "node:os";
 import path from "node:path";
 
 import { evaluateAssertion, listArtifacts, parseAssertion } from "../lib/visual-assertions.mjs";
+import {
+  invokeArtifactAudit,
+  invokeHybridReadiness,
+  invokeSplit,
+  stopGateway,
+} from "./commands.mjs";
 
 const root = process.cwd();
 const skillRoot = path.join(root, "incubator/skills/skill-maintenance/skillopt-setup");
@@ -4330,10 +4336,7 @@ process.stdin.on("end", () => {
         if (error?.code !== "ESRCH" && cleanupError === null) cleanupError = error;
       }
     }
-    if (child.exitCode === null) {
-      child.kill("SIGTERM");
-      await new Promise((resolve) => child.once("exit", resolve));
-    }
+    await stopGateway(child);
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 
@@ -4773,10 +4776,7 @@ async function validateGatewaySpawnFailureRedaction() {
       fail("gateway streaming spawn failure leaked SSE success chunks or local paths");
     }
   } finally {
-    if (child.exitCode === null) {
-      child.kill("SIGTERM");
-      await new Promise((resolve) => child.once("exit", resolve));
-    }
+    await stopGateway(child);
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 }
@@ -4852,10 +4852,7 @@ async function validateGatewayEarlyExitStdinSafety() {
       fail(`gateway was not healthy after a child stdin EPIPE: ${health.status}`);
     }
   } finally {
-    if (child.exitCode === null) {
-      child.kill("SIGTERM");
-      await new Promise((resolve) => child.once("exit", resolve));
-    }
+    await stopGateway(child);
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 }
@@ -5101,21 +5098,7 @@ ${visualSection}`,
       configSource,
     );
 
-    const readiness = spawnSync(
-      process.execPath,
-      [
-        path.join(skillRoot, "scripts/check-skillopt-readiness.mjs"),
-        "--skill",
-        skillName,
-        "--mode",
-        "hybrid-codex-target",
-        "--run-profile",
-        "official-parity",
-        "--no-codex-probe",
-        "--json",
-      ],
-      { cwd: tempRepo, encoding: "utf8", timeout: 30000 },
-    );
+    const readiness = invokeHybridReadiness(tempRepo, skillName);
     if (readiness.status !== 0) {
       fail(
         `active split readiness smoke failed unexpectedly: ${readiness.status}\n${readiness.stdout}\n${readiness.stderr}`,
@@ -5151,21 +5134,7 @@ ${visualSection}`,
     const staleItem = makeItem(10);
     delete staleItem.split_group;
     writeTextOnlyItems("train", [staleItem]);
-    const staleSplitReadiness = spawnSync(
-      process.execPath,
-      [
-        path.join(skillRoot, "scripts/check-skillopt-readiness.mjs"),
-        "--skill",
-        skillName,
-        "--mode",
-        "hybrid-codex-target",
-        "--run-profile",
-        "official-parity",
-        "--no-codex-probe",
-        "--json",
-      ],
-      { cwd: tempRepo, encoding: "utf8", timeout: 30000 },
-    );
+    const staleSplitReadiness = invokeHybridReadiness(tempRepo, skillName);
     const staleParsed = JSON.parse(staleSplitReadiness.stdout);
     if (
       !staleParsed.trainingBlockers?.some((blocker) => blocker.includes("missing required fields"))
@@ -5180,21 +5149,7 @@ ${visualSection}`,
     crossingVal.split_group = crossingTrain.split_group;
     writeTextOnlyItems("train", [crossingTrain]);
     writeTextOnlyItems("val", [crossingVal]);
-    const crossingReadiness = spawnSync(
-      process.execPath,
-      [
-        path.join(skillRoot, "scripts/check-skillopt-readiness.mjs"),
-        "--skill",
-        skillName,
-        "--mode",
-        "hybrid-codex-target",
-        "--run-profile",
-        "official-parity",
-        "--no-codex-probe",
-        "--json",
-      ],
-      { cwd: tempRepo, encoding: "utf8", timeout: 30000 },
-    );
+    const crossingReadiness = invokeHybridReadiness(tempRepo, skillName);
     const crossingParsed = JSON.parse(crossingReadiness.stdout);
     if (
       !crossingParsed.trainingBlockers?.some((blocker) =>
@@ -5222,21 +5177,7 @@ ${visualSection}`,
       ),
       missingSplitConfig,
     );
-    const missingReadiness = spawnSync(
-      process.execPath,
-      [
-        path.join(skillRoot, "scripts/check-skillopt-readiness.mjs"),
-        "--skill",
-        skillName,
-        "--mode",
-        "hybrid-codex-target",
-        "--run-profile",
-        "official-parity",
-        "--no-codex-probe",
-        "--json",
-      ],
-      { cwd: tempRepo, encoding: "utf8", timeout: 30000 },
-    );
+    const missingReadiness = invokeHybridReadiness(tempRepo, skillName);
     if (missingReadiness.status !== 0) {
       fail(
         `missing active split readiness smoke failed unexpectedly: ${missingReadiness.status}\n${missingReadiness.stdout}\n${missingReadiness.stderr}`,
@@ -5318,18 +5259,7 @@ Prepare a visual SkillOpt setup.
 - artifact_exists: *.png
 `,
     );
-    const split = spawnSync(
-      process.execPath,
-      [
-        path.join(skillRoot, "scripts/prepare-skillopt-split.mjs"),
-        "--skill",
-        skillName,
-        "--seed",
-        "42",
-        "--json",
-      ],
-      { cwd: tempRepo, encoding: "utf8", timeout: 30000 },
-    );
+    const split = invokeSplit(tempRepo, skillName);
     if (split.status !== 0) {
       fail(`none visual split smoke failed: ${split.status}\n${split.stdout}\n${split.stderr}`);
     }
@@ -5449,18 +5379,7 @@ ${visual ? `\n## Visual Assertions\n\n- artifact_exists: ${name}.png\n` : ""}`,
     writeCase("transitive-family-b", { family: "transitive-beta" });
     for (let index = 0; index < 8; index += 1) writeCase(`independent-${index}`);
 
-    const split = spawnSync(
-      process.execPath,
-      [
-        path.join(skillRoot, "scripts/prepare-skillopt-split.mjs"),
-        "--skill",
-        skillName,
-        "--seed",
-        "42",
-        "--json",
-      ],
-      { cwd: tempRepo, encoding: "utf8", timeout: 30000 },
-    );
+    const split = invokeSplit(tempRepo, skillName);
     if (split.status !== 0) {
       fail(`grouped split smoke failed: ${split.status}\n${split.stdout}\n${split.stderr}`);
     }
@@ -5933,18 +5852,7 @@ Prepare a non-visual SkillOpt setup.
       );
     }
 
-    const split = spawnSync(
-      process.execPath,
-      [
-        path.join(skillRoot, "scripts/prepare-skillopt-split.mjs"),
-        "--skill",
-        skillName,
-        "--seed",
-        "42",
-        "--json",
-      ],
-      { cwd: tempRepo, encoding: "utf8", timeout: 30000 },
-    );
+    const split = invokeSplit(tempRepo, skillName);
     if (split.status !== 0) {
       fail(
         `non-visual text-only split smoke failed: ${split.status}\n${split.stdout}\n${split.stderr}`,
@@ -6108,18 +6016,7 @@ Create a visual result.
 - artifact_exists: *.png
 `,
     );
-    const visualSplit = spawnSync(
-      process.execPath,
-      [
-        path.join(skillRoot, "scripts/prepare-skillopt-split.mjs"),
-        "--skill",
-        skillName,
-        "--seed",
-        "42",
-        "--json",
-      ],
-      { cwd: tempRepo, encoding: "utf8", timeout: 30000 },
-    );
+    const visualSplit = invokeSplit(tempRepo, skillName);
     if (visualSplit.status !== 0) {
       fail(
         `provider auto text-only split preparation failed: ${visualSplit.status}\n${visualSplit.stdout}\n${visualSplit.stderr}`,
@@ -6224,18 +6121,7 @@ Prepare a wrapped expected-behavior split.
 - contains: wrapped
 `,
     );
-    const split = spawnSync(
-      process.execPath,
-      [
-        path.join(skillRoot, "scripts/prepare-skillopt-split.mjs"),
-        "--skill",
-        skillName,
-        "--seed",
-        "42",
-        "--json",
-      ],
-      { cwd: tempRepo, encoding: "utf8", timeout: 30000 },
-    );
+    const split = invokeSplit(tempRepo, skillName);
     if (split.status !== 0) {
       fail(
         `wrapped behavior split smoke failed: ${split.status}\n${split.stdout}\n${split.stderr}`,
@@ -6377,18 +6263,7 @@ description: Installed stale copy used by validator.
       )}\n`,
     );
 
-    const audit = spawnSync(
-      process.execPath,
-      [
-        path.join(skillRoot, "scripts/audit-skillopt-local-artifacts.mjs"),
-        "--root",
-        tempRepo,
-        "--skill",
-        skillName,
-        "--json",
-      ],
-      { cwd: root, encoding: "utf8", timeout: 30000 },
-    );
+    const audit = invokeArtifactAudit(tempRepo, skillName);
     if (audit.status !== 0) {
       fail(`local artifact audit smoke failed: ${audit.status}\n${audit.stdout}\n${audit.stderr}`);
     }
@@ -6469,18 +6344,7 @@ function validateLocalArtifactAuditFreshGlobalCompatibility() {
       `${JSON.stringify(manifest, null, 2)}\n`,
     );
 
-    const audit = spawnSync(
-      process.execPath,
-      [
-        path.join(skillRoot, "scripts/audit-skillopt-local-artifacts.mjs"),
-        "--root",
-        tempRepo,
-        "--skill",
-        skillName,
-        "--json",
-      ],
-      { cwd: root, encoding: "utf8", timeout: 30000 },
-    );
+    const audit = invokeArtifactAudit(tempRepo, skillName);
     if (audit.status !== 0) {
       fail(
         `fresh local artifact audit smoke failed: ${audit.status}\n${audit.stdout}\n${audit.stderr}`,
@@ -6804,18 +6668,7 @@ Prepare unrelated negative case ${index}.
 - contains: unrelated
 `;
   const prepare = () => {
-    const result = spawnSync(
-      process.execPath,
-      [
-        path.join(skillRoot, "scripts/prepare-skillopt-split.mjs"),
-        "--skill",
-        skillName,
-        "--seed",
-        "42",
-        "--json",
-      ],
-      { cwd: tempRepo, encoding: "utf8", timeout: 30000 },
-    );
+    const result = invokeSplit(tempRepo, skillName);
     if (result.status !== 0) {
       fail(
         `freshness split preparation failed: ${result.status}\n${result.stdout}\n${result.stderr}`,
@@ -7273,18 +7126,7 @@ ${visual ? "\n## Visual Assertions\n\n- artifact_exists: *.png\n" : ""}`;
       path.join(tempRepo, "skill-evals", skillName, "cases/visual.md"),
       evalCase("Visual", true),
     );
-    const split = spawnSync(
-      process.execPath,
-      [
-        path.join(skillRoot, "scripts/prepare-skillopt-split.mjs"),
-        "--skill",
-        skillName,
-        "--seed",
-        "42",
-        "--json",
-      ],
-      { cwd: tempRepo, encoding: "utf8", timeout: 30000 },
-    );
+    const split = invokeSplit(tempRepo, skillName);
     if (split.status !== 0) {
       fail(`visual capability split failed: ${split.status}\n${split.stdout}\n${split.stderr}`);
     }

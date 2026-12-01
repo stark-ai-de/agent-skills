@@ -9,8 +9,7 @@ import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { writeReport } from "../scripts/render-report.mjs";
 import { exampleReport, recipes } from "../assets/report-recipes.mjs";
-import { parseMarkdown } from "../scripts/lib/markdown-input.mjs";
-import { publishRevision } from "../scripts/lib/report-store.mjs";
+import { parseMarkdown, publishRevision } from "./report-actions.mjs";
 import { serveReport } from "../scripts/lib/preview.mjs";
 
 const endpoint = new URL(process.argv[2] ?? "invalid:");

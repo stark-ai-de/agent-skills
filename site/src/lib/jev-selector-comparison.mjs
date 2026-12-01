@@ -1,6 +1,9 @@
 // Admission boundary for the seven-product campaign. No fixture or partial run is a report.
 import { createHash } from "node:crypto";
-export const SELECTOR_SCHEMA = "jev-selector-comparison/v1";
+
+import { parseSelectorReport } from "./jev-selector-schema.mjs";
+
+export { SELECTOR_SCHEMA } from "./jev-selector-schema.mjs";
 export const selectorArms = [
   "jev",
   "hussi",
@@ -10,23 +13,40 @@ export const selectorArms = [
   "lomesh",
   "native",
 ];
-export const chartArms = selectorArms.filter((arm) => arm !== "suggester");
-const fail = (message) => {
-  throw new Error(`Jev selector comparison: ${message}`);
-};
+
+/** @type {readonly ("catalog_sha256" | "tasks_sha256" | "freeze_sha256" | "raw_manifest_sha256" | "audit_sha256")[]} */
+const provenanceKeys = [
+  "catalog_sha256",
+  "tasks_sha256",
+  "freeze_sha256",
+  "raw_manifest_sha256",
+  "audit_sha256",
+];
+
+/** @type {readonly ("input_tokens" | "output_tokens" | "requests")[]} */
+const usageFields = ["input_tokens", "output_tokens", "requests"];
+/** @type {(condition: boolean, message: string) => asserts condition} */
 const require = (condition, message) => {
-  if (!condition) fail(message);
+  if (!condition) throw new Error(`Jev selector comparison: ${message}`);
 };
+/** @param {string | undefined} value - Evidence digest. */
 const digest = (value) => /^[a-f0-9]{64}$/.test(value ?? "");
-const numeric = (value) => typeof value === "number" && Number.isFinite(value) && value > 0;
+/** @param {number | null} value - Recorded selection time. */
+const numeric = (value) => value !== null && Number.isFinite(value) && value > 0;
+/** @param {number | null} value - Recorded provider usage. */
 const usage = (value) => value === null || (Number.isSafeInteger(value) && value >= 0);
+/** @param {number[]} values - Finite recorded values. */
 const median = (values) => {
   const ordered = [...values].sort((a, b) => a - b),
     middle = Math.floor(ordered.length / 2);
   return ordered.length % 2 ? ordered[middle] : (ordered[middle - 1] + ordered[middle]) / 2;
 };
+/** @param {import("./jev-selector-schema.mjs").Observation[]} rows - Scored observations.
+ * @param {"input_tokens" | "output_tokens" | "requests"} key - Usage field.
+ */
 const sumKnown = (rows, key) =>
-  rows.every((row) => row[key] !== null) ? rows.reduce((n, row) => n + row[key], 0) : null;
+  rows.every((row) => row[key] !== null) ? rows.reduce((n, row) => n + (row[key] ?? 0), 0) : null;
+/** @param {import("./jev-selector-schema.mjs").Observation[]} rows - Scored observations. */
 const group = (rows, includeTiming = true) => ({
   n: rows.length,
   correct: rows.filter((row) => row.correct).length,
@@ -35,23 +55,26 @@ const group = (rows, includeTiming = true) => ({
   medianMs:
     !includeTiming || rows.some((row) => row.error !== null)
       ? null
-      : median(rows.map((row) => row.selector_ms)),
+      : median(rows.flatMap((row) => row.selector_ms ?? [])),
   p95Ms:
     !includeTiming || rows.some((row) => row.error !== null)
       ? null
-      : rows.map((row) => row.selector_ms).sort((a, b) => a - b)[Math.ceil(rows.length * 0.95) - 1],
+      : rows.flatMap((row) => row.selector_ms ?? []).sort((a, b) => a - b)[
+          Math.ceil(rows.length * 0.95) - 1
+        ],
   inputTokens: sumKnown(rows, "input_tokens"),
   outputTokens: sumKnown(rows, "output_tokens"),
   requests: sumKnown(rows, "requests"),
   medianInputTokens: rows.every((row) => row.input_tokens !== null)
-    ? median(rows.map((row) => row.input_tokens))
+    ? median(rows.flatMap((row) => row.input_tokens ?? []))
     : null,
 });
 
-export function selectorComparison(report) {
-  require(report?.schema === SELECTOR_SCHEMA, "missing or unsupported report");
-  const p = report.protocol;
-  require(p?.catalog_size === 132 &&
+/** @param {unknown} input - Published comparison JSON. */
+export function selectorComparison(input) {
+  const report = parseSelectorReport(input);
+  const { protocol: p } = report;
+  require(p.catalog_size === 132 &&
     p.skill_tasks === 24 &&
     p.none_tasks === 8 &&
     p.repetitions === 2, "wrong cohort");
@@ -59,18 +82,18 @@ export function selectorComparison(report) {
     p.native_reasoning === "low", "wrong Native model or reasoning");
   require(p.harness_retries === 0 &&
     p.warmups === 0 &&
-    p.decision_cache === false &&
+    !p.decision_cache &&
     p.concurrent_jev_calls === 1, "wrong execution protocol");
   require(p.p95 === "nearest_rank" &&
     p.timing_scope ===
       "full_selection_without_process_startup", "wrong statistics or timing scope");
-  require(report.audit?.passed === true &&
-    report.audit?.independent === true &&
-    report.audit?.source_equivalence === true &&
-    report.audit?.raw_reconstruction === true, "audit incomplete");
-  const repaired = report.audit?.qualification === "qualified_with_disclosed_deviations";
+  require(report.audit.passed &&
+    report.audit.independent &&
+    report.audit.source_equivalence &&
+    report.audit.raw_reconstruction, "audit incomplete");
+  const repaired = report.audit.qualification === "qualified_with_disclosed_deviations";
   if (repaired) {
-    require(report.audit.protocol_compliance === false &&
+    require(!report.audit.protocol_compliance &&
       report.audit.deviations_reviewed === true &&
       report.audit.repair_protocol_compliance === true, "repair audit incomplete");
     const expected = [
@@ -78,15 +101,12 @@ export function selectorComparison(report) {
       "original_cli_identity_unrecorded",
       "separate_repair_window",
     ];
-    require(Array.isArray(report.deviations) &&
-      report.deviations.length === expected.length &&
+    const { deviations } = report;
+    require(deviations !== undefined &&
+      deviations.length === expected.length &&
       expected.every((code) =>
-        report.deviations.some(
-          (row) =>
-            row.code === code &&
-            typeof row.detail === "string" &&
-            row.detail.length > 0 &&
-            digest(row.evidence_sha256),
+        deviations.some(
+          (row) => row.code === code && row.detail.length > 0 && digest(row.evidence_sha256),
         ),
       ), "missing deviation evidence");
     require(report.attempt_history?.total === 520 &&
@@ -94,80 +114,59 @@ export function selectorComparison(report) {
       report.attempt_history.superseded === 72 &&
       report.attempt_history.original_errors === 96 &&
       report.attempt_history.repair_errors === 0, "incomplete attempt history");
-    require(Array.isArray(report.measurement_windows) &&
+    require(report.measurement_windows !== undefined &&
       report.measurement_windows.length === 2 &&
       report.measurement_windows[0].id === "original" &&
       report.measurement_windows[0].attempts === 448 &&
       report.measurement_windows[1].id === "repair" &&
       report.measurement_windows[1].attempts === 72, "missing repair window");
-    require(digest(report.provenance?.repair_freeze_sha256) &&
-      digest(report.provenance?.source_audit_sha256), "missing repair audit provenance");
+    require(digest(report.provenance.repair_freeze_sha256) &&
+      digest(report.provenance.source_audit_sha256), "missing repair audit provenance");
   } else {
-    require(report.audit?.protocol_compliance === true &&
-      (!report.deviations || report.deviations.length === 0), "execution protocol not qualified");
+    require(report.audit.protocol_compliance &&
+      (report.deviations === undefined ||
+        report.deviations.length === 0), "execution protocol not qualified");
   }
-  for (const key of [
-    "catalog_sha256",
-    "tasks_sha256",
-    "freeze_sha256",
-    "raw_manifest_sha256",
-    "audit_sha256",
-  ])
-    require(digest(report.provenance?.[key]), `missing ${key}`);
-  require(Array.isArray(report.cases) &&
-    report.cases.length === 32 &&
+  for (const key of provenanceKeys) require(digest(report.provenance[key]), `missing ${key}`);
+  require(report.cases.length === 32 &&
     new Set(report.cases.map((row) => row.id)).size === 32, "case identities");
   require(report.cases.filter((row) => row.category === "skill").length === 24 &&
     report.cases.filter((row) => row.category === "none").length === 8, "case categories");
   const cases = new Map(report.cases.map((row) => [row.id, row]));
-  for (const row of report.cases)
-    require(Array.isArray(row.allowed_ids) &&
-      Array.isArray(row.forbidden_ids) &&
-      (row.category === "none"
-        ? row.allowed_ids.length === 0
-        : row.allowed_ids.length > 0), "case labels");
-  require(Array.isArray(report.selectors) &&
-    report.selectors.length === 7 &&
+  require(report.cases.every((row) =>
+    row.category === "none" ? row.allowed_ids.length === 0 : row.allowed_ids.length > 0,
+  ), "case labels");
+  require(report.selectors.length === 7 &&
     new Set(report.selectors.map((row) => row.arm)).size === 7 &&
     report.selectors.every((row) => selectorArms.includes(row.arm)), "selector identities");
-  const featureLabels = report.selectors[0]?.features?.map((feature) => feature.label);
+  const featureLabels = report.selectors[0].features.map((feature) => feature.label);
   for (const row of report.selectors) {
-    require(typeof row.label === "string" &&
-      row.label.length > 0 &&
-      typeof row.info === "string", "selector labels");
-    require(Array.isArray(row.features) &&
-      row.features.length === 5 &&
+    require(row.label.length > 0, "selector labels");
+    require(row.features.length === 5 &&
       row.features.every(
         (f) =>
           ["supported", "unsupported", "neutral"].includes(f.status) &&
-          typeof f.label === "string" &&
-          typeof f.value === "string" &&
-          (f.status === "neutral" || /^https:\/\//.test(f.evidence_url)),
+          (f.status === "neutral" || f.evidence_url?.startsWith("https://") === true),
       ), "feature evidence");
     require(row.features.every(
       (feature, index) => feature.label === featureLabels[index],
     ), "feature order mismatch");
     if (row.arm !== "native")
       require(/^[a-f0-9]{40}$/.test(row.revision ?? "") &&
-        /^https:\/\/github\.com\//.test(row.sourceUrl ?? "") &&
-        typeof row.requested_model === "string" &&
+        row.sourceUrl?.startsWith("https://github.com/") === true &&
         row.requested_model.startsWith("jev"), "selector source/model");
     else require(row.requested_model === "gpt-6-luna", "Native source model");
-    require(row.resolved_model === null ||
-      typeof row.resolved_model === "string", "unknown model must be explicit");
   }
-  require(Array.isArray(report.observations) &&
-    report.observations.length === 448, "incomplete observations");
+  require(report.observations.length === 448, "incomplete observations");
   const seen = new Set();
   for (const row of report.observations) {
     const key = `${row.arm}/${row.case_id}/${row.rep}`,
       task = cases.get(row.case_id);
     require(selectorArms.includes(row.arm) &&
-      task &&
+      task !== undefined &&
       (row.rep === 0 || row.rep === 1) &&
       row.category === task.category &&
       !seen.has(key), "invalid or duplicate observation");
-    seen.add(key);
     require(digest(row.raw_sha256), "missing raw evidence");
     const excludedIncomplete =
       row.arm === "suggester" &&
@@ -177,8 +176,6 @@ export function selectorComparison(report) {
       ? row.selector_ms === null || numeric(row.selector_ms)
       : row.error === null && numeric(row.selector_ms), "error or missing raw timing");
     require((excludedIncomplete || ["selected", "none", "abstained"].includes(row.status)) &&
-      Array.isArray(row.selected_ids) &&
-      row.selected_ids.every((id) => typeof id === "string") &&
       new Set(row.selected_ids).size === row.selected_ids.length, "selection shape");
     require((row.status === "selected") ===
       row.selected_ids.length > 0, "selection status mismatch");
@@ -190,13 +187,13 @@ export function selectorComparison(report) {
           task.allowed_ids.includes(row.selected_ids[0]) &&
           !task.forbidden_ids.includes(row.selected_ids[0]);
     require(row.correct === correct, "incorrect scoring");
-    for (const field of ["input_tokens", "output_tokens", "requests"])
-      require(usage(row[field]), `invalid ${field}`);
+    for (const field of usageFields) require(usage(row[field]), `invalid ${field}`);
     require(Number.isFinite(Date.parse(row.started_at)) &&
       Date.parse(row.completed_at) >= Date.parse(row.started_at), "invalid measurement window");
+    seen.add(key);
     if (repaired) {
-      const window = report.measurement_windows.find((entry) => entry.id === row.window_id);
-      require(window &&
+      const window = report.measurement_windows?.find((entry) => entry.id === row.window_id);
+      require(window !== undefined &&
         Date.parse(window.started_at) <= Date.parse(row.started_at) &&
         Date.parse(window.completed_at) >=
           Date.parse(row.completed_at), "observation outside its window");
@@ -215,29 +212,31 @@ export function selectorComparison(report) {
       const rows = report.observations.filter((row) => row.arm === arm);
       return [
         arm,
-        Object.fromEntries(
-          ["all", "skill", "none"].map((category) => [
-            category,
-            group(
-              rows.filter((row) => category === "all" || row.category === category),
-              arm !== "suggester",
-            ),
-          ]),
-        ),
+        {
+          all: group(rows, arm !== "suggester"),
+          skill: group(
+            rows.filter((row) => row.category === "skill"),
+            arm !== "suggester",
+          ),
+          none: group(
+            rows.filter((row) => row.category === "none"),
+            arm !== "suggester",
+          ),
+        },
       ];
     }),
   );
   const nativeMedian = grouped.native.skill.medianMs;
   const allRows = report.selectors.map((definition) => {
     const { skill, none, all } = grouped[definition.arm];
-    const included = chartArms.includes(definition.arm);
+    const included = definition.arm !== "suggester";
     const factor = !included || definition.arm === "native" ? null : nativeMedian / skill.medianMs;
-    if (report.audit.skill_speed_factor_vs_native && factor !== null)
+    if (report.audit.skill_speed_factor_vs_native !== undefined && factor !== null)
       require(Math.abs(report.audit.skill_speed_factor_vs_native[definition.arm] - factor) <
         1e-10, "independent factor mismatch");
     const id = { jev: "jev_session", hussi: "hussi_original" }[definition.arm] ?? definition.arm;
     const speedLabel = !included
-      ? all.errors
+      ? all.errors > 0
         ? "Incomplete selection"
         : "Details only"
       : factor === null
@@ -248,7 +247,7 @@ export function selectorComparison(report) {
             ? "Native selects faster"
             : "Same median selection speed";
     const exclusionReason = !included
-      ? all.errors
+      ? all.errors > 0
         ? `Incomplete selection in ${all.errors} of ${all.n} observations. The original candidate-pool limit prevents a complete timing comparison.`
         : "Retained in the details under this comparison's scope."
       : null;
@@ -283,6 +282,7 @@ export function selectorComparison(report) {
     ours.inputTokens !== null && hussi.inputTokens > 0
       ? 100 * (1 - ours.inputTokens / hussi.inputTokens)
       : null;
+  /** @param {string} left - First timestamp. @param {string} right - Second timestamp. */
   const byTime = (left, right) => Date.parse(left) - Date.parse(right);
   const times = report.observations.map((row) => row.started_at).sort(byTime),
     ends = report.observations.map((row) => row.completed_at).sort(byTime);

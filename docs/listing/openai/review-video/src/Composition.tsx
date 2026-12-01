@@ -13,7 +13,7 @@ const ink = "#10151f",
   blue = "#0021c7",
   mint = "#b8f2d0";
 const font = "Arial, Helvetica, sans-serif";
-export const Opening = () => {
+const Opening = () => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
@@ -72,13 +72,13 @@ export const Opening = () => {
     </AbsoluteFill>
   );
 };
-export const Evidence = () => {
+const Evidence = () => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const index = Math.min(rows.length - 1, Math.floor(f / (6 * fps)));
   const row = rows[index];
   const local = f - index * 6 * fps;
-  const valid = (row.response as { valid?: boolean }).valid;
+  const valid = "valid" in row.response ? row.response.valid : undefined;
   const verdict =
     row.id === "N3"
       ? "ARGUMENTS REJECTED"
@@ -275,7 +275,7 @@ export const Evidence = () => {
     </AbsoluteFill>
   );
 };
-export const Closing = () => {
+const Closing = () => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
@@ -320,7 +320,7 @@ export const Closing = () => {
     </AbsoluteFill>
   );
 };
-export const Walkthrough = () => {
+const Walkthrough = () => {
   const { fps } = useVideoConfig();
   return (
     <Track name="Review walkthrough">

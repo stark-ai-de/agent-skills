@@ -99,3 +99,27 @@ export function runtimeAlignmentErrors(boundaries, occurrences) {
     return [];
   });
 }
+
+export const normalRootCommands = (rootScripts, occurrences) =>
+  Object.entries(rootScripts).filter(([name, command]) => {
+    if (
+      /^(?:code-quality|depcruise)\s/u.test(command) ||
+      ["quality:baseline:history", "quality:lint:types", "validate:quality"].includes(name)
+    ) {
+      const runtimes = /^(?:code-quality|depcruise)\s/u.test(command)
+        ? ["node"]
+        : packageCommandRuntimes(command, rootScripts);
+
+      for (const runtime of runtimes) {
+        occurrences.push({
+          source: `package.json#scripts.${name}`,
+          surface: "package:root:shared-quality",
+          runtime,
+        });
+      }
+
+      return false;
+    }
+
+    return true;
+  });

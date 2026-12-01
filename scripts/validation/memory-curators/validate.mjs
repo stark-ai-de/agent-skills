@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 
+import { recordOutput } from "./child-output.mjs";
+
 const root = process.cwd();
 const errors = [];
 const workflows = [
@@ -252,21 +254,13 @@ function runBackupConcurrently(script, args, environment = {}) {
       env: { ...process.env, ...environment },
       stdio: ["ignore", "pipe", "pipe"],
     });
-    let stdout = "";
-    let stderr = "";
-    child.stdout.setEncoding("utf8");
-    child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (chunk) => {
-      stdout += chunk;
-    });
-    child.stderr.on("data", (chunk) => {
-      stderr += chunk;
-    });
+    const output = recordOutput(child);
     child.on("error", (error) => {
+      const { stdout, stderr } = output();
       resolve({ status: null, stdout, stderr: `${stderr}${error.message}` });
     });
     child.on("close", (status) => {
-      resolve({ status, stdout, stderr });
+      resolve({ status, ...output() });
     });
   });
 }
@@ -283,8 +277,7 @@ function runBackupAtCheckpoint(script, args, checkpoint, mutate, options = {}) {
       },
       stdio: ["pipe", "pipe", "pipe"],
     });
-    let stdout = "";
-    let stderr = "";
+    const output = recordOutput(child);
     let checkpointReached = false;
     let mutationError = null;
     const marker = `TEST_CHECKPOINT:${checkpoint}\n`;
@@ -292,14 +285,8 @@ function runBackupAtCheckpoint(script, args, checkpoint, mutate, options = {}) {
       mutationError ??= new Error(`checkpoint timed out: ${checkpoint}`);
       child.kill("SIGKILL");
     }, options.timeoutMs ?? 10_000);
-    child.stdout.setEncoding("utf8");
-    child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (chunk) => {
-      stdout += chunk;
-    });
-    child.stderr.on("data", (chunk) => {
-      stderr += chunk;
-      if (checkpointReached || !stderr.includes(marker)) return;
+    child.stderr.on("data", () => {
+      if (checkpointReached || !output().stderr.includes(marker)) return;
       checkpointReached = true;
       try {
         mutate();
@@ -314,7 +301,7 @@ function runBackupAtCheckpoint(script, args, checkpoint, mutate, options = {}) {
     });
     child.on("close", (status) => {
       clearTimeout(timeout);
-      resolve({ checkpointReached, mutationError, status, stderr, stdout });
+      resolve({ checkpointReached, mutationError, status, ...output() });
     });
   });
 }

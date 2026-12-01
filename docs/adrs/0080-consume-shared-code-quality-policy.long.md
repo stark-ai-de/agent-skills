@@ -2,7 +2,7 @@
 
 ID: ADR-0080
 Title: Consume shared code-quality policy
-Status: Accepted
+Status: Superseded
 Date: 2026-11-27
 Owner: stark-ai-de
 Scope: repository
@@ -13,8 +13,8 @@ Adoptable: false
 Variant: Long
 Canonical variant: Long
 Supersedes: ADR-0036
-Superseded by: None
-Guide verified: 2026-11-27
+Superseded by: ADR-0081
+Guide verified: 2026-11-28
 Gist: Consume pinned shared quality policy with preserved correctness, explicit compatibility and non-increasing migration allowances.
 
 Variants: [Short](0080-consume-shared-code-quality-policy.short.md) · **Long, canonical** · [Guide](0080-consume-shared-code-quality-policy.guide.md)

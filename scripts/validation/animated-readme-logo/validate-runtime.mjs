@@ -18,6 +18,9 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import zlib from "node:zlib";
 import { inspectAnimatedImageFile } from "../../lib/animated-image.mjs";
+import outputFixture from "./output-fixture.mjs";
+
+const { anchoredOutput, existingOutputs, outputs, transactionOperations } = outputFixture;
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const skillRoot = [
@@ -52,29 +55,6 @@ function check(name, callback) {
   }
 }
 
-function mappedRegularFileStats(files, file) {
-  if (!files.has(file)) {
-    const error = new Error("missing fake file");
-    error.code = "ENOENT";
-    throw error;
-  }
-  const value = files.get(file);
-  const content = typeof value === "object" && value !== null ? value.content : value;
-  return {
-    dev: 1,
-    ino: typeof value === "object" && value !== null ? value.inode : value,
-    size: Buffer.byteLength(content),
-    isFile: () => true,
-    isSymbolicLink: () => false,
-  };
-}
-
-function mappedRegularFileBytes(files, file) {
-  mappedRegularFileStats(files, file);
-  const value = files.get(file);
-  return Buffer.from(typeof value === "object" && value !== null ? value.content : value);
-}
-
 function run(executable, args, options = {}) {
   const result = spawnSync(executable, args, {
     cwd: options.cwd ?? root,
@@ -85,6 +65,20 @@ function run(executable, args, options = {}) {
   if (result.error) throw result.error;
   return { ...result, output: `${result.stdout || ""}${result.stderr || ""}` };
 }
+
+const expectExporterValidationFailure = (exportRoot, recipe) => {
+  const result = run(process.execPath, [
+    exporterCli,
+    "--root",
+    exportRoot,
+    "--recipe",
+    recipe,
+    "--check",
+    "--json",
+  ]);
+  assert.equal(result.status, 1, result.output);
+  return result;
+};
 
 function expectRun(name, executable, args, status, outputPart) {
   check(name, () => {
@@ -364,48 +358,21 @@ try {
   );
 
   check("README logo exporter retains recovery state after a partial replacement", () => {
-    const stagedStatic = path.join(temp, "transaction-static", "new.png");
-    const stagedAnimated = path.join(temp, "transaction-animated", "new.gif");
-    const destinationStatic = path.join(temp, "transaction-output", "logo.png");
-    const destinationAnimated = path.join(temp, "transaction-output", "logo.gif");
+    const outputsFixture = outputFixture.outputPaths(temp, "transaction");
+    const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } = outputsFixture;
     const staticBackup = path.join(path.dirname(stagedStatic), "backup-logo.png");
     const animatedBackup = path.join(path.dirname(stagedAnimated), "backup-logo.gif");
-    const files = new Map([
-      [stagedStatic, "new-static"],
-      [stagedAnimated, "new-animated"],
-      [destinationStatic, "old-static"],
-      [destinationAnimated, "old-animated"],
-    ]);
-    const operations = {
-      existsSync: (file) => files.has(file),
-      lstatSync: (file) => mappedRegularFileStats(files, file),
-      readFileSync: (file) => mappedRegularFileBytes(files, file),
-      renameSync(from, to) {
-        assert.equal(files.has(from), true);
-        files.set(to, files.get(from));
-        files.delete(from);
-      },
+    const files = existingOutputs(outputsFixture);
+    const operations = transactionOperations(files, {
       linkSync(from, to) {
         if (from === stagedAnimated && to === destinationAnimated) throw new Error("injected");
-        assert.equal(files.has(from), true);
-        assert.equal(files.has(to), false);
-        files.set(to, files.get(from));
+        outputFixture.linkFile(files, from, to);
       },
-      rmSync(file) {
-        files.delete(file);
-      },
-    };
-    assert.throws(
-      () =>
-        replaceOutputsAtomically(
-          [
-            { staged: stagedStatic, destination: destinationStatic },
-            { staged: stagedAnimated, destination: destinationAnimated },
-          ],
-          { operations },
-        ),
-      (error) =>
-        error.code === "OUTPUT_ROLLBACK_INCOMPLETE" && error.preserveStageDirectories === true,
+    });
+    outputFixture.assertIncompleteRollback(
+      replaceOutputsAtomically,
+      outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
+      { operations },
     );
     assert.equal(files.get(destinationStatic), "new-static");
     assert.equal(files.has(destinationAnimated), false);
@@ -416,44 +383,16 @@ try {
   });
 
   check("README logo exporter retains successful replacement recovery links", () => {
-    const stagedStatic = path.join(temp, "cleanup-static", "new.png");
-    const stagedAnimated = path.join(temp, "cleanup-animated", "new.gif");
-    const destinationStatic = path.join(temp, "cleanup-output", "logo.png");
-    const destinationAnimated = path.join(temp, "cleanup-output", "logo.gif");
+    const outputsFixture = outputFixture.outputPaths(temp, "cleanup");
+    const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } = outputsFixture;
     const retainedStaticBackup = path.join(path.dirname(stagedStatic), "backup-logo.png");
     const retainedAnimatedBackup = path.join(path.dirname(stagedAnimated), "backup-logo.gif");
-    const files = new Map([
-      [stagedStatic, "new-static"],
-      [stagedAnimated, "new-animated"],
-      [destinationStatic, "old-static"],
-      [destinationAnimated, "old-animated"],
-    ]);
+    const files = existingOutputs(outputsFixture);
     const removed = [];
-    const operations = {
-      existsSync: (file) => files.has(file),
-      lstatSync: (file) => mappedRegularFileStats(files, file),
-      readFileSync: (file) => mappedRegularFileBytes(files, file),
-      renameSync(from, to) {
-        assert.equal(files.has(from), true);
-        files.set(to, files.get(from));
-        files.delete(from);
-      },
-      linkSync(from, to) {
-        assert.equal(files.has(from), true);
-        assert.equal(files.has(to), false);
-        files.set(to, files.get(from));
-      },
-      rmSync(file) {
-        removed.push(file);
-        files.delete(file);
-      },
-    };
+    const operations = transactionOperations(files, {}, removed);
     assert.deepEqual(
       replaceOutputsAtomically(
-        [
-          { staged: stagedStatic, destination: destinationStatic },
-          { staged: stagedAnimated, destination: destinationAnimated },
-        ],
+        outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
         { operations },
       ),
       { preserveStageDirectories: true, retainedRecovery: true },
@@ -468,10 +407,8 @@ try {
   });
 
   check("README logo exporter never deletes a concurrent replacement during recovery", () => {
-    const stagedStatic = path.join(temp, "incomplete-static", "new.png");
-    const stagedAnimated = path.join(temp, "incomplete-animated", "new.gif");
-    const destinationStatic = path.join(temp, "incomplete-output", "logo.png");
-    const destinationAnimated = path.join(temp, "incomplete-output", "logo.gif");
+    const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+      outputFixture.outputPaths(temp, "incomplete");
     const retainedStaticBackup = path.join(path.dirname(stagedStatic), "backup-logo.png");
     const retainedAnimatedBackup = path.join(path.dirname(stagedAnimated), "backup-logo.gif");
     const files = new Map([
@@ -481,36 +418,25 @@ try {
       [destinationAnimated, { content: "old-animated", inode: 34 }],
     ]);
     const removed = [];
-    const operations = {
-      existsSync: (file) => files.has(file),
-      lstatSync: (file) => mappedRegularFileStats(files, file),
-      readFileSync: (file) => mappedRegularFileBytes(files, file),
-      renameSync(from, to) {
-        assert.equal(files.has(from), true);
-        files.set(to, files.get(from));
-        files.delete(from);
+    const operations = transactionOperations(
+      files,
+      {
+        linkSync(from, to) {
+          if (from === stagedAnimated && to === destinationAnimated) {
+            files.set(destinationStatic, { content: "concurrent-static", inode: 35 });
+            throw new Error("injected after concurrent replacement");
+          }
+          assert.equal(files.has(from), true);
+          assert.equal(files.has(to), false);
+          files.set(to, files.get(from));
+        },
       },
-      linkSync(from, to) {
-        if (from === stagedAnimated && to === destinationAnimated) {
-          files.set(destinationStatic, { content: "concurrent-static", inode: 35 });
-          throw new Error("injected after concurrent replacement");
-        }
-        assert.equal(files.has(from), true);
-        assert.equal(files.has(to), false);
-        files.set(to, files.get(from));
-      },
-      rmSync(file) {
-        removed.push(file);
-        files.delete(file);
-      },
-    };
+      removed,
+    );
     let failure;
     try {
       replaceOutputsAtomically(
-        [
-          { staged: stagedStatic, destination: destinationStatic },
-          { staged: stagedAnimated, destination: destinationAnimated },
-        ],
+        outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
         { operations },
       );
     } catch (error) {
@@ -528,18 +454,13 @@ try {
   });
 
   check("README logo exporter preserves a partial commit-time collision for recovery", () => {
-    const stagedStatic = path.join(temp, "no-clobber-static", "new.png");
-    const stagedAnimated = path.join(temp, "no-clobber-animated", "new.gif");
-    const destinationStatic = path.join(temp, "no-clobber-output", "logo.png");
-    const destinationAnimated = path.join(temp, "no-clobber-output", "logo.gif");
+    const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+      outputFixture.outputPaths(temp, "no-clobber");
     const files = new Map([
       [stagedStatic, { content: "new-static", inode: 1 }],
       [stagedAnimated, { content: "new-animated", inode: 2 }],
     ]);
-    const operations = {
-      existsSync: (file) => files.has(file),
-      lstatSync: (file) => mappedRegularFileStats(files, file),
-      readFileSync: (file) => mappedRegularFileBytes(files, file),
+    const operations = transactionOperations(files, {
       linkSync(from, to) {
         if (to === destinationAnimated) {
           files.set(to, { content: "concurrent-animated", inode: 3 });
@@ -547,29 +468,13 @@ try {
           error.code = "EEXIST";
           throw error;
         }
-        assert.equal(files.has(to), false);
-        files.set(to, files.get(from));
+        outputFixture.linkFile(files, from, to);
       },
-      rmSync(file) {
-        files.delete(file);
-      },
-      renameSync(from, to) {
-        assert.equal(files.has(from), true);
-        files.set(to, files.get(from));
-        files.delete(from);
-      },
-    };
-    assert.throws(
-      () =>
-        replaceOutputsAtomically(
-          [
-            { staged: stagedStatic, destination: destinationStatic },
-            { staged: stagedAnimated, destination: destinationAnimated },
-          ],
-          { operations, replace: false },
-        ),
-      (error) =>
-        error.code === "OUTPUT_ROLLBACK_INCOMPLETE" && error.preserveStageDirectories === true,
+    });
+    outputFixture.assertIncompleteRollback(
+      replaceOutputsAtomically,
+      outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
+      { operations, replace: false },
     );
     assert.equal(files.get(destinationStatic).content, "new-static");
     assert.equal(files.get(destinationAnimated).content, "concurrent-animated");
@@ -578,18 +483,13 @@ try {
   });
 
   check("README logo exporter never deletes a replacement that races with rollback", () => {
-    const stagedStatic = path.join(temp, "rollback-race-static", "new.png");
-    const stagedAnimated = path.join(temp, "rollback-race-animated", "new.gif");
-    const destinationStatic = path.join(temp, "rollback-race-output", "logo.png");
-    const destinationAnimated = path.join(temp, "rollback-race-output", "logo.gif");
+    const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+      outputFixture.outputPaths(temp, "rollback-race");
     const files = new Map([
       [stagedStatic, { content: "new-static", inode: 11 }],
       [stagedAnimated, { content: "new-animated", inode: 12 }],
     ]);
-    const operations = {
-      existsSync: (file) => files.has(file),
-      lstatSync: (file) => mappedRegularFileStats(files, file),
-      readFileSync: (file) => mappedRegularFileBytes(files, file),
+    const operations = transactionOperations(files, {
       linkSync(from, to) {
         if (from === stagedAnimated) {
           files.set(destinationStatic, { content: "concurrent-static", inode: 13 });
@@ -605,22 +505,11 @@ try {
         }
         files.set(to, files.get(from));
       },
-      renameSync(from, to) {
-        assert.equal(files.has(from), true);
-        files.set(to, files.get(from));
-        files.delete(from);
-      },
-      rmSync(file) {
-        files.delete(file);
-      },
-    };
+    });
     assert.throws(
       () =>
         replaceOutputsAtomically(
-          [
-            { staged: stagedStatic, destination: destinationStatic },
-            { staged: stagedAnimated, destination: destinationAnimated },
-          ],
+          outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
           { operations, replace: false },
         ),
       (error) => error.code === "OUTPUT_ROLLBACK_INCOMPLETE",
@@ -631,18 +520,13 @@ try {
   });
 
   check("README logo exporter preserves shared-inode data changed during commit", () => {
-    const stagedStatic = path.join(temp, "in-place-race-static", "new.png");
-    const stagedAnimated = path.join(temp, "in-place-race-animated", "new.gif");
-    const destinationStatic = path.join(temp, "in-place-race-output", "logo.png");
-    const destinationAnimated = path.join(temp, "in-place-race-output", "logo.gif");
+    const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+      outputFixture.outputPaths(temp, "in-place-race");
     const files = new Map([
       [stagedStatic, { content: "new-static", inode: 21 }],
       [stagedAnimated, { content: "new-animated", inode: 22 }],
     ]);
-    const operations = {
-      existsSync: (file) => files.has(file),
-      lstatSync: (file) => mappedRegularFileStats(files, file),
-      readFileSync: (file) => mappedRegularFileBytes(files, file),
+    const operations = transactionOperations(files, {
       linkSync(from, to) {
         if (from === stagedAnimated) {
           files.get(destinationStatic).content = "concurrent-in-place-static";
@@ -659,18 +543,11 @@ try {
       rmSync() {
         throw new Error("no-replace recovery must not unlink a shared inode");
       },
-    };
-    assert.throws(
-      () =>
-        replaceOutputsAtomically(
-          [
-            { staged: stagedStatic, destination: destinationStatic },
-            { staged: stagedAnimated, destination: destinationAnimated },
-          ],
-          { operations, replace: false },
-        ),
-      (error) =>
-        error.code === "OUTPUT_ROLLBACK_INCOMPLETE" && error.preserveStageDirectories === true,
+    });
+    outputFixture.assertIncompleteRollback(
+      replaceOutputsAtomically,
+      outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
+      { operations, replace: false },
     );
     assert.equal(files.get(destinationStatic).content, "concurrent-in-place-static");
     assert.equal(files.get(stagedStatic).content, "concurrent-in-place-static");
@@ -678,45 +555,29 @@ try {
   });
 
   check("README logo exporter rejects validated hard-link bytes changed during install", () => {
-    const stagedStatic = path.join(temp, "content-race-static", "new.png");
-    const stagedAnimated = path.join(temp, "content-race-animated", "new.gif");
-    const destinationStatic = path.join(temp, "content-race-output", "logo.png");
-    const destinationAnimated = path.join(temp, "content-race-output", "logo.gif");
+    const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+      outputFixture.outputPaths(temp, "content-race");
     const files = new Map([
       [stagedStatic, { content: "validated-static", inode: 41 }],
       [stagedAnimated, { content: "validated-animated", inode: 42 }],
     ]);
     const removed = [];
-    const operations = {
-      existsSync: (file) => files.has(file),
-      lstatSync: (file) => mappedRegularFileStats(files, file),
-      readFileSync: (file) => mappedRegularFileBytes(files, file),
-      linkSync(from, to) {
-        files.set(to, files.get(from));
-        if (from === stagedAnimated) {
-          files.get(destinationStatic).content = "concurrent-public-write";
-        }
+    const operations = transactionOperations(
+      files,
+      {
+        linkSync(from, to) {
+          files.set(to, files.get(from));
+          if (from === stagedAnimated) {
+            files.get(destinationStatic).content = "concurrent-public-write";
+          }
+        },
       },
-      renameSync(from, to) {
-        files.set(to, files.get(from));
-        files.delete(from);
-      },
-      rmSync(file) {
-        removed.push(file);
-        files.delete(file);
-      },
-    };
-    assert.throws(
-      () =>
-        replaceOutputsAtomically(
-          [
-            { staged: stagedStatic, destination: destinationStatic },
-            { staged: stagedAnimated, destination: destinationAnimated },
-          ],
-          { operations, replace: false },
-        ),
-      (error) =>
-        error.code === "OUTPUT_ROLLBACK_INCOMPLETE" && error.preserveStageDirectories === true,
+      removed,
+    );
+    outputFixture.assertIncompleteRollback(
+      replaceOutputsAtomically,
+      outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
+      { operations, replace: false },
     );
     assert.equal(files.get(destinationStatic).content, "concurrent-public-write");
     assert.equal(files.get(stagedStatic).content, "concurrent-public-write");
@@ -725,10 +586,8 @@ try {
   });
 
   check("README logo exporter retains a same-inode backup changed during rename", () => {
-    const stagedStatic = path.join(temp, "backup-race-static", "new.png");
-    const stagedAnimated = path.join(temp, "backup-race-animated", "new.gif");
-    const destinationStatic = path.join(temp, "backup-race-output", "logo.png");
-    const destinationAnimated = path.join(temp, "backup-race-output", "logo.gif");
+    const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+      outputFixture.outputPaths(temp, "backup-race");
     const staticBackup = path.join(path.dirname(stagedStatic), "backup-logo.png");
     const files = new Map([
       [stagedStatic, { content: "validated-static", inode: 51 }],
@@ -737,34 +596,21 @@ try {
       [destinationAnimated, { content: "prior-animated", inode: 54 }],
     ]);
     const removed = [];
-    const operations = {
-      existsSync: (file) => files.has(file),
-      lstatSync: (file) => mappedRegularFileStats(files, file),
-      readFileSync: (file) => mappedRegularFileBytes(files, file),
-      linkSync(from, to) {
-        files.set(to, files.get(from));
+    const operations = transactionOperations(
+      files,
+      {
+        renameSync(from, to) {
+          files.set(to, files.get(from));
+          files.delete(from);
+          if (from === destinationStatic) files.get(to).content = "concurrent-backup-write";
+        },
       },
-      renameSync(from, to) {
-        files.set(to, files.get(from));
-        files.delete(from);
-        if (from === destinationStatic) files.get(to).content = "concurrent-backup-write";
-      },
-      rmSync(file) {
-        removed.push(file);
-        files.delete(file);
-      },
-    };
-    assert.throws(
-      () =>
-        replaceOutputsAtomically(
-          [
-            { staged: stagedStatic, destination: destinationStatic },
-            { staged: stagedAnimated, destination: destinationAnimated },
-          ],
-          { operations, replace: true },
-        ),
-      (error) =>
-        error.code === "OUTPUT_ROLLBACK_INCOMPLETE" && error.preserveStageDirectories === true,
+      removed,
+    );
+    outputFixture.assertIncompleteRollback(
+      replaceOutputsAtomically,
+      outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
+      { operations, replace: true },
     );
     assert.equal(files.get(staticBackup).content, "concurrent-backup-write");
     assert.equal(files.get(destinationAnimated).content, "prior-animated");
@@ -772,10 +618,8 @@ try {
   });
 
   check("README logo exporter rechecks every public link after all backup reads", () => {
-    const stagedStatic = path.join(temp, "late-backup-static", "new.png");
-    const stagedAnimated = path.join(temp, "late-backup-animated", "new.gif");
-    const destinationStatic = path.join(temp, "late-backup-output", "logo.png");
-    const destinationAnimated = path.join(temp, "late-backup-output", "logo.gif");
+    const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+      outputFixture.outputPaths(temp, "late-backup");
     const staticBackup = path.join(path.dirname(stagedStatic), "backup-logo.png");
     const animatedBackup = path.join(path.dirname(stagedAnimated), "backup-logo.gif");
     const files = new Map([
@@ -786,41 +630,25 @@ try {
     ]);
     let animatedBackupReads = 0;
     const removed = [];
-    const operations = {
-      existsSync: (file) => files.has(file),
-      lstatSync: (file) => mappedRegularFileStats(files, file),
-      readFileSync(file) {
-        if (file === animatedBackup) {
-          animatedBackupReads += 1;
-          if (animatedBackupReads === 2) {
-            files.get(destinationStatic).content = "concurrent-public-write";
+    const operations = transactionOperations(
+      files,
+      {
+        readFileSync(file) {
+          if (file === animatedBackup) {
+            animatedBackupReads += 1;
+            if (animatedBackupReads === 2) {
+              files.get(destinationStatic).content = "concurrent-public-write";
+            }
           }
-        }
-        return mappedRegularFileBytes(files, file);
+          return outputFixture.mappedRegularFileBytes(files, file);
+        },
       },
-      renameSync(from, to) {
-        files.set(to, files.get(from));
-        files.delete(from);
-      },
-      linkSync(from, to) {
-        files.set(to, files.get(from));
-      },
-      rmSync(file) {
-        removed.push(file);
-        files.delete(file);
-      },
-    };
-    assert.throws(
-      () =>
-        replaceOutputsAtomically(
-          [
-            { staged: stagedStatic, destination: destinationStatic },
-            { staged: stagedAnimated, destination: destinationAnimated },
-          ],
-          { operations, replace: true },
-        ),
-      (error) =>
-        error.code === "OUTPUT_ROLLBACK_INCOMPLETE" && error.preserveStageDirectories === true,
+      removed,
+    );
+    outputFixture.assertIncompleteRollback(
+      replaceOutputsAtomically,
+      outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
+      { operations, replace: true },
     );
     assert.equal(animatedBackupReads, 2);
     assert.equal(files.get(destinationStatic).content, "concurrent-public-write");
@@ -832,10 +660,8 @@ try {
 
   check("README logo exporter binds stage and output directory chains during commit", () => {
     for (const swappedDirectory of ["stage", "output"]) {
-      const stagedStatic = path.join(temp, `${swappedDirectory}-swap-static`, "new.png");
-      const stagedAnimated = path.join(temp, `${swappedDirectory}-swap-animated`, "new.gif");
-      const destinationStatic = path.join(temp, `${swappedDirectory}-swap-output`, "logo.png");
-      const destinationAnimated = path.join(temp, `${swappedDirectory}-swap-output`, "logo.gif");
+      const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+        outputFixture.outputPaths(temp, `${swappedDirectory}-swap`);
       const stagedStaticAnchor = path.join(temp, "anchor", `${swappedDirectory}-static.png`);
       const stagedAnimatedAnchor = path.join(temp, "anchor", `${swappedDirectory}-animated.gif`);
       const destinationStaticAnchor = path.join(
@@ -856,54 +682,43 @@ try {
       ]);
       let swapped = false;
       const removed = [];
-      const operations = {
-        existsSync: (file) => files.has(file),
-        lstatSync: (file) => mappedRegularFileStats(files, file),
-        readFileSync: (file) => mappedRegularFileBytes(files, file),
-        snapshotDirectoryChainSync(directory) {
-          if (
-            swapped &&
-            ((swappedDirectory === "stage" && directory === path.dirname(stagedStatic)) ||
-              (swappedDirectory === "output" && directory === path.dirname(destinationStatic)))
-          ) {
-            throw new Error("directory path was rebound through a symlink");
-          }
-          return [{ path: directory, dev: 1, ino: directory }];
+      const operations = transactionOperations(
+        files,
+        {
+          snapshotDirectoryChainSync(directory) {
+            if (
+              swapped &&
+              ((swappedDirectory === "stage" && directory === path.dirname(stagedStatic)) ||
+                (swappedDirectory === "output" && directory === path.dirname(destinationStatic)))
+            ) {
+              throw new Error("directory path was rebound through a symlink");
+            }
+            return [{ path: directory, dev: 1, ino: directory }];
+          },
+          linkSync(from, to) {
+            files.set(to, files.get(from));
+            swapped = true;
+          },
         },
-        linkSync(from, to) {
-          files.set(to, files.get(from));
-          swapped = true;
-        },
-        renameSync(from, to) {
-          files.set(to, files.get(from));
-          files.delete(from);
-        },
-        rmSync(file) {
-          removed.push(file);
-          files.delete(file);
-        },
-      };
-      assert.throws(
-        () =>
-          replaceOutputsAtomically(
-            [
-              {
-                staged: stagedStatic,
-                stagedMutationPath: stagedStaticAnchor,
-                destination: destinationStatic,
-                destinationMutationPath: destinationStaticAnchor,
-              },
-              {
-                staged: stagedAnimated,
-                stagedMutationPath: stagedAnimatedAnchor,
-                destination: destinationAnimated,
-                destinationMutationPath: destinationAnimatedAnchor,
-              },
-            ],
-            { operations, replace: false },
+        removed,
+      );
+      outputFixture.assertIncompleteRollback(
+        replaceOutputsAtomically,
+        [
+          anchoredOutput(
+            stagedStatic,
+            stagedStaticAnchor,
+            destinationStatic,
+            destinationStaticAnchor,
           ),
-        (error) =>
-          error.code === "OUTPUT_ROLLBACK_INCOMPLETE" && error.preserveStageDirectories === true,
+          anchoredOutput(
+            stagedAnimated,
+            stagedAnimatedAnchor,
+            destinationAnimated,
+            destinationAnimatedAnchor,
+          ),
+        ],
+        { operations, replace: false },
       );
       assert.equal(files.get(destinationStaticAnchor).content, "validated-static");
       assert.equal(files.get(stagedStaticAnchor).content, "validated-static");
@@ -914,10 +729,8 @@ try {
   });
 
   check("README logo exporter uses anchored paths when a parent swaps during backup rename", () => {
-    const stagedStatic = path.join(temp, "rename-swap-static", "new.png");
-    const stagedAnimated = path.join(temp, "rename-swap-animated", "new.gif");
-    const destinationStatic = path.join(temp, "rename-swap-output", "logo.png");
-    const destinationAnimated = path.join(temp, "rename-swap-output", "logo.gif");
+    const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+      outputFixture.outputPaths(temp, "rename-swap");
     const stagedStaticAnchor = path.join(temp, "anchor", "rename-static.png");
     const stagedAnimatedAnchor = path.join(temp, "anchor", "rename-animated.gif");
     const destinationStaticAnchor = path.join(temp, "anchor", "rename-destination.png");
@@ -932,10 +745,7 @@ try {
       [foreignStatic, { content: "foreign-output", inode: 75 }],
     ]);
     let swapped = false;
-    const operations = {
-      existsSync: (file) => files.has(file),
-      lstatSync: (file) => mappedRegularFileStats(files, file),
-      readFileSync: (file) => mappedRegularFileBytes(files, file),
+    const operations = transactionOperations(files, {
       snapshotDirectoryChainSync(directory) {
         if (swapped && directory === path.dirname(destinationStatic)) {
           throw new Error("output parent was rebound through a symlink");
@@ -949,34 +759,24 @@ try {
         files.delete(from);
         swapped = true;
       },
-      linkSync(from, to) {
-        files.set(to, files.get(from));
-      },
-      rmSync(file) {
-        files.delete(file);
-      },
-    };
-    assert.throws(
-      () =>
-        replaceOutputsAtomically(
-          [
-            {
-              staged: stagedStatic,
-              stagedMutationPath: stagedStaticAnchor,
-              destination: destinationStatic,
-              destinationMutationPath: destinationStaticAnchor,
-            },
-            {
-              staged: stagedAnimated,
-              stagedMutationPath: stagedAnimatedAnchor,
-              destination: destinationAnimated,
-              destinationMutationPath: destinationAnimatedAnchor,
-            },
-          ],
-          { operations, replace: true },
+    });
+    outputFixture.assertIncompleteRollback(
+      replaceOutputsAtomically,
+      [
+        anchoredOutput(
+          stagedStatic,
+          stagedStaticAnchor,
+          destinationStatic,
+          destinationStaticAnchor,
         ),
-      (error) =>
-        error.code === "OUTPUT_ROLLBACK_INCOMPLETE" && error.preserveStageDirectories === true,
+        anchoredOutput(
+          stagedAnimated,
+          stagedAnimatedAnchor,
+          destinationAnimated,
+          destinationAnimatedAnchor,
+        ),
+      ],
+      { operations, replace: true },
     );
     assert.equal(files.get(backupStaticAnchor).content, "prior-static");
     assert.equal(files.get(foreignStatic).content, "foreign-output");
@@ -1220,16 +1020,7 @@ if (args.includes("-version")) {
       ["malformed-source-recipe.mjs", "INVALID_SOURCE"],
       ["malformed-frame-recipe.mjs", "INVALID_FRAME"],
     ]) {
-      const result = run(process.execPath, [
-        exporterCli,
-        "--root",
-        exportRoot,
-        "--recipe",
-        recipe,
-        "--check",
-        "--json",
-      ]);
-      assert.equal(result.status, 1, result.output);
+      const result = expectExporterValidationFailure(exportRoot, recipe);
       assert.match(result.stdout, new RegExp(`"code":"${code}"`));
     }
   });
@@ -1340,16 +1131,7 @@ if (args.includes("-version")) {
           `source: "${name}.svg"`,
         ),
       );
-      const result = run(process.execPath, [
-        exporterCli,
-        "--root",
-        exportRoot,
-        "--recipe",
-        `${name}-recipe.mjs`,
-        "--check",
-        "--json",
-      ]);
-      assert.equal(result.status, 1, result.output);
+      const result = expectExporterValidationFailure(exportRoot, `${name}-recipe.mjs`);
       assert.match(result.stdout, /"code":"INVALID_SOURCE"/);
     }
 
@@ -1734,16 +1516,7 @@ if (args.includes("-version")) {
       `throw new Error(${JSON.stringify(privateMarker)});\n`,
     );
     for (const recipe of ["syntax-error-recipe.mjs", "evaluation-error-recipe.mjs"]) {
-      const result = run(process.execPath, [
-        exporterCli,
-        "--root",
-        exportRoot,
-        "--recipe",
-        recipe,
-        "--check",
-        "--json",
-      ]);
-      assert.equal(result.status, 1, result.output);
+      const result = expectExporterValidationFailure(exportRoot, recipe);
       assert.match(result.stdout, /"code":"RECIPE_LOAD_FAILED"/);
       assert.doesNotMatch(result.output, new RegExp(privateMarker));
     }
@@ -2392,16 +2165,7 @@ export default {
             `animatedOutput: "${animatedOutput}"`,
           ),
       );
-      const result = run(process.execPath, [
-        exporterCli,
-        "--root",
-        exportRoot,
-        "--recipe",
-        `${name}-recipe.mjs`,
-        "--check",
-        "--json",
-      ]);
-      assert.equal(result.status, 1, result.output);
+      const result = expectExporterValidationFailure(exportRoot, `${name}-recipe.mjs`);
       assert.match(result.stdout, /"code":"ROOT_ESCAPE"/);
     }
     assert.equal(existsSync(path.join(outside, "escaped.gif")), false);
@@ -2465,16 +2229,7 @@ export default {
       ["interior-nondeterministic-recipe.mjs", "NONDETERMINISTIC_RECIPE"],
       ["multi-root-recipe.mjs", "INVALID_FRAME"],
     ]) {
-      const result = run(process.execPath, [
-        exporterCli,
-        "--root",
-        exportRoot,
-        "--recipe",
-        recipe,
-        "--check",
-        "--json",
-      ]);
-      assert.equal(result.status, 1, result.output);
+      const result = expectExporterValidationFailure(exportRoot, recipe);
       assert.match(result.stdout, new RegExp(`"code":"${code}"`));
     }
   });

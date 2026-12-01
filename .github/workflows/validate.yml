@@ -75,6 +75,9 @@ jobs:
       - name: 📦 Install dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
 
+      - name: Install review-video dependencies
+        run: pnpm --dir docs/listing/openai/review-video install --frozen-lockfile --prefer-offline
+
       - name: 🧾 Test post-release receipt contract
         run: pnpm run test:post-release-receipt
 
@@ -170,12 +173,6 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 90
-
-      - name: 🎨 Check formatting
-        run: pnpm run format:check
-
-      - name: 🧹 Lint scripts
-        run: pnpm run lint
 
       - name: 🏷️ Check release intent
         id: release-intent

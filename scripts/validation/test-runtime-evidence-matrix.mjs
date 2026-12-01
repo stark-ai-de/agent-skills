@@ -2,7 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { packageCommandRuntimes, runtimeAlignmentErrors } from "../lib/runtime-selection.mjs";
+import {
+  normalRootCommands,
+  packageCommandRuntimes,
+  runtimeAlignmentErrors,
+} from "../lib/runtime-selection.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const errors = [];
@@ -32,10 +36,6 @@ const adsRootCommands = new Map([
   ],
 ]);
 const internalNodeOwners = new Map([
-  ["scripts/quality/oxlint.mjs", "internal:shared-quality:node-cli"],
-  ["scripts/quality/contract.test.mjs", "internal:shared-quality:node-cli"],
-  ["scripts/quality/usability-fixture.mjs", "internal:shared-quality:node-cli"],
-  ["scripts/quality/adoption-fixture.mjs", "internal:shared-quality:node-cli"],
   [
     "scripts/validation/architecture-compass/portless-guide.test.mjs",
     "internal:portless-guide:node-fixtures",
@@ -168,7 +168,7 @@ function discoverPackageScriptSurfaces(rootScripts, siteScripts) {
     findings.push("qualify:shadcn-lint must use pnpm to select its isolated fixture package");
   }
 
-  for (const [name, command] of Object.entries(rootScripts)) {
+  for (const [name, command] of normalRootCommands(rootScripts, occurrences)) {
     let surface;
     if (/^(?:oxfmt|oxlint)\b/.test(command)) {
       surface = "package:root:native-oxc";

@@ -108,15 +108,15 @@ export function webPageStructuredData({
     isPartOf: {
       "@id": WEBSITE_ID,
     },
-    ...(datePublished ? { datePublished } : {}),
-    ...(dateModified ? { dateModified } : {}),
-    ...(mainEntityId
-      ? {
+    ...((datePublished ?? "") === "" ? {} : { datePublished }),
+    ...((dateModified ?? "") === "" ? {} : { dateModified }),
+    ...((mainEntityId ?? "") === ""
+      ? {}
+      : {
           mainEntity: {
             "@id": mainEntityId,
           },
-        }
-      : {}),
+        }),
     publisher: {
       "@id": ORGANIZATION_ID,
     },

@@ -9,6 +9,7 @@ import { PUBLIC_ARCHITECTURE_ADR_IDS } from "../../lib/architecture-compass-inve
 import { validateLegacyReferenceEvidence } from "./verify-legacy-reference-source-lock.mjs";
 import { validateLegacyCaseLineage } from "../lib/legacy-case-lineage.mjs";
 
+import { sharedQualityContractErrors } from "./shared-quality-contract.mjs";
 import { simplificationContractErrors } from "./simplification-contract.mjs";
 
 const root = process.cwd();
@@ -157,8 +158,12 @@ const expectedCategories = new Map([
   [68, "governance"],
   [69, "stack-tooling"],
   [70, "stack-tooling"],
+  [71, "stack-tooling"],
+  [72, "stack-tooling"],
 ]);
 const expectedStems = new Map([
+  [71, "ac-adr-071-run-shared-quality-through-the-package-and-adoption-skill"],
+  [72, "ac-adr-072-adopt-shared-quality-in-the-public-skill-repository-profile"],
   [69, "ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership"],
   [70, "ac-adr-070-use-shared-quality-in-the-public-skill-repository-profile"],
   [67, "ac-adr-067-coordinate-product-planning-through-intent-bound-skill-contracts"],
@@ -1911,29 +1916,15 @@ for (const file of assetFiles) {
 
 const qualityGuideFile = path.join(
   referencesDir,
-  "ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.guide.md",
+  "ac-adr-071-run-shared-quality-through-the-package-and-adoption-skill.guide.md",
 );
-const qualityGuideText = readRegularFile(qualityGuideFile);
-const qualityGitPins = [
-  ...qualityGuideText.matchAll(
-    /git\+https:\/\/github\.com\/servrox\/code-quality\.git#([^\s'"`]+)/g,
-  ),
-];
-if (
-  qualityGitPins.length === 0 ||
-  qualityGitPins.some((match) => !/^[a-f0-9]{40}$/.test(match[1]))
-) {
-  fail(
-    `${relative(qualityGuideFile)}: shared-quality installation requires a full immutable Git SHA`,
-  );
-}
-for (const preset of ["core", "strict", "modularity", "anti-slop"]) {
-  if (!qualityGuideText.includes(`from "@servrox/code-quality/oxlint/${preset}"`)) {
-    fail(`${relative(qualityGuideFile)}: missing mandatory shared-quality import ${preset}`);
-  }
-}
-if (!qualityGuideText.includes('from "@servrox/code-quality/oxfmt"')) {
-  fail(`${relative(qualityGuideFile)}: missing mandatory shared-quality formatter import`);
+const qualitySkillFile = path.join(path.dirname(skillDir), "code-quality", "SKILL.md");
+
+for (const error of sharedQualityContractErrors(
+  { file: relative(qualityGuideFile), text: readRegularFile(qualityGuideFile) },
+  { file: relative(qualitySkillFile), text: readRegularFile(qualitySkillFile) },
+)) {
+  fail(error);
 }
 
 const setupReportFile = path.join(assetsDir, "setup-report-template.md");

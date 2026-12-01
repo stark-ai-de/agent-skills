@@ -6,7 +6,7 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { renderReport } from "../scripts/render-report.mjs";
-import { parseMarkdown } from "../scripts/lib/markdown-input.mjs";
+import { parseMarkdown } from "./report-actions.mjs";
 import { exampleReport } from "../assets/report-recipes.mjs";
 
 const endpoint = new URL(process.argv[2] ?? "invalid:");

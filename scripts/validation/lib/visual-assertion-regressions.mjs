@@ -7,6 +7,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import zlib from "node:zlib";
 
+import { pngFixtureHeader } from "./png-fixture-header.mjs";
+
 import {
   evaluateAssertion,
   extractVisualAssertionLines,
@@ -99,14 +101,7 @@ function makeRgbaPng(
   { interlaced = false, zlibSuffix = Buffer.alloc(0) } = {},
 ) {
   const signature = Buffer.from("89504e470d0a1a0a", "hex");
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 6;
-  ihdr[10] = 0;
-  ihdr[11] = 0;
-  ihdr[12] = interlaced ? 1 : 0;
+  const ihdr = pngFixtureHeader(width, height, 6, interlaced);
 
   const rows = [];
   const passes = interlaced ? ADAM7_PASSES : [[0, 0, 1, 1]];
@@ -139,11 +134,7 @@ function makeRgbaPng(
 
 function makeRgbPng(width, height, pixelAt) {
   const signature = Buffer.from("89504e470d0a1a0a", "hex");
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 2;
+  const ihdr = pngFixtureHeader(width, height, 2);
 
   const rows = [];
   for (let y = 0; y < height; y += 1) {
@@ -168,14 +159,7 @@ function makeRgbPng(width, height, pixelAt) {
 
 function makeIndexedPng(width, height, palette, transparency, indexAt) {
   const signature = Buffer.from("89504e470d0a1a0a", "hex");
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 3;
-  ihdr[10] = 0;
-  ihdr[11] = 0;
-  ihdr[12] = 0;
+  const ihdr = pngFixtureHeader(width, height, 3);
 
   const rows = [];
   for (let y = 0; y < height; y += 1) {

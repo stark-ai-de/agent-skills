@@ -2,19 +2,19 @@
 
 ID: AC-ADR-070
 Title: Use Shared Quality in the Public Skill Repository Profile
-Status: Accepted
+Status: Superseded
 Date: 2026-11-27
 Owner: stark-ai-de
 Scope: target-repository
 Category: stack-tooling
 Tags: stack-profile, code-quality, typescript, pnpm, oxc
 Applies when: Setting up a new public skill repository whose maintainer wants a concrete maintained starting stack.
-Adoptable: true
+Adoptable: false
 Variant: Long
 Canonical variant: Long
 Supersedes: AC-ADR-040
-Superseded by: none
-Guide verified: 2026-11-27
+Superseded by: AC-ADR-072
+Guide verified: 2026-11-28
 Gist: Retain independent public-skill stack choices and require the shared quality policy on applicable source.
 
 Variants: [Short](ac-adr-070-use-shared-quality-in-the-public-skill-repository-profile.short.md) · **Long, canonical** · [Guide](ac-adr-070-use-shared-quality-in-the-public-skill-repository-profile.guide.md)

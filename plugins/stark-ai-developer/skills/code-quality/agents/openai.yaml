@@ -1,0 +1,10 @@
+interface:
+  display_name: "Code Quality"
+  short_description: "Set up, repair, update, or diagnose shared JS and TS quality"
+  icon_small: "./assets/openai-icon.png"
+  icon_large: "./assets/openai-icon.png"
+  default_prompt: "Use $code-quality to select setup, repair, update, or doctor for this repository. Apply the shared checks, preserve the repository package manager and required checks, and use its recorded baseline decision."
+policy:
+  products:
+    - CODEX
+  allow_implicit_invocation: true

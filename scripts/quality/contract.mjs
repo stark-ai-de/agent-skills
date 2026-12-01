@@ -13,30 +13,30 @@ import react from "@servrox/code-quality/oxlint/react";
 import strict from "@servrox/code-quality/oxlint/strict";
 import { load } from "js-yaml";
 
+import quality from "../../code-quality.config.mjs";
 import format from "../../oxfmt.config.mjs";
 import lint from "../../oxlint.config.mjs";
-import { sourceIgnores, sourceRoots } from "./scope.mjs";
+import { sourceIgnores } from "./scope.mjs";
+import { typeRules } from "./type-rules.mjs";
 
 const assertDependency = (manifest, lock) => {
-  const source = manifest.devDependencies?.["@servrox/code-quality"];
+  const name = "@servrox/code-quality";
+  assert.equal(manifest.devDependencies?.[name], "latest");
+  assert.match(provider.version, /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u);
 
-  const match =
-    /^git\+https:\/\/github\.com\/servrox\/code-quality\.git#(?<sha>[a-f\d]{40})$/u.exec(source);
+  const entry = lock.importers["."].devDependencies[name];
+  assert.equal(entry.specifier, "latest");
+  assert.equal(
+    entry.version.split("(")[0],
+    provider.version,
+    "Installed provider differs from the lockfile",
+  );
+  const resolved = lock.packages[`${name}@${provider.version}`];
+  assert.equal(resolved.resolution.tarball, undefined, "Use the registry tarball");
+  assert.match(resolved.resolution.integrity, /^sha512-[A-Za-z\d+/]{86}==$/u);
 
-  assert.ok(match, "Use a full reviewed Git SHA from servrox/code-quality");
-
-  const archive = `https://codeload.github.com/servrox/code-quality/tar.gz/${match.groups.sha}`;
-  const entry = lock.importers["."].devDependencies["@servrox/code-quality"];
-  const resolved = lock.packages[`@servrox/code-quality@${archive}`];
-  assert.equal(entry.specifier, source, "Manifest and lockfile must share the pin");
-  assert.ok(entry.version.startsWith(archive), "Lockfile must install the approved archive");
-  assert.equal(resolved.resolution.tarball, archive);
-  assert.match(resolved.resolution.integrity, /^sha512-/u);
-
-  for (const [name, version] of Object.entries(provider.peerDependencies)) {
-    if (!provider.peerDependenciesMeta?.[name]?.optional) {
-      assert.equal(manifest.devDependencies[name], version, `Use the provider's qualified ${name}`);
-    }
+  for (const [peer, version] of Object.entries(provider.peerDependencies)) {
+    assert.equal(manifest.devDependencies[peer], version, `Use the provider's qualified ${peer}`);
   }
 };
 
@@ -72,35 +72,65 @@ const assertOverrides = (config) => {
     exportRestrictions.length - 1,
     "Requalify the facade adaptation after an upstream change",
   );
-  assert.deepEqual(config.overrides, [
-    { files: ["site/src/**/*.{js,jsx,ts,tsx}"], env: { browser: true } },
-    {
-      ...react,
-      files: ["docs/listing/openai/review-video/src/**/*.{js,jsx,ts,tsx}"],
-      plugins: [...core.plugins, ...react.plugins],
-      env: { browser: true },
+  assert.equal(config.overrides.length, 4);
+  assert.deepEqual(config.overrides[0], {
+    files: ["site/src/**/*.{js,jsx,ts,tsx}"],
+    env: { browser: true },
+  });
+  assert.deepEqual(config.overrides[1], {
+    ...react,
+    files: ["docs/listing/openai/review-video/src/**/*.{js,jsx,ts,tsx}"],
+    plugins: [...core.plugins, ...react.plugins],
+    env: { browser: true },
+  });
+  assert.deepEqual(config.overrides[2], {
+    files: ["scripts/lib/animated-image.mjs"],
+    rules: {
+      "eslint-js/no-restricted-syntax": ["error", ...functionRestrictions, ...countedExports],
     },
-    {
-      files: ["scripts/lib/animated-image.mjs", "scripts/lib/visual-assertions.mjs"],
-      rules: {
-        "eslint-js/no-restricted-syntax": ["error", ...functionRestrictions, ...countedExports],
-      },
-    },
+  });
+};
+
+const assertTypeCoverage = (override, gate) => {
+  assert.deepEqual(override.files, ["**/*"]);
+  assert.deepEqual(override.excludeFiles, [
+    "site/src/**",
+    "docs/listing/openai/review-video/src/**",
   ]);
+  assert.deepEqual(Object.keys(override.rules).toSorted(), [...typeRules].toSorted());
+  assert.deepEqual(new Set(Object.values(override.rules)), new Set(["off"]));
+  assert.deepEqual(gate, {
+    config: "oxlint.config.mjs",
+    disableNestedConfig: true,
+    typeAware: true,
+    baseline: "tools/quality/lint-baseline.json",
+  });
 };
 
 const assertCommands = (manifest, workflow) => {
   assert.equal(manifest.scripts.lint, "oxlint --config oxlint.json scripts");
-  assert.equal(manifest.scripts["quality:check"], "bun --bun scripts/quality/check.mjs");
-  assert.equal(manifest.scripts["quality:report"], "bun --bun scripts/quality/inspect.mjs report");
-  assert.equal(manifest.scripts["quality:fix"], "bun --bun scripts/quality/inspect.mjs fix");
-  assert.equal(
-    manifest.scripts["quality:baseline:prune"],
-    "bun --bun scripts/quality/check.mjs --prune-baseline",
+  assert.deepEqual(
+    Object.entries(manifest.scripts)
+      .filter(([name]) => name.startsWith("quality:"))
+      .toSorted(),
+    [
+      [
+        "quality:architecture:site",
+        "depcruise --config .dependency-cruiser.mjs --ts-config site/tsconfig.json --no-ignore-known --no-cache --output-type err site/src",
+      ],
+      ["quality:baseline:history", "node scripts/quality/baseline-history.mjs"],
+      ["quality:baseline:prune", "code-quality baseline prune lint"],
+      ["quality:check", "code-quality check"],
+      ["quality:check:changed", "code-quality changed"],
+      ["quality:doctor", "code-quality doctor"],
+      ["quality:fix", "code-quality fix"],
+      ["quality:lint:types", "node scripts/quality/lint-types.mjs"],
+      ["quality:report", "code-quality report"],
+    ],
   );
   assert.equal(
     manifest.scripts["validate:quality"],
-    'bun exec "bun --bun test --timeout 60000 scripts/quality/*.test.mjs && pnpm run quality:check"',
+    "node --test scripts/quality/*.test.mjs && pnpm run quality:doctor && pnpm run quality:check",
   );
   assert.ok(manifest.scripts.validate.startsWith('bun exec "pnpm run validate:quality && '));
 
@@ -118,13 +148,14 @@ export const readConsumerContract = () => ({
   legacy: JSON.parse(readFileSync("oxlint.json", "utf-8")),
   lint,
   format,
-  roots: sourceRoots,
+  quality,
 });
 
 export const assertConsumerContract = (subject) => {
   assertDependency(subject.manifest, subject.lock);
   assertPresets(subject.lint);
   assertOverrides(subject.lint);
+  assertTypeCoverage(subject.lint.overrides[3], subject.quality.lint);
   assertCommands(subject.manifest, subject.workflow);
   assert.deepEqual(subject.format, {
     ...sharedFormat,
@@ -134,7 +165,7 @@ export const assertConsumerContract = (subject) => {
   });
   assert.equal(subject.legacy.categories.correctness, "error");
   assert.deepEqual(subject.legacy.rules, {});
-  assert.deepEqual(subject.roots, [
+  assert.deepEqual(subject.quality.roots, [
     ".github",
     "docs/listing/openai/review-video",
     "scripts",
@@ -143,7 +174,25 @@ export const assertConsumerContract = (subject) => {
     "skills",
     "incubator",
     "skill-evals",
+    ".dependency-cruiser.mjs",
+    "code-quality.config.mjs",
+    "knip.config.mjs",
     "oxlint.config.mjs",
     "oxfmt.config.mjs",
+  ]);
+  assert.deepEqual(subject.quality.format, {
+    config: "oxfmt.config.mjs",
+    ignorePath: ".oxfmtignore",
+    threads: 1,
+    roots: ["."],
+  });
+  assert.deepEqual(subject.quality.deadcode, { config: "knip.config.mjs" });
+  assert.deepEqual(subject.quality.duplicates, { ignore: sourceIgnores });
+  assert.deepEqual(subject.quality.architecture, { config: ".dependency-cruiser.mjs" });
+  assert.deepEqual(subject.quality.extensions, [
+    "quality:baseline:history",
+    "lint",
+    "quality:lint:types",
+    "quality:architecture:site",
   ]);
 };

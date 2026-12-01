@@ -25,8 +25,8 @@ import {
 import { writeZipStoreV1 } from "./reproducible-archive.mjs";
 import { copyRuntimeArtifact, validateRuntimeArtifact } from "./ssh-runtime-artifact.mjs";
 
-export const PORTABLE_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
-export const PORTABLE_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
+const PORTABLE_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
+const PORTABLE_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
 const artifactPaths = pluginArtifactPaths();
 export const PORTABLE_TARGET = artifactPaths.portableTarget;
 export const RETIRED_OPENAI_ADAPTER_TARGET = artifactPaths.retiredOpenAiAdapter;
@@ -637,21 +637,6 @@ export function syncGeneratedProjection({
   };
 }
 
-export function stagePortableProjection(
-  root = process.cwd(),
-  target = PORTABLE_TARGET,
-  { gitRoot, dependencyRoot } = {},
-) {
-  const resolvedRoot = resolveRoot(root);
-  const bundle = loadValidatedBundle(resolvedRoot);
-  return withStage(resolvedRoot, target, (stage) =>
-    writePortableStage(resolvedRoot, stage, bundle, {
-      gitRoot: gitRoot ?? resolvedRoot,
-      dependencyRoot: dependencyRoot ?? resolvedRoot,
-    }),
-  );
-}
-
 export function syncPortableProjection({
   root = process.cwd(),
   target = PORTABLE_TARGET,
@@ -671,7 +656,7 @@ export function syncPortableProjection({
   return { bundle, drift, target: path.join(resolvedRoot, fromPosix(target)) };
 }
 
-export function writeSkillProjection({ root, stage, entry, manifestFiles, gitRoot = root }) {
+function writeSkillProjection({ root, stage, entry, manifestFiles, gitRoot = root }) {
   assertNoUntrackedReleaseInputs(gitRoot, [entry.source]);
   const yamlPath = path.join(root, entry.source, "agents", "openai.yaml");
   const yamlStat = lstatOrNull(yamlPath);
@@ -926,23 +911,11 @@ export function validatePortableProjection({
   return { bundle, errors: [...new Set(errors)] };
 }
 
-export function listProjectionFiles(root) {
-  return enumerateTree(root).map((entry) => entry.relative);
-}
-
-export function fileHash(filePath) {
-  return hashBytes(fs.readFileSync(filePath));
-}
-
 export { canonicalJson };
 export { comparePosixPaths };
 export { compareTrees };
-export { directoryModes };
 export { enumerateTree };
-export { fromPosix };
 export { isGeneratedCachePath };
 export { listTrackedSourceFiles };
-export { normalizedMode };
-export { toPosix };
 export { assertInside };
 export { withTempStage };

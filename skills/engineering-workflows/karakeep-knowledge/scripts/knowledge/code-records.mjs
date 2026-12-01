@@ -13,54 +13,6 @@ import {
 } from "./state.mjs";
 import { git } from "./git.mjs";
 
-// This grant authorizes one narrowly defined record type, not arbitrary findings.
-export function validateCodeGrant(p) {
-  if (!p.codeRecords) return;
-  const g = object(p.codeRecords, [
-    "registryFile",
-    "roots",
-    "include",
-    "exclude",
-    "maxItems",
-    "maxSeconds",
-    "approval",
-  ]);
-  requireThat(
-    p.scope === "collection" && p.kinds.includes("code-record") && p.listIds.length > 0,
-    "code_policy",
-    "Code records require a collection grant and private destination lists.",
-  );
-  string(g.approval);
-  requireThat(
-    path.isAbsolute(g.registryFile) &&
-      Array.isArray(g.roots) &&
-      g.roots.length > 0 &&
-      g.roots.every((x) => typeof x === "string" && path.isAbsolute(x)),
-    "code_policy",
-    "Use explicit registry and source roots.",
-  );
-  for (const patterns of [g.include, g.exclude])
-    requireThat(
-      Array.isArray(patterns) &&
-        patterns.length > 0 &&
-        patterns.every(
-          (x) => typeof x === "string" && !path.isAbsolute(x) && !x.split("/").includes(".."),
-        ),
-      "code_policy",
-      "Code scope requires bounded relative include and exclude patterns.",
-    );
-  requireThat(
-    Number.isInteger(g.maxItems) &&
-      g.maxItems > 0 &&
-      g.maxItems <= 20 &&
-      Number.isInteger(g.maxSeconds) &&
-      g.maxSeconds > 0 &&
-      g.maxSeconds <= 600,
-    "code_policy",
-    "Code batches require explicit item and time bounds.",
-  );
-}
-
 function allowed(g, file) {
   return (
     !path.isAbsolute(file) &&

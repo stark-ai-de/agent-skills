@@ -33,8 +33,6 @@ const PUBLIC_PRESENTATION_SOURCES_BY_SKILL: Readonly<Record<string, readonly str
     "site/src/components/JevBenchmarkPromo.astro",
     "site/src/components/JevBenchmarkLink.astro",
     "site/src/components/JevFeatureStatus.astro",
-    "site/src/components/JevLunaLowDev9.astro",
-    "site/src/components/JevNextSkillComparison.astro",
     "site/src/lib/jev-luna-low-dev9.mjs",
     "site/src/lib/jev-next-skill-benchmarks.mjs",
     "site/src/lib/jev-native-next-skill.mjs",
@@ -93,7 +91,7 @@ assertSummaryBehavior();
 
 export type SkillKind = "public" | "incubator";
 export type SkillInstallHost = "claude-code" | "codex" | "cursor";
-export type SkillTargetRuntime = "claude-code" | "codex" | "cursor";
+type SkillTargetRuntime = "claude-code" | "codex" | "cursor";
 
 const ALL_INSTALL_HOSTS: readonly SkillInstallHost[] = ["codex", "cursor", "claude-code"];
 
@@ -112,7 +110,7 @@ const TARGET_RUNTIME_BY_CATEGORY: Readonly<Partial<Record<string, SkillTargetRun
   "cursor-operations": "cursor",
 };
 
-export interface SkillMetadata {
+interface SkillMetadata {
   author?: string;
   category?: string;
   internal?: boolean;
@@ -153,7 +151,7 @@ export interface CatalogSkill {
   version?: string;
 }
 
-export interface SkillInstallCommand {
+interface SkillInstallCommand {
   command: string;
   host: SkillInstallHost;
 }
@@ -177,26 +175,17 @@ export function repoUrl(pathname = "") {
   return cleanPath ? `${REPO_BLOB_URL}/${cleanPath}` : REPO_SOURCE_URL;
 }
 
-export function repoTreeUrl(pathname = "") {
+function repoTreeUrl(pathname = "") {
   const cleanPath = pathname.replace(/^\/+/, "");
   return cleanPath ? `${REPO_TREE_URL}/${cleanPath}` : REPO_SOURCE_URL;
 }
 
 export async function getPublicSkills() {
-  return readSkills("public");
+  return await readSkills("public");
 }
 
 export async function getIncubatorSkills() {
-  return readSkills("incubator");
-}
-
-export async function getAllSkills() {
-  const [publicSkills, incubatorSkills] = await Promise.all([
-    getPublicSkills(),
-    getIncubatorSkills(),
-  ]);
-
-  return [...publicSkills, ...incubatorSkills];
+  return await readSkills("incubator");
 }
 
 export function groupByCategory(skills: CatalogSkill[]) {
@@ -215,10 +204,6 @@ export function groupByCategory(skills: CatalogSkill[]) {
       skills: groupedSkills.sort(compareSkillNames),
     }))
     .sort((a, b) => a.label.localeCompare(b.label));
-}
-
-export function sourceRootFor(kind: SkillKind) {
-  return kind === "public" ? "skills" : "incubator/skills";
 }
 
 export function collectionLabel(kind: SkillKind) {
@@ -245,7 +230,7 @@ async function readSkills(kind: SkillKind) {
     dot: false,
   });
 
-  const skills = (await Promise.all(files.sort().map((file) => readSkillFile(kind, file)))).filter(
+  const skills = (await Promise.all(files.sort().map(readSkillFile.bind(undefined, kind)))).filter(
     (skill): skill is CatalogSkill => Boolean(skill),
   );
 
@@ -261,6 +246,17 @@ function skillGlobFor(kind: SkillKind) {
   return kind === "public" ? "skills/**/SKILL.md" : "incubator/skills/**/SKILL.md";
 }
 
+const skillPage = async (content: string, skillDir: string, documentationPath?: string) => {
+  if (documentationPath === undefined) {
+    return { markdown: content, sourceDir: skillDir };
+  }
+
+  return {
+    markdown: await readFile(path.join(repoRoot, documentationPath), "utf8"),
+    sourceDir: path.dirname(documentationPath),
+  };
+};
+
 async function readSkillFile(kind: SkillKind, relativePath: string) {
   const sourcePath = normalizePath(relativePath);
   const fullPath = path.join(repoRoot, sourcePath);
@@ -270,7 +266,7 @@ async function readSkillFile(kind: SkillKind, relativePath: string) {
   const metadata = normalizeMetadata(data.metadata);
   const name = asString(data.name);
 
-  if (!name) {
+  if (name === undefined) {
     throw new Error(`Missing frontmatter name in ${sourcePath}`);
   }
 
@@ -280,7 +276,7 @@ async function readSkillFile(kind: SkillKind, relativePath: string) {
   }
 
   const description = asString(data.description);
-  if (!description) {
+  if (description === undefined) {
     throw new Error(`Missing frontmatter description in ${sourcePath}`);
   }
 
@@ -295,17 +291,15 @@ async function readSkillFile(kind: SkillKind, relativePath: string) {
   const hasOpenAiMetadata = existsSync(path.join(repoRoot, openAiMetadataPath));
   const evalPath = publicEvalPath(name);
   const documentationPath = kind === "public" ? PUBLIC_DOCUMENTATION_BY_SKILL[name] : undefined;
-  const pageMarkdown = documentationPath
-    ? await readFile(path.join(repoRoot, documentationPath), "utf8")
-    : parsed.content;
-  const pageSourceDir = documentationPath ? path.dirname(documentationPath) : skillDir;
+  const page = await skillPage(parsed.content, skillDir, documentationPath);
   const html = sanitizeSkillHtml(
-    await marked.parse(normalizeSkillMarkdown(pageMarkdown, pageSourceDir)),
+    await marked.parse(normalizeSkillMarkdown(page.markdown, page.sourceDir)),
   );
   const { modifiedAt, publishedAt } = sourceDates(sourcePath);
-  const presentationSources = documentationPath
-    ? [documentationPath, ...(PUBLIC_PRESENTATION_SOURCES_BY_SKILL[name] ?? [])]
-    : [];
+  const presentationSources =
+    documentationPath === undefined
+      ? []
+      : [documentationPath, ...(PUBLIC_PRESENTATION_SOURCES_BY_SKILL[name] ?? [])];
   const presentationModifiedAt = presentationSources.reduce((latest, source) => {
     const date = sourceDates(source).modifiedAt;
     return date > latest ? date : latest;
@@ -319,9 +313,9 @@ async function readSkillFile(kind: SkillKind, relativePath: string) {
     defaultInstallHost,
     description,
     documentationPath,
-    documentationUrl: documentationPath ? repoUrl(documentationPath) : undefined,
+    documentationUrl: documentationPath === undefined ? undefined : repoUrl(documentationPath),
     evalPath,
-    evalUrl: evalPath ? repoUrl(evalPath) : undefined,
+    evalUrl: evalPath === undefined ? undefined : repoUrl(evalPath),
     fileTree,
     featured: kind === "public" && name === "jev-capability-advisor",
     hasOpenAiMetadata,
@@ -439,7 +433,7 @@ function supportedInstallHostsFor(name: string, targetRuntime: SkillTargetRuntim
   }
 
   const explicitHosts = CROSS_HOST_INSTALL_HOSTS_BY_SKILL[name];
-  if (!explicitHosts) {
+  if (explicitHosts === undefined) {
     return [targetRuntime];
   }
 
@@ -521,7 +515,7 @@ function normalizeSkillMarkdown(markdown: string, sourceDir = "") {
 
         if (!activeFence) {
           activeFence = { marker: fence[0], length: fence.length };
-        } else if (fence[0] === activeFence.marker && fence.length >= activeFence.length) {
+        } else if (fence.startsWith(activeFence.marker) && fence.length >= activeFence.length) {
           activeFence = undefined;
         }
 
@@ -581,7 +575,7 @@ function assertMarkdownNormalizationBehavior() {
 
 function summarizeDescription(value: string, maxLength = 116) {
   const normalized = value.replace(/\s+/g, " ").trim();
-  const sentenceMatch = normalized.match(/[.!?](?=\s|$)/);
+  const sentenceMatch = /[.!?](?=\s|$)/u.exec(normalized);
   const firstSentence =
     sentenceMatch?.index === undefined ? normalized : normalized.slice(0, sentenceMatch.index + 1);
 
@@ -676,9 +670,7 @@ function assertCrossHostInstallMatrix(publicSkills: CatalogSkill[]) {
     const seenHosts = new Set<SkillInstallHost>();
     for (const host of hosts) {
       if (!knownHosts.has(host)) {
-        throw new Error(
-          `Cross-host install matrix for ${name} contains unknown host: ${String(host)}`,
-        );
+        throw new Error(`Cross-host install matrix for ${name} contains unknown host: ${host}`);
       }
       if (seenHosts.has(host)) {
         throw new Error(`Cross-host install matrix for ${name} contains duplicate host: ${host}`);

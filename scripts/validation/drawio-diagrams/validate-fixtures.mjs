@@ -88,13 +88,6 @@ function run(file, extraArgs = []) {
   });
 }
 
-function runPreflight(file) {
-  return spawnSync("node", [strictPreflight, file], {
-    cwd: root,
-    encoding: "utf8",
-  });
-}
-
 function assertRun(name, file, expectedStatus, expectedOutput, extraArgs = [], unexpectedOutput) {
   const result = run(file, extraArgs);
   const output = `${result.stdout || ""}${result.stderr || ""}`;
@@ -116,22 +109,6 @@ function assertRun(name, file, expectedStatus, expectedOutput, extraArgs = [], u
   }
 }
 
-function assertPreflight(name, file, expectedStatus, expectedOutput) {
-  const result = runPreflight(file);
-  const output = `${result.stdout || ""}${result.stderr || ""}`;
-  if (result.error) throw result.error;
-  if (result.status !== expectedStatus) {
-    throw new Error(
-      `${name}: expected preflight exit ${expectedStatus}, got ${result.status}\n${output}`,
-    );
-  }
-  if (expectedOutput && !output.includes(expectedOutput)) {
-    throw new Error(
-      `${name}: expected preflight output to include ${JSON.stringify(expectedOutput)}\n${output}`,
-    );
-  }
-}
-
 function assertNodeRun(name, args, expectedStatus, expectedOutput) {
   const result = spawnSync("node", args, {
     cwd: root,
@@ -147,6 +124,10 @@ function assertNodeRun(name, args, expectedStatus, expectedOutput) {
       `${name}: expected output to include ${JSON.stringify(expectedOutput)}\n${output}`,
     );
   }
+}
+
+function assertPreflight(name, file, expectedStatus, expectedOutput) {
+  assertNodeRun(`${name} preflight`, [strictPreflight, file], expectedStatus, expectedOutput);
 }
 
 function graphModel(cells) {
@@ -1859,15 +1840,14 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   const fixedSvgFile = path.join(temp, "fixed-light.svg");
   const fixedPngFile = path.join(temp, "fixed-light.png");
   writeFileSync(fixedSvgFile, fixedThemeSvg("light"), "utf8");
-  const rasterResult = spawnSync(
-    "node",
-    [themedSvgRasterizer, fixedSvgFile, fixedPngFile, "--browser", fakeBrowser],
-    {
+  const raster = () =>
+    spawnSync("node", [themedSvgRasterizer, fixedSvgFile, fixedPngFile, "--browser", fakeBrowser], {
       cwd: root,
       encoding: "utf8",
       env: { ...process.env, FAKE_BROWSER_PNG: fakeBrowserPng.toString("base64") },
-    },
-  );
+    });
+
+  const rasterResult = raster();
   if (
     rasterResult.error ||
     rasterResult.status !== 0 ||
@@ -1878,15 +1858,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       `themed SVG rasterizer did not publish a validated PNG\n${rasterResult.stdout}${rasterResult.stderr}`,
     );
   }
-  const noClobberResult = spawnSync(
-    "node",
-    [themedSvgRasterizer, fixedSvgFile, fixedPngFile, "--browser", fakeBrowser],
-    {
-      cwd: root,
-      encoding: "utf8",
-      env: { ...process.env, FAKE_BROWSER_PNG: fakeBrowserPng.toString("base64") },
-    },
-  );
+  const noClobberResult = raster();
   if (
     noClobberResult.status !== 1 ||
     !noClobberResult.stderr.includes("refusing to replace existing output")

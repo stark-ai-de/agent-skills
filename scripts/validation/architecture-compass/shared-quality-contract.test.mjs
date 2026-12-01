@@ -13,7 +13,8 @@ const references = `${skill}/references`;
 const predecessor =
   "ac-adr-013-own-language-package-build-lint-and-supply-chain-tooling-explicitly";
 
-const successor = "ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership";
+const successor = "ac-adr-071-run-shared-quality-through-the-package-and-adoption-skill";
+const qualitySkill = "skills/engineering-workflows/code-quality/SKILL.md";
 const guide = `${references}/${successor}.guide.md`;
 
 const validate = () => {
@@ -47,6 +48,7 @@ const rejects = (relative, change, diagnostic) => {
 before(() => {
   for (const directory of [
     skill,
+    "skills/engineering-workflows/code-quality",
     "docs/adrs",
     "scripts/validation/architecture-compass",
     "skill-evals/architecture-compass",
@@ -74,7 +76,7 @@ test("historical discretionary policy remains immutable after succession", () =>
 test("active adoption cannot restore a superseded provider", () => {
   rejects(
     `${skill}/assets/setup-report-template.md`,
-    (text) => text.replace(/\| AC-ADR-069\s*\|/u, "| AC-ADR-013 |"),
+    (text) => text.replace(/\| AC-ADR-071\s*\|/u, "| AC-ADR-013 |"),
     /setup adoption matrix contains ineligible AC-ADR-013/u,
   );
 });
@@ -87,26 +89,29 @@ test("historical reference coverage cannot target a superseded Long decision", (
   );
 });
 
-test("installation recipes reject a moving source branch", () => {
+for (const selector of ["0.2.0", "^0.2.0", "0.2.0-rc.1", "github:servrox/code-quality#main"]) {
+  test(`installation guidance rejects the manifest selector ${selector}`, () => {
+    rejects(
+      guide,
+      (text) =>
+        text.replace(/(?<prefix>"@servrox\/code-quality":\s*")[^"]+/u, `$<prefix>${selector}`),
+      /use npm latest in the manifest and the qualified release in the lockfile/u,
+    );
+  });
+}
+
+test("the adoption skill cannot drop required standard tools", () => {
   rejects(
-    guide,
-    (text) => text.replace(/code-quality\.git#[a-f0-9]{40}/u, "code-quality.git#main"),
-    /shared-quality installation requires a full immutable Git SHA/u,
+    qualitySkill,
+    (text) => text.replaceAll("Knip", "unused-code tool"),
+    /missing standard check Knip/u,
   );
 });
 
-test("installation recipes cannot omit the modularity preset", () => {
+test("the adoption skill cannot rename the shared command", () => {
   rejects(
-    guide,
-    (text) => text.replace('import modularity from "@servrox/code-quality/oxlint/modularity";', ""),
-    /missing mandatory shared-quality import modularity/u,
-  );
-});
-
-test("installation recipes cannot omit shared formatting", () => {
-  rejects(
-    guide,
-    (text) => text.replace('import shared from "@servrox/code-quality/oxfmt";', ""),
-    /missing mandatory shared-quality formatter import/u,
+    qualitySkill,
+    (text) => text.replaceAll("quality:check:changed", "quality:diff"),
+    /missing standard root script quality:check:changed/u,
   );
 });
