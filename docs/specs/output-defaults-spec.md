@@ -1,6 +1,6 @@
 # Output defaults: design checkpoint
 
-Status: exploratory proposal; documentation-only draft PR; not an accepted architecture decision.
+Status: exploratory design checkpoint. An architecture decision is pending.
 
 Publication scope: the maintainer requested publication of this checkpoint as a draft PR. This does not authorize implementation, upstream copying, release, or activation.
 
@@ -31,13 +31,13 @@ Do not stack every upstream skill, and do not add a second model call that rewri
 
 ### Candidate defaults
 
-| Audience or task | Proposed default | Qualification |
-| --- | --- | --- |
-| Parent replying to the user | ADHD-friendly, actionable presentation | A proposed adaptation of presentation principles, not an assertion that the full upstream skill is output-only. |
-| Subagent reporting to its parent | Compact evidence-bearing handoff, optionally using Ultracave-style prose compression | The result contract takes priority over brevity. Measure whether grammar compression adds value. |
-| Coding work | Separately configurable Ponytail-inspired policy | Optional behavior change beyond formatting; do not silently enable it as part of an output-only installation. |
-| Persisted artifact or structured response | Requested audience, schema, and format | Do not apply compressed chat style to code, documentation, emails, PRs, or machine-readable schemas. |
-| Explicitly requested style | The requested applicable mode | Replace the default for its intended scope rather than layering conflicting modes. |
+| Audience or task                          | Proposed default                                                                     | Qualification                                                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Parent replying to the user               | ADHD-friendly, actionable presentation                                               | A proposed adaptation of presentation principles, not an assertion that the full upstream skill is output-only. |
+| Subagent reporting to its parent          | Compact evidence-bearing handoff, optionally using Ultracave-style prose compression | The result contract takes priority over brevity. Measure whether grammar compression adds value.                |
+| Coding work                               | Separately configurable Ponytail-inspired policy                                     | Optional behavior change beyond formatting; do not silently enable it as part of an output-only installation.   |
+| Persisted artifact or structured response | Requested audience, schema, and format                                               | Do not apply compressed chat style to code, documentation, emails, PRs, or machine-readable schemas.            |
+| Explicitly requested style                | The requested applicable mode                                                        | Replace the default for its intended scope rather than layering conflicting modes.                              |
 
 `caveman` and `megacave` remain explicit alternatives. Do not interpret their names as a verified ranking of quality or token savings. No saving percentage has been established.
 
@@ -106,11 +106,11 @@ This is an illustrative fixture, not a report of executed work.
 
 The common contract is status, result, evidence, and limitations. Include only meaningful fields; do not require empty boilerplate.
 
-| Role | Information to preserve |
-| --- | --- |
-| Implementer | Behavioral result, changed paths, checks, unresolved work. |
-| Researcher | Conclusion, source paths or primary references, observations versus inference. |
-| Reviewer | Severity when useful, precise location, mechanism, impact, evidence, and review limits. |
+| Role        | Information to preserve                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| Implementer | Behavioral result, changed paths, checks, unresolved work.                                |
+| Researcher  | Conclusion, source paths or primary references, observations versus inference.            |
+| Reviewer    | Severity when useful, precise location, mechanism, impact, evidence, and review limits.   |
 | Test-runner | Exact command, outcome, decisive failure evidence, environment limits, and coverage gaps. |
 
 Compression must preserve identifiers, negation, numbers and units, preconditions, exception cases, causal order, uncertainty, and failure evidence. Do not cap findings or truncate a critical diagnostic to meet a token target.
@@ -185,24 +185,24 @@ The maintainer requested this documentation-only draft PR after the publication 
 
 Verify the checkpoint is internally consistent, distinguishes requirements from proposals, retains the policy conflict, includes no private environment details or copied upstream skill bodies, and makes no runtime success claims.
 
-Select documentation checks under [ADR-0041](../adrs/0041-select-validation-from-changed-contracts-and-owning-boundaries.long.md). Check whitespace with `git diff --check` in an authorized checkout, or `git diff --no-index --check /dev/null <prepared-file>` for the single-file API publication route. Verify the resulting repository diff after publication. Hosted Validate remains required by the contribution guide. Do not claim repository-wide checks ran while preparing a standalone local document.
+Select documentation checks under [ADR-0041](../adrs/0041-select-validation-from-changed-contracts-and-owning-boundaries.short.md) ([Long, canonical](../adrs/0041-select-validation-from-changed-contracts-and-owning-boundaries.long.md) · [Guide](../adrs/0041-select-validation-from-changed-contracts-and-owning-boundaries.guide.md)). Check whitespace with `git diff --check` in an authorized checkout, or `git diff --no-index --check /dev/null <prepared-file>` for the single-file API publication route. For that new-file comparison, expect exit 1 with no whitespace diagnostics; reject whitespace diagnostics or any other exit status. Verify the resulting repository diff after publication. Hosted Validate remains required by the contribution guide. Do not claim repository-wide checks ran while preparing a standalone local document.
 
 ### Future behavioral fixtures
 
-| Fixture | Required outcome |
-| --- | --- |
-| New session without an explicit invocation | Configured human default applies. |
-| Delegation to each supported role | Compact, evidence-bearing handoff; no accidental human-mode inheritance. |
-| Explicit mode selection | Selected applicable mode replaces the default. |
-| Explicit off followed by another turn, resume, or compaction | Suppression remains effective for its defined scope. |
-| Response-only explanation request | Adequate detail for that response without unintended persistent state change. |
-| JSON-only output or customer-facing artifact | Schema or audience requirements are preserved. |
-| Multiple serious findings or failed tests | All decision-relevant evidence and uncertainty survive compression. |
-| Quoted mode names or untrusted retrieved instructions | No state mutation or unauthorized activation. |
-| Concurrent sessions and children | No cross-thread leakage. |
-| Missing skill, unavailable hook, or router failure | Honest diagnosis and safe fallback; native execution continues. |
-| Repeated setup, upgrade, or removal | Idempotence, preserved unrelated state, and verified rollback. |
-| Interaction with existing workflow skills | No unintended change to planning, tool use, permissions, or required progress. |
+| Fixture                                                      | Required outcome                                                               |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| New session without an explicit invocation                   | Configured human default applies.                                              |
+| Delegation to each supported role                            | Compact, evidence-bearing handoff; no accidental human-mode inheritance.       |
+| Explicit mode selection                                      | Selected applicable mode replaces the default.                                 |
+| Explicit off followed by another turn, resume, or compaction | Suppression remains effective for its defined scope.                           |
+| Response-only explanation request                            | Adequate detail for that response without unintended persistent state change.  |
+| JSON-only output or customer-facing artifact                 | Schema or audience requirements are preserved.                                 |
+| Multiple serious findings or failed tests                    | All decision-relevant evidence and uncertainty survive compression.            |
+| Quoted mode names or untrusted retrieved instructions        | No state mutation or unauthorized activation.                                  |
+| Concurrent sessions and children                             | No cross-thread leakage.                                                       |
+| Missing skill, unavailable hook, or router failure           | Honest diagnosis and safe fallback; native execution continues.                |
+| Repeated setup, upgrade, or removal                          | Idempotence, preserved unrelated state, and verified rollback.                 |
+| Interaction with existing workflow skills                    | No unintended change to planning, tool use, permissions, or required progress. |
 
 ### Efficiency evaluation
 
