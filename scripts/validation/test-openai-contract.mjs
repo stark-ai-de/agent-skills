@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { verifyPackagingContracts, writeListing } from "./lib/openai-packaging-cases.mjs";
 import { validateOpenAiListing } from "../lib/openai-contract.mjs";
 import { LISTING_PATH, openAiManifestFromListing } from "../lib/openai-projection.mjs";
 import { listingForProfile } from "../lib/openai-profiles.mjs";
@@ -60,16 +61,13 @@ function readListing(fixture) {
   return { listing, listingPath };
 }
 
-function writeListing(fixture, listing, listingPath) {
-  fs.writeFileSync(listingPath, `${JSON.stringify(listing, null, 2)}\n`);
-}
-
 const invalidSubmissionFixture = createFixture();
 try {
   const { listing, listingPath } = readListing(invalidSubmissionFixture);
+  verifyPackagingContracts(invalidSubmissionFixture, listing, listingPath);
   listing.mcpSubmission.publication.countries = ["ZZ"];
   listing.mcpSubmission.review.test_cases.positive[0].prompt = "";
-  writeListing(invalidSubmissionFixture, listing, listingPath);
+  writeListing(listingPath, listing);
   const errors = validateOpenAiListing(invalidSubmissionFixture).errors;
   assert.ok(errors.some((error) => error.includes("publication.countries")));
   assert.ok(errors.some((error) => error.includes("test_cases.positive")));
@@ -81,7 +79,7 @@ const invalidRegionFixture = createFixture();
 try {
   const { listing, listingPath } = readListing(invalidRegionFixture);
   listing.mcpSubmission.publication.countries = ["EU"];
-  writeListing(invalidRegionFixture, listing, listingPath);
+  writeListing(listingPath, listing);
   assert.ok(
     validateOpenAiListing(invalidRegionFixture).errors.some((error) =>
       error.includes("publication.countries"),
@@ -95,7 +93,7 @@ const validCountryFixture = createFixture();
 try {
   const { listing, listingPath } = readListing(validCountryFixture);
   listing.mcpSubmission.publication.countries = ["US"];
-  writeListing(validCountryFixture, listing, listingPath);
+  writeListing(listingPath, listing);
   assert.ok(
     !validateOpenAiListing(validCountryFixture).errors.some((error) =>
       error.includes("publication.countries"),
@@ -109,7 +107,7 @@ const privateUrlFixture = createFixture();
 try {
   const { listing, listingPath } = readListing(privateUrlFixture);
   listing.plugin.urls.website = "https://127.0.0.1/example";
-  writeListing(privateUrlFixture, listing, listingPath);
+  writeListing(listingPath, listing);
   const result = validateOpenAiListing(privateUrlFixture);
   assert.ok(
     result.errors.some((error) => /public HTTPS URL/.test(error)),
@@ -123,7 +121,7 @@ const missingAssetFixture = createFixture();
 try {
   const { listing, listingPath } = readListing(missingAssetFixture);
   delete listing.plugin.assets.logo;
-  writeListing(missingAssetFixture, listing, listingPath);
+  writeListing(listingPath, listing);
   const result = validateOpenAiListing(missingAssetFixture);
   assert.ok(
     result.errors.some((error) => /listing\.plugin\.assets\.logo is required/.test(error)),
@@ -137,7 +135,7 @@ const leftoverAvailabilityFixture = createFixture();
 try {
   const { listing, listingPath } = readListing(leftoverAvailabilityFixture);
   listing.availability = { regions: [], selectionRationale: "stale" };
-  writeListing(leftoverAvailabilityFixture, listing, listingPath);
+  writeListing(listingPath, listing);
   const result = validateOpenAiListing(leftoverAvailabilityFixture);
   assert.ok(
     result.errors.some((error) => /listing\.availability is not a portal field/.test(error)),
@@ -151,7 +149,7 @@ const privatePublisherFixture = createFixture();
 try {
   const { listing, listingPath } = readListing(privatePublisherFixture);
   listing.publisher.openaiOrganizationId = "synthetic-account-id";
-  writeListing(privatePublisherFixture, listing, listingPath);
+  writeListing(listingPath, listing);
   const result = validateOpenAiListing(privatePublisherFixture);
   assert.ok(
     result.errors.some((error) => /\[PRV-001\]/.test(error)),
@@ -165,7 +163,7 @@ const verifiedPublisherFixture = createFixture();
 try {
   const { listing, listingPath } = readListing(verifiedPublisherFixture);
   listing.publisher.verifiedIdentity = true;
-  writeListing(verifiedPublisherFixture, listing, listingPath);
+  writeListing(listingPath, listing);
   const result = validateOpenAiListing(verifiedPublisherFixture);
   assert.ok(
     result.errors.some((error) => /\[PRV-001\]/.test(error)),
@@ -180,7 +178,7 @@ for (const category of ["Education & Research", "Security"]) {
   try {
     const { listing, listingPath } = readListing(fixture);
     listing.plugin.category = category;
-    writeListing(fixture, listing, listingPath);
+    writeListing(listingPath, listing);
     const result = validateOpenAiListing(fixture);
     assert.equal(
       result.errors.filter((error) => /category is unsupported/.test(error)).length,
@@ -197,7 +195,7 @@ for (const category of ["Research", "Education", "Lifestyle"]) {
   try {
     const { listing, listingPath } = readListing(fixture);
     listing.plugin.category = category;
-    writeListing(fixture, listing, listingPath);
+    writeListing(listingPath, listing);
     const result = validateOpenAiListing(fixture);
     assert.ok(
       result.errors.some((error) => /category is unsupported/.test(error)),
@@ -232,7 +230,7 @@ const cursorGlyphFixture = createFixture();
 try {
   const { listing, listingPath } = readListing(cursorGlyphFixture);
   listing.skills[0].portalGlyph = "cursor";
-  writeListing(cursorGlyphFixture, listing, listingPath);
+  writeListing(listingPath, listing);
   const result = validateOpenAiListing(cursorGlyphFixture);
   assert.ok(
     result.errors.some((error) =>
@@ -249,7 +247,7 @@ try {
   const { listing, listingPath } = readListing(duplicateGlyphFixture);
   listing.skills[0].portalGlyph = "bolt";
   listing.skills[1].portalGlyph = "bolt";
-  writeListing(duplicateGlyphFixture, listing, listingPath);
+  writeListing(listingPath, listing);
   const result = validateOpenAiListing(duplicateGlyphFixture);
   assert.ok(
     result.errors.some((error) => /portalGlyph values must be unique/.test(error)),
@@ -272,7 +270,7 @@ const checklist = renderOpenAiSubmissionChecklist(listing, {
 });
 const paths = pluginArtifactPaths(repositoryRoot);
 assert.match(checklist, /\[Composer icon handoff\]/);
-assert.match(checklist, /Keep both existing Plugin Info logos unchanged/);
+assert.match(checklist, /Verify both Plugin Info logos/);
 assert.match(checklist, /Confirm the successful exact-tag Post-release Evidence run/);
 assert.doesNotMatch(checklist, /organization ID|Verified identity|submission ID/i);
 

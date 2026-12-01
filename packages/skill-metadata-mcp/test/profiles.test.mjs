@@ -136,7 +136,10 @@ test("new remote ZIP carries one real MCP, unchanged skills, provenance and repr
 });
 test("legacy target remains skills-only and identity selection has one canonical owner", () => {
   assert.equal(openAiIdentityFromSource(source, "existing-remote").pluginId, source.pluginId);
-  assert.equal(openAiIdentityFromSource(source, "existing-remote").version, "2.0.1");
+  assert.equal(
+    openAiIdentityFromSource(source, "existing-remote").version,
+    source.openai.profiles["existing-remote"].version,
+  );
   assert.throws(() => openAiIdentityFromSource(source, "invalid"));
   withOpenAiStage(
     root,
@@ -307,6 +310,40 @@ test("HTTP builds serve exact static challenge bytes and remove cached tokens", 
     fs.rmSync(path.join(packageRoot, "public/.well-known/openai-apps-challenge"), { force: true });
   }
 });
+const reviewDependency = "ignored-review-video-install-marker.txt";
+
+const commitReleaseFixture = (checkout) => {
+  const git = (args) => execFileSync("git", args, { cwd: checkout, stdio: "pipe" });
+  git(["init", "--quiet"]);
+  git(["add", "."]);
+  git([
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=fixture@example.test",
+    "commit",
+    "--quiet",
+    "-m",
+    "isolated fixture",
+  ]);
+
+  const install = path.join(checkout, "docs/listing/openai/review-video/node_modules");
+  fs.mkdirSync(install, { recursive: true });
+  const marker = path.join(install, reviewDependency);
+  fs.writeFileSync(marker, "fixture-only review video dependency");
+  git(["check-ignore", "--quiet", marker]);
+};
+
+const checkReleaseArchives = (subjects) => {
+  for (const archive of ["openai-skills-only.zip", "openai-tools.zip", "portable.zip"]) {
+    const entries = unzipSync(fs.readFileSync(path.join(subjects, archive)));
+    assert.ok(
+      Object.keys(entries).every((name) => path.posix.basename(name) !== reviewDependency),
+      `${archive} contains the local review video dependency`,
+    );
+  }
+};
+
 test(
   "parallel release subjects ignore the desktop default and isolated desktop builds remain reproducible",
   { timeout: 60000 },
@@ -328,22 +365,11 @@ test(
       const sourcePath = path.join(checkout, "plugins/stark-ai-developer.source.json");
       const fixtureSource = JSON.parse(fs.readFileSync(sourcePath));
       fixtureSource.openai.activeProfile = "desktop-local";
-      fixtureSource.distributions.openaiPlugin = "stark-ai-developer-desktop";
-      fixtureSource.outputs.openaiArchive = "dist/openai/stark-ai-developer-desktop-1.0.1.zip";
+      const desktop = openAiIdentityFromSource(fixtureSource, "desktop-local");
+      fixtureSource.distributions.openaiPlugin = desktop.pluginId;
+      fixtureSource.outputs.openaiArchive = desktop.archive;
       fs.writeFileSync(sourcePath, JSON.stringify(fixtureSource, null, 2) + "\n");
-      const git = (args) => execFileSync("git", args, { cwd: checkout, stdio: "pipe" });
-      git(["init", "--quiet"]);
-      git(["add", "."]);
-      git([
-        "-c",
-        "user.name=Fixture",
-        "-c",
-        "user.email=fixture@example.test",
-        "commit",
-        "--quiet",
-        "-m",
-        "isolated fixture",
-      ]);
+      commitReleaseFixture(checkout);
       for (const relative of ["node_modules", "packages/skill-metadata-mcp/node_modules"])
         fs.symlinkSync(
           path.join(root, relative),
@@ -365,6 +391,7 @@ test(
         { cwd: checkout, encoding: "utf8", timeout: 50000 },
       );
       assert.equal(result.status, 0, result.stderr + result.stdout);
+      checkReleaseArchives(subjects);
       const evidence = JSON.parse(fs.readFileSync(evidencePath));
       assert.equal(evidence.reproducibility.byteIdentical, true);
       assert.equal(evidence.package.version, fixtureSource.version);
@@ -400,7 +427,7 @@ test(
       const files = unzipSync(fs.readFileSync(desktopArchives[0].output));
       const manifest = JSON.parse(Buffer.from(files[".codex-plugin/plugin.json"]));
       assert.equal(manifest.name, "stark-ai-developer-desktop");
-      assert.equal(manifest.version, "1.0.1");
+      assert.equal(manifest.version, fixtureSource.openai.profiles["desktop-local"].version);
       const install = path.join(temp, "install");
       fs.mkdirSync(install);
       const bundle = path.join(install, "index.mjs");

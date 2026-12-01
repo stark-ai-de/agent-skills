@@ -15,7 +15,14 @@ const within = (value, max) => Number.isInteger(value) && value > 0 && value <= 
 const bounded = (items, matches) =>
   Array.isArray(items) && items.length > 0 && items.every(matches);
 
-const isString = (value) => value === String(value);
+const isString = (value) => {
+  try {
+    // The intrinsic checks the string brand without calling user-provided conversion methods.
+    return String.prototype.valueOf.call(value) === value;
+  } catch {
+    return false;
+  }
+};
 
 const relative = (pattern) =>
   isString(pattern) && !path.isAbsolute(pattern) && !pattern.split("/").includes("..");

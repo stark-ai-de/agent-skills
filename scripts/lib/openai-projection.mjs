@@ -4,6 +4,7 @@ import process from "node:process";
 import { listingForProfile, profilePackageFiles } from "./openai-profiles.mjs";
 
 import { canonicalJson, hashBytes, loadValidatedBundle } from "./bundle-contract.mjs";
+import { openAiImageFiles, stagedImageErrors } from "./openai-images.mjs";
 import { LISTING_PATH, readOpenAiListing } from "./openai-listing.mjs";
 import {
   RETIRED_OPENAI_ADAPTER_TARGET,
@@ -76,8 +77,9 @@ export function openAiManifestFromListing(listing) {
       category: plugin.category,
       capabilities: plugin.capabilities,
       defaultPrompt: plugin.starterPrompts,
-      logo: "./assets/logo.png",
-      composerIcon: "./assets/composer-icon.png",
+      ...Object.fromEntries(
+        openAiImageFiles(listing).map(({ field, name }) => [field, `./assets/${name}`]),
+      ),
       websiteURL: plugin.urls.website,
       privacyPolicyURL: plugin.urls.privacyPolicy,
       termsOfServiceURL: plugin.urls.termsOfService,
@@ -91,16 +93,10 @@ export function openAiManifestFromListing(listing) {
 function prepareOpenAiWrite(root, listing) {
   return {
     pluginManifest: openAiManifestFromListing(listing),
-    assetFiles: [
-      {
-        name: "logo.png",
-        source: resolveAsset(root, listing.plugin.assets.logo),
-      },
-      {
-        name: "composer-icon.png",
-        source: resolveAsset(root, listing.plugin.assets.composerIcon),
-      },
-    ],
+    assetFiles: openAiImageFiles(listing).map(({ name, source }) => ({
+      name,
+      source: resolveAsset(root, source),
+    })),
   };
 }
 
@@ -278,10 +274,7 @@ export function validateOpenAiProjection({ root, targetRoot, bundle, listing }) 
   }
   const assetsRoot = path.join(targetRoot, "assets");
   if (fs.existsSync(assetsRoot)) {
-    const assetNames = fs.readdirSync(assetsRoot).sort();
-    if (JSON.stringify(assetNames) !== JSON.stringify(["composer-icon.png", "logo.png"])) {
-      errors.push("OpenAI adapter assets must contain exactly logo.png and composer-icon.png");
-    }
+    errors.push(...stagedImageErrors(assetsRoot, prepareOpenAiWrite(root, listing).assetFiles));
   }
 
   if (fs.existsSync(path.join(targetRoot, "skills"))) {

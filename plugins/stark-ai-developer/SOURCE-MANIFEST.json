@@ -1801,16 +1801,28 @@
       "sha256": "a7123c56c7528629676df7cdf8bd003bf1bcf2c8f660b0aabf5801cf56e03422"
     },
     {
-      "byteLength": 6138,
+      "byteLength": 6956,
       "mode": "0644",
       "path": "skills/code-quality/SKILL.md",
-      "sha256": "775bd07d65a22600a480bbc7c14fa1aab0724cc82ec6fa500205c36d672410ff"
+      "sha256": "a4e1e5a333d468448eb1173b810735ab7280b4b39b7792858f05308d783547ac"
     },
     {
-      "byteLength": 420,
+      "byteLength": 502,
       "mode": "0644",
       "path": "skills/code-quality/agents/openai.yaml",
-      "sha256": "5cd99160481509663062ca86706798d00eb8e23d816a139f5dfe96dd5008491e"
+      "sha256": "76fdd34925f786cf9d4f423275fd112c51a3626812cadff70b69c0942b3db9ef"
+    },
+    {
+      "byteLength": 8824,
+      "mode": "0644",
+      "path": "skills/code-quality/assets/openai-icon.png",
+      "sha256": "380dc0397a69b1cd0878e23e334b044b52fa4cf7e34a163167da06a7d9033737"
+    },
+    {
+      "byteLength": 422,
+      "mode": "0644",
+      "path": "skills/code-quality/assets/openai-icon.svg",
+      "sha256": "f7aae9afe28935c83700b753d5847f1b15d3df9ee24b3286d416ade236c1770f"
     },
     {
       "byteLength": 13285,
@@ -2605,10 +2617,10 @@
       "sha256": "5cd63a876031bdfab3fb277108c507adbe9af3e5a056a1ee64383f3648f527aa"
     },
     {
-      "byteLength": 1562,
+      "byteLength": 1738,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/code-grant.mjs",
-      "sha256": "3ed1833232805b69177d17744eac028a1a72eca18c9b429971fd87f5d8313d19"
+      "sha256": "a379e883e952cc19387fd7409dd17f3f22501b1c910ffbad476fc2bbee1b5747"
     },
     {
       "byteLength": 13785,
@@ -3025,5 +3037,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "caab045f145eb53e5aadf31c9cf4fdac5ee6a83c031a0312918551e5ca4d7af1"
+  "treeHash": "7084fdfa8f318afa904882a4e7f7fe9de1048fb7b1a7e88704d9caeed29b21ca"
 }

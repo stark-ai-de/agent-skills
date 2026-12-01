@@ -41,13 +41,15 @@
     },
     "assets": {
       "logo": "site/public/logo.png",
-      "composerIcon": "site/public/logo-dark.png"
+      "logoDark": "site/public/logo-dark.png",
+      "composerIcon": "docs/listing/openai/assets/chatgpt-composer-icon-light.png",
+      "composerIconDark": "docs/listing/openai/assets/chatgpt-composer-icon-dark.png"
     }
   },
   "publisher": {
     "legalName": "servrox solutions UG"
   },
-  "releaseNotes": "Adds Code Quality and connects Architecture Compass to shared JavaScript and TypeScript quality setup, repair, updates, and CI.",
+  "releaseNotes": "Adds Code Quality and connects Architecture Compass to shared JavaScript and TypeScript quality setup, repair, updates, and CI. Packages separate light and dark listing logos and dedicated Composer icons.",
   "skills": [
     {
       "name": "codex-memory-curator",
@@ -206,7 +208,7 @@
       "demo_recording_url": "https://stark-ai-developer-review.vercel.app/walkthrough-remotion.mp4"
     },
     "publication": {
-      "release_notes": "Adds structured review cases and localized submission metadata for twelve reviewed developer skills and two read-only metadata validation tools. The publisher-operated metadata MCP processes explicitly supplied metadata without reading files, fetching URLs, executing commands or determining publication eligibility.",
+      "release_notes": "Adds Code Quality and shared quality setup to twelve reviewed developer skills and two read-only metadata validation tools. Packages separate light and dark listing logos and dedicated Composer icons. The publisher-operated metadata MCP processes explicitly supplied metadata without reading files, fetching URLs, executing commands or determining publication eligibility.",
       "translations": {
         "de-DE": {
           "subtitle": "Skills und Metadaten prüfen",

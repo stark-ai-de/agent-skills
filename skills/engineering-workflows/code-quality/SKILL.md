@@ -5,7 +5,7 @@ license: Apache-2.0
 metadata:
   author: stark-ai-de
   category: engineering-workflows
-  version: "0.1.0"
+  version: "0.1.2"
 ---
 
 # Code Quality
@@ -35,7 +35,7 @@ Available workflows are `setup | repair | update | doctor`. Announce the selecti
 - `setup` introduces the package, shared root scripts, maintained source coverage, and a blocking CI gate.
 - `repair` restores incomplete or inaccurate package, script, check, configuration, or CI wiring.
 - `update` qualifies the current npm release and refreshes the existing installation and lockfile.
-- `doctor` inspects the integration and reports missing or unverified coverage. Run the existing `quality:doctor` when it is present. Do not install, update, or repair during diagnosis.
+- `doctor` inspects the integration and reports missing or unverified coverage. Run the existing `quality:doctor` when it is present. Compare existing root scripts and their callers with the shared gates and report duplicates or replaced wrappers. Do not install, update, or repair during diagnosis.
 
 ### Apply setup, repair, or update
 
@@ -44,7 +44,8 @@ Available workflows are `setup | repair | update | doctor`. Announce the selecti
 3. Run `code-quality setup` or `code-quality repair` from the repository root using the selected release. For a fresh install use the repository's package runner or an isolated exact-release installation. Ensure the preview covers existing scripts and tool conflicts. Use `--apply` for authorized edits. Keep `"@servrox/code-quality": "latest"` in the root manifest. Use the existing package manager to resolve the selected release and verify its exact version and integrity in the lockfile. Frozen installs and day-to-day checks use that lockfile.
 4. Use `code-quality.config.mjs` and native tool configs for complete source coverage, named scopes, Knip entrypoints, architecture boundaries and approved repo extensions. Preserve required correctness, compiler, framework and test checks. Make them additional script checks where they apply to quality. Add the shared Oxlint, Oxfmt, Knip, jscpd and Dependency Cruiser checks. Qualify matching framework and type-aware presets in their own scope. Missing tooling, invalid input or missing scan coverage is an open blocker.
 5. Run the shared report before choosing how to handle existing findings. Reuse the owner's recorded decision. If absent, ask the owner to choose zero findings or a reviewed migration baseline. A baseline may cover only measured existing findings that the package can represent. Record selected gates, evidence, owner and cleanup or revisit trigger. Create or prune it only as an explicit reviewed action. Keep increases, new findings, tool failures and uncovered checks blocking.
-6. Wire `quality:check` to the repository's mandatory CI job after the frozen install. Verify `quality:doctor`, the full local command, a real rejecting case and hosted required CI at the same candidate when available. Re-running setup or repair on the qualified integration should produce no diff.
+6. Before wiring CI, compare existing scripts and their CI, hook and runbook callers with the five built-in gates. During authorized setup or repair, remove only confirmed duplicate aliases and superseded wrappers. Update their callers once the shared gate covers the same scope, configuration and failure behavior. Preserve focused commands with distinct behavior, required CI checks and project-specific extensions.
+7. Wire `quality:check` to the repository's mandatory CI job after the frozen install. Verify `quality:doctor`, the full local command, a real rejecting case and hosted required CI at the same candidate when available. Re-running setup or repair on the qualified integration should produce no diff.
 
 ### Daily commands
 
@@ -57,6 +58,10 @@ Run these scripts from the repository root with the owning package manager, for 
 | `quality:report`        | Check coverage, findings, baseline status and blockers                |
 | `quality:fix`           | Apply supported fixes to explicitly selected files and recheck them   |
 | `quality:doctor`        | Inspect versions, scripts, configuration and source coverage          |
+
+Save a diagnostic report with `pnpm --silent run quality:report --json > /tmp/quality-report.json`.
+`quality:report` returns zero for a successfully collected report even when `ok` is false.
+A blocked gate makes the report command fail. Use `quality:check` for the blocking CI result.
 
 ## Safety rules
 

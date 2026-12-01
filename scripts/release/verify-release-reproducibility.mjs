@@ -258,7 +258,7 @@ function copyInputs(targetRoot) {
     gitRoot: repositoryRoot,
     sourceRoot: repositoryRoot,
     targetRoot,
-    prefixes: [...SOURCE_TREE_INPUTS, path.posix.dirname(LISTING_PATH)],
+    prefixes: SOURCE_TREE_INPUTS,
   });
 }
 
