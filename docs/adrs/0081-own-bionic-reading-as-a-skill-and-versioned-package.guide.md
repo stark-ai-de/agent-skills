@@ -23,8 +23,8 @@ This guide is non-normative. [Long](0081-own-bionic-reading-as-a-skill-and-versi
 
 ## How to apply
 
-- Keep the candidate workflow under `incubator/skills/engineering-workflows/bionic-reading/` until public admission; keep executable source and the prompt template under `packages/bionic-reading/`.
-- Follow the [specification](../specs/bionic-reading-spec.md) for the initial host matrix, public interfaces, configuration ownership and exact qualification limits.
+- Keep the candidate workflow under `incubator/skills/productivity/bionic-reading/` until public admission; keep executable source and the prompt template under `packages/bionic-reading/`.
+- Follow the [specification](../specs/bionic-reading-spec.md) for the initial host matrix, public interfaces, configuration ownership and exact qualification limits. Follow the [Focus parent contract](../specs/focus-plugin-spec.md) for the separate plugin and its ChatGPT Web route; preserve the feature-specific runtime identity.
 - Build an independently installable package and prove it works from its packed artifact in a clean directory.
 - Make the installed skill select a qualified package release. Do not import `../../packages/` or reference an ephemeral local checkout.
 - Add component-specific release preparation only with tests preserving the current root catalog/profile release contracts. Do not publish from an ordinary PR workflow.

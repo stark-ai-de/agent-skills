@@ -10,7 +10,9 @@ For spec policy, naming, ADR linkage, and documentation update rules, see [`../s
 
 ## Tracked Specs
 
-- [`bionic-reading-spec.md`](bionic-reading-spec.md) - Proposed portable setup/update/doctor/uninstall skill, native Pi renderer, agent-specific prompt integrations, reversible configuration ownership and independent runtime distribution; [implementation plan](bionic-reading-implementation-plan.md). Documentation only; runtime and public admission remain pending.
+- [`focus-plugin-spec.md`](focus-plugin-spec.md) - Independent stark AI Focus plugin with two canonical productivity skills, current-conversation ChatGPT Web behavior, current root-manifest packaging, qualification and a bounded future MCP companion; parent of the Bionic feature contract. Documentation only; implementation and publication remain pending.
+
+- [`bionic-reading-spec.md`](bionic-reading-spec.md) - Focus feature contract for conversational formatting and portable setup/update/doctor/uninstall, native Pi renderer, prompt integrations, reversible ownership and independent runtime distribution; [implementation plan](bionic-reading-implementation-plan.md). Documentation only; runtime and public admission remain pending.
 
 - [`karakeep-agent-knowledge-spec.md`](karakeep-agent-knowledge-spec.md) - Approved shared agent knowledge feature, canonical/draft separation, source capture, factual reports and derived-content ownership, with review corrections and CLI/agent-handoff guides; includes a [consumer ADR template](karakeep-project-adoption-adr-template.md). Runtime and live qualification are recorded separately.
 
