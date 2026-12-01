@@ -5,7 +5,7 @@ license: Apache-2.0
 metadata:
   author: stark-ai-de
   category: engineering-workflows
-  version: "0.1.1"
+  version: "0.1.3"
 ---
 
 # Code Quality
@@ -40,24 +40,34 @@ Available workflows are `setup | repair | update | doctor`. Announce the selecti
 ### Apply setup, repair, or update
 
 1. Confirm applicable source and authority. Resolve conflicts with accepted local decisions before changing their scope.
-2. Resolve the public npm `latest` tag and inspect the selected stable release's integrity, deprecation, engines and peer metadata. Apply only after checking target compatibility and existing release-age and lifecycle policies. A blocked release leaves the previous working installation in place. Record the candidate, failed prerequisite, owner and revisit condition.
-3. Run `code-quality setup` or `code-quality repair` from the repository root using the selected release. For a fresh install use the repository's package runner or an isolated exact-release installation. Ensure the preview covers existing scripts and tool conflicts. Use `--apply` for authorized edits. Keep `"@servrox/code-quality": "latest"` in the root manifest. Use the existing package manager to resolve the selected release and verify its exact version and integrity in the lockfile. Frozen installs and day-to-day checks use that lockfile.
-4. Use `code-quality.config.mjs` and native tool configs for complete source coverage, named scopes, Knip entrypoints, architecture boundaries and approved repo extensions. Preserve required correctness, compiler, framework and test checks. Make them additional script checks where they apply to quality. Add the shared Oxlint, Oxfmt, Knip, jscpd and Dependency Cruiser checks. Qualify matching framework and type-aware presets in their own scope. Missing tooling, invalid input or missing scan coverage is an open blocker.
-5. Run the shared report before choosing how to handle existing findings. Reuse the owner's recorded decision. If absent, ask the owner to choose zero findings or a reviewed migration baseline. A baseline may cover only measured existing findings that the package can represent. Record selected gates, evidence, owner and cleanup or revisit trigger. Create or prune it only as an explicit reviewed action. Keep increases, new findings, tool failures and uncovered checks blocking.
+2. Resolve the public npm `latest` tag and inspect the selected stable release's integrity, deprecation, engines and peer metadata. Read CLI help and documentation for that exact release or reviewed commit; treat features present only on the default branch as unreleased. Apply only after checking target compatibility and existing release-age and lifecycle policies. Preserve the project's compiler version, including TypeScript 7; isolate any required legacy compiler within its owning tool instead of downgrading the application. A blocked release leaves the previous working installation in place. Record the candidate, failed prerequisite, owner and revisit condition.
+3. After the release qualifies, run `code-quality setup` or `code-quality repair` from the repository root using that release. For a fresh install use the repository's package runner or an isolated exact-release installation. Ensure the preview covers existing scripts and tool conflicts. Use `--apply` for authorized compatible edits. If the preview conflicts with the retained compiler or accepted controls, leave those changes unapplied. Continue independent authorized repairs; qualify equivalent manual script/config wiring only where the existing compatible toolchain supports it. Record any unsupported CLI workflow until a compatible release is qualified. Keep `"@servrox/code-quality": "latest"` in the root manifest. Use the existing package manager to resolve the selected release and verify its exact version and integrity in the lockfile. Frozen installs and day-to-day checks use that lockfile.
+4. Use `code-quality.config.mjs` and native tool configs for complete source coverage, named scopes, Knip entrypoints, architecture boundaries and approved repo extensions. Preserve required correctness, compiler, framework and test checks. Make them additional script checks where they apply to quality. Add the shared Oxlint, Oxfmt, Knip, jscpd and Dependency Cruiser checks. Import the shared presets explicitly: setup edits the manifest and native config discovery does not prove policy activation. Prefer one Oxlint config extending Core, Strict, Modularity and Anti-Slop in that order. If separate lint passes are necessary, register every pass with a stable identity and apply the package's `coreCompatibility` export after Core when the selected release provides it; otherwise use a qualified combined config. Keep suite and native type-aware settings aligned and verify inherited settings with the installed tools. Qualify actual framework rule coverage in the framework's own scope; a framework-named preset may provide only compatibility overrides. Verify representative rejecting cases. Missing tooling, invalid input or missing scan coverage is an open blocker.
+5. Run the shared report before choosing how to handle existing findings. Reuse the owner's recorded decision. Otherwise use zero findings and fix issues within the authorized scope. Request an owner decision only when a concrete measured remainder needs a migration allowance. A baseline may cover only measured existing findings that the package can represent. Record selected gates, evidence, owner and cleanup or revisit trigger. Create or prune it only as an explicit reviewed action. Keep increases, new findings, configuration or parser failures, tool failures and uncovered checks blocking. Never accept invalid TypeScript configuration as debt, including on an older release that allows it. Lint allowances use file, rule, normalized message and count/value within each pass; they are not unique occurrence fingerprints. A new indistinguishable occurrence can reuse an existing allowance, so inspect the diff as well as the gate.
 6. Before wiring CI, compare existing scripts and their CI, hook and runbook callers with the five built-in gates. During authorized setup or repair, remove only confirmed duplicate aliases and superseded wrappers. Update their callers once the shared gate covers the same scope, configuration and failure behavior. Preserve focused commands with distinct behavior, required CI checks and project-specific extensions.
-7. Wire `quality:check` to the repository's mandatory CI job after the frozen install. Verify `quality:doctor`, the full local command, a real rejecting case and hosted required CI at the same candidate when available. Re-running setup or repair on the qualified integration should produce no diff.
+7. Wire `quality:check` to the repository's mandatory CI job after the frozen install. Verify `quality:doctor`, the full local command, a real rejecting case and hosted required CI at the same candidate when available. Re-running supported setup or repair on the qualified integration should produce no diff; otherwise verify repeatability of manually qualified wiring and report the CLI limitation. If the selected release can baseline invalid configuration, register a blocking compiler/config validation extension and verify rejection even with a matching stored allowance.
+
+### Coverage and exceptions
+
+Keep runtime cycle detection separate from source-boundary enforcement. The source graph includes type-only, JSDoc and ambient import relationships. Derive consumer modules and allowed direction from accepted repository evidence. If policy is missing, prepare a concrete map and ask only for that owner decision while continuing authorized repairs. Define the accepted map once, scan callers as well as protected modules, and register source-boundary checking as a required extension. Preserve dependency edges needed for boundary decisions; excluding dependencies and stopping traversal have different effects.
+
+Inspect duplicate scan inputs as well as totals. A maintained directory named `build` or `generated` can match artifact defaults. On releases supporting `duplicates.artifactIgnore`, replace those defaults with precise artifact patterns, or use `[]` when all selected paths are maintained. Preserve dependency/VCS exclusions and native ignore behavior. Verify that a real duplicate in maintained source is detected. If the release lacks the setting, qualify a comprehensive native duplicate check as a required compensating extension; scan all maintained roots together to detect cross-directory clones, and report the shared scan gap until a compatible release is adopted.
+
+Keep cohesive private helpers together. Use documented exact-file exceptions for intentional package facades, decoder boundaries or justified local budgets. Do not introduce shallow wrappers or split cohesive code solely to satisfy counts. Read the selected release's threshold and framework guidance rather than copying all policy values into local configuration.
 
 ### Daily commands
 
 Run these scripts from the repository root with the owning package manager, for example `pnpm run quality:check`.
 
-| Script                  | Use                                                                   |
-| ----------------------- | --------------------------------------------------------------------- |
-| `quality:check`         | Full blocking check over configured source and repo extensions        |
-| `quality:check:changed` | Read-only Git-scoped lint and format with an optional comparison base |
-| `quality:report`        | Check coverage, findings, baseline status and blockers                |
-| `quality:fix`           | Apply supported fixes to explicitly selected files and recheck them   |
-| `quality:doctor`        | Inspect versions, scripts, configuration and source coverage          |
+| Script                  | Use                                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `quality:check`         | Full blocking check over configured source and repo extensions                                       |
+| `quality:check:changed` | Read-only Git-scoped lint and format with an optional comparison base                                |
+| `quality:report`        | Check coverage, findings, baseline status and blockers                                               |
+| `quality:fix`           | Fix selected files, recursive directories or one named scope, when supported by the selected release |
+| `quality:doctor`        | Inspect versions, scripts, effective configuration and source coverage                               |
+
+Check the installed CLI's help before using directory or scope selection. Scopes come from the consumer-owned `scopes` map; they are not framework presets, lint passes or names invented by setup. Example supported commands are `pnpm run quality:fix -- src/orders/` and `pnpm run quality:fix --scope orders`, with the latter requiring a configured `orders` scope. Selected and changed checks cover lint and formatting only. Run the full check before handover and in required CI. Doctor does not replace compiler, framework or test checks and does not prove that intended presets are active.
 
 Save a diagnostic report with `pnpm --silent run quality:report --json > /tmp/quality-report.json`.
 `quality:report` returns zero for a successfully collected report even when `ok` is false.
@@ -69,7 +79,7 @@ Keep package-manager trust, release-age and lifecycle controls. Use existing aut
 
 ## References
 
-Use [the package documentation](https://github.com/servrox/code-quality#readme) for the command, tool and configuration contract. Follow accepted local decisions for adoption and exceptions.
+Use [the package documentation](https://github.com/servrox/code-quality#readme) for the selected release's commands, thresholds and framework coverage. Read its [architecture guide](https://github.com/servrox/code-quality/blob/main/docs/architecture-guardrails.md) for runtime/source graphs and deliberate interface exceptions; resolve this link at the selected revision before applying it. Follow accepted local decisions for adoption and exceptions.
 
 ## Scripts
 
@@ -81,7 +91,7 @@ Report the lockfile release, checks that ran, baseline decision, and any blocker
 
 ## Completion criteria
 
-The full check covers each applicable tool locally and in the required CI job. The integration rejects an actual regression, and repeat setup or repair is idempotent.
+The full check covers each applicable tool locally and in the required CI job. The integration rejects actual regressions, including invalid configuration despite a stored allowance. Supported setup/repair is idempotent, or equivalent manual wiring is repeatable with its CLI limitation reported. Unresolved compiler compatibility or architecture policy remains an explicit blocker.
 
 ## Failure modes
 
