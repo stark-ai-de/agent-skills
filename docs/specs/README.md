@@ -10,6 +10,8 @@ For spec policy, naming, ADR linkage, and documentation update rules, see [`../s
 
 ## Tracked Specs
 
+- [`bionic-reading-spec.md`](bionic-reading-spec.md) - Proposed portable setup/update/doctor/uninstall skill, native Pi renderer, agent-specific prompt integrations, reversible configuration ownership and independent runtime distribution; [implementation plan](bionic-reading-implementation-plan.md). Documentation only; runtime and public admission remain pending.
+
 - [`karakeep-agent-knowledge-spec.md`](karakeep-agent-knowledge-spec.md) - Approved shared agent knowledge feature, canonical/draft separation, source capture, factual reports and derived-content ownership, with review corrections and CLI/agent-handoff guides; includes a [consumer ADR template](karakeep-project-adoption-adr-template.md). Runtime and live qualification are recorded separately.
 
 - [`architecture-zoom-orchestration-spec.md`](architecture-zoom-orchestration-spec.md) - Accepted public Architecture Zoom release and three-skill contracts, opt-in routing/provisioning procedures, qualification evidence, and release boundaries.
