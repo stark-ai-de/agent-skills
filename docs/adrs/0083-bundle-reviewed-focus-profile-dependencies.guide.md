@@ -2,7 +2,7 @@
 
 ID: ADR-0083
 Title: Bundle reviewed Focus profile dependencies
-Status: Proposed
+Status: Accepted
 Date: 2026-12-02
 Owner: stark-ai-de
 Scope: repository

@@ -2,7 +2,7 @@
 
 ID: ADR-0083
 Title: Bundle reviewed Focus profile dependencies
-Status: Proposed
+Status: Accepted
 Date: 2026-12-02
 Owner: stark-ai-de
 Scope: repository
@@ -21,7 +21,7 @@ Variants: **Short** · [Long, canonical](0083-bundle-reviewed-focus-profile-depe
 
 ## Decision
 
-Focus may distribute reviewed, licensed instruction extracts from I Have ADHD, Caveman, Ultracave, Megacave and Ponytail as generated internal references of its own router. Pin each source revision and file digest, preserve applicable licenses and notices, and review each adaptation. Focus alone owns activation, audience routing and state. The exception covers these five dependencies only and takes effect upon acceptance.
+Focus may distribute reviewed, licensed instruction extracts from I Have ADHD, Caveman, Ultracave, Megacave and Ponytail as generated internal references of its own router. Pin each source revision and file digest, preserve applicable licenses and notices, and review each adaptation. Focus alone owns activation, audience routing and state. The exception covers these five dependencies only.
 
 ## Context
 

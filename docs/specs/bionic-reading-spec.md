@@ -1,6 +1,6 @@
 # Bionic Reading skill and runtime specification
 
-Status: Final implementation specification for PR review; documentation only.
+Status: Approved for implementation by the maintainer on 2026-12-02.
 Owner: stark-ai-de.
 Source review date: 2026-12-01.
 Repository baseline: `09a8b5f47780d77aadd3d57c3665910765b47e32`.
@@ -14,7 +14,7 @@ Verify that router auto/manual/off/reset and Ponytail selections leave Bionic st
 
 Provide one portable skill that enables, updates, diagnoses and removes Bionic Reading for a selected coding agent. The skill chooses a supported display extension where available and a persistent prompt integration otherwise. Develop the extension and installer in this repository as a separately versioned workspace package. The independently named Focus plugin also provides a conversational ChatGPT Web route from the same canonical skill; that route does not run the local installer. Its first release includes a separate selected-text Reader route through MCP, consuming this package's pure formatter under the parent contract.
 
-The maintainer requested a final, implementation-ready specification and pull request in `stark-ai-de/agent-skills`. This document fixes the initial architecture, command contracts, algorithms and delivery sequence. Acceptance of the proposed ADR follows normal PR review; implementation, personal installation, package publication, catalog promotion and merge remain separate actions.
+The maintainer requested a final, implementation-ready specification and pull request in `stark-ai-de/agent-skills`. This document fixes the initial architecture, command contracts, algorithms and delivery sequence. The maintainer accepted the ADR on 2026-12-02; implementation, personal installation, package publication, catalog promotion and merge remain separate actions.
 
 This specification describes prefix emphasis as a user preference. It makes no claim about reading speed, medical benefit or equivalence to a proprietary algorithm. Repository documentation, source files and machine-readable artifacts remain normally formatted; examples demonstrate the presentation preference.
 

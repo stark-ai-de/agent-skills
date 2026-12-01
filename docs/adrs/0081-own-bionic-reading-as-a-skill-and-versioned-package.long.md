@@ -2,7 +2,7 @@
 
 ID: ADR-0081
 Title: Own Bionic Reading as a skill and versioned package
-Status: Proposed
+Status: Accepted
 Date: 2026-12-01
 Owner: stark-ai-de
 Scope: repository
@@ -49,6 +49,6 @@ The repository already owns independently executable packages alongside canonica
 
 The maintainer requested a detailed public specification and PR on 2026-12-01 after selecting the monorepo approach. This record proposes its durable ownership boundary; it is not acceptance, implementation proof, package-name reservation, permission to modify a personal agent profile, publication authority or merge approval.
 
-Follow the [specification](../specs/bionic-reading-spec.md) and [implementation plan](../specs/bionic-reading-implementation-plan.md). The broader [Focus plugin](../specs/focus-plugin-spec.md) is a distribution consumer of this canonical skill; its identity and composition are a separate proposed decision. The runtime keeps its feature-specific package name. Keep the first skill candidate in the incubator unless a later explicit public-admission request selects direct public placement under the existing policy. Keep this Proposed record out of the decision lock until maintainers accept it through the repository's normal process.
+Follow the [specification](../specs/bionic-reading-spec.md) and [implementation plan](../specs/bionic-reading-implementation-plan.md). The broader [Focus plugin](../specs/focus-plugin-spec.md) is a distribution consumer of this canonical skill; its identity and composition are a separate accepted decision. The runtime keeps its feature-specific package name. Keep the first skill candidate in the incubator unless a later explicit public-admission request selects direct public placement under the existing policy. Record the accepted decision in the repository lock.
 
 The [Focus router dependency decision](0083-bundle-reviewed-focus-profile-dependencies.long.md) governs generated profiles. Bionic emphasis and the selected-text Reader have separate activation and state.

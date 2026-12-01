@@ -2,7 +2,7 @@
 
 ID: ADR-0082
 Title: Ship Focus with Reader and MCP from the first release
-Status: Proposed
+Status: Accepted
 Date: 2026-12-01
 Owner: stark-ai-de
 Scope: repository
@@ -19,7 +19,7 @@ Gist: One independently identified Focus plugin ships canonical skills and a rea
 
 Variants: [Short](0082-ship-focus-with-reader-and-mcp-from-the-first-release.short.md) · [Long, canonical](0082-ship-focus-with-reader-and-mcp-from-the-first-release.long.md) · **Guide**
 
-This guide is non-normative. [Long](0082-ship-focus-with-reader-and-mcp-from-the-first-release.long.md) is the authoritative proposed decision.
+This guide is non-normative. [Long](0082-ship-focus-with-reader-and-mcp-from-the-first-release.long.md) is the authoritative decision.
 
 ## How to apply
 
@@ -31,7 +31,7 @@ This guide is non-normative. [Long](0082-ship-focus-with-reader-and-mcp-from-the
 
 ## Verification
 
-- Run the repository ADR validator and formatter for this proposed triplet and index.
+- Run the repository ADR validator and formatter for this triplet and index.
 - Apply the acceptance criteria in the [Focus specification](../specs/focus-plugin-spec.md), including actual Chat and Work observations, safe Reader rendering and service failure behavior.
 - Compare bundled canonical skill and metadata bytes; verify exact membership, initial MCP configuration, package provenance, reproducibility and unchanged existing-product outputs.
 - Verify selected-text-only processing, bounded inputs, no content persistence/logging and the actual negotiated MCP transport on each claimed host.

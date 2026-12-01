@@ -2,7 +2,7 @@
 
 ID: ADR-0081
 Title: Own Bionic Reading as a skill and versioned package
-Status: Proposed
+Status: Accepted
 Date: 2026-12-01
 Owner: stark-ai-de
 Scope: repository
@@ -19,7 +19,7 @@ Gist: Keep one portable workflow and one independently versioned Bionic Reading 
 
 Variants: [Short](0081-own-bionic-reading-as-a-skill-and-versioned-package.short.md) · [Long, canonical](0081-own-bionic-reading-as-a-skill-and-versioned-package.long.md) · **Guide**
 
-This guide is non-normative. [Long](0081-own-bionic-reading-as-a-skill-and-versioned-package.long.md) is the authoritative proposed decision; if this guidance conflicts with it, follow Long.
+This guide is non-normative. [Long](0081-own-bionic-reading-as-a-skill-and-versioned-package.long.md) is the authoritative decision; if this guidance conflicts with it, follow Long.
 
 ## How to apply
 
@@ -35,7 +35,7 @@ This guide is non-normative. [Long](0081-own-bionic-reading-as-a-skill-and-versi
 - Run `pnpm run validate:adrs` for the decision triplet/index, and the repository formatter for changed Markdown.
 - During implementation, use the package and host acceptance matrix from the specification. Package tests are not evidence of native client loading.
 - During release work, prove a package-only change leaves the root catalog release identity and existing profile assets unchanged; verify package exports and dependency closure from the tarball.
-- The guide review date records source/design inspection. No runtime, host installation or package release was observed for this Proposed feature.
+- The guide review date records source/design inspection. No runtime, host installation or package release was observed for this feature at decision time.
 
 ## Current references
 

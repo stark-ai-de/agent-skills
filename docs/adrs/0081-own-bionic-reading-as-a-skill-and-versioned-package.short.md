@@ -2,7 +2,7 @@
 
 ID: ADR-0081
 Title: Own Bionic Reading as a skill and versioned package
-Status: Proposed
+Status: Accepted
 Date: 2026-12-01
 Owner: stark-ai-de
 Scope: repository
@@ -33,6 +33,6 @@ The feature includes both a portable agent workflow and executable integrations 
 - Tradeoff: Package release automation must be qualified alongside the existing root catalog automation.
 - Risk: Treating co-location as release coupling could alter catalog/profile artifacts or make installed skills depend on unavailable sibling source files.
 
-See the [implementation specification](../specs/bionic-reading-spec.md) for capability selection, configuration ownership, host evidence and acceptance criteria. This record remains Proposed until maintainer acceptance.
+See the [implementation specification](../specs/bionic-reading-spec.md) for capability selection, configuration ownership, host evidence and acceptance criteria. Accepted by the maintainer on 2026-12-02.
 
 The [Focus router dependency decision](0083-bundle-reviewed-focus-profile-dependencies.long.md) governs generated profiles. Bionic emphasis and the selected-text Reader have separate activation and state.

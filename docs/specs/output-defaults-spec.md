@@ -1,6 +1,6 @@
 # Output defaults: design checkpoint
 
-Status: historical design checkpoint from merged PR #193. For new work follow the [Focus router contract](focus-plugin-spec.md#3-adaptive-output-routing) and [ADR-0083](../adrs/0083-bundle-reviewed-focus-profile-dependencies.short.md) ([Long, canonical](../adrs/0083-bundle-reviewed-focus-profile-dependencies.long.md) · [Guide](../adrs/0083-bundle-reviewed-focus-profile-dependencies.guide.md)). The standalone package and distribution alternatives below record the earlier discussion.
+Status: approved design input, retained as a historical checkpoint from merged PR #193. For new work follow the [Focus router contract](focus-plugin-spec.md#3-adaptive-output-routing) and [ADR-0083](../adrs/0083-bundle-reviewed-focus-profile-dependencies.short.md) ([Long, canonical](../adrs/0083-bundle-reviewed-focus-profile-dependencies.long.md) · [Guide](../adrs/0083-bundle-reviewed-focus-profile-dependencies.guide.md)). The standalone package and distribution alternatives below record the earlier discussion.
 
 Publication scope: the maintainer requested publication of this checkpoint as a draft PR. This does not authorize implementation, upstream copying, release, or activation.
 

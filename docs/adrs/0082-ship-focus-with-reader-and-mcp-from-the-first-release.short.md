@@ -2,7 +2,7 @@
 
 ID: ADR-0082
 Title: Ship Focus with Reader and MCP from the first release
-Status: Proposed
+Status: Accepted
 Date: 2026-12-01
 Owner: stark-ai-de
 Scope: repository
@@ -33,6 +33,6 @@ The maintainer selected the Reader with MCP for the first publication of the bro
 - Tradeoff: First-release readiness now includes an operational service, qualified UI and MCP configuration in the initial submission ZIP.
 - Risk: Service availability, safe rendering and selected-text handling need their own tests and operational evidence; a valid archive alone is insufficient.
 
-Follow the [Focus specification](../specs/focus-plugin-spec.md). This decision remains Proposed; no plugin, service deployment or public listing is created by the documentation PR.
+Follow the [Focus specification](../specs/focus-plugin-spec.md). Accepted by the maintainer on 2026-12-02. Publication requires separate evidence.
 
 The [Focus router dependency decision](0083-bundle-reviewed-focus-profile-dependencies.long.md) governs generated profiles. Bionic emphasis and the selected-text Reader have separate activation and state.

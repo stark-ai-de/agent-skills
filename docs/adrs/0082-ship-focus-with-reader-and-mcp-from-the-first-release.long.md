@@ -2,7 +2,7 @@
 
 ID: ADR-0082
 Title: Ship Focus with Reader and MCP from the first release
-Status: Proposed
+Status: Accepted
 Date: 2026-12-01
 Owner: stark-ai-de
 Scope: repository
@@ -51,6 +51,6 @@ Implement the [Focus specification](../specs/focus-plugin-spec.md), retaining th
 
 The initial Reader supplies original/formatted preview, formatting controls and explicit copy actions. Its `open_reader` and `format_text` tools share the pure formatter; no input is fetched from a URL or inferred from the full transcript. The service keeps application behavior stateless and qualifies the negotiated MCP transport version on actual target hosts. Preference and task synchronization remain outside the initial contract.
 
-This record is Proposed and excluded from the accepted-decision lock. The maintainer's first-release selection revises this proposed record before implementation; it does not rewrite an accepted decision. Create the correctly typed candidate/draft with MCP configuration from the beginning; do not assume an existing skills-only draft converts in place. Bind the first-publication handoff to the exact plugin archive, service build, formatter version and qualified UI resource.
+The maintainer accepted this decision on 2026-12-02. Create the correctly typed candidate/draft with MCP configuration from the beginning; do not assume an existing skills-only draft converts in place. Bind the first-publication handoff to the exact plugin archive, service build, formatter version and qualified UI resource.
 
 The [Focus router dependency decision](0083-bundle-reviewed-focus-profile-dependencies.long.md) governs generated profiles. Bionic emphasis and the selected-text Reader have separate activation and state.
