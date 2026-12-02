@@ -8,6 +8,7 @@ import { createFallbackPrompt } from "../src/prompt.js";
 import { codexProjectChecks } from "../src/hosts/codex-project.js";
 import { planCodex } from "../src/hosts/codex.js";
 import { planClaudeCode } from "../src/hosts/claude-code.js";
+import { editInstructionEntry } from "../src/install/json-array-entry.js";
 import { planOpenCode } from "../src/hosts/opencode.js";
 
 const home = (): Promise<string> => mkdtemp(path.join(tmpdir(), "bionic-host-"));
@@ -160,4 +161,50 @@ test("Codex diagnosis identifies project precedence and the personal byte budget
   assert.ok(checks.includes(path.join(project, "AGENTS.override.md")));
   assert.ok(checks.includes(path.join(nested, "OTHER.md")));
   assert.doesNotMatch(checks, /unused-private-name|private project settings|not selected/u);
+});
+
+for (const array of [
+  "[/* before */]",
+  '["keep", /* trailing, */]',
+  '["one", // separator,\r\n"two" /* end */ ]',
+  '[true, {"unknown": "retained"}, 12]',
+]) {
+  test(`OpenCode round-trips an instruction entry without changing surrounding bytes: ${array}`, () => {
+    const source = `{\r\n "instructions" : ${array}, "other": 1.00\r\n}`;
+    const added = editInstructionEntry(source, "/example/owned.md", false, true);
+    assert.equal(editInstructionEntry(added, "/example/owned.md", true, true), source);
+  });
+}
+
+test("OpenCode keeps later comments around the removed entry", () => {
+  const edited = '{"instructions":["one", /* before, */ "owned" /* after, */, "two",]}';
+  assert.equal(
+    editInstructionEntry(edited, "owned", true, true),
+    '{"instructions":["one" /* before, */  /* after, */, "two",]}',
+  );
+});
+
+test("OpenCode setup refuses unowned prompt files and instruction declarations", async () => {
+  const root = await home();
+
+  const target = {
+    agent: "opencode",
+    configRoot: root,
+    version: "2.4.2",
+    scope: "user",
+    evidence: ["explicit"],
+  } as const;
+
+  const prompt = path.join(root, "stark-bionic-reading.md");
+  const config = path.join(root, "opencode.json");
+  const request = { workflow: "setup" as const, target: { ...target, evidence: ["explicit"] } };
+  await writeFile(config, JSON.stringify({ instructions: [prompt] }));
+  const declaration = await planOpenCode(request);
+  assert.equal(declaration.publicPlan.conflicts[0]?.target, config);
+  assert.deepEqual(declaration.execution, []);
+  await writeFile(config, "{}");
+  await writeFile(prompt, "Personal instructions");
+  const file = await planOpenCode(request);
+  assert.equal(file.publicPlan.conflicts[0]?.target, prompt);
+  assert.deepEqual(file.execution, []);
 });

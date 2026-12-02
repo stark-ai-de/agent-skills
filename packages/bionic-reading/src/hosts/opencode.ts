@@ -1,11 +1,12 @@
 import path from "node:path";
 import { digest, readOptional } from "../install/edits.js";
-import { parseObject, setJsonValue } from "../install/json.js";
+import { editInstructionEntry } from "../install/json-array-entry.js";
+import { parseObject } from "../install/json.js";
 import type { PreparedInstallation } from "../install/operation-types.js";
 import type { PlanRequest } from "../install/plan-types.js";
 import type { InstallationState, OwnedEffect } from "../install/state-types.js";
 import { emptyPrepared } from "./shared.js";
-import { changePreview, resolveOpenCodeContext } from "./opencode-support.js";
+import { installationDrift, changePreview, resolveOpenCodeContext } from "./opencode-support.js";
 import type { OpenCodeContext } from "./opencode-support.js";
 import { planOpenCodeInstall } from "./opencode-install.js";
 
@@ -80,18 +81,13 @@ const pushUninstallOperations = (
   input: {
     context: OpenCodeContext;
     configEffect: OwnedEffect;
-    instructions: unknown[];
     source: string;
   },
 ) => {
-  const { context, configEffect, instructions, source } = input;
+  const { context, configEffect, source } = input;
 
   const after = Buffer.from(
-    setJsonValue(
-      source,
-      ["instructions"],
-      instructions.filter((entry) => entry !== context.promptPath),
-    ),
+    editInstructionEntry(source, context.promptPath, true, context.configPath.endsWith(".jsonc")),
   );
 
   prepared.execution.push(
@@ -158,7 +154,6 @@ const planUninstall = (
   pushUninstallOperations(prepared, {
     context,
     configEffect: effects.config,
-    instructions,
     source,
   });
 };
@@ -167,10 +162,16 @@ const planInstall = (
   prepared: PreparedInstallation,
   request: PlanRequest,
   context: OpenCodeContext,
-  commented: boolean,
+  effects: OwnedEffect[],
 ) => {
   const source = context.before?.toString("utf-8") ?? '{\n  "instructions": []\n}\n';
-  const document = parseConfig(prepared, source, context.configPath, commented);
+
+  const document = parseConfig(
+    prepared,
+    source,
+    context.configPath,
+    context.configPath.endsWith(".jsonc"),
+  );
 
   if (!document) {
     prepared.execution.length = 0;
@@ -186,6 +187,19 @@ const planInstall = (
       "OpenCode instructions must be an array.",
     );
     prepared.execution.length = 0;
+
+    return;
+  }
+
+  const drift = installationDrift(context, effects, document.instructions ?? []);
+
+  if (drift) {
+    conflict(
+      prepared,
+      "owned-content-drift",
+      drift,
+      "The current OpenCode prompt or instruction entry differs from the recorded personal installation.",
+    );
 
     return;
   }
@@ -245,7 +259,7 @@ export const planOpenCode = async (
   if (request.workflow === "uninstall") {
     planUninstall(prepared, context, recordedState);
   } else {
-    planInstall(prepared, request, context, commented !== null);
+    planInstall(prepared, request, context, recordedState ? recordedState.effects : []);
   }
 
   addPublicChanges(prepared, request, context.promptPath);

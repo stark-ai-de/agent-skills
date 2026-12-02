@@ -1,7 +1,7 @@
 import path from "node:path";
-import { readOptional } from "../install/edits.js";
+import { digest, readOptional } from "../install/edits.js";
 import type { PlanRequest } from "../install/plan-types.js";
-import type { InstallationState } from "../install/state-types.js";
+import type { InstallationState, OwnedEffect } from "../install/state-types.js";
 import type { Workflow } from "../install/target-types.js";
 
 export interface OpenCodeContext {
@@ -90,3 +90,26 @@ export const stringInstructions = (value: readonly unknown[] | undefined) =>
         (item): item is string => Object.prototype.toString.call(item) === "[object String]",
       )
     : [];
+
+export const installationDrift = (
+  context: OpenCodeContext,
+  effects: OwnedEffect[],
+  instructions: unknown[],
+) => {
+  const prompt = effects.find(
+    (effect) => effect.kind === "whole-file" && effect.path === context.promptPath,
+  );
+
+  const declaration = effects.find((effect) => effect.kind === "json-array-entry");
+  const matches = instructions.filter((entry) => entry === context.promptPath);
+
+  if (digest(context.promptBefore) !== (prompt?.afterDigest ?? null)) {
+    return context.promptPath;
+  }
+
+  if (declaration && declaration.path !== context.configPath) {
+    return declaration.path;
+  }
+
+  return matches.length === (declaration ? 1 : 0) ? null : context.configPath;
+};

@@ -25,3 +25,7 @@ Eight fresh Codex 0.172.0 processes targeted a loopback Responses fixture in a d
 | Marker after 32,769 bytes | Custom model instructions file        | Present           | Absent         | Present                   |
 
 With the short fixture, doctor identified the project file in all four cases, warned when its size exceeded the configured budget, and identified the custom model instruction setting. It reported no changed paths and kept effective configuration unknown. These probes establish instruction delivery. A generated response is needed to assess how the model resolves competing instructions.
+
+## OpenCode commented instruction arrays
+
+An isolated OpenCode 2.4.2 profile used an existing JSONC instruction array with CRLF line endings, two inline comments and a trailing comma. After setup, OpenCode's effective configuration included the owned prompt. After uninstall, a fresh host process loaded the original instruction, and the complete configuration file matched its original bytes.

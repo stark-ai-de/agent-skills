@@ -1,5 +1,5 @@
 import { digest } from "../install/edits.js";
-import { setJsonValue } from "../install/json.js";
+import { editInstructionEntry } from "../install/json-array-entry.js";
 import type { PreparedInstallation } from "../install/operation-types.js";
 import type { PlanRequest } from "../install/plan-types.js";
 import { createFallbackPrompt } from "../prompt.js";
@@ -41,7 +41,12 @@ const addConfig = (
 
   const updated = instructions.includes(context.promptPath)
     ? source
-    : setJsonValue(source, ["instructions"], [...instructions, context.promptPath]);
+    : editInstructionEntry(
+        source,
+        context.promptPath,
+        false,
+        context.configPath.endsWith(".jsonc"),
+      );
 
   const after = Buffer.from(updated);
 
