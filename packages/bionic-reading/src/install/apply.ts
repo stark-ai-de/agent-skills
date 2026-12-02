@@ -1,5 +1,6 @@
 import { mkdir, rmdir } from "node:fs/promises";
 import path from "node:path";
+import { finishDirectoryCleanup } from "./state-directories.js";
 import { pendingRecovery } from "./recovery-diagnosis.js";
 import { atomicWrite } from "./file-operations.js";
 import { conflictStatus, receipt } from "./receipt.js";
@@ -113,7 +114,9 @@ export const applyInstallation = async (prepared: PreparedInstallation) => {
   }
 
   try {
-    return await executeLocked(prepared);
+    const result = await executeLocked(prepared);
+
+    return await finishDirectoryCleanup(target, result);
   } finally {
     await rmdir(lock);
   }

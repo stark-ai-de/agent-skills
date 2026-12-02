@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -117,3 +118,54 @@ test("a later edit survives even after the installer has checked the whole plan"
   assert.equal(prepared.publicPlan.conflicts[0]?.code, "stale-plan");
   assert.equal(await readFile(operation.path, "utf-8"), "new personal instructions");
 });
+
+for (const [scenario, before, remains] of [
+  ["new tree", "", ""],
+  ["existing shared parent", "stark-ai", "stark-ai"],
+  [
+    "existing installations",
+    "stark-ai/bionic-reading/installations",
+    "stark-ai/bionic-reading/installations",
+  ],
+  ["later sibling", "", "stark-ai/bionic-reading/installations"],
+] as const) {
+  test(`uninstall preserves the correct directories for ${scenario}`, async () => {
+    const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-state-directories-"));
+    await mkdir(path.join(configRoot, before), { recursive: true });
+
+    const target: Target = {
+      agent: "codex",
+      version: "0.172.0",
+      configRoot,
+      scope: "user",
+      evidence: ["explicit"],
+    };
+
+    const run = async (workflow: "setup" | "uninstall") =>
+      applyInstallation(await planInstallation({ workflow, target }));
+
+    const setup = await run("setup");
+    assert.equal(setup.status, "configured");
+    const sibling = path.join(configRoot, "stark-ai/bionic-reading/installations/personal-note");
+
+    if (scenario === "later sibling") {
+      await writeFile(sibling, "retain");
+    }
+
+    const removal = await run("uninstall");
+    assert.equal(removal.status, "removed");
+
+    for (const relative of [
+      "",
+      "stark-ai",
+      "stark-ai/bionic-reading",
+      "stark-ai/bionic-reading/installations",
+    ]) {
+      assert.equal(existsSync(path.join(configRoot, relative)), remains.startsWith(relative));
+    }
+
+    if (scenario === "later sibling") {
+      assert.equal(await readFile(sibling, "utf-8"), "retain");
+    }
+  });
+}

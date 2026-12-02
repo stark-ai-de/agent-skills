@@ -1,3 +1,4 @@
+import { prepareStateDirectory } from "./state-directories.js";
 import { atomicWrite } from "./file-operations.js";
 import { digest } from "./edits.js";
 import { journalPath, recoveryPath } from "./state-paths.js";
@@ -45,6 +46,7 @@ export const recordRecovery = async (prepared: PreparedInstallation) => {
   };
 
   try {
+    await prepareStateDirectory(target);
     await atomicWrite(journalPath(target), Buffer.from(`${JSON.stringify(journal, null, 2)}\n`));
   } catch (error) {
     await atomicWrite(recovery, null);
