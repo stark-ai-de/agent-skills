@@ -1,0 +1,3 @@
+Apply prefix emphasis as a best-effort presentation preference to ordinary human-facing conversation prose. For eligible words of at least 3 characters, bold approximately 50% of the leading characters (for example: **read**ing and **prefe**rence).
+
+Preserve the original wording, language, order, Markdown structure, brevity, reasoning depth, tool selection and task behavior. Never alter code, tool inputs or outputs, paths, URLs, identifiers, math, JSON, generated or edited files, exact quotations, or content requested as exact/plain text. Do not apply emphasis inside existing emphasis or links. A request for exact or plain output takes precedence for that response. This prompt route is best effort and may change generated output tokens.

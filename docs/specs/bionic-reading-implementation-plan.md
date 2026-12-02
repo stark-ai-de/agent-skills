@@ -87,6 +87,7 @@ The following input classes require explicit tests in their owning tasks:
 - [ ] Assert registration uses `messageTypes: ["assistant"]` and a defensive assistant check. Capture unchanged user/thinking/tool/custom input.
 - [ ] Test live messages without IDs, restored sessions, width changes, multiple blocks and another transformer. Confirm repeat renders and options changes do not share stale content.
 - [ ] Implement immutable options loading using `getAgentDir()` at use time, with `PI_CODING_AGENT_DIR` and `--agent-dir` fixtures. Do not load project option files. A missing options file uses defaults; a malformed file disables transformation with an actionable diagnostic.
+- [x] Apply the reviewed 2 KiB UTF-8 Pi-only synchronous display cutoff established by the dated Node.js 24 Linux-native benchmark. Preserve the shared core and Reader 256 KiB contract; pass larger Pi messages through unchanged. Do not add a cache while repeated redraw remains within budget.
 - [ ] Implement session `on`, `off`, `status`; assert session toggles do not persist and render callbacks perform no I/O.
 - [ ] Implement exact personal package install/remove/update plans using the current Pi CLI. Assert neither `--local`, bare `pi update` nor all-extension update is emitted. Handle pinned-source replacement and report project shadowing without project edits.
 - [ ] Test uninstall after Pi's executable is removed: safely clean owned files, retain state for any native-package residue, and return `partial` with the required native removal step when cleanup cannot finish.

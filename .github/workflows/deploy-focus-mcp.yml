@@ -1,0 +1,216 @@
+name: Deploy or roll back Focus MCP
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        {
+          description: "Protected operation",
+          required: true,
+          type: choice,
+          options: [prepare, deploy, rollback],
+        }
+      tag:
+        {
+          description: "Existing focus-mcp-vX.Y.Z tag for prepare/deploy",
+          required: false,
+          type: string,
+        }
+      commit:
+        {
+          description: "Exact 40-character tagged commit for prepare/deploy",
+          required: false,
+          type: string,
+        }
+      build_sha256:
+        {
+          description: "Approved SHA-256 of the prepared deployment tar",
+          required: false,
+          type: string,
+        }
+      prepare_run_id:
+        { description: "Run ID of the protected prepare operation", required: false, type: string }
+      rollback_qualification:
+        {
+          description: "Repository path to the target's signed focus-mcp-qualification.json",
+          required: false,
+          type: string,
+        }
+      candidate_qualification:
+        {
+          description: "For a plugin rollback rehearsal, path to the active candidate's signed qualification",
+          required: false,
+          type: string,
+        }
+      zip_sha256:
+        {
+          description: "For a plugin rollback rehearsal, the exact candidate ZIP SHA-256",
+          required: false,
+          type: string,
+        }
+permissions: { contents: read }
+concurrency: { group: focus-mcp-production, cancel-in-progress: false }
+jobs:
+  component:
+    if: (inputs.operation == 'prepare' || inputs.operation == 'deploy') && github.ref == format('refs/tags/{0}', inputs.tag) && github.sha == inputs.commit
+    environment: focus-mcp-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      {
+        contents: read,
+        actions: read,
+        id-token: write,
+        attestations: write,
+        artifact-metadata: write,
+      }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.commit }}", fetch-depth: 0, persist-credentials: false }
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.24.0, run_install: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24.18.0, cache: pnpm }
+      - name: Verify the component tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          test "$TAG" = "focus-mcp-v$(node -p "require('./packages/focus-mcp/package.json').version")"
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
+      - run: pnpm install --frozen-lockfile
+      - if: inputs.operation == 'prepare'
+        uses: ./.github/actions/focus-test-runtime
+      - if: inputs.operation == 'prepare'
+        run: pnpm run validate:focus-mcp
+      - name: Check the project linked to the protected environment
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_FOCUS_MCP_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$VERCEL_ORG_ID" && test -n "$VERCEL_PROJECT_ID"
+          pnpm dlx vercel@50.3.0 pull --yes --environment=production --token "$VERCEL_TOKEN" --scope servrox-solutions
+          node -e 'const p=require("./.vercel/project.json"); if(p.projectId!==process.env.VERCEL_PROJECT_ID || p.orgId!==process.env.VERCEL_ORG_ID || p.projectName!=="stark-ai-focus-mcp") throw new Error("unexpected linked Vercel project")'
+      - name: Build the complete prebuilt service once
+        if: inputs.operation == 'prepare'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          SOURCE_REVISION: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          pnpm dlx vercel@50.3.0 build --prod --token "$VERCEL_TOKEN" --scope servrox-solutions
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          root = Path('.vercel/output').resolve()
+          for link in root.rglob('*'):
+              if link.is_symlink() and (link.readlink().is_absolute() or not link.resolve(strict=True).is_relative_to(root)):
+                  raise ValueError(f'Prebuilt symlink leaves the deployment artifact: {link}')
+          PYTHON
+          tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner -cf focus-mcp-build.tar .vercel/output
+          sha256sum focus-mcp-build.tar >> "$GITHUB_STEP_SUMMARY"
+      - if: inputs.operation == 'prepare'
+        uses: actions/attest@v4
+        with: { subject-path: focus-mcp-build.tar }
+      - if: inputs.operation == 'prepare'
+        uses: actions/upload-artifact@v4
+        with:
+          {
+            name: "focus-mcp-prebuilt-${{ inputs.tag }}",
+            path: focus-mcp-build.tar,
+            if-no-files-found: error,
+            retention-days: 30,
+          }
+      - name: Download the approved bytes
+        if: inputs.operation == 'deploy'
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.prepare_run_id }}
+          name: focus-mcp-prebuilt-${{ inputs.tag }}
+          github-token: ${{ github.token }}
+          path: prepared
+      - name: Verify the signed build, deploy and qualify the same bytes
+        if: inputs.operation == 'deploy'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_FOCUS_MCP_PROJECT_ID }}
+          LIVE_ORIGIN: ${{ vars.FOCUS_MCP_PRODUCTION_ORIGIN }}
+          BUILD_SHA256: ${{ inputs.build_sha256 }}
+          SOURCE_REVISION: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          test -n "$LIVE_ORIGIN"
+          [[ "$BUILD_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          test "$BUILD_SHA256" = "$(sha256sum prepared/focus-mcp-build.tar | cut -d' ' -f1)"
+          gh attestation verify prepared/focus-mcp-build.tar --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/deploy-focus-mcp.yml" \
+            --signer-digest "$GITHUB_SHA" --source-digest "$GITHUB_SHA" --source-ref "$GITHUB_REF" --deny-self-hosted-runners
+          tar --extract --file prepared/focus-mcp-build.tar --no-same-owner .vercel/output
+          url=$(pnpm dlx vercel@50.3.0 deploy --prebuilt --prod --skip-domain --env "FOCUS_MCP_ARTIFACT_DIGEST=sha256:$BUILD_SHA256" --token "$VERCEL_TOKEN" --scope servrox-solutions)
+          [[ "$url" =~ ^https://stark-ai-focus-mcp-[a-z0-9-]+\.vercel\.app$ ]]
+          deployment_id=$(curl --fail --silent --show-error --header "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v13/deployments/${url#https://}?teamId=$VERCEL_ORG_ID" \
+            | jq --exit-status --raw-output --arg project "$VERCEL_PROJECT_ID" --arg url "${url#https://}" 'select(.projectId == $project and .readyState == "READY" and .target == "production" and .url == $url) | .id')
+          qualify=(node packages/focus-mcp/scripts/qualify-endpoint.mjs --deploymentUrl "$url" --deploymentId "$deployment_id" --serviceDigest "sha256:$BUILD_SHA256" --sourceRevision "$SOURCE_REVISION")
+          "${qualify[@]}" --endpoint "$url/mcp" --output staged.json
+          pnpm dlx vercel@50.3.0 promote "$deployment_id" --yes --token "$VERCEL_TOKEN" --scope servrox-solutions
+          "${qualify[@]}" --endpoint "${LIVE_ORIGIN%/}/mcp" --output focus-mcp-qualification.json
+      - if: inputs.operation == 'deploy'
+        uses: actions/attest@v4
+        with: { subject-path: focus-mcp-qualification.json }
+      - if: inputs.operation == 'deploy'
+        uses: actions/upload-artifact@v4
+        with:
+          name: focus-mcp-deployment-${{ inputs.tag }}
+          path: focus-mcp-qualification.json
+          if-no-files-found: error
+          retention-days: 30
+  rollback:
+    if: inputs.operation == 'rollback' && github.ref == 'refs/heads/main'
+    environment: focus-mcp-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { contents: read, id-token: write, attestations: write, artifact-metadata: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.sha }}", persist-credentials: false }
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.24.0, run_install: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24.18.0 }
+      - run: pnpm install --frozen-lockfile
+      - name: Verify the signed target and every supported Reader before and after rollback
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          LIVE_ORIGIN: ${{ vars.FOCUS_MCP_PRODUCTION_ORIGIN }}
+          TARGET: ${{ inputs.rollback_qualification }}
+          CANDIDATE: ${{ inputs.candidate_qualification }}
+          ZIP_SHA256: ${{ inputs.zip_sha256 }}
+        run: |
+          set -euo pipefail
+          test -n "$LIVE_ORIGIN"
+          git ls-files --error-unmatch -- "$TARGET" >/dev/null
+          url=$(jq -er .deploymentUrl "$TARGET")
+          public="${LIVE_ORIGIN%/}/mcp"
+          test "$(jq -er .endpoint "$TARGET")" = "$public"
+          check=(node packages/focus-mcp/scripts/check-rollback.mjs)
+          "${check[@]}" --receipt "$TARGET" --endpoint "$url/mcp"
+          proof=()
+          if [[ -n "$ZIP_SHA256" || -n "$CANDIDATE" ]]; then
+            [[ "$ZIP_SHA256" =~ ^[0-9a-f]{64}$ ]]
+            git ls-files --error-unmatch -- "$CANDIDATE" >/dev/null
+            test "$(jq -er .deploymentId "$TARGET")" != "$(jq -er .deploymentId "$CANDIDATE")"
+            "${check[@]}" --receipt "$CANDIDATE" --endpoint "$public" --observation before-rollback.json
+            proof=(--candidate before-rollback.json --zipSha256 "$ZIP_SHA256" --output focus-mcp-rollback.json)
+          fi
+          pnpm dlx vercel@50.3.0 rollback "$url" --yes --token "$VERCEL_TOKEN" --scope servrox-solutions
+          "${check[@]}" --receipt "$TARGET" --endpoint "$public" "${proof[@]}"
+      - if: inputs.zip_sha256 != ''
+        uses: actions/attest@v4
+        with: { subject-path: focus-mcp-rollback.json }
+      - if: inputs.zip_sha256 != ''
+        uses: actions/upload-artifact@v4
+        with: { name: focus-mcp-rollback, path: focus-mcp-rollback.json, if-no-files-found: error }

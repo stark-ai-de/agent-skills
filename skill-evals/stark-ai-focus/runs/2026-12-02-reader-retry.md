@@ -1,0 +1,3 @@
+# Reader recovery in Chromium
+
+An isolated Chromium instance loaded the bundled 1.0.1 Reader in an iframe. Its host fixture negotiated the MCP Apps bridge in German, sent the complete selected passage, and returned a structured busy error. The Reader displayed the original and a German retry control. The tester edited the source field without applying the draft and clicked retry. The bridge issued exactly one tool call, the formatted result appeared, the retry control disappeared, and the draft survived the response. Switching to Original showed the opening passage. The trace contained initialization, initialized notification, and one tools/call. This exercises the built client with a controlled host. Native ChatGPT observation is separate.

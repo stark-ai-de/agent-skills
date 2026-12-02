@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "pnpm --filter @stark-ai/bionic-reading build && pnpm run build",
+  "outputDirectory": "public",
+  "functions": {
+    "api/mcp.ts": {
+      "maxDuration": 15,
+      "includeFiles": "dist/{reader-1.0.0.html,reader-1.0.1.html,reader-1.0.2.html,format-worker.js,provenance.json}"
+    },
+    "api/readyz.ts": {
+      "maxDuration": 5,
+      "includeFiles": "dist/{reader-1.0.0.html,reader-1.0.1.html,reader-1.0.2.html,format-worker.js,provenance.json}"
+    }
+  },
+  "rewrites": [
+    { "source": "/mcp", "destination": "/api/mcp" },
+    { "source": "/readyz", "destination": "/api/readyz" }
+  ]
+}

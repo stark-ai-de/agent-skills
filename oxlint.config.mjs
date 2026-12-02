@@ -26,8 +26,19 @@ export default {
       env: { browser: true },
     },
     {
+      // The public ESM entrypoint and compatibility contract expose the complete API.
+      // Product code imports the individual owners to avoid loading the public facade.
+      files: ["packages/focus-mcp/src/index.ts", "packages/focus-mcp/src/contracts.ts"],
+      rules: { "oxc/no-barrel-file": "off" },
+    },
+    {
       // Existing compatibility facades; all file/function budgets still apply.
-      files: ["scripts/lib/animated-image.mjs", "scripts/lib/visual-assertions.mjs"],
+      files: [
+        "scripts/lib/animated-image.mjs",
+        "scripts/lib/visual-assertions.mjs",
+        "packages/focus-mcp/src/index.ts",
+        "packages/focus-mcp/src/contracts.ts",
+      ],
       rules: {
         "eslint-js/no-restricted-syntax": [
           "error",
