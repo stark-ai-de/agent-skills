@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "capabilities": [
+    { "agent": "pi", "version": "1.7.0", "strategy": "renderer", "evidence": "fixture-tested" },
+    { "agent": "codex", "version": null, "strategy": "prompt", "evidence": "fixture-tested" },
+    { "agent": "claude-code", "version": null, "strategy": "prompt", "evidence": "fixture-tested" },
+    { "agent": "opencode", "version": null, "strategy": "prompt", "evidence": "fixture-tested" }
+  ],
+  "nativeQualified": []
+}

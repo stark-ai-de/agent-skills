@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["caseId", "baseline", "model", "effort", "tools", "sample", "quality", "usage"],
+  "properties": {
+    "caseId": { "type": "string" },
+    "baseline": { "enum": ["native", "handoff-contract", "adaptive-focus"] },
+    "model": { "type": "string" },
+    "effort": { "type": "string" },
+    "tools": { "type": "array", "items": { "type": "string" } },
+    "sample": { "type": "integer", "minimum": 1 },
+    "quality": {
+      "type": "object",
+      "required": ["taskSuccess", "schemaValid", "evidenceComplete", "ambiguity"],
+      "properties": {
+        "taskSuccess": { "type": "boolean" },
+        "schemaValid": { "type": "boolean" },
+        "evidenceComplete": { "type": "boolean" },
+        "ambiguity": { "type": "boolean" }
+      }
+    },
+    "usage": {
+      "type": "object",
+      "required": [
+        "parentInput",
+        "parentOutput",
+        "childInput",
+        "childOutput",
+        "injectedProfileTokens",
+        "latencyMs",
+        "calls",
+        "retries",
+        "clarifications",
+        "completion"
+      ],
+      "additionalProperties": { "type": ["integer", "number", "string"] }
+    }
+  },
+  "additionalProperties": false
+}

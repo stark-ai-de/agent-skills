@@ -1,0 +1,105 @@
+name: Deploy or roll back Focus MCP
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        {
+          description: "Protected operation",
+          required: true,
+          type: choice,
+          options: [deploy, rollback],
+        }
+      tag:
+        { description: "Existing focus-mcp-vX.Y.Z tag for deploy", required: false, type: string }
+      commit:
+        {
+          description: "Exact 40-character tagged commit for deploy",
+          required: false,
+          type: string,
+        }
+      build_sha256:
+        {
+          description: "Approved deterministic deployment artifact SHA-256",
+          required: false,
+          type: string,
+        }
+      rollback_url:
+        {
+          description: "Previously qualified stark-ai-focus-mcp deployment URL",
+          required: false,
+          type: string,
+        }
+permissions: { contents: read }
+concurrency: { group: focus-mcp-production, cancel-in-progress: false }
+jobs:
+  deploy:
+    if: inputs.operation == 'deploy'
+    environment: focus-mcp-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.commit }}", fetch-depth: 0, persist-credentials: false }
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.24.0, run_install: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24.18.0, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Verify tagged source and deterministic service build
+        env:
+          {
+            TAG: "${{ inputs.tag }}",
+            COMMIT: "${{ inputs.commit }}",
+            BUILD_SHA256: "${{ inputs.build_sha256 }}",
+          }
+        run: |
+          set -euo pipefail
+          test "$TAG" = "focus-mcp-v$(node -p "require('./packages/focus-mcp/package.json').version")"
+          test "$COMMIT" = "$GITHUB_SHA"
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$COMMIT"
+          test "$BUILD_SHA256" != "" && test ${#BUILD_SHA256} -eq 64
+          pnpm --filter @stark-ai/focus-mcp run test
+      - name: Build, verify, and deploy exact prebuilt linked project
+        env:
+          {
+            VERCEL_TOKEN: "${{ secrets.VERCEL_TOKEN }}",
+            VERCEL_ORG_ID: "${{ vars.VERCEL_ORG_ID }}",
+            VERCEL_PROJECT_ID: "${{ vars.VERCEL_FOCUS_MCP_PROJECT_ID }}",
+          }
+        run: |
+          set -euo pipefail
+          test "$VERCEL_ORG_ID" != "" && test "$VERCEL_PROJECT_ID" != ""
+          pnpm dlx vercel@50.2.0 pull --yes --environment=production --token "$VERCEL_TOKEN" --scope servrox-solutions
+          node -e 'const p=require("./.vercel/project.json"); if(p.projectId!==process.env.VERCEL_PROJECT_ID || p.orgId!==process.env.VERCEL_ORG_ID || p.projectName!=="stark-ai-focus-mcp") throw new Error("unexpected linked Vercel project")'
+          pnpm dlx vercel@50.2.0 build --prod --token "$VERCEL_TOKEN" --scope servrox-solutions
+          tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner -cf focus-mcp-build.tar .vercel/output
+          test "${{ inputs.build_sha256 }}" = "$(sha256sum focus-mcp-build.tar | cut -d' ' -f1)"
+          pnpm dlx vercel@50.2.0 deploy --prebuilt --prod --token "$VERCEL_TOKEN" --scope servrox-solutions > deployment-url.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          {
+            name: "focus-mcp-deployment-${{ inputs.tag }}",
+            path: "focus-mcp-build.tar\ndeployment-url.txt\npackages/focus-mcp/dist/provenance.json",
+            if-no-files-found: error,
+            retention-days: 30,
+          }
+  rollback:
+    if: inputs.operation == 'rollback'
+    environment: focus-mcp-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.24.0, run_install: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24.18.0 }
+      - name: Roll back only to an explicit qualified project deployment
+        env:
+          {
+            VERCEL_TOKEN: "${{ secrets.VERCEL_TOKEN }}",
+            ROLLBACK_URL: "${{ inputs.rollback_url }}",
+          }
+        run: |
+          set -euo pipefail
+          case "$ROLLBACK_URL" in https://stark-ai-focus-mcp-*.vercel.app) ;; *) echo "Rollback URL is outside stark-ai-focus-mcp"; exit 1;; esac
+          pnpm dlx vercel@50.2.0 rollback "$ROLLBACK_URL" --yes --token "$VERCEL_TOKEN" --scope servrox-solutions

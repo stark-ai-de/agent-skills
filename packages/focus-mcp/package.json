@@ -1,0 +1,43 @@
+{
+  "name": "@stark-ai/focus-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "files": [
+    "api",
+    "dist",
+    "README.md",
+    "vercel.json",
+    "LICENSE"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build-reader.mjs && node scripts/write-provenance.mjs",
+    "start": "node dist/server.js",
+    "test": "node --import tsx --test test/*.test.ts",
+    "test:ui": "node --import tsx --test test/reader-ui.test.ts",
+    "test:pack": "npm pack --dry-run --json",
+    "qualify:endpoint": "node scripts/qualify-endpoint.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/ext-apps": "2.0.4",
+    "@modelcontextprotocol/node": "2.1.2",
+    "@modelcontextprotocol/server": "2.4.0",
+    "@stark-ai/bionic-reading": "workspace:*",
+    "marked": "17.0.1",
+    "zod": "4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "esbuild": "0.27.1",
+    "tsx": "4.21.0",
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=24.18.0"
+  }
+}

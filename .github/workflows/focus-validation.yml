@@ -1,0 +1,37 @@
+name: Focus product checks
+on:
+  pull_request:
+    paths:
+      - "packages/bionic-reading/**"
+      - "packages/focus-mcp/**"
+      - "**/skills/productivity/focus-mode/**"
+      - "**/skills/productivity/bionic-reading/**"
+      - "scripts/focus-profiles/**"
+      - "scripts/bionic-reading/**"
+      - "scripts/plugin/*focus*.mjs"
+      - "scripts/validation/test-focus-plugin.mjs"
+      - "plugins/stark-ai-focus*"
+      - "plugins/assets/stark-ai-focus/**"
+      - "skill-evals/stark-ai-focus/**"
+      - ".github/workflows/focus-validation.yml"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  product:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: useblacksmith/checkout@v1
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@24.18.0
+          cache: true
+          install: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run validate:bionic-reading
+      - run: pnpm run validate:focus-mcp
+      - run: pnpm run validate:focus-plugin
+      - run: node --test skill-evals/stark-ai-focus/router.test.mjs

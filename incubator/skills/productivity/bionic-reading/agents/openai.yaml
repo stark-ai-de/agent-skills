@@ -1,0 +1,9 @@
+interface:
+  display_name: Bionic Reading
+  short_description: Apply prefix emphasis to readable prose.
+  default_prompt: Enable Bionic Reading prefix emphasis for ordinary prose in this conversation while preserving code and exact output.
+policy:
+  allow_implicit_invocation: true
+  products:
+    - CHAT
+    - CODEX

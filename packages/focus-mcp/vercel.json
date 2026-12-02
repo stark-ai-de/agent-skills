@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "pnpm run build",
+  "functions": {
+    "api/mcp.ts": {
+      "maxDuration": 15,
+      "includeFiles": "dist/{reader-1.0.0.html,format-worker.js,provenance.json}"
+    }
+  },
+  "rewrites": [
+    { "source": "/mcp", "destination": "/api/mcp" },
+    { "source": "/readyz", "destination": "/api/readyz" }
+  ]
+}

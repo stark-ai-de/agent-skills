@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const directory = mkdtempSync(join(tmpdir(), "bionic-reading-pack-"));
+try {
+  execFileSync("npm", ["pack", "--pack-destination", directory], { stdio: "ignore" });
+  const archiveName = readdirSync(directory).find((name) => name.endsWith(".tgz"));
+  assert.ok(archiveName);
+  const archive = join(directory, archiveName);
+  execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", archive], {
+    cwd: directory,
+    stdio: "ignore",
+  });
+  const output = execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "--eval",
+      `
+    const api = await import("@stark-ai/bionic-reading");
+    process.stdout.write(api.transformMarkdown("Reading helps", api.DEFAULT_BIONIC_OPTIONS, {isStreaming:false}).markdown);
+  `,
+    ],
+    { cwd: directory, encoding: "utf8" },
+  );
+  assert.equal(output, "**Read**ing **hel**ps");
+  console.log("packed core import smoke test passed");
+} finally {
+  rmSync(directory, { recursive: true, force: true });
+}

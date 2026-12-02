@@ -1,0 +1,126 @@
+:root {
+  color-scheme: light dark;
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+  --accent: #6d5bd0;
+  --surface: color-mix(in srgb, Canvas 94%, CanvasText);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: CanvasText;
+  background: Canvas;
+}
+main {
+  max-width: 62rem;
+  margin: auto;
+  padding: 1rem;
+}
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+h1 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+#status {
+  min-height: 1.5rem;
+  margin: 0;
+}
+fieldset,
+details,
+.controls,
+.actions {
+  margin-block: 0.75rem;
+}
+.view-toggle {
+  border: 0;
+  padding: 0;
+  display: flex;
+  gap: 1rem;
+}
+.controls,
+.actions {
+  display: flex;
+  align-items: end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.controls label {
+  display: grid;
+  gap: 0.25rem;
+}
+input,
+textarea,
+button {
+  font: inherit;
+}
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid ButtonBorder;
+  border-radius: 0.5rem;
+  background: ButtonFace;
+  color: ButtonText;
+}
+button:hover {
+  border-color: var(--accent);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin-block: 0.35rem;
+  padding: 0.6rem;
+}
+#preview {
+  min-height: 8rem;
+  overflow-wrap: anywhere;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, CanvasText 25%, Canvas);
+  border-radius: 0.65rem;
+  background: var(--surface);
+}
+#preview pre {
+  overflow: auto;
+}
+#preview table {
+  border-collapse: collapse;
+  display: block;
+  overflow: auto;
+}
+#preview th,
+#preview td {
+  border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas);
+  padding: 0.35rem;
+}
+.image-alt,
+.raw-html {
+  opacity: 0.8;
+  font-style: italic;
+}
+button:disabled,
+input:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 34rem) {
+  .controls,
+  .actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .controls label,
+  button {
+    width: 100%;
+  }
+}

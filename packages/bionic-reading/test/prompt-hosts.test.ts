@@ -1,0 +1,118 @@
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+
+import { createFallbackPrompt } from "../src/prompt.js";
+import { planCodex } from "../src/hosts/codex.js";
+import { planClaudeCode } from "../src/hosts/claude-code.js";
+import { planOpenCode } from "../src/hosts/opencode.js";
+
+async function home(): Promise<string> {
+  return mkdtemp(path.join(tmpdir(), "bionic-host-"));
+}
+
+test("fallback prompt substitutes options and retains exclusions", () => {
+  const prompt = createFallbackPrompt({ prefixRatio: 0.6, minWordLength: 5 });
+  assert.match(prompt, /60%/);
+  assert.match(prompt, /5 characters/);
+  for (const excluded of [
+    "code",
+    "paths",
+    "URLs",
+    "identifiers",
+    "math",
+    "JSON",
+    "exact quotations",
+    "generated or edited files",
+  ]) {
+    assert.match(prompt, new RegExp(excluded, "i"));
+  }
+  assert.match(prompt, /best effort/i);
+});
+
+test("Codex chooses the non-empty override and preserves outside bytes", async () => {
+  const root = await home();
+  await writeFile(path.join(root, "AGENTS.md"), "normal\n");
+  await writeFile(path.join(root, "AGENTS.override.md"), "override\n");
+  const prepared = await planCodex({
+    workflow: "setup",
+    target: {
+      agent: "codex",
+      version: "1.0.0",
+      configRoot: root,
+      scope: "user",
+      evidence: ["explicit"],
+    },
+  });
+  assert.equal(prepared.publicPlan.changes[0]?.target, path.join(root, "AGENTS.override.md"));
+  const bytes = prepared.execution.find((operation) => operation.kind === "write-file");
+  assert.ok(bytes && bytes.kind === "write-file");
+  assert.match(bytes.after.toString("utf8"), /^override\n/);
+  assert.match(bytes.after.toString("utf8"), /stark-ai:bionic-reading:start schema=1/);
+});
+
+test("Codex rejects malformed managed markers", async () => {
+  const root = await home();
+  await writeFile(
+    path.join(root, "AGENTS.md"),
+    "<!-- stark-ai:bionic-reading:start schema=1 -->\n",
+  );
+  const prepared = await planCodex({
+    workflow: "setup",
+    target: {
+      agent: "codex",
+      version: "1.0.0",
+      configRoot: root,
+      scope: "user",
+      evidence: ["explicit"],
+    },
+  });
+  assert.equal(prepared.publicPlan.conflicts[0]?.code, "malformed-markers");
+  assert.equal(prepared.execution.length, 0);
+});
+
+test("Claude refuses to replace a user-selected output style", async () => {
+  const root = await home();
+  await writeFile(path.join(root, "settings.json"), '{"outputStyle":"terse","other":true}\n');
+  const prepared = await planClaudeCode({
+    workflow: "setup",
+    target: {
+      agent: "claude-code",
+      version: "1.0.0",
+      configRoot: root,
+      scope: "user",
+      evidence: ["explicit"],
+    },
+  });
+  assert.equal(prepared.publicPlan.conflicts[0]?.code, "style-conflict");
+  assert.equal(prepared.execution.length, 0);
+});
+
+test("OpenCode adds an owned prompt without removing comments or CLAUDE fallback", async () => {
+  const root = await home();
+  await mkdir(root, { recursive: true });
+  await writeFile(
+    path.join(root, "opencode.jsonc"),
+    '{\n  // retain\n  "instructions": ["existing.md"]\n}\n',
+  );
+  await writeFile(path.join(root, "CLAUDE.md"), "keep me\n");
+  const prepared = await planOpenCode({
+    workflow: "setup",
+    target: {
+      agent: "opencode",
+      version: "1.0.0",
+      configRoot: root,
+      scope: "user",
+      evidence: ["explicit"],
+    },
+  });
+  const config = prepared.execution.find(
+    (operation) => operation.kind === "write-file" && operation.path.endsWith("opencode.jsonc"),
+  );
+  assert.ok(config && config.kind === "write-file");
+  assert.match(config.after.toString("utf8"), /\/\/ retain/);
+  assert.match(config.after.toString("utf8"), /existing\.md/);
+  assert.equal(await readFile(path.join(root, "CLAUDE.md"), "utf8"), "keep me\n");
+});

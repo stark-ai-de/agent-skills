@@ -1,0 +1,68 @@
+name: Release Focus plugin component
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: "Existing stark-ai-focus-vX.Y.Z tag", required: true, type: string }
+      zip_sha256:
+        { description: "Approved public plugin ZIP SHA-256", required: true, type: string }
+      evidence_path:
+        { description: "Repository-relative qualified evidence JSON", required: true, type: string }
+permissions:
+  contents: read
+concurrency:
+  group: release-focus-plugin-${{ inputs.tag }}
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "refs/tags/${{ inputs.tag }}", fetch-depth: 0, persist-credentials: false }
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.24.0, run_install: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24.18.0, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Verify immutable source and prepare exact ZIP
+        env:
+          {
+            TAG: "${{ inputs.tag }}",
+            ZIP_SHA256: "${{ inputs.zip_sha256 }}",
+            EVIDENCE_PATH: "${{ inputs.evidence_path }}",
+          }
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/tags/$TAG"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          node scripts/plugin/prepare-focus-release.mjs --tag "$TAG" --evidence "$EVIDENCE_PATH" --expectedDigest "$ZIP_SHA256" --output focus-plugin.zip > focus-release.json
+          test "$ZIP_SHA256" = "$(sha256sum focus-plugin.zip | cut -d' ' -f1)"
+      - uses: actions/upload-artifact@v4
+        with:
+          {
+            name: "focus-plugin-${{ inputs.tag }}",
+            path: "focus-plugin.zip\nfocus-release.json",
+            if-no-files-found: error,
+            retention-days: 14,
+          }
+  publish-component:
+    needs: prepare
+    environment: focus-plugin-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: "focus-plugin-${{ inputs.tag }}" }
+      - name: Attach exact artifact to component release
+        env:
+          {
+            GH_TOKEN: "${{ github.token }}",
+            TAG: "${{ inputs.tag }}",
+            ZIP_SHA256: "${{ inputs.zip_sha256 }}",
+          }
+        run: |
+          set -euo pipefail
+          test "$ZIP_SHA256" = "$(sha256sum focus-plugin.zip | cut -d' ' -f1)"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
+          gh release upload "$TAG" focus-plugin.zip focus-release.json --clobber --repo "$GITHUB_REPOSITORY"

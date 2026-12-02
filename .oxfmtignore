@@ -23,6 +23,12 @@ docs/listing/openai/requirement-traceability.json
 # Reviewed generated producer bytes must retain their pinned identity.
 vendor/ssh-manager/runtime
 
+# These reviewed profile bytes and upstream notices are regenerated and digest-checked.
+incubator/skills/productivity/focus-mode/references/profiles/
+incubator/skills/productivity/focus-mode/licenses/
+incubator/skills/productivity/focus-mode/THIRD_PARTY_NOTICES.md
+scripts/focus-profiles/dependencies/
+
 # Pinned upstream MCP schema bytes are verified against their source checksum.
 scripts/vendor/agent-plugins/1.0.0/mcp.schema.json
 

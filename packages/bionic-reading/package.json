@@ -1,0 +1,65 @@
+{
+  "name": "@stark-ai/bionic-reading",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Markdown-safe prefix emphasis for Bionic Reading preferences",
+  "keywords": [
+    "pi-package"
+  ],
+  "license": "Apache-2.0",
+  "bin": {
+    "bionic-reading": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "LICENSES.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./pi": {
+      "types": "./dist/pi.d.ts",
+      "import": "./dist/pi.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "pnpm run build && node --test test/core.test.mjs && bun test test/install.test.ts test/prompt-hosts.test.ts test/pi.test.ts test/cli.test.ts",
+    "test:pack": "pnpm run build && node scripts/test-pack.mjs",
+    "bench": "pnpm run build && node scripts/bench.mjs"
+  },
+  "dependencies": {
+    "@stark-ai/bionic-reading": "file:../bionic-reading",
+    "jsonc-parser": "3.3.1",
+    "remark-frontmatter": "5.0.0",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5"
+  },
+  "devDependencies": {
+    "@types/mdast": "4.0.4",
+    "@types/node": "24.10.1",
+    "typescript": "7.0.2"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "pi": {
+    "extensions": [
+      "./dist/pi.js"
+    ]
+  }
+}
