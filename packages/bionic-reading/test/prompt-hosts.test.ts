@@ -125,3 +125,13 @@ test("OpenCode adds an owned prompt without removing comments or CLAUDE fallback
   assert.match(config.after.toString("utf-8"), /existing\.md/u);
   assert.equal(await readFile(path.join(root, "CLAUDE.md"), "utf-8"), "keep me\n");
 });
+
+test("default prompt matches the offline asset and examples follow the selected options", async () => {
+  const asset = new URL("../assets/fallback-prompt.md", import.meta.url);
+  const template = await readFile(asset, "utf-8");
+  assert.equal(createFallbackPrompt(), template.trimEnd());
+  const custom = createFallbackPrompt({ prefixRatio: 0.6, minWordLength: 8 });
+  assert.match(custom, /for example: reading and \*\*prefer\*\*ence/u);
+  const long = createFallbackPrompt({ prefixRatio: 0.45, minWordLength: 15 });
+  assert.match(long, /for example: reading and preference/u);
+});

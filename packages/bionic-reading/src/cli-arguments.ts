@@ -8,14 +8,14 @@ export interface Parsed {
   command: string | null;
   json: boolean;
   dryRun: boolean;
-  agent?: AgentId;
+  agent?: string;
   scope?: string;
   configRoot?: string;
   strategy?: Strategy;
   options: Partial<FormattingOptions>;
 }
 
-const agents = new Map<string, AgentId>([
+export const localAgents = new Map<string, AgentId>([
   ["pi", "pi"],
   ["codex", "codex"],
   ["claude-code", "claude-code"],
@@ -62,13 +62,7 @@ const targetHandlers = (argv: string[], parsed: Parsed): [string, FlagHandler][]
   [
     "--agent",
     () => {
-      const value = agents.get(requiredValue(argv, "--agent"));
-
-      if (!value) {
-        throw new Error("--agent must be pi, codex, claude-code, or opencode");
-      }
-
-      parsed.agent = value;
+      parsed.agent = requiredValue(argv, "--agent");
     },
   ],
   [

@@ -12,6 +12,7 @@
   },
   "files": [
     "dist",
+    "assets/fallback-prompt.md",
     "LICENSES.md",
     "compatibility.json"
   ],

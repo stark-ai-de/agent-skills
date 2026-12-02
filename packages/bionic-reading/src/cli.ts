@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { conflictStatus } from "./install/receipt.js";
 import { resolveTarget } from "./hosts/resolve.js";
-import { parseArguments } from "./cli-arguments.js";
+import { localAgents, parseArguments } from "./cli-arguments.js";
+import { manualHandoff } from "./manual-handoff.js";
 import type { Parsed } from "./cli-arguments.js";
 import { applyInstallation, inspectInstallation, planInstallation } from "./install/installer.js";
 import { RUNTIME_VERSION } from "./install/state.js";
@@ -97,7 +98,7 @@ const cli = {
     return 3;
   },
 
-  unsupportedScope: (parsed: Parsed, agent: AgentId): number => {
+  unsupportedScope: (parsed: Parsed, agent: string): number => {
     print(
       {
         schemaVersion: 1,
@@ -225,6 +226,26 @@ const cli = {
   hasUnsupportedScope: (parsed: Parsed): boolean =>
     Boolean(parsed.scope && parsed.scope !== "user"),
 
+  routeTarget: async (parsed: Parsed): Promise<number> => {
+    if (!parsed.agent) {
+      return cli.targetRequired(parsed);
+    }
+
+    if (cli.hasUnsupportedScope(parsed)) {
+      return cli.unsupportedScope(parsed, parsed.agent);
+    }
+
+    const local = localAgents.get(parsed.agent);
+
+    if (local) {
+      return await cli.executeWorkflow(parsed, local);
+    }
+
+    print(manualHandoff(parsed, parsed.agent), parsed.json);
+
+    return 3;
+  },
+
   dispatch: async (parsed: Parsed): Promise<number> => {
     if (parsed.command === "--version" || parsed.command === "version") {
       process.stdout.write(`${RUNTIME_VERSION}\n`);
@@ -242,14 +263,6 @@ const cli = {
       return 2;
     }
 
-    if (!parsed.agent) {
-      return cli.targetRequired(parsed);
-    }
-
-    if (cli.hasUnsupportedScope(parsed)) {
-      return cli.unsupportedScope(parsed, parsed.agent);
-    }
-
     const optionError = cli.invalidWorkflowOptions(parsed);
 
     if (optionError) {
@@ -258,7 +271,7 @@ const cli = {
       return 2;
     }
 
-    return await cli.executeWorkflow(parsed, parsed.agent);
+    return await cli.routeTarget(parsed);
   },
 
   runCli: async (argv = process.argv.slice(2)): Promise<number> => {

@@ -141,7 +141,7 @@
     "build:visual-reports": "bun --bun scripts/visual-reports/build.mjs",
     "validate:visual-reports": "node --test skills/engineering-workflows/visual-reports/tests/*.test.mjs",
     "validate:ads-mcp": "node --test packages/openai-ads-mcp/test/*.test.mjs",
-    "validate:bionic-reading": "pnpm --filter @stark-ai/bionic-reading run typecheck && pnpm --filter @stark-ai/bionic-reading run test && pnpm --filter @stark-ai/bionic-reading run test:pack",
+    "validate:bionic-reading": "node scripts/bionic-reading/sync-prompt.mjs --check && pnpm --filter @stark-ai/bionic-reading run typecheck && pnpm --filter @stark-ai/bionic-reading run test && pnpm --filter @stark-ai/bionic-reading run test:pack",
     "validate:focus-mcp": "pnpm --filter @stark-ai/bionic-reading run build && pnpm --filter @stark-ai/focus-mcp run build && pnpm --filter @stark-ai/focus-mcp run typecheck && pnpm --filter @stark-ai/focus-mcp run test && pnpm --filter @stark-ai/focus-mcp run test:pack",
     "validate:focus-plugin": "node --test scripts/validation/test-focus-plugin.mjs",
     "package:focus-plugin": "node scripts/plugin/package-focus-plugin.mjs",

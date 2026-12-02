@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { access, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -60,4 +60,37 @@ test("incomplete and repeated target flags cannot select a different profile", (
   const duplicate = run(["doctor", "--agent", "codex", "--agent", "pi"]);
   assert.equal(duplicate.status, 2);
   assert.match(duplicate.stdout, /repeated argument: --agent/u);
+});
+
+for (const agent of ["cursor", "chatgpt", "another-client"]) {
+  test(`${agent} receives a scoped manual prompt without touching a config root`, async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "bionic-manual-"));
+    const root = path.join(directory, "not-created");
+
+    const result = capture([
+      "setup",
+      "--agent",
+      agent,
+      "--prefix-ratio",
+      "0.6",
+      "--config-root",
+      root,
+      "--json",
+    ]);
+
+    assert.equal(result.code, 3);
+    assert.equal(result.value.target, null);
+    assert.equal(result.value.requestedAgent, agent);
+    assert.equal(result.value.status, "manual-required");
+    assert.deepEqual(result.value.changedPaths, []);
+    assert.match(result.value.nextActions[1], /60%/u);
+    await assert.rejects(access(root));
+  });
+}
+
+test("manual removal and diagnosis describe their respective workflows", () => {
+  const remove = capture(["uninstall", "--agent", "cursor", "--json"]);
+  assert.match(remove.value.nextActions[0], /Disable.*Cursor user rules/u);
+  const doctor = capture(["doctor", "--agent", "chatgpt", "--json"]);
+  assert.match(doctor.value.nextActions[0], /Check.*this ChatGPT conversation/u);
 });

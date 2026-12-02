@@ -13,3 +13,5 @@ bionic-reading doctor --agent <target> --scope user --json
 Separate `runtimeVersion` from `installationVersion`. A `configured` receipt proves owned configuration only. Host loading and prose behavior require a fresh session or documented reload and direct observation. Report shadowing, partial cleanup, conflicts, and remaining actions exactly as returned.
 
 When no qualified published release is available, present the packaged prompt verbatim and explain where the user can place conversational instructions in the observed host surface. Do not guess configuration paths. No registry access or filesystem mutation is required to display the fallback.
+
+For an explicit manual CLI handoff, use `bionic-reading setup --agent cursor` or `bionic-reading setup --agent chatgpt`. The result supplies the prompt with the selected options. Doctor and uninstall describe the corresponding manual checks or removal steps. These commands do not configure a personal profile.

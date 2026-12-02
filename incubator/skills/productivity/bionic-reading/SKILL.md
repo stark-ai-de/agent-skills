@@ -44,6 +44,8 @@ Reuse authorization already established in the conversation. Announce the select
 
 In ChatGPT Web with Focus available, apply [the packaged prompt](assets/fallback-prompt.md) only to subsequent ordinary prose in the current conversation. `uninstall` means disable this conversation preference, not uninstall Focus. A selected-text Reader request uses Focus's separate Reader route and does not enable this preference. This route needs no executor, package download, MCP call, memory write, account-setting write, or local receipt.
 
+For conversational setup, use the requested ratio and minimum length, defaulting to 50% and three characters. Show a short prose preview. On update, change only the requested options and use them in the examples. On doctor, report the current mode, options and exclusions, and show a prose sample alongside an unchanged exact quotation. If earlier activation is no longer visible, report the mode as uncertain. On uninstall, end the conversation override and preserve the other Focus preferences.
+
 For Pi, Codex CLI, Claude Code, or OpenCode on the connected local machine, consult [supported agents](references/supported-agents.md) and follow [the workflows](references/workflows.md). If the requested machine is not connected, or the host is unknown, provide the prompt and a precise manual handoff; report `manual-required` and do not claim settings changed.
 
 Preserve unrelated reading preferences. Exact/plain-output requests take precedence per response.

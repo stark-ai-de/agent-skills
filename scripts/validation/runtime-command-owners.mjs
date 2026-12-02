@@ -22,7 +22,7 @@ export const productRootCommands = new Map([
     "validate:bionic-reading",
     {
       command:
-        "pnpm --filter @stark-ai/bionic-reading run typecheck && pnpm --filter @stark-ai/bionic-reading run test && pnpm --filter @stark-ai/bionic-reading run test:pack",
+        "node scripts/bionic-reading/sync-prompt.mjs --check && pnpm --filter @stark-ai/bionic-reading run typecheck && pnpm --filter @stark-ai/bionic-reading run test && pnpm --filter @stark-ai/bionic-reading run test:pack",
       surface: "package:root:pnpm-orchestration",
     },
   ],
