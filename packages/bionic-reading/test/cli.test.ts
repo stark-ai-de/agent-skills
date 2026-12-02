@@ -94,3 +94,19 @@ test("manual removal and diagnosis describe their respective workflows", () => {
   const doctor = capture(["doctor", "--agent", "chatgpt", "--json"]);
   assert.match(doctor.value.nextActions[0], /Check.*this ChatGPT conversation/u);
 });
+
+test("setup rejects the current project Claude directory even when named as a personal root", async () => {
+  const project = await mkdtemp(path.join(tmpdir(), "bionic-project-"));
+  const root = path.join(project, ".claude");
+  const entrypoint = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
+
+  const result = spawnSync(
+    process.execPath,
+    [entrypoint, "setup", "--agent", "claude-code", "--config-root", root, "--json"],
+    { cwd: project, encoding: "utf-8" },
+  );
+
+  assert.equal(result.status, 3);
+  assert.equal(JSON.parse(result.stdout).conflicts[0].code, "unsupported-scope");
+  await assert.rejects(access(root), { code: "ENOENT" });
+});

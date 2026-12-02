@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { canonicalRoot } from "../install/canonical-root.js";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -48,4 +49,33 @@ export const resolveTarget = async (agent: AgentId, explicitRoot?: string): Prom
   }
 
   return { agent, version, configRoot: path.resolve(configRoot), scope: "user", evidence };
+};
+
+const projectDirectory = {
+  codex: ".codex",
+  "claude-code": ".claude",
+  opencode: ".opencode",
+  pi: ".pi",
+};
+
+export const isProjectProfile = async (target: Target, cwd = process.cwd()) => {
+  const [profile, working, personalHome] = await Promise.all([
+    canonicalRoot(target.configRoot),
+    canonicalRoot(cwd),
+    canonicalRoot(os.homedir()),
+  ]);
+
+  for (let parent = working; parent !== path.dirname(parent); parent = path.dirname(parent)) {
+    if (path.relative(parent, personalHome) === "") {
+      break;
+    }
+
+    const project = path.join(parent, projectDirectory[target.agent]);
+
+    if (path.relative(project, profile) === "") {
+      return true;
+    }
+  }
+
+  return false;
 };

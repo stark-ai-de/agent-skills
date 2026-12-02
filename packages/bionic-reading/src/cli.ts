@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { conflictStatus } from "./install/receipt.js";
-import { resolveTarget } from "./hosts/resolve.js";
+import { isProjectProfile, resolveTarget } from "./hosts/resolve.js";
 import { localAgents, parseArguments } from "./cli-arguments.js";
 import { manualHandoff } from "./manual-handoff.js";
 import type { Parsed } from "./cli-arguments.js";
@@ -111,11 +111,11 @@ const cli = {
         conflicts: [
           {
             code: "unsupported-scope",
-            target: parsed.scope,
+            target: parsed.configRoot ?? parsed.scope,
             message: "Only personal user scope is supported.",
           },
         ],
-        nextActions: ["Use --scope user."],
+        nextActions: ["Select a personal configuration directory with --scope user."],
       },
       parsed.json,
     );
@@ -205,6 +205,10 @@ const cli = {
       return cli.exitFor(result);
     }
 
+    if (await isProjectProfile(target)) {
+      return cli.unsupportedScope({ ...parsed, configRoot: target.configRoot }, agent);
+    }
+
     const request = cli.planRequest(parsed, target);
 
     const prepared = await planInstallation(request);
@@ -227,15 +231,12 @@ const cli = {
   supportedWorkflow: (command: string | null): boolean =>
     command === "setup" || command === "update" || command === "doctor" || command === "uninstall",
 
-  hasUnsupportedScope: (parsed: Parsed): boolean =>
-    Boolean(parsed.scope && parsed.scope !== "user"),
-
   routeTarget: async (parsed: Parsed): Promise<number> => {
     if (!parsed.agent) {
       return cli.targetRequired(parsed);
     }
 
-    if (cli.hasUnsupportedScope(parsed)) {
+    if (parsed.scope && parsed.scope !== "user") {
       return cli.unsupportedScope(parsed, parsed.agent);
     }
 
