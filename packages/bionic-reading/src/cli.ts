@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { conflictStatus } from "./install/receipt.js";
 import { resolveTarget } from "./hosts/resolve.js";
 import { parseArguments } from "./cli-arguments.js";
 import type { Parsed } from "./cli-arguments.js";
@@ -180,15 +181,8 @@ const cli = {
   },
 
   dryRunReceipt: (request: PlanRequest, prepared: PreparedPlan): OperationReceipt => {
-    const manualRequired = prepared.publicPlan.conflicts[0]?.code === "manual-required";
-
-    let status: OperationReceipt["status"] = "planned";
-
-    if (manualRequired) {
-      status = "manual-required";
-    } else if (prepared.publicPlan.conflicts.length > 0) {
-      status = "conflict";
-    }
+    const [conflict] = prepared.publicPlan.conflicts;
+    const status = conflict ? conflictStatus(conflict.code) : "planned";
 
     return {
       schemaVersion: 1,
@@ -200,14 +194,15 @@ const cli = {
       status,
       verification: {
         artifact: "not-run",
-        effectiveConfig: "not-run",
+        effectiveConfig: conflict?.code === "shadowed" ? "shadowed" : "not-run",
         hostLoad: "not-run",
         observedOutput: "not-run",
       },
       plan: prepared.publicPlan,
       changedPaths: [],
       conflicts: prepared.publicPlan.conflicts,
-      nextActions: manualRequired ? ["Use `bionic-reading prompt` for a manual handoff."] : [],
+      nextActions:
+        status === "manual-required" ? ["Use `bionic-reading prompt` for a manual handoff."] : [],
     };
   },
 

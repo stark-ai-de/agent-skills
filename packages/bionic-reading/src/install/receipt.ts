@@ -2,6 +2,14 @@ import { RUNTIME_VERSION } from "./state.js";
 import type { PreparedInstallation } from "./operation-types.js";
 import type { OperationReceipt } from "./state-types.js";
 
+export const conflictStatus = (code: string) => {
+  if (code === "unsupported-strategy" || code === "manual-required") {
+    return "manual-required";
+  }
+
+  return code === "not-installed" ? "not-installed" : "conflict";
+};
+
 export const receipt = (
   prepared: PreparedInstallation,
   status: OperationReceipt["status"],
@@ -16,7 +24,9 @@ export const receipt = (
   status,
   verification: {
     artifact: status === "configured" || status === "unchanged" ? "pass" : "not-run",
-    effectiveConfig: "unknown",
+    effectiveConfig: prepared.publicPlan.conflicts.some((conflict) => conflict.code === "shadowed")
+      ? "shadowed"
+      : "unknown",
     hostLoad: "not-run",
     observedOutput: "not-run",
   },

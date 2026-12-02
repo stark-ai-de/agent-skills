@@ -2,21 +2,13 @@ import { mkdir, rmdir } from "node:fs/promises";
 import path from "node:path";
 import { readOptional } from "./edits.js";
 import { atomicWrite } from "./file-operations.js";
-import { receipt } from "./receipt.js";
+import { conflictStatus, receipt } from "./receipt.js";
 import { checkFiles } from "./preconditions.js";
 import { recordRecovery } from "./recovery-journal.js";
 import { lockPath, journalPath } from "./state-paths.js";
 import { compensate, executeOperations } from "./apply-operations.js";
 import type { AppliedOperations } from "./apply-operations.js";
 import type { PreparedInstallation } from "./operation-types.js";
-
-const conflictStatus = (code?: string) => {
-  if (code === "not-installed" || code === "manual-required") {
-    return code;
-  }
-
-  return "conflict";
-};
 
 const executeLocked = async (prepared: PreparedInstallation) => {
   const { target } = prepared.publicPlan;

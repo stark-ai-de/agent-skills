@@ -23,6 +23,8 @@ export interface ProcessOperation {
   args: string[];
   cwd: string;
   compensateArgs: string[];
+  beforeSource: string | null;
+  afterSource: string | null;
 }
 
 export type PreparedOperation = WriteFileOperation | ProcessOperation;

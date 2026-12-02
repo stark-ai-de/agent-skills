@@ -4,75 +4,24 @@ import type { PlanRequest } from "../install/plan-types.js";
 import type { PreparedInstallation } from "../install/operation-types.js";
 import type { InstallationState } from "../install/state-types.js";
 import { emptyPrepared, optionsFor } from "./shared.js";
-import { RUNTIME_VERSION } from "../install/state.js";
+import { planPiPackage } from "./pi-operation.js";
+import { PI_PACKAGE } from "./pi-packages.js";
 
-const PACKAGE = "@stark-ai/bionic-reading";
-
-const addUninstallOperations = (
+const planOptions = (
   prepared: PreparedInstallation,
-  context: {
-    request: PlanRequest;
-    state: InstallationState | null;
-    optionsPath: string;
-    before: Buffer | null;
-  },
-): boolean => {
-  const source = context.state?.effects.find((effect) => effect.kind === "pi-package")?.path;
-
-  if (!source) {
-    prepared.publicPlan.conflicts.push({
-      code: "missing-native-source",
-      target: PACKAGE,
-      message: "The exact owned Pi package source is missing from installation state.",
-    });
-
-    return false;
-  }
-
-  if (context.before) {
-    prepared.execution.push({
-      kind: "write-file",
-      path: context.optionsPath,
-      before: context.before,
-      after: null,
-      owned: true,
-    });
-  }
-
-  prepared.execution.push({
-    kind: "process",
-    executable: "pi",
-    args: ["remove", source],
-    cwd: context.request.target.configRoot,
-    compensateArgs: ["install", source],
-  });
-
-  return true;
-};
-
-const addInstallOperations = (
-  prepared: PreparedInstallation,
-  request: PlanRequest,
   optionsPath: string,
   before: Buffer | null,
 ) => {
-  const source = `npm:${PACKAGE}@${RUNTIME_VERSION}`;
+  const { request } = prepared;
 
-  const after = Buffer.from(
-    `${JSON.stringify({ enabled: true, ...optionsFor(request) }, null, 2)}\n`,
-  );
+  const after =
+    request.workflow === "uninstall"
+      ? null
+      : Buffer.from(`${JSON.stringify({ enabled: true, ...optionsFor(request) }, null, 2)}\n`);
 
-  if (!before?.equals(after)) {
+  if (digest(after) !== digest(before)) {
     prepared.execution.push({ kind: "write-file", path: optionsPath, before, after, owned: true });
   }
-
-  prepared.execution.push({
-    kind: "process",
-    executable: "pi",
-    args: ["install", source],
-    cwd: request.target.configRoot,
-    compensateArgs: ["remove", source],
-  });
 };
 
 const publicChange = (operation: PreparedInstallation["execution"][number]) =>
@@ -86,7 +35,7 @@ const publicChange = (operation: PreparedInstallation["execution"][number]) =>
       }
     : {
         kind: "pi-package" as const,
-        target: PACKAGE,
+        target: PI_PACKAGE,
         beforeDigest: null,
         afterDigest: null,
         preview: [operation.executable, ...operation.args].join(" "),
@@ -118,16 +67,18 @@ export const planPi = async (
     return prepared;
   }
 
-  if (request.workflow === "uninstall" && !recordedState) {
+  const { conflict, operation } = await planPiPackage(request, recordedState);
+
+  if (conflict) {
+    prepared.publicPlan.conflicts.push(conflict);
+
     return prepared;
   }
 
-  if (request.workflow === "uninstall") {
-    if (!addUninstallOperations(prepared, { request, state: recordedState, optionsPath, before })) {
-      return prepared;
-    }
-  } else {
-    addInstallOperations(prepared, request, optionsPath, before);
+  planOptions(prepared, optionsPath, before);
+
+  if (operation) {
+    prepared.execution.push(operation);
   }
 
   prepared.publicPlan.changes.push(...prepared.execution.map(publicChange));

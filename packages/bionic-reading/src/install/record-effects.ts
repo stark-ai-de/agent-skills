@@ -32,8 +32,14 @@ export const recordEffects = async (
 ) => {
   const effects = prepared.execution.map(ownedEffect);
 
+  const replacesPackage = effects.some((effect) => effect.kind === "pi-package");
+
+  const retained = (existing?.effects ?? []).filter(
+    (effect) => effect.kind !== "pi-package" || !replacesPackage,
+  );
+
   const mergedEffects = new Map(
-    (existing?.effects ?? []).map((effect) => [`${effect.kind}:${effect.path}`, effect]),
+    retained.map((effect) => [`${effect.kind}:${effect.path}`, effect]),
   );
 
   for (const effect of effects) {

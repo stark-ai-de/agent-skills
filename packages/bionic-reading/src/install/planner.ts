@@ -1,4 +1,6 @@
+import { conflictStatus } from "./receipt.js";
 import { supportsHost } from "./supported-host.js";
+import { precedenceConflict } from "../hosts/precedence.js";
 import { randomUUID } from "node:crypto";
 import { adapter, normalizeTarget, readOwnership } from "./plan-adapter.js";
 import { recordEffects } from "./record-effects.js";
@@ -21,10 +23,10 @@ const preferences = (request: PlanRequest, existing: InstallationState | null): 
   };
 };
 
-const compatibility = (
+const compatibility = async (
   prepared: PreparedInstallation,
   existing: InstallationState | null,
-): Conflict | undefined => {
+): Promise<Conflict | undefined> => {
   const { target, workflow } = prepared.request;
   const failure = (code: string, message: string) => ({ code, target: target.configRoot, message });
 
@@ -37,6 +39,16 @@ const compatibility = (
     }
 
     return;
+  }
+
+  const requested = prepared.request.requestedStrategy;
+  const supported = new Set([undefined, "auto", prepared.publicPlan.strategy]);
+
+  if (!supported.has(requested)) {
+    return failure(
+      "unsupported-strategy",
+      `The selected host does not support the requested ${requested} strategy.`,
+    );
   }
 
   if (target.version === null) {
@@ -52,6 +64,8 @@ const compatibility = (
       `${target.agent} ${target.version} is not in the exact qualified capability record.`,
     );
   }
+
+  return await precedenceConflict(target, existing);
 };
 
 const stop = (prepared: PreparedInstallation, conflict: Conflict) => {
@@ -59,7 +73,7 @@ const stop = (prepared: PreparedInstallation, conflict: Conflict) => {
   prepared.execution.length = 0;
   prepared.publicPlan.changes.length = 0;
 
-  if (conflict.code === "manual-required") {
+  if (conflictStatus(conflict.code) === "manual-required") {
     prepared.publicPlan.strategy = "manual";
   }
 };
@@ -83,7 +97,7 @@ export const planInstallation = async (request: PlanRequest) => {
     });
   }
 
-  const conflict = compatibility(prepared, existing);
+  const conflict = await compatibility(prepared, existing);
 
   if (conflict) {
     stop(prepared, conflict);

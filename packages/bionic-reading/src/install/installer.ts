@@ -1,4 +1,5 @@
 import { receipt } from "./receipt.js";
+import { precedenceConflict } from "../hosts/precedence.js";
 import { adapter, normalizeTarget, readOwnership } from "./plan-adapter.js";
 import { readOptional } from "./edits.js";
 import { journalPath, statePath } from "./state-paths.js";
@@ -28,6 +29,11 @@ export const inspectInstallation = async (target: Target) => {
   }
 
   const status = existing ? "unchanged" : "not-installed";
+  const conflict = await precedenceConflict(normalized, existing);
+
+  if (conflict) {
+    prepared.publicPlan.conflicts.push(conflict);
+  }
 
   return {
     ...receipt(prepared, prepared.publicPlan.conflicts.length ? "conflict" : status, []),

@@ -86,6 +86,29 @@ test("setup falls back to manual when the host version cannot be established", a
   assert.deepEqual(receipt.changedPaths, []);
 });
 
+test("a later Codex override shadows the personal block without acquiring the override", async () => {
+  const selected = await target();
+  await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
+  const override = path.join(selected.configRoot, "AGENTS.override.md");
+  await writeFile(override, "User instructions");
+
+  const update = await applyInstallation(
+    await planInstallation({ workflow: "update", target: selected }),
+  );
+
+  assert.equal(update.status, "conflict");
+  assert.equal(update.verification.effectiveConfig, "shadowed");
+  const doctor = await inspectInstallation(selected);
+  assert.equal(doctor.verification.effectiveConfig, "shadowed");
+
+  const removal = await applyInstallation(
+    await planInstallation({ workflow: "uninstall", target: selected }),
+  );
+
+  assert.equal(removal.status, "removed");
+  assert.equal(await readFile(override, "utf-8"), "User instructions");
+});
+
 test("an unqualified prompt host version produces a manual plan without writing files", async () => {
   const selected = await target();
 
