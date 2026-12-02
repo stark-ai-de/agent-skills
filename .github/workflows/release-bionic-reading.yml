@@ -74,9 +74,30 @@ jobs:
             bionic-release.json
           if-no-files-found: error
           retention-days: 14
+  test-pack:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node: ["22.19.0", "24.18.0"]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.commit }}", persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ matrix.node }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: "bionic-reading-${{ inputs.tag }}", path: prepared }
+      - name: Smoke-test the approved tarball
+        env:
+          ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
+        run: |
+          set -euo pipefail
+          test "$ARTIFACT_SHA256" = "$(sha256sum prepared/bionic-reading.tgz | cut -d' ' -f1)"
+          node packages/bionic-reading/scripts/test-pack.mjs prepared/bionic-reading.tgz
   publish-component:
     if: inputs.delivery == 'github-release'
-    needs: prepare
+    needs: test-pack
     environment: bionic-reading-release
     runs-on: ubuntu-24.04
     permissions: { contents: write }
@@ -95,7 +116,7 @@ jobs:
           gh release upload "$TAG" bionic-reading.tgz bionic-release.json --repo "$GITHUB_REPOSITORY"
   publish-npm:
     if: inputs.delivery == 'npm'
-    needs: prepare
+    needs: test-pack
     environment: bionic-reading-npm
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { access, mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -100,14 +100,19 @@ test("setup rejects the current project Claude directory even when named as a pe
   const root = path.join(project, ".claude");
   const entrypoint = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
 
-  const result = spawnSync(
-    process.execPath,
-    [entrypoint, "setup", "--agent", "claude-code", "--config-root", root, "--json"],
-    { cwd: project, encoding: "utf-8" },
-  );
+  await writeFile(path.join(project, ".git"), "gitdir: ../worktree-metadata");
 
-  assert.equal(result.status, 3);
-  assert.equal(JSON.parse(result.stdout).conflicts[0].code, "unsupported-scope");
+  for (const cwd of [project, homedir()]) {
+    const result = spawnSync(
+      process.execPath,
+      [entrypoint, "setup", "--agent", "claude-code", "--config-root", root, "--json"],
+      { cwd, encoding: "utf-8" },
+    );
+
+    assert.equal(result.status, 3);
+    assert.equal(JSON.parse(result.stdout).conflicts[0].code, "unsupported-scope");
+  }
+
   await assert.rejects(access(root), { code: "ENOENT" });
 });
 

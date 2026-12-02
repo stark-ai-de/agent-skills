@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { canonicalRoot } from "../install/canonical-root.js";
+import { entryAt } from "../install/private-storage.js";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -58,12 +59,36 @@ const projectDirectory = {
   pi: ".pi",
 };
 
+const insideRepository = async (directory: string, personalHome: string): Promise<boolean> => {
+  const parent = path.dirname(directory);
+
+  if (directory === parent || path.relative(directory, personalHome) === "") {
+    return false;
+  }
+
+  if (await entryAt(path.join(directory, ".git"))) {
+    return true;
+  }
+
+  return insideRepository(parent, personalHome);
+};
+
 export const isProjectProfile = async (target: Target, cwd = process.cwd()) => {
   const [profile, working, personalHome] = await Promise.all([
     canonicalRoot(target.configRoot),
     canonicalRoot(cwd),
     canonicalRoot(os.homedir()),
   ]);
+
+  const directory = path.dirname(profile);
+  const expected = path.join(directory, projectDirectory[target.agent]);
+
+  if (
+    path.relative(expected, profile) === "" &&
+    (await insideRepository(directory, personalHome))
+  ) {
+    return true;
+  }
 
   for (let parent = working; parent !== path.dirname(parent); parent = path.dirname(parent)) {
     if (path.relative(parent, personalHome) === "") {

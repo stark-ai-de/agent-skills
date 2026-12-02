@@ -7,13 +7,17 @@ import path from "node:path";
 const directory = mkdtempSync(path.join(tmpdir(), "bionic-reading-pack-"));
 
 try {
-  execFileSync("npm", ["pack", "--pack-destination", directory], { stdio: "ignore" });
+  let archive = process.argv[2] && path.resolve(process.argv[2]);
 
-  const archiveName = readdirSync(directory).find((name) => name.endsWith(".tgz"));
+  if (!archive) {
+    execFileSync("npm", ["pack", "--pack-destination", directory], { stdio: "ignore" });
 
-  assert.ok(archiveName);
+    const archiveName = readdirSync(directory).find((name) => name.endsWith(".tgz"));
 
-  const archive = path.join(directory, archiveName);
+    assert.ok(archiveName);
+
+    archive = path.join(directory, archiveName);
+  }
 
   execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", archive], {
     cwd: directory,
