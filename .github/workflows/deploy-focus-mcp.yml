@@ -29,6 +29,12 @@ on:
           required: false,
           type: string,
         }
+      rollback_service_digest:
+        {
+          description: "Qualified sha256:… service digest for rollback",
+          required: false,
+          type: string,
+        }
 permissions: { contents: read }
 concurrency: { group: focus-mcp-production, cancel-in-progress: false }
 jobs:
@@ -90,15 +96,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.repository.default_branch }}", persist-credentials: false }
       - uses: pnpm/action-setup@v4
         with: { version: 11.24.0, run_install: false }
       - uses: actions/setup-node@v4
         with: { node-version: 24.18.0 }
+      - run: pnpm install --frozen-lockfile
       - name: Roll back only to an explicit qualified project deployment
         env:
           {
             VERCEL_TOKEN: "${{ secrets.VERCEL_TOKEN }}",
             ROLLBACK_URL: "${{ inputs.rollback_url }}",
+            SERVICE_DIGEST: "${{ inputs.rollback_service_digest }}",
+            LIVE_ORIGIN: "${{ vars.FOCUS_MCP_PRODUCTION_ORIGIN }}",
             VERCEL_ORG_ID: "${{ vars.VERCEL_ORG_ID }}",
             VERCEL_PROJECT_ID: "${{ vars.VERCEL_FOCUS_MCP_PROJECT_ID }}",
           }
@@ -106,7 +117,10 @@ jobs:
           set -euo pipefail
           [[ "$ROLLBACK_URL" =~ ^https://stark-ai-focus-mcp-[a-z0-9-]+\.vercel\.app$ ]]
           test -n "$VERCEL_ORG_ID" && test -n "$VERCEL_PROJECT_ID"
-          curl --fail --silent --show-error --header "Authorization: Bearer $VERCEL_TOKEN" \
+          test -n "$LIVE_ORIGIN"
+          deployment_id=$(curl --fail --silent --show-error --header "Authorization: Bearer $VERCEL_TOKEN" \
             "https://api.vercel.com/v13/deployments/${ROLLBACK_URL#https://}?teamId=$VERCEL_ORG_ID" \
-            | jq --exit-status --arg project "$VERCEL_PROJECT_ID" '.projectId == $project and .readyState == "READY" and .target == "production"' >/dev/null
+            | jq --exit-status --raw-output --arg project "$VERCEL_PROJECT_ID" --arg url "${ROLLBACK_URL#https://}" 'select(.projectId == $project and .url == $url and .readyState == "READY" and .target == "production") | .id')
+          node packages/focus-mcp/scripts/check-rollback.mjs "$ROLLBACK_URL" "$deployment_id" "$SERVICE_DIGEST"
           pnpm dlx vercel@50.2.0 rollback "$ROLLBACK_URL" --yes --token "$VERCEL_TOKEN" --scope servrox-solutions
+          node packages/focus-mcp/scripts/check-rollback.mjs "$LIVE_ORIGIN" "$deployment_id" "$SERVICE_DIGEST"

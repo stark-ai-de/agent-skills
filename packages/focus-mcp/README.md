@@ -10,4 +10,6 @@ Source passages and formatted results are processed in memory only. Do not enabl
 
 ## Validation
 
+The rollback workflow requires the exact deployment URL and the service digest from its qualification receipt. Set `FOCUS_MCP_PRODUCTION_ORIGIN` to the canonical public HTTPS origin in the protected environment. The workflow checks both tools and reads every retained Reader resource before changing traffic. It then repeats the checks through the canonical origin and verifies the deployment ID. The default branch owns the accepted resource digests in `resources/retained.json`. Introduce a new URI whenever Reader bytes change.
+
 Run `pnpm test`, `pnpm test:ui`, `pnpm typecheck`, `pnpm build`, and `pnpm test:pack`. The independent Vercel project uses `packages/focus-mcp` as its Root Directory and `pnpm run build` as its build command. Configure the production domain and allowlists as environment variables, and retain the generated `dist/format-worker.js`, Reader resource and provenance file in the function bundle. Treat the immutable Vercel deployment ID plus Git revision as the service build; hash the qualified deployment artifact for the `serviceDigest` receipt. Verify Inspector negotiation, cold/warm latency, load/deadline behavior, HTTPS, rollback, and retained UI resources before binding a plugin candidate.

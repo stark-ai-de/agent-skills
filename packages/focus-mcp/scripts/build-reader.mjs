@@ -49,11 +49,18 @@ if (
 
 const retained = gunzipSync(await readFile(path.resolve(root, "resources/reader-1.0.0.html.gz")));
 
-if (
-  createHash("sha256").update(retained).digest("hex") !==
-  "fc3254c2469f1ffc4051bba42339782ede5ea4b2c2f445e301c5418165a1d4f3"
-) {
-  throw new Error("Retained Reader 1.0.0 has changed.");
+const inventory = JSON.parse(
+  await readFile(path.resolve(root, "resources/retained.json"), "utf-8"),
+);
+
+const versions = { "1.0.0": retained, "1.0.1": html };
+
+for (const [version, bytes] of Object.entries(versions)) {
+  const uri = `ui://stark-ai-focus/reader/${version}.html`;
+
+  if (inventory[uri] !== createHash("sha256").update(bytes).digest("hex")) {
+    throw new Error(`Immutable Reader ${version} differs from the accepted resource digest.`);
+  }
 }
 
 await writeFile(path.resolve(root, "dist/reader-1.0.0.html"), retained);
