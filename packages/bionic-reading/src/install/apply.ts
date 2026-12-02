@@ -36,8 +36,9 @@ const executeLocked = async (prepared: PreparedInstallation) => {
     const partial = await executeOperations(prepared, applied);
 
     if (prepared.publicPlan.conflicts.every((conflict) => conflict.code === "pi-unavailable")) {
-      await atomicWrite(journalPath(target), null);
+      // Keep the journal discoverable until the private recovery copy is gone.
       await atomicWrite(recovery, null);
+      await atomicWrite(journalPath(target), null);
     }
 
     return (
