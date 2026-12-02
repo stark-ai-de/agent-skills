@@ -144,7 +144,6 @@ export const metadataEntries = ({ root, source, url, json, schemaRoot }) => {
       [source.connection.name]: {
         type: source.connection.type,
         url,
-        extensions: { "com.openai": { auth: { type: source.connection.auth } } },
       },
     },
   };

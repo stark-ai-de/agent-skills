@@ -26,16 +26,13 @@ const assertDescriptors = (files, endpoint) => {
   const mcp = parse("mcp.json");
   const validator = new Ajv2020({ strict: false });
   assert.equal(validator.validate(manifestSchema, plugin), true, JSON.stringify(validator.errors));
-  const portable = structuredClone(mcp);
-  delete portable.mcpServers.focus.extensions;
-  assert.equal(validator.validate(mcpSchema, portable), true, JSON.stringify(validator.errors));
+  assert.equal(validator.validate(mcpSchema, mcp), true, JSON.stringify(validator.errors));
   assert.equal(plugin.name, "stark-ai-focus");
   assert.equal(plugin.extensions["com.openai"].onboardingSkill, "./skills/focus-mode/SKILL.md");
   assert.deepEqual(Object.keys(mcp.mcpServers), ["focus"]);
   assert.deepEqual(mcp.mcpServers.focus, {
     type: "streamable-http",
     url: endpoint,
-    extensions: { "com.openai": { auth: { type: "none" } } },
   });
 };
 
