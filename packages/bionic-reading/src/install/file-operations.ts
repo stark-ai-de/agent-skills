@@ -26,11 +26,13 @@ export const atomicWrite = async (file: string, value: Buffer | null) => {
 
   await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
   const temporary = `${file}.bionic-${randomUUID()}.tmp`;
-  const handle = await open(temporary, "wx", await existingMode(file));
+  const mode = await existingMode(file);
+  const handle = await open(temporary, "wx", 0o600);
 
   try {
     try {
       await handle.writeFile(value);
+      await handle.chmod(mode);
     } finally {
       await handle.close();
     }

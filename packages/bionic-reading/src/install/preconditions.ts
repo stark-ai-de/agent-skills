@@ -1,4 +1,4 @@
-import { insideProfile } from "./file-operations.js";
+import { atomicWrite, insideProfile } from "./file-operations.js";
 import { digest, readOptional } from "./edits.js";
 import type { PreparedInstallation, WriteFileOperation } from "./operation-types.js";
 
@@ -28,4 +28,18 @@ export const checkFiles = async (prepared: PreparedInstallation) => {
   );
 
   return results.find(Boolean);
+};
+
+export const writePlannedFile = async (
+  operation: WriteFileOperation,
+  prepared: PreparedInstallation,
+) => {
+  const conflict = await checkFile(operation, prepared.publicPlan.target.configRoot);
+
+  if (conflict) {
+    prepared.publicPlan.conflicts.push(conflict);
+    throw new Error(conflict.message);
+  }
+
+  await atomicWrite(operation.path, operation.after);
 };

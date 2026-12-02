@@ -1,3 +1,4 @@
+import { writePlannedFile } from "./preconditions.js";
 import { atomicWrite } from "./file-operations.js";
 import { runProcess } from "./native-operation.js";
 import { removalActions, retainPiDeclaration } from "./pi-removal.js";
@@ -73,7 +74,7 @@ export const executeOperations = (prepared: PreparedInstallation, applied: Appli
         return partial;
       }
     } else {
-      await atomicWrite(operation.path, operation.after);
+      await writePlannedFile(operation, prepared);
       applied.files.push(operation);
       applied.paths.push(operation.path);
     }
