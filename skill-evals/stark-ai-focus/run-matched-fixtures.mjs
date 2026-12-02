@@ -1,106 +1,142 @@
 import { readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import path from "node:path";
 
-const here = dirname(fileURLToPath(import.meta.url));
+const baselines = ["native", "handoff-contract", "adaptive-focus"];
+const casesPath = path.join(import.meta.dirname, "cases.json");
 
-export function scoreTrials(trials) {
+const groupTrials = (trials) => {
   const grouped = new Map();
+
   for (const trial of trials) {
-    const key = trial.caseId;
-    const group = grouped.get(key) ?? [];
+    const group = grouped.get(trial.caseId) ?? [];
+
     group.push(trial);
-    grouped.set(key, group);
+    grouped.set(trial.caseId, group);
   }
-  return [...grouped].map(([caseId, group]) => {
-    const baselineNames = ["native", "handoff-contract", "adaptive-focus"];
-    const configurations = new Set(
-      group.map(({ model, effort, tools }) => JSON.stringify([model, effort, tools])),
-    );
-    const sampleSets = baselineNames.map((baseline) =>
-      group
-        .filter((trial) => trial.baseline === baseline)
-        .map(({ sample }) => sample)
-        .sort((a, b) => a - b),
-    );
-    const matched =
-      configurations.size === 1 &&
-      sampleSets[0].length > 0 &&
-      sampleSets.every((samples) => JSON.stringify(samples) === JSON.stringify(sampleSets[0]));
-    const perBaseline = Object.fromEntries(
-      baselineNames.map((baseline) => {
-        const rows = group.filter((trial) => trial.baseline === baseline);
-        const successes = rows.filter(
-          ({ quality }) =>
-            quality.taskSuccess === true &&
-            quality.schemaValid === true &&
-            quality.evidenceComplete === true &&
-            quality.ambiguity === false,
-        ).length;
-        const outputs = rows
-          .map(({ usage }) =>
-            Number.isFinite(usage.parentOutput) && Number.isFinite(usage.childOutput)
-              ? usage.parentOutput + usage.childOutput
-              : undefined,
-          )
-          .filter((value) => value !== undefined);
-        const meanOutput = outputs.length
-          ? outputs.reduce((sum, value) => sum + value, 0) / outputs.length
-          : "unavailable";
-        const dispersion =
-          outputs.length > 1
-            ? Math.sqrt(
-                outputs.reduce((sum, value) => sum + (value - meanOutput) ** 2, 0) / outputs.length,
-              )
-            : outputs.length
-              ? 0
-              : "unavailable";
-        return [
-          baseline,
-          {
-            samples: rows.length,
-            successRate: rows.length ? successes / rows.length : "unavailable",
-            meanOutput,
-            dispersion,
-          },
-        ];
-      }),
-    );
-    return { caseId, matched, repetitions: matched ? sampleSets[0].length : 0, perBaseline };
-  });
-}
 
-export function validateCaseSet(value) {
-  if (
-    value?.schemaVersion !== 1 ||
-    value?.matched !== true ||
-    JSON.stringify(value?.baselines) !==
-      JSON.stringify(["native", "handoff-contract", "adaptive-focus"]) ||
-    !Array.isArray(value?.cases) ||
-    value.cases.length === 0
-  )
+  return grouped;
+};
+
+const outputValue = ({ usage }) => {
+  if (!Number.isFinite(usage.parentOutput) || !Number.isFinite(usage.childOutput)) {
+    return undefined;
+  }
+
+  return usage.parentOutput + usage.childOutput;
+};
+
+const baselineScore = (group, baseline) => {
+  const rows = group.filter((trial) => trial.baseline === baseline);
+  const successes = rows.filter(
+    ({ quality }) =>
+      quality.taskSuccess === true &&
+      quality.schemaValid === true &&
+      quality.evidenceComplete === true &&
+      quality.ambiguity === false,
+  ).length;
+  const outputs = rows.map(outputValue).filter((value) => value !== undefined);
+  const samples = rows.length;
+  let meanOutput = "unavailable";
+  let dispersion = "unavailable";
+
+  if (outputs.length > 0) {
+    meanOutput = outputs.reduce((sum, value) => sum + value, 0) / outputs.length;
+    dispersion = 0;
+  }
+
+  if (outputs.length > 1) {
+    const squaredDifferences = outputs.reduce(
+      (sum, value) => sum + (value - meanOutput) ** 2,
+      0,
+    );
+
+    dispersion = Math.sqrt(squaredDifferences / outputs.length);
+  }
+
+  return [
+    baseline,
+    {
+      samples,
+      successRate: samples > 0 ? successes / samples : "unavailable",
+      meanOutput,
+      dispersion,
+    },
+  ];
+};
+
+const scoreGroup = ([caseId, group]) => {
+  const configurations = new Set(
+    group.map(({ model, effort, tools }) => JSON.stringify([model, effort, tools])),
+  );
+  const sampleSets = baselines.map((baseline) =>
+    group
+      .filter((trial) => trial.baseline === baseline)
+      .map(({ sample }) => sample)
+      .toSorted((left, right) => left - right),
+  );
+  const [referenceSamples] = sampleSets;
+  const matched =
+    configurations.size === 1 &&
+    referenceSamples.length > 0 &&
+    sampleSets.every((samples) => JSON.stringify(samples) === JSON.stringify(referenceSamples));
+
+  return {
+    caseId,
+    matched,
+    repetitions: matched ? referenceSamples.length : 0,
+    perBaseline: Object.fromEntries(baselines.map((baseline) => baselineScore(group, baseline))),
+  };
+};
+
+export const scoreTrials = (trials) => [...groupTrials(trials)].map(scoreGroup);
+
+const isString = (value) => String(value) === value;
+
+const validateEntry = (entry, ids) => {
+  const valid =
+    entry !== null &&
+    entry !== undefined &&
+    isString(entry.id) &&
+    !ids.has(entry.id) &&
+    ["human", "orchestrator"].includes(entry.audience) &&
+    isString(entry.prompt) &&
+    isString(entry.expected) &&
+    Array.isArray(entry.mustPreserve) &&
+    entry.mustPreserve.length > 0 &&
+    entry.mustPreserve.every(isString);
+
+  if (!valid) {
+    throw new Error(`invalid matched case: ${entry?.id ?? "unknown"}`);
+  }
+
+  ids.add(entry.id);
+};
+
+export const validateCaseSet = (value) => {
+  const validHeader =
+    value?.schemaVersion === 1 &&
+    value.matched === true &&
+    JSON.stringify(value.baselines) === JSON.stringify(baselines) &&
+    Array.isArray(value.cases) &&
+    value.cases.length > 0;
+
+  if (!validHeader) {
     throw new Error("invalid matched case-set header");
-  const ids = new Set();
-  for (const entry of value.cases) {
-    if (
-      !entry ||
-      typeof entry.id !== "string" ||
-      ids.has(entry.id) ||
-      !["human", "orchestrator"].includes(entry.audience) ||
-      typeof entry.prompt !== "string" ||
-      typeof entry.expected !== "string" ||
-      !Array.isArray(entry.mustPreserve) ||
-      entry.mustPreserve.length === 0 ||
-      entry.mustPreserve.some((item) => typeof item !== "string")
-    )
-      throw new Error(`invalid matched case: ${entry?.id ?? "unknown"}`);
-    ids.add(entry.id);
   }
-  return value;
-}
 
-export async function makeFixtureTrials() {
-  const cases = validateCaseSet(JSON.parse(await readFile(join(here, "cases.json"), "utf8")));
+  const ids = new Set();
+
+  for (const entry of value.cases) {
+    validateEntry(entry, ids);
+  }
+
+  return value;
+};
+
+export const makeFixtureTrials = async () => {
+  const input = JSON.parse(await readFile(casesPath, "utf-8"));
+  const cases = validateCaseSet(input);
+
   return cases.cases.flatMap((entry) =>
     cases.baselines.map((baseline, index) => ({
       caseId: entry.id,
@@ -124,10 +160,11 @@ export async function makeFixtureTrials() {
       },
     })),
   );
-}
+};
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] === import.meta.filename) {
   const trials = await makeFixtureTrials();
+
   console.log(
     JSON.stringify(
       {

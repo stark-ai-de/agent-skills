@@ -9,11 +9,12 @@ import {
   inspectInstallation,
   planInstallation,
 } from "../src/install/installer.js";
-import { journalPath, lockPath, statePath } from "../src/install/state.js";
-import type { Target } from "../src/install/types.js";
+import { journalPath, lockPath, statePath } from "../src/install/state-paths.js";
+import type { Target } from "../src/install/target-types.js";
 
 async function target(): Promise<Target> {
   const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-install-"));
+
   return { agent: "codex", version: "1.0.0", configRoot, scope: "user", evidence: ["explicit"] };
 }
 
@@ -39,15 +40,17 @@ test("apply rejects a stale plan without overwriting an external edit", async ()
   await writeFile(file, "external\n");
   const receipt = await applyInstallation(prepared);
   assert.equal(receipt.status, "conflict");
-  assert.equal(await readFile(file, "utf8"), "external\n");
+  assert.equal(await readFile(file, "utf-8"), "external\n");
 });
 
 test("identical setup is a no-op", async () => {
   const selected = await target();
   await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
+
   const receipt = await applyInstallation(
     await planInstallation({ workflow: "setup", target: selected }),
   );
+
   assert.equal(receipt.status, "unchanged");
   assert.deepEqual(receipt.changedPaths, []);
 });
@@ -55,6 +58,7 @@ test("identical setup is a no-op", async () => {
 test("doctor and planning do not create an absent config root", async () => {
   const parent = await mkdtemp(path.join(tmpdir(), "bionic-readonly-"));
   const configRoot = path.join(parent, "missing", "profile");
+
   const selected: Target = {
     agent: "codex",
     version: null,
@@ -62,6 +66,7 @@ test("doctor and planning do not create an absent config root", async () => {
     scope: "user",
     evidence: ["explicit"],
   };
+
   await inspectInstallation(selected);
   await planInstallation({ workflow: "setup", target: { ...selected, version: "1.0.0" } });
   await assert.rejects(access(configRoot));
@@ -69,10 +74,12 @@ test("doctor and planning do not create an absent config root", async () => {
 
 test("setup falls back to manual when the host version cannot be established", async () => {
   const selected = await target();
+
   const prepared = await planInstallation({
     workflow: "setup",
     target: { ...selected, version: null },
   });
+
   const receipt = await applyInstallation(prepared);
   assert.equal(receipt.status, "manual-required");
   assert.equal(receipt.strategy, "manual");
@@ -141,14 +148,15 @@ test("Codex uninstall preserves a user-edited managed block", async () => {
   const selected = await target();
   await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
   const file = path.join(selected.configRoot, "AGENTS.md");
-  await writeFile(file, (await readFile(file, "utf8")).replace("best-effort", "user-edited"));
+  await writeFile(file, (await readFile(file, "utf-8")).replace("best-effort", "user-edited"));
   const uninstall = await planInstallation({ workflow: "uninstall", target: selected });
   assert.equal(uninstall.publicPlan.conflicts[0]?.code, "owned-content-drift");
-  assert.match(await readFile(file, "utf8"), /user-edited/);
+  assert.match(await readFile(file, "utf-8"), /user-edited/);
 });
 
 test("OpenCode uninstall removes only its array entry and preserves later entries", async () => {
   const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-opencode-"));
+
   const selected: Target = {
     agent: "opencode",
     version: "1.0.0",
@@ -156,24 +164,28 @@ test("OpenCode uninstall removes only its array entry and preserves later entrie
     scope: "user",
     evidence: ["explicit"],
   };
+
   await writeFile(
     path.join(configRoot, "opencode.jsonc"),
     '{\n  // keep\n  "instructions": ["original.md"]\n}\n',
   );
   await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
   const config = path.join(configRoot, "opencode.jsonc");
-  await writeFile(config, (await readFile(config, "utf8")).replace("]", ', "later.md"]'));
+  await writeFile(config, (await readFile(config, "utf-8")).replace("]", ', "later.md"]'));
+
   const receipt = await applyInstallation(
     await planInstallation({ workflow: "uninstall", target: selected }),
   );
+
   assert.equal(receipt.status, "removed");
-  assert.match(await readFile(config, "utf8"), /original\.md/);
-  assert.match(await readFile(config, "utf8"), /later\.md/);
-  assert.doesNotMatch(await readFile(config, "utf8"), /stark-bionic-reading/);
+  assert.match(await readFile(config, "utf-8"), /original\.md/);
+  assert.match(await readFile(config, "utf-8"), /later\.md/);
+  assert.doesNotMatch(await readFile(config, "utf-8"), /stark-bionic-reading/);
 });
 
 test("Claude uninstall restores the prior scalar while preserving unrelated settings", async () => {
   const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-claude-"));
+
   const selected: Target = {
     agent: "claude-code",
     version: "1.0.0",
@@ -181,19 +193,23 @@ test("Claude uninstall restores the prior scalar while preserving unrelated sett
     scope: "user",
     evidence: ["explicit"],
   };
+
   await writeFile(path.join(configRoot, "settings.json"), '{"other":true}\n');
   await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
+
   const receipt = await applyInstallation(
     await planInstallation({ workflow: "uninstall", target: selected }),
   );
+
   assert.equal(receipt.status, "removed");
-  assert.deepEqual(JSON.parse(await readFile(path.join(configRoot, "settings.json"), "utf8")), {
+  assert.deepEqual(JSON.parse(await readFile(path.join(configRoot, "settings.json"), "utf-8")), {
     other: true,
   });
 });
 
 test("Claude uninstall preserves unrelated settings added after setup", async () => {
   const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-claude-later-"));
+
   const selected: Target = {
     agent: "claude-code",
     version: "1.0.0",
@@ -201,18 +217,21 @@ test("Claude uninstall preserves unrelated settings added after setup", async ()
     scope: "user",
     evidence: ["explicit"],
   };
+
   await writeFile(path.join(configRoot, "settings.json"), '{"outputStyle":"default"}\n');
   await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
   const settingsPath = path.join(configRoot, "settings.json");
   await writeFile(
     settingsPath,
-    (await readFile(settingsPath, "utf8")).replace("}", ',\n  "later": true\n}'),
+    (await readFile(settingsPath, "utf-8")).replace("}", ',\n  "later": true\n}'),
   );
+
   const receipt = await applyInstallation(
     await planInstallation({ workflow: "uninstall", target: selected }),
   );
+
   assert.equal(receipt.status, "removed");
-  assert.deepEqual(JSON.parse(await readFile(settingsPath, "utf8")), {
+  assert.deepEqual(JSON.parse(await readFile(settingsPath, "utf-8")), {
     outputStyle: "default",
     later: true,
   });

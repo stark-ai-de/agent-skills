@@ -1,93 +1,49 @@
-import { createHash } from "node:crypto";
-import { readFile, realpath } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
-import type { InstallationState, Target } from "./types.js";
+import { readFile } from "node:fs/promises";
+import { CorruptStateError } from "./corrupt-state-error.js";
+import { statePath } from "./state-paths.js";
+import type { InstallationState } from "./state-types.js";
+import type { Target } from "./target-types.js";
+import { UnsupportedStateSchemaError } from "./unsupported-state-schema-error.js";
 
-export const RUNTIME_VERSION = "0.0.0";
+export const RUNTIME_VERSION = "0.1.0";
 
-export class UnsupportedStateSchemaError extends Error {
-  constructor(readonly schema: unknown) {
-    super(`Unsupported Bionic Reading state schema: ${String(schema)}`);
-  }
-}
-
-export class CorruptStateError extends Error {}
-
-export async function canonicalRoot(root: string): Promise<string> {
-  const absolute = path.resolve(root);
-  let existing = absolute;
-  const missing: string[] = [];
-  while (true) {
-    try {
-      const resolved = await realpath(existing);
-      return path.join(resolved, ...missing.reverse());
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-      const parent = path.dirname(existing);
-      if (parent === existing) throw error;
-      missing.push(path.basename(existing));
-      existing = parent;
-    }
-  }
-}
-
-export function targetId(target: Target): string {
-  return createHash("sha256")
-    .update(JSON.stringify([target.agent, target.configRoot, "user"]), "utf8")
-    .digest("hex");
-}
-
-export function statePath(target: Target): string {
-  return path.join(
-    target.configRoot,
-    "stark-ai",
-    "bionic-reading",
-    "installations",
-    `${targetId(target)}.json`,
-  );
-}
-
-export function journalPath(target: Target): string {
-  return path.join(
-    target.configRoot,
-    "stark-ai",
-    "bionic-reading",
-    "installations",
-    `${targetId(target)}.pending.json`,
-  );
-}
-
-export function lockPath(target: Target): string {
-  const key = createHash("sha256").update(target.configRoot, "utf8").digest("hex");
-  return path.join(os.tmpdir(), "stark-ai-bionic-reading-locks", key);
-}
-
-export function recoveryPath(target: Target, planId: string): string {
-  const key = createHash("sha256").update(target.configRoot, "utf8").digest("hex");
-  return path.join(os.tmpdir(), "stark-ai-bionic-reading-recovery", key, `${planId}.json`);
-}
-
-export async function readState(target: Target): Promise<InstallationState | null> {
-  let source: string;
-  try {
-    source = await readFile(statePath(target), "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw error;
-  }
+const parseState = (source: string): InstallationState => {
   let parsed: unknown;
+
   try {
     parsed = JSON.parse(source);
   } catch {
     throw new CorruptStateError("Bionic Reading ownership state is not valid JSON.");
   }
-  if (!parsed || typeof parsed !== "object")
+
+  if (parsed === null) {
     throw new CorruptStateError("Bionic Reading ownership state is not an object.");
-  const schema = (parsed as { schemaVersion?: unknown }).schemaVersion;
-  if (schema !== 1) throw new UnsupportedStateSchemaError(schema);
-  if (!Array.isArray((parsed as { effects?: unknown }).effects)) {
+  }
+
+  // SAFETY: Required fields are checked below before returning the domain type.
+  const record = parsed as { schemaVersion?: unknown; effects?: unknown };
+
+  if (record.schemaVersion !== 1) {
+    throw new UnsupportedStateSchemaError(String(record.schemaVersion));
+  }
+
+  if (!Array.isArray(record.effects)) {
     throw new CorruptStateError("Bionic Reading ownership state has no valid effects inventory.");
   }
-  return parsed as InstallationState;
-}
+
+  // SAFETY: Schema version and required effects inventory were validated above.
+  return record as InstallationState;
+};
+
+export const readState = async (target: Target): Promise<InstallationState | null> => {
+  try {
+    return parseState(await readFile(statePath(target), "utf-8"));
+  } catch (error) {
+    // SAFETY: Node filesystem errors expose `code`; unexpected errors are rethrown.
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return null;
+    }
+
+    throw error;
+  }
+};

@@ -2,18 +2,24 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import path from "node:path";
 
-const directory = mkdtempSync(join(tmpdir(), "bionic-reading-pack-"));
+const directory = mkdtempSync(path.join(tmpdir(), "bionic-reading-pack-"));
+
 try {
   execFileSync("npm", ["pack", "--pack-destination", directory], { stdio: "ignore" });
+
   const archiveName = readdirSync(directory).find((name) => name.endsWith(".tgz"));
+
   assert.ok(archiveName);
-  const archive = join(directory, archiveName);
+
+  const archive = path.join(directory, archiveName);
+
   execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", archive], {
     cwd: directory,
     stdio: "ignore",
   });
+
   const output = execFileSync(
     process.execPath,
     [
@@ -24,8 +30,9 @@ try {
     process.stdout.write(api.transformMarkdown("Reading helps", api.DEFAULT_BIONIC_OPTIONS, {isStreaming:false}).markdown);
   `,
     ],
-    { cwd: directory, encoding: "utf8" },
+    { cwd: directory, encoding: "utf-8" },
   );
+
   assert.equal(output, "**Read**ing **hel**ps");
   console.log("packed core import smoke test passed");
 } finally {

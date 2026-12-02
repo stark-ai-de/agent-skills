@@ -1,0 +1,157 @@
+import type { AgentId, FormattingOptions } from "./install/target-types.js";
+
+type Strategy = "auto" | "renderer" | "prompt";
+
+type FlagHandler = () => void;
+
+export interface Parsed {
+  command: string | null;
+  json: boolean;
+  dryRun: boolean;
+  agent?: AgentId;
+  scope?: string;
+  configRoot?: string;
+  strategy?: Strategy;
+  options: Partial<FormattingOptions>;
+}
+
+const agents = new Map<string, AgentId>([
+  ["pi", "pi"],
+  ["codex", "codex"],
+  ["claude-code", "claude-code"],
+  ["opencode", "opencode"],
+]);
+
+const strategies = new Map<string, Strategy>([
+  ["auto", "auto"],
+  ["renderer", "renderer"],
+  ["prompt", "prompt"],
+]);
+
+const requiredValue = (argv: string[], flag: string): string => {
+  const value = argv.shift();
+
+  if (!value) {
+    throw new Error(`${flag} requires a value`);
+  }
+
+  return value;
+};
+
+const ratioValue = (argv: string[]): number => {
+  const value = Number(argv.shift());
+
+  if (!Number.isFinite(value) || value < 0.1 || value > 0.9) {
+    throw new Error("--prefix-ratio must be between 0.1 and 0.9");
+  }
+
+  return value;
+};
+
+const wordLengthValue = (argv: string[]): number => {
+  const value = Number(argv.shift());
+
+  if (!Number.isSafeInteger(value) || value < 2) {
+    throw new Error("--min-word-length must be an integer of at least 2");
+  }
+
+  return value;
+};
+
+const targetHandlers = (argv: string[], parsed: Parsed): [string, FlagHandler][] => [
+  [
+    "--agent",
+    () => {
+      const value = agents.get(requiredValue(argv, "--agent"));
+
+      if (!value) {
+        throw new Error("--agent must be pi, codex, claude-code, or opencode");
+      }
+
+      parsed.agent = value;
+    },
+  ],
+  [
+    "--scope",
+    () => {
+      parsed.scope = requiredValue(argv, "--scope");
+    },
+  ],
+  [
+    "--config-root",
+    () => {
+      parsed.configRoot = requiredValue(argv, "--config-root");
+    },
+  ],
+];
+
+const optionHandlers = (argv: string[], parsed: Parsed): [string, FlagHandler][] => [
+  [
+    "--strategy",
+    () => {
+      const value = strategies.get(requiredValue(argv, "--strategy"));
+
+      if (!value) {
+        throw new Error("--strategy must be auto, renderer, or prompt");
+      }
+
+      parsed.strategy = value;
+    },
+  ],
+  [
+    "--prefix-ratio",
+    () => {
+      parsed.options.prefixRatio = ratioValue(argv);
+    },
+  ],
+  [
+    "--min-word-length",
+    () => {
+      parsed.options.minWordLength = wordLengthValue(argv);
+    },
+  ],
+];
+
+const flagHandlers = (argv: string[], parsed: Parsed): Map<string, FlagHandler> =>
+  new Map<string, FlagHandler>([
+    [
+      "--json",
+      () => {
+        parsed.json = true;
+      },
+    ],
+    [
+      "--dry-run",
+      () => {
+        parsed.dryRun = true;
+      },
+    ],
+    ...targetHandlers(argv, parsed),
+    ...optionHandlers(argv, parsed),
+  ]);
+
+export const parseArguments = (input: readonly string[]): Parsed => {
+  const argv = [...input];
+
+  const parsed: Parsed = { command: argv.shift() ?? null, json: false, dryRun: false, options: {} };
+
+  const handlers = flagHandlers(argv, parsed);
+
+  while (argv.length > 0) {
+    const flag = argv.shift();
+
+    if (!flag) {
+      break;
+    }
+
+    const handler = handlers.get(flag);
+
+    if (!handler) {
+      throw new Error(`Unknown argument: ${flag}`);
+    }
+
+    handler();
+  }
+
+  return parsed;
+};

@@ -4,26 +4,31 @@ import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 
-export function validateFocusReleaseInputs({
+export const validateFocusReleaseInputs = ({
   root = process.cwd(),
   tag,
   evidence,
   expectedDigest,
   output,
-}) {
+}) => {
   const resolvedRoot = path.resolve(root);
+
   const resolveInside = (candidate, label) => {
     const target = path.resolve(resolvedRoot, candidate);
     const rel = path.relative(resolvedRoot, target);
+
     if (rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel))
-      throw new Error(`${label} must stay inside repository`);
+      {throw new Error(`${label} must stay inside repository`);}
+
     return target;
   };
+
   if (
-    !/^stark-ai-focus-v\d+\.\d+\.\d+$/.test(tag ?? "") ||
-    !/^[a-f0-9]{64}$/.test(expectedDigest ?? "")
+    !/^stark-ai-focus-v\d+\.\d+\.\d+$/u.test(tag ?? "") ||
+    !/^[a-f0-9]{64}$/u.test(expectedDigest ?? "")
   )
-    throw new Error("Expected approved Focus tag and ZIP digest");
+    {throw new Error("Expected approved Focus tag and ZIP digest");}
+
   return {
     root: resolvedRoot,
     tag,
@@ -31,56 +36,77 @@ export function validateFocusReleaseInputs({
     expectedDigest,
     output: resolveInside(output, "Output"),
   };
-}
+};
 
-export async function prepareFocusRelease({
+export const prepareFocusRelease = async ({
   root = process.cwd(),
   tag,
   evidence,
   expectedDigest,
   output,
-}) {
-  ({ root, tag, evidence, expectedDigest, output } = validateFocusReleaseInputs({
+}) => {
+  const validated = validateFocusReleaseInputs({
     root,
     tag,
     evidence,
     expectedDigest,
     output,
-  }));
+  });
+  const releaseRoot = validated.root;
+  const releaseTag = validated.tag;
+  const releaseEvidence = validated.evidence;
+  const releaseDigest = validated.expectedDigest;
+  const releaseOutput = validated.output;
+
   const source = JSON.parse(
-    fs.readFileSync(path.join(root, "plugins/stark-ai-focus.source.json"), "utf8"),
+    fs.readFileSync(path.join(releaseRoot, "plugins/stark-ai-focus.source.json"), "utf-8"),
   );
-  if (tag !== "stark-ai-focus-v" + source.version)
-    throw new Error("Focus tag differs from descriptor version");
+
+  if (releaseTag !== `stark-ai-focus-v${source.version}`)
+    {throw new Error("Focus tag differs from descriptor version");}
+
   const revision = (ref) =>
-    execFileSync("git", ["rev-parse", ref], { cwd: root, encoding: "utf8" }).trim();
+    execFileSync("git", ["rev-parse", ref], { cwd: releaseRoot, encoding: "utf-8" }).trim();
+
   const commit = revision("HEAD");
-  if (revision("refs/tags/" + tag + "^{commit}") !== commit)
-    throw new Error("Focus tag differs from checkout");
-  const qualified = JSON.parse(fs.readFileSync(evidence, "utf8"));
-  if (!qualified.rollback?.verified) throw new Error("Focus evidence lacks verified rollback");
+
+  if (revision(`refs/tags/${releaseTag}^{commit}`) !== commit)
+    {throw new Error("Focus tag differs from checkout");}
+
+  const qualified = JSON.parse(fs.readFileSync(releaseEvidence, "utf-8"));
+
+  if (!qualified.rollback?.verified) {throw new Error("Focus evidence lacks verified rollback");}
+
   if (
     !["Chat", "Work"].every((host) =>
       qualified.nativeObservations?.some(
         (observation) =>
           observation.host === host &&
           observation.reader === true &&
-          observation.zipSha256 === expectedDigest,
+          observation.zipSha256 === releaseDigest,
       ),
     )
   )
-    throw new Error("Exact ZIP requires Chat and Work Reader evidence");
+    {throw new Error("Exact ZIP requires Chat and Work Reader evidence");}
+
   const { packageFocus, validateQualificationRecord } = await import("./package-focus-plugin.mjs");
   validateQualificationRecord(qualified, source);
-  const result = await packageFocus({ root, channel: "public", evidence, output, expectedDigest });
+  const result = await packageFocus({
+    root: releaseRoot,
+    channel: "public",
+    evidence: releaseEvidence,
+    output: releaseOutput,
+    expectedDigest: releaseDigest,
+  });
+
   return {
     ...result,
     commit,
-    tag,
+    tag: releaseTag,
     serviceDigest: qualified.serviceDigest,
     resourceDigest: qualified.resourceDigest,
   };
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const { values } = parseArgs({
@@ -88,5 +114,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
       ["tag", "evidence", "expectedDigest", "output"].map((key) => [key, { type: "string" }]),
     ),
   });
+
   console.log(JSON.stringify(await prepareFocusRelease(values), null, 2));
 }

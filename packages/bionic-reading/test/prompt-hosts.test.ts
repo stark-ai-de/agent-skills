@@ -17,6 +17,7 @@ test("fallback prompt substitutes options and retains exclusions", () => {
   const prompt = createFallbackPrompt({ prefixRatio: 0.6, minWordLength: 5 });
   assert.match(prompt, /60%/);
   assert.match(prompt, /5 characters/);
+
   for (const excluded of [
     "code",
     "paths",
@@ -29,6 +30,7 @@ test("fallback prompt substitutes options and retains exclusions", () => {
   ]) {
     assert.match(prompt, new RegExp(excluded, "i"));
   }
+
   assert.match(prompt, /best effort/i);
 });
 
@@ -36,6 +38,7 @@ test("Codex chooses the non-empty override and preserves outside bytes", async (
   const root = await home();
   await writeFile(path.join(root, "AGENTS.md"), "normal\n");
   await writeFile(path.join(root, "AGENTS.override.md"), "override\n");
+
   const prepared = await planCodex({
     workflow: "setup",
     target: {
@@ -46,11 +49,12 @@ test("Codex chooses the non-empty override and preserves outside bytes", async (
       evidence: ["explicit"],
     },
   });
+
   assert.equal(prepared.publicPlan.changes[0]?.target, path.join(root, "AGENTS.override.md"));
   const bytes = prepared.execution.find((operation) => operation.kind === "write-file");
   assert.ok(bytes && bytes.kind === "write-file");
-  assert.match(bytes.after.toString("utf8"), /^override\n/);
-  assert.match(bytes.after.toString("utf8"), /stark-ai:bionic-reading:start schema=1/);
+  assert.match(bytes.after.toString("utf-8"), /^override\n/);
+  assert.match(bytes.after.toString("utf-8"), /stark-ai:bionic-reading:start schema=1/);
 });
 
 test("Codex rejects malformed managed markers", async () => {
@@ -59,6 +63,7 @@ test("Codex rejects malformed managed markers", async () => {
     path.join(root, "AGENTS.md"),
     "<!-- stark-ai:bionic-reading:start schema=1 -->\n",
   );
+
   const prepared = await planCodex({
     workflow: "setup",
     target: {
@@ -69,6 +74,7 @@ test("Codex rejects malformed managed markers", async () => {
       evidence: ["explicit"],
     },
   });
+
   assert.equal(prepared.publicPlan.conflicts[0]?.code, "malformed-markers");
   assert.equal(prepared.execution.length, 0);
 });
@@ -76,6 +82,7 @@ test("Codex rejects malformed managed markers", async () => {
 test("Claude refuses to replace a user-selected output style", async () => {
   const root = await home();
   await writeFile(path.join(root, "settings.json"), '{"outputStyle":"terse","other":true}\n');
+
   const prepared = await planClaudeCode({
     workflow: "setup",
     target: {
@@ -86,6 +93,7 @@ test("Claude refuses to replace a user-selected output style", async () => {
       evidence: ["explicit"],
     },
   });
+
   assert.equal(prepared.publicPlan.conflicts[0]?.code, "style-conflict");
   assert.equal(prepared.execution.length, 0);
 });
@@ -98,6 +106,7 @@ test("OpenCode adds an owned prompt without removing comments or CLAUDE fallback
     '{\n  // retain\n  "instructions": ["existing.md"]\n}\n',
   );
   await writeFile(path.join(root, "CLAUDE.md"), "keep me\n");
+
   const prepared = await planOpenCode({
     workflow: "setup",
     target: {
@@ -108,11 +117,13 @@ test("OpenCode adds an owned prompt without removing comments or CLAUDE fallback
       evidence: ["explicit"],
     },
   });
+
   const config = prepared.execution.find(
     (operation) => operation.kind === "write-file" && operation.path.endsWith("opencode.jsonc"),
   );
+
   assert.ok(config && config.kind === "write-file");
-  assert.match(config.after.toString("utf8"), /\/\/ retain/);
-  assert.match(config.after.toString("utf8"), /existing\.md/);
-  assert.equal(await readFile(path.join(root, "CLAUDE.md"), "utf8"), "keep me\n");
+  assert.match(config.after.toString("utf-8"), /\/\/ retain/);
+  assert.match(config.after.toString("utf-8"), /existing\.md/);
+  assert.equal(await readFile(path.join(root, "CLAUDE.md"), "utf-8"), "keep me\n");
 });

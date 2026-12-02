@@ -1,10 +1,14 @@
+import { resolveOptions } from "../contracts.js";
 import type { ReaderInput, ReaderOptions, ReaderResult } from "../contracts.js";
 
 type Caller = (
   args: { markdown: string; options: ReaderOptions },
   signal?: AbortSignal,
 ) => Promise<ReaderResult>;
+
 export class ReaderController {
+  private readonly call: Caller | undefined;
+  private readonly timeoutMs: number;
   private original?: string;
   private options: ReaderOptions = { enabled: true, prefixRatio: 0.5, minWordLength: 3 };
   private opening: ReaderOptions | undefined;
@@ -13,108 +17,171 @@ export class ReaderController {
   private revision = 0;
   private active = false;
   private pending = false;
-  constructor(
-    private readonly call?: Caller,
-    private readonly timeoutMs = 10_000,
-  ) {}
+  constructor(call?: Caller, timeoutMs = 10_000) {
+    this.call = call;
+    this.timeoutMs = timeoutMs;
+  }
   receiveInput(input: ReaderInput) {
     this.original = input.markdown;
-    this.options = { enabled: true, prefixRatio: 0.5, minWordLength: 3, ...input.options };
+    this.options = resolveOptions(input.options);
     this.opening ??= { ...this.options };
-    this.status = this.result ? (this.result.changed ? "Formatted" : "Unchanged") : "Ready";
+    this.status = this.result ? this.resultStatus() : "Ready";
   }
   receiveResult(result: ReaderResult) {
-    if (!result.ok) return;
+    if (!result.ok) {
+      return;
+    }
+
     this.result = result;
-    if (!this.original) this.options = { ...result.options };
+
+    if (!this.original) {
+      this.options = { ...result.options };
+    }
+
     this.opening ??= { ...result.options };
     this.status = this.original
-      ? result.changed
-        ? "Formatted"
-        : "Unchanged"
+      ? this.resultStatus()
       : "Paste the original passage or reopen Reader to recompute.";
   }
   setEnabled(enabled: boolean) {
     this.options.enabled = enabled;
-    this.revision++;
-    if (!enabled) this.status = "Original";
+    this.revision += 1;
+
+    if (!enabled) {
+      this.status = "Original";
+    }
   }
   setRatio(prefixRatio: number) {
     this.options.prefixRatio = prefixRatio;
-    this.revision++;
+    this.revision += 1;
     this.result = undefined;
   }
   setMinWordLength(minWordLength: number) {
     this.options.minWordLength = minWordLength;
-    this.revision++;
+    this.revision += 1;
     this.result = undefined;
   }
   applySource(markdown: string) {
     this.original = markdown;
     this.result = undefined;
-    this.revision++;
+    this.revision += 1;
     this.status = this.options.enabled ? "Refresh required" : "Original";
   }
   reportInvalidBridgeData() {
     this.status = "Invalid Reader data";
   }
   reset() {
-    if (this.opening) this.options = { ...this.opening };
+    if (this.opening) {
+      this.options = { ...this.opening };
+    }
+
     this.result = undefined;
-    this.revision++;
+    this.revision += 1;
   }
   async refresh() {
-    if (!this.call || this.original === undefined || !this.options.enabled) return;
-    if (this.active) {
-      this.pending = true;
+    const context = this.refreshContext();
+
+    if (!context) {
       return;
     }
-    this.active = true;
-    const abort = new AbortController();
-    const revision = this.revision;
-    const source = this.original;
-    const options = { ...this.options };
-    this.status = "Loading…";
-    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    if (this.active) {
+      this.pending = true;
+
+      return;
+    }
+
+    const { call, source } = context;
+    const { abort, revision, options } = this.beginRefresh();
+    const { timer, promise } = this.timeout(abort);
+
     try {
       const result = await Promise.race([
-        this.call({ markdown: source, options }, abort.signal),
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(() => {
-            abort.abort();
-            reject(new Error("timeout"));
-          }, this.timeoutMs);
-        }),
+        call({ markdown: source, options }, abort.signal),
+        promise,
       ]);
-      if (revision === this.revision && source === this.original && this.options.enabled)
-        this.receiveResult(result);
+
+      this.acceptCurrent(result, revision, source);
     } catch {
-      if (revision === this.revision) {
-        this.result = undefined;
-        this.status = "Formatting unavailable. Retry when ready.";
-      }
+      this.reportCurrentFailure(revision);
     } finally {
-      if (timer) clearTimeout(timer);
+      clearTimeout(timer);
+
       this.active = false;
+
       if (this.pending) {
         this.pending = false;
-        void this.refresh();
+        this.refresh().catch(() => null);
       }
     }
   }
   snapshot() {
     const hasSource = this.original !== undefined;
+
     return {
       original: this.original,
       options: { ...this.options },
-      displayMarkdown: this.options.enabled
-        ? (this.result?.markdown ?? this.original ?? "")
-        : (this.original ?? this.result?.markdown ?? ""),
+      displayMarkdown: this.displayMarkdown(),
       status: this.status,
       canRecompute: hasSource,
       canCopyOriginal: hasSource,
       canCopyFormatted: Boolean(this.result && this.options.enabled),
       loading: this.active,
     };
+  }
+
+  private resultStatus() {
+    return this.result?.changed ? "Formatted" : "Unchanged";
+  }
+
+  private displayMarkdown() {
+    if (this.options.enabled) {
+      return this.result?.markdown ?? this.original ?? "";
+    }
+
+    return this.original ?? this.result?.markdown ?? "";
+  }
+
+  private refreshContext(): { call: Caller; source: string } | undefined {
+    if (!this.call || this.original === undefined || !this.options.enabled) {
+      return;
+    }
+
+    return { call: this.call, source: this.original };
+  }
+
+  private timeout(abort: AbortController) {
+    const deferred = Promise.withResolvers<never>();
+
+    const timer = setTimeout(() => {
+      abort.abort();
+      deferred.reject(new Error("timeout"));
+    }, this.timeoutMs);
+
+    return { timer, promise: deferred.promise };
+  }
+
+  private beginRefresh() {
+    this.active = true;
+    this.status = "Loading…";
+
+    return {
+      abort: new AbortController(),
+      revision: this.revision,
+      options: { ...this.options },
+    };
+  }
+
+  private acceptCurrent(result: ReaderResult, revision: number, source: string) {
+    if (revision === this.revision && source === this.original && this.options.enabled) {
+      this.receiveResult(result);
+    }
+  }
+
+  private reportCurrentFailure(revision: number) {
+    if (revision === this.revision) {
+      this.result = undefined;
+      this.status = "Formatting unavailable. Retry when ready.";
+    }
   }
 }

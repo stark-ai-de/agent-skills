@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { readiness } from "../dist/http.js";
+
 export default async function handler(_req: IncomingMessage, res: ServerResponse) {
   try {
     const body = JSON.stringify(await readiness());

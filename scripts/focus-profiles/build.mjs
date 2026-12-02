@@ -40,9 +40,11 @@ if (args.includes("--check")) {
   }
   const expected = new Set(entries.map(({ path }) => path));
   for (const folder of ["references/profiles", "licenses"]) {
-    for (const name of await readdir(join(output, folder)))
-      if (!expected.has(`${folder}/${name}`))
+    for (const name of await readdir(join(output, folder))) {
+      if (!expected.has(`${folder}/${name}`)) {
         throw new Error(`unexpected generated entry: ${folder}/${name}`);
+      }
+    }
   }
   console.log(`focus profiles current: ${entries.length} files`);
 } else {

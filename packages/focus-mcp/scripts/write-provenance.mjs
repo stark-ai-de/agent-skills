@@ -1,31 +1,39 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const bytes = await readFile(resolve(root, "dist/reader-1.0.0.html"));
-const packageJson = JSON.parse(await readFile(resolve(root, "package.json"), "utf8"));
+import path from "node:path";
+
+const root = path.resolve(import.meta.dirname, "..");
+const bytes = await readFile(path.resolve(root, "dist/reader-1.0.0.html"));
+const packageJson = JSON.parse(await readFile(path.resolve(root, "package.json"), "utf-8"));
+
 const formatterPackage = JSON.parse(
-  await readFile(resolve(root, "../bionic-reading/package.json"), "utf8"),
+  await readFile(path.resolve(root, "../bionic-reading/package.json"), "utf-8"),
 );
-const distRoot = resolve(root, "dist");
-const runtimeFiles = (await readdir(distRoot, { recursive: true, withFileTypes: true }))
+
+const distRoot = path.resolve(root, "dist");
+
+const distEntries = await readdir(distRoot, { recursive: true, withFileTypes: true });
+
+const runtimeFiles = distEntries
   .filter((entry) => entry.isFile() && (entry.name.endsWith(".js") || entry.name.endsWith(".html")))
-  .map((entry) => resolve(entry.parentPath, entry.name))
-  .sort((left, right) => left.localeCompare(right));
-const artifactManifest = [];
-for (const path of runtimeFiles) {
-  artifactManifest.push({
-    path: relative(distRoot, path).replaceAll("\\", "/"),
+  .map((entry) => path.resolve(entry.parentPath, entry.name))
+  .toSorted();
+
+const artifactManifest = await Promise.all(
+  runtimeFiles.map(async (file) => ({
+    path: path.relative(distRoot, file).replaceAll("\\", "/"),
     sha256: createHash("sha256")
-      .update(await readFile(path))
+      .update(await readFile(file))
       .digest("hex"),
-  });
-}
+  })),
+);
+
 const serviceDigest = `sha256:${createHash("sha256")
   .update(JSON.stringify(artifactManifest))
   .digest("hex")}`;
-const lockBytes = await readFile(resolve(root, "../../pnpm-lock.yaml"));
+
+const lockBytes = await readFile(path.resolve(root, "../../pnpm-lock.yaml"));
+
 const provenance = {
   serviceVersion: packageJson.version,
   formatterVersion: formatterPackage.version,
@@ -45,4 +53,8 @@ const provenance = {
     extApps: packageJson.dependencies["@modelcontextprotocol/ext-apps"],
   },
 };
-await writeFile(resolve(root, "dist/provenance.json"), `${JSON.stringify(provenance, null, 2)}\n`);
+
+await writeFile(
+  path.resolve(root, "dist/provenance.json"),
+  `${JSON.stringify(provenance, null, 2)}\n`,
+);

@@ -1,25 +1,21 @@
 import { randomUUID } from "node:crypto";
-import type {
-  FormattingOptions,
-  InstallationPlan,
-  PlanRequest,
-  PreparedInstallation,
-  Strategy,
-} from "../install/types.js";
+import type { InstallationPlan, PlanRequest } from "../install/plan-types.js";
+import type { PreparedInstallation } from "../install/operation-types.js";
+import type { FormattingOptions, Strategy } from "../install/target-types.js";
 import { DEFAULT_FORMATTING_OPTIONS } from "../prompt.js";
 import { RUNTIME_VERSION } from "../install/state.js";
 
-export function optionsFor(request: PlanRequest): FormattingOptions {
-  return request.workflow === "uninstall"
+
+export const optionsFor = (request: PlanRequest): FormattingOptions =>
+  request.workflow === "uninstall"
     ? DEFAULT_FORMATTING_OPTIONS
     : { ...DEFAULT_FORMATTING_OPTIONS, ...request.optionOverrides };
-}
-export function basePlan(
+
+export const basePlan = (
   request: PlanRequest,
   strategy: Strategy,
   effectiveOptions: FormattingOptions | null,
-): InstallationPlan {
-  return {
+): InstallationPlan => ({
     schemaVersion: 1,
     planId: randomUUID(),
     target: request.target,
@@ -29,10 +25,12 @@ export function basePlan(
     changes: [],
     conflicts: [],
     requiresReload: true,
-  };
-}
-export function emptyPrepared(request: PlanRequest, strategy: Strategy): PreparedInstallation {
-  return {
+  });
+
+export const emptyPrepared = (
+  request: PlanRequest,
+  strategy: Strategy,
+): PreparedInstallation => ({
     publicPlan: basePlan(
       request,
       strategy,
@@ -40,5 +38,4 @@ export function emptyPrepared(request: PlanRequest, strategy: Strategy): Prepare
     ),
     request,
     execution: [],
-  };
-}
+  });

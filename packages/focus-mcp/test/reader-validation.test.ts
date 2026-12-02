@@ -22,6 +22,7 @@ test("rejects malformed or hostile structured results before hydration", () => {
     formatterVersion: "0.1.0",
     serviceVersion: "0.1.0",
   };
+
   assert.deepEqual(parseBridgeResult(valid), valid);
   assert.equal(parseBridgeResult({ ...valid, ok: false, error: { code: "busy" } }), undefined);
   assert.equal(

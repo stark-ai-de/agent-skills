@@ -1,6 +1,7 @@
+/* eslint-disable max-lines */
 import { App } from "@modelcontextprotocol/ext-apps";
-import type { ReaderInput, ReaderResult } from "../contracts.js";
 import { ReaderController } from "./controller.js";
+import { statusKeys } from "./status.js";
 import { renderSafeMarkdown } from "./render.js";
 import { parseBridgeInput, parseBridgeResult } from "./validation.js";
 
@@ -9,26 +10,82 @@ const app = new App(
   { tools: {} },
   { strict: true },
 );
+
 const reader = new ReaderController(async ({ markdown, options }, signal) => {
   const result = await app.callServerTool(
     { name: "format_text", arguments: { markdown, options } },
     signal ? { signal } : {},
   );
-  if (result.isError || !result.structuredContent) throw new Error("formatting failed");
-  return result.structuredContent as unknown as ReaderResult;
+
+  if (result.isError) {
+    throw new TypeError("formatting failed");
+  }
+
+  const parsed = parseBridgeResult(result.structuredContent);
+
+  if (!parsed) {
+    throw new TypeError("formatting returned invalid data");
+  }
+
+  return parsed;
 });
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const status = $("status"),
-  preview = $("preview"),
-  ratio = $("ratio") as HTMLInputElement,
-  ratioOutput = $("ratio-output"),
-  minimum = $("minimum") as HTMLInputElement,
-  source = $("source") as HTMLTextAreaElement;
-const copyOriginal = $("copy-original") as HTMLButtonElement,
-  copyFormatted = $("copy-formatted") as HTMLButtonElement,
-  manual = $("manual-copy"),
-  copyField = $("copy-field") as HTMLTextAreaElement;
+const $ = (id: string): HTMLElement => {
+  const node = document.querySelector(`#${id}`);
+
+  if (!node) {
+    throw new Error(`Missing Reader element: ${id}`);
+  }
+
+  if (!(node instanceof HTMLElement)) {
+    throw new TypeError(`Reader element is not HTML: ${id}`);
+  }
+
+  return node;
+};
+
+const inputElement = (id: string): HTMLInputElement => {
+  const node = $(id);
+
+  if (!(node instanceof HTMLInputElement)) {
+    throw new TypeError(`Reader element is not an input: ${id}`);
+  }
+
+  return node;
+};
+
+const textAreaElement = (id: string): HTMLTextAreaElement => {
+  const node = $(id);
+
+  if (!(node instanceof HTMLTextAreaElement)) {
+    throw new TypeError(`Reader element is not a text area: ${id}`);
+  }
+
+  return node;
+};
+
+const buttonElement = (id: string): HTMLButtonElement => {
+  const node = $(id);
+
+  if (!(node instanceof HTMLButtonElement)) {
+    throw new TypeError(`Reader element is not a button: ${id}`);
+  }
+
+  return node;
+};
+
+const status = $("status");
+const preview = $("preview");
+const ratio = inputElement("ratio");
+const ratioOutput = $("ratio-output");
+const minimum = inputElement("minimum");
+const source = textAreaElement("source");
+
+const copyOriginal = buttonElement("copy-original");
+const copyFormatted = buttonElement("copy-formatted");
+const manual = $("manual-copy");
+const copyField = textAreaElement("copy-field");
+
 const labels = {
   en: {
     title: "Focus Reader",
@@ -85,100 +142,147 @@ const labels = {
     invalidData: "Ungültige Lesemodus-Daten",
   },
 };
-const language = navigator.language.toLowerCase().startsWith("de") ? "de" : "en";
-document.documentElement.lang = language;
-for (const node of document.querySelectorAll<HTMLElement>("[data-i18n]"))
-  node.textContent = labels[language][node.dataset.i18n as keyof typeof labels.en];
-for (const node of document.querySelectorAll<HTMLElement>("[data-i18n-aria]"))
-  node.setAttribute(
-    "aria-label",
-    labels[language][node.dataset.i18nAria as keyof typeof labels.en],
-  );
 
-const statusKeys: Record<string, keyof typeof labels.en> = {
-  "Waiting for Reader data…": "waiting",
-  Ready: "ready",
-  Formatted: "formattedStatus",
-  Unchanged: "unchanged",
-  Original: "originalStatus",
-  "Loading…": "loading",
-  "Refresh required": "refresh",
-  "Formatting unavailable. Retry when ready.": "unavailable",
-  "Paste the original passage or reopen Reader to recompute.": "missingSource",
-  "Invalid Reader data": "invalidData",
+const language = navigator.language.toLowerCase().startsWith("de") ? "de" : "en";
+
+document.documentElement.lang = language;
+
+const localized = (key: string | undefined): string => {
+  if (!key || !(key in labels.en)) {
+    return labels[language].invalidData;
+  }
+
+  // SAFETY: The own-key check above proves this runtime dataset value is a label key.
+  const known = key as keyof typeof labels.en;
+
+  return labels[language][known];
 };
 
-function render() {
+for (const node of document.querySelectorAll<HTMLElement>("[data-i18n]")) {
+  node.textContent = localized(node.dataset.i18n);
+}
+
+for (const node of document.querySelectorAll<HTMLElement>("[data-i18n-aria]")) {
+  node.setAttribute("aria-label", localized(node.dataset.i18nAria));
+}
+
+const render = () => {
   const state = reader.snapshot();
-  status.textContent = labels[language][statusKeys[state.status] ?? "invalidData"];
+  status.textContent = localized(statusKeys.get(state.status));
   preview.innerHTML = renderSafeMarkdown(state.displayMarkdown, language);
   ratio.value = String(state.options.prefixRatio);
   ratioOutput.textContent = ratio.value;
   minimum.value = String(state.options.minWordLength);
   source.value = state.original ?? "";
-  (
-    document.querySelector(
-      `input[name=view][value=${state.options.enabled ? "formatted" : "original"}]`,
-    ) as HTMLInputElement
-  ).checked = true;
+
+  const selected = document.querySelector(
+    `input[name=view][value=${state.options.enabled ? "formatted" : "original"}]`,
+  );
+
+  if (selected instanceof HTMLInputElement) {
+    selected.checked = true;
+  }
+
   ratio.disabled = state.loading;
   minimum.disabled = state.loading;
   copyOriginal.disabled = !state.canCopyOriginal;
   copyFormatted.disabled = !state.canCopyFormatted;
-}
+};
+
 app.addEventListener("toolinput", ({ arguments: args }) => {
   const input = parseBridgeInput(args);
-  if (input) reader.receiveInput(input);
-  else reader.reportInvalidBridgeData();
+
+  if (input) {
+    reader.receiveInput(input);
+  } else {
+    reader.reportInvalidBridgeData();
+  }
+
   render();
 });
+
 app.addEventListener("toolresult", (result) => {
   const data = parseBridgeResult(result.structuredContent);
-  if (data) reader.receiveResult(data);
-  else reader.reportInvalidBridgeData();
+
+  if (data) {
+    reader.receiveResult(data);
+  } else {
+    reader.reportInvalidBridgeData();
+  }
+
   render();
 });
-document.querySelectorAll<HTMLInputElement>("input[name=view]").forEach((input) =>
+
+for (const input of document.querySelectorAll<HTMLInputElement>("input[name=view]")) {
   input.addEventListener("change", () => {
     reader.setEnabled(input.value === "formatted");
     render();
-    if (input.value === "formatted") void reader.refresh().then(render);
-  }),
-);
+
+    if (input.value === "formatted") {
+      reader.refresh().then(render).catch(render);
+    }
+  });
+}
+
 ratio.addEventListener("input", () => {
   ratioOutput.textContent = ratio.value;
 });
+
 ratio.addEventListener("change", () => {
   reader.setRatio(Number(ratio.value));
   render();
-  if (reader.snapshot().options.enabled) void reader.refresh().then(render);
+
+  if (reader.snapshot().options.enabled) {
+    reader.refresh().then(render).catch(render);
+  }
 });
+
 let keyboardTimer: ReturnType<typeof setTimeout>;
+
 ratio.addEventListener("keydown", () => {
   clearTimeout(keyboardTimer);
   keyboardTimer = setTimeout(() => {
     reader.setRatio(Number(ratio.value));
-    if (reader.snapshot().options.enabled) void reader.refresh().then(render);
+
+    if (reader.snapshot().options.enabled) {
+      reader.refresh().then(render).catch(render);
+    }
   }, 300);
 });
+
 minimum.addEventListener("change", () => {
   reader.setMinWordLength(Number(minimum.value));
   render();
-  if (reader.snapshot().options.enabled) void reader.refresh().then(render);
+
+  if (reader.snapshot().options.enabled) {
+    reader.refresh().then(render).catch(render);
+  }
 });
+
 $("apply").addEventListener("click", () => {
   reader.applySource(source.value);
   render();
-  if (reader.snapshot().options.enabled) void reader.refresh().then(render);
+
+  if (reader.snapshot().options.enabled) {
+    reader.refresh().then(render).catch(render);
+  }
 });
+
 $("reset").addEventListener("click", () => {
   reader.reset();
   render();
-  if (reader.snapshot().options.enabled) void reader.refresh().then(render);
+
+  if (reader.snapshot().options.enabled) {
+    reader.refresh().then(render).catch(render);
+  }
 });
-async function copy(text: string) {
+
+const copy = async (text: string) => {
   try {
-    if (!navigator.clipboard?.writeText) throw new Error();
+    if (!navigator.clipboard?.writeText) {
+      throw new Error("Clipboard unavailable");
+    }
+
     await navigator.clipboard.writeText(text);
     manual.hidden = true;
   } catch {
@@ -187,8 +291,16 @@ async function copy(text: string) {
     copyField.focus();
     copyField.select();
   }
-}
-copyOriginal.addEventListener("click", () => void copy(reader.snapshot().original ?? ""));
-copyFormatted.addEventListener("click", () => void copy(reader.snapshot().displayMarkdown));
+};
+
+copyOriginal.addEventListener("click", () => {
+  copy(reader.snapshot().original ?? "").catch(render);
+});
+
+copyFormatted.addEventListener("click", () => {
+  copy(reader.snapshot().displayMarkdown).catch(render);
+});
+
 render();
-void app.connect();
+
+app.connect().catch(render);

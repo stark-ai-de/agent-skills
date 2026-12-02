@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { handleMcpRequest, readiness } from "./http.js";
 
 const port = Number(process.env.PORT ?? 3000);
+
 export const httpServer = createServer(async (req, res) => {
   if (req.method === "GET" && req.url === "/readyz") {
     try {
@@ -14,17 +15,22 @@ export const httpServer = createServer(async (req, res) => {
     } catch {
       res.writeHead(503).end();
     }
+
     return;
   }
+
   if (req.url !== "/mcp") {
     res.writeHead(404).end();
+
     return;
   }
+
   await handleMcpRequest(req, res);
 });
 
 if (
   process.argv[1] &&
   new URL(import.meta.url).pathname.endsWith(process.argv[1].replaceAll("\\", "/"))
-)
+) {
   httpServer.listen(port, "0.0.0.0");
+}

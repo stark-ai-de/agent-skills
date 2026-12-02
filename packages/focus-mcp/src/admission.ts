@@ -1,4 +1,4 @@
-import { ReaderContractError } from "./contracts.js";
+import { ReaderContractError } from "./reader-errors.js";
 
 export interface AdmissionLimits {
   workers: number;
@@ -7,97 +7,95 @@ export interface AdmissionLimits {
   executionTimeoutMs: number;
   deadlineMs: number;
 }
-interface Pending<T> {
-  task: () => Promise<T>;
-  resolve: (value: T) => void;
-  reject: (error: unknown) => void;
-  admitted: number;
-  signal: AbortSignal | undefined;
-  timer: NodeJS.Timeout;
-}
+
+const cancelled = () => new ReaderContractError("unavailable", "Request was cancelled.");
+const timedOut = () => new ReaderContractError("timeout", "Reader request timed out.", 1000);
 
 export class AdmissionController {
   private active = 0;
-  private readonly queue: Pending<unknown>[] = [];
-  constructor(private readonly limits: AdmissionLimits) {}
+  private readonly queue = new Set<() => void>();
+  private readonly limits: AdmissionLimits;
 
-  run<T>(task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
-    if (signal?.aborted)
-      return Promise.reject(new ReaderContractError("unavailable", "Request was cancelled."));
-    if (this.active >= this.limits.workers && this.queue.length >= this.limits.maxQueued)
-      return Promise.reject(
-        new ReaderContractError("busy", "Reader is busy. Try again shortly.", 1000),
-      );
-    if (this.active < this.limits.workers) return this.execute(task, Date.now(), signal);
-    return new Promise<T>((resolve, reject) => {
-      const pending: Pending<T> = {
-        task,
-        resolve,
-        reject,
-        admitted: Date.now(),
-        signal,
-        timer: setTimeout(() => {
-          const index = this.queue.indexOf(pending as Pending<unknown>);
-          if (index >= 0) this.queue.splice(index, 1);
-          reject(new ReaderContractError("timeout", "Reader queue wait timed out.", 1000));
-        }, this.limits.queueTimeoutMs),
-      };
-      this.queue.push(pending as Pending<unknown>);
-      signal?.addEventListener(
-        "abort",
-        () => {
-          const index = this.queue.indexOf(pending as Pending<unknown>);
-          if (index >= 0) {
-            this.queue.splice(index, 1);
-            clearTimeout(pending.timer);
-            reject(new ReaderContractError("unavailable", "Request was cancelled."));
-          }
-        },
-        { once: true },
-      );
-    });
+  constructor(limits: AdmissionLimits) {
+    this.limits = limits;
   }
 
-  private async execute<T>(
-    task: () => Promise<T>,
-    admitted: number,
-    signal?: AbortSignal,
-  ): Promise<T> {
-    this.active++;
-    const remaining = Math.min(
-      this.limits.executionTimeoutMs,
-      Math.max(0, admitted + this.limits.deadlineMs - Date.now()),
-    );
+  private async acquire(signal?: AbortSignal) {
+    if (signal?.aborted) {
+      throw cancelled();
+    }
+
+    if (this.active < this.limits.workers) {
+      this.active += 1;
+
+      return;
+    }
+
+    if (this.queue.size >= this.limits.maxQueued) {
+      throw new ReaderContractError("busy", "Reader is busy. Try again shortly.", 1000);
+    }
+
+    const slot = Promise.withResolvers<undefined>();
+    const granted = () => slot.resolve(undefined);
+
+    const fail = (error: ReaderContractError) => {
+      if (this.queue.delete(granted)) {
+        slot.reject(error);
+      }
+    };
+
+    const abort = () => fail(cancelled());
+    const timer = setTimeout(() => fail(timedOut()), this.limits.queueTimeoutMs);
+    this.queue.add(granted);
+    signal?.addEventListener("abort", abort, { once: true });
+
     try {
-      if (!remaining) throw new ReaderContractError("timeout", "Reader request timed out.", 1000);
-      return await new Promise<T>((resolve, reject) => {
-        const timer = setTimeout(
-          () => reject(new ReaderContractError("timeout", "Reader execution timed out.", 1000)),
-          remaining,
-        );
-        signal?.addEventListener(
-          "abort",
-          () => reject(new ReaderContractError("unavailable", "Request was cancelled.")),
-          { once: true },
-        );
-        task()
-          .then(resolve, reject)
-          .finally(() => clearTimeout(timer));
-      });
+      await slot.promise;
     } finally {
-      this.active--;
-      this.drain();
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
     }
   }
 
-  private drain() {
-    while (this.active < this.limits.workers && this.queue.length) {
-      const pending = this.queue.shift()!;
-      clearTimeout(pending.timer);
-      this.execute(pending.task, pending.admitted, pending.signal).then(
-        pending.resolve,
-        pending.reject,
-      );
+  private release() {
+    const next = this.queue.values().next();
+
+    if (next.done) {
+      this.active -= 1;
+
+      return;
+    }
+
+    this.queue.delete(next.value);
+    next.value();
+  }
+
+  async run<T>(task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    const deadline = Date.now() + this.limits.deadlineMs;
+    await this.acquire(signal);
+
+    const remaining = Math.min(this.limits.executionTimeoutMs, deadline - Date.now());
+
+    if (remaining <= 0 || signal?.aborted) {
+      this.release();
+      throw signal?.aborted ? cancelled() : timedOut();
+    }
+
+    const stopped = Promise.withResolvers<never>();
+    const abort = () => stopped.reject(cancelled());
+    const timer = setTimeout(() => stopped.reject(timedOut()), remaining);
+    signal?.addEventListener("abort", abort, { once: true });
+
+    // Keep the worker slot until the actual operation settles, even if its caller times out.
+    const work = Promise.resolve()
+      .then(task)
+      .finally(() => this.release());
+
+    try {
+      return await Promise.race([work, stopped.promise]);
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
     }
   }
 }

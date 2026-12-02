@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "endpoint",
+    "pluginVersion",
+    "serviceVersion",
+    "formatterVersion",
+    "protocolVersion",
+    "toolSchemaVersion",
+    "serviceDigest",
+    "resourceDigest",
+    "observedAt",
+    "resourceUri",
+    "tools"
+  ],
+  "properties": {
+    "endpoint": { "type": "string" },
+    "pluginVersion": { "type": "string" },
+    "serviceVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "formatterVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "protocolVersion": { "type": "string", "format": "date" },
+    "toolSchemaVersion": { "const": 1 },
+    "serviceDigest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "resourceDigest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "observedAt": { "type": "string", "format": "date-time" },
+    "resourceUri": { "const": "ui://stark-ai-focus/reader/1.0.0.html" },
+    "tools": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": { "enum": ["open_reader", "format_text"] }
+    }
+  }
+}

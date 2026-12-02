@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 import { ReaderController } from "../src/reader/controller.ts";
 
 const opening = {
   markdown: "original",
   options: { enabled: true, prefixRatio: 0.5, minWordLength: 3 },
 };
+
 const formatted = {
   schemaVersion: 1 as const,
   ok: true as const,
@@ -29,12 +31,15 @@ test("hydrates correctly for either complete-notification order", () => {
   assert.equal(first.snapshot().displayMarkdown, "**orig**inal");
 });
 
-test("original view updates pending controls without a call", async () => {
+test("original view updates pending controls without a call", () => {
   const calls: unknown[] = [];
-  const reader = new ReaderController(async (args) => {
+
+  const reader = new ReaderController((args) => {
     calls.push(args);
-    return formatted;
+
+    return Promise.resolve(formatted);
   });
+
   reader.receiveInput(opening);
   reader.receiveResult(formatted);
   reader.setEnabled(false);
@@ -44,27 +49,34 @@ test("original view updates pending controls without a call", async () => {
 });
 
 test("discards stale replies and preserves source on failure", async () => {
-  const resolvers: Array<(value: typeof formatted) => void> = [];
-  const reader = new ReaderController(() => new Promise((resolve) => resolvers.push(resolve)));
+  const requests: PromiseWithResolvers<typeof formatted>[] = [];
+
+  const reader = new ReaderController(() => {
+    const request = Promise.withResolvers<typeof formatted>();
+    requests.push(request);
+
+    return request.promise;
+  });
+
   reader.receiveInput(opening);
   reader.receiveResult(formatted);
   reader.setRatio(0.6);
   const one = reader.refresh();
   reader.setRatio(0.7);
   reader.refresh();
-  resolvers[0]?.({
+  requests[0]?.resolve({
     ...formatted,
     markdown: "stale",
     options: { ...opening.options, prefixRatio: 0.6 },
   });
   await one;
-  await new Promise((resolve) => setImmediate(resolve));
-  resolvers[1]?.({
+  await setImmediate();
+  requests[1]?.resolve({
     ...formatted,
     markdown: "latest",
     options: { ...opening.options, prefixRatio: 0.7 },
   });
-  await new Promise((resolve) => setImmediate(resolve));
+  await setImmediate();
   assert.notEqual(reader.snapshot().displayMarkdown, "stale");
   assert.equal(reader.snapshot().original, "original");
 });
@@ -74,18 +86,21 @@ test("restoration without source disables recomputation and original copy", () =
   reader.receiveResult(formatted);
   assert.equal(reader.snapshot().canRecompute, false);
   assert.equal(reader.snapshot().canCopyOriginal, false);
-  assert.match(reader.snapshot().status, /paste|reopen/i);
+  assert.match(reader.snapshot().status, /paste|reopen/iu);
 });
 
 test("timeout aborts the active SDK call and keeps the original available", async () => {
   let observedSignal: AbortSignal | undefined;
+
   const reader = new ReaderController((_args, signal) => {
     observedSignal = signal;
-    return new Promise(() => {});
+
+    return Promise.withResolvers<typeof formatted>().promise;
   }, 5);
+
   reader.receiveInput(opening);
   await reader.refresh();
   assert.equal(observedSignal?.aborted, true);
   assert.equal(reader.snapshot().original, "original");
-  assert.match(reader.snapshot().status, /unavailable/i);
+  assert.match(reader.snapshot().status, /unavailable/iu);
 });
