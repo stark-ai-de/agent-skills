@@ -1,4 +1,4 @@
-import { RUNTIME_VERSION } from "./state.js";
+import { readState, RUNTIME_VERSION } from "./state.js";
 import type { PreparedInstallation } from "./operation-types.js";
 import type { OperationReceipt } from "./state-types.js";
 
@@ -10,17 +10,23 @@ export const conflictStatus = (code: string) => {
   return code === "not-installed" ? "not-installed" : "conflict";
 };
 
-export const receipt = (
+const installedVersion = async (target: PreparedInstallation["request"]["target"]) => {
+  const state = await readState(target).catch(() => null);
+
+  return state?.installerVersion ?? null;
+};
+
+export const receipt = async (
   prepared: PreparedInstallation,
   status: OperationReceipt["status"],
   changedPaths: string[],
-): OperationReceipt => ({
+): Promise<OperationReceipt> => ({
   schemaVersion: 1,
   operation: prepared.request.workflow,
   target: prepared.publicPlan.target,
   strategy: prepared.publicPlan.strategy,
   runtimeVersion: RUNTIME_VERSION,
-  installationVersion: status === "removed" || status === "not-installed" ? null : RUNTIME_VERSION,
+  installationVersion: await installedVersion(prepared.request.target),
   status,
   verification: {
     artifact: status === "configured" || status === "unchanged" ? "pass" : "not-run",

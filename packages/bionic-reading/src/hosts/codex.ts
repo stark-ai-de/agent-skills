@@ -1,5 +1,5 @@
 import path from "node:path";
-import { readOptional, digest, managedBlock, replaceManagedBlock } from "../install/edits.js";
+import { readOptional, digest, inspectBlock, replaceManagedBlock } from "../install/edits.js";
 import type { PlanRequest } from "../install/plan-types.js";
 import type { PreparedInstallation } from "../install/operation-types.js";
 import type { InstallationState } from "../install/state-types.js";
@@ -30,40 +30,15 @@ const planUninstall = (
     target: string;
     before: Buffer | null;
     source: string;
-    state: InstallationState | null;
   },
 ) => {
-  const start = "<!-- stark-ai:bionic-reading:start schema=1 -->";
-  const end = "<!-- stark-ai:bionic-reading:end -->";
-  const from = context.source.indexOf(start);
-  const to = context.source.indexOf(end, from);
+  const { block } = inspectBlock(context.source);
 
-  if (from === -1 || to === -1) {
+  if (block === null) {
     return;
   }
 
-  const currentBlock = context.source.slice(from, to + end.length);
-
-  const recorded = context.state?.effects.find(
-    (effect) => effect.kind === "markdown-block" && effect.path === context.target,
-  );
-
-  if (!recorded || digest(Buffer.from(currentBlock)) !== recorded.afterDigest) {
-    prepared.publicPlan.conflicts.push({
-      code: "owned-content-drift",
-      target: context.target,
-      message: "The managed Bionic Reading block was changed after installation.",
-    });
-
-    return;
-  }
-
-  const after = Buffer.from(
-    `${context.source.slice(0, from)}${context.source.slice(to + end.length)}`.replace(
-      /^\s+$/u,
-      "",
-    ),
-  );
+  const after = Buffer.from(context.source.replace(block, "").replace(/^\s+$/u, ""));
 
   prepared.execution.push({
     kind: "write-file",
@@ -71,7 +46,7 @@ const planUninstall = (
     before: context.before,
     after: after.length ? after : null,
     owned: false,
-    region: { kind: "markdown-block", beforeDigest: recorded.beforeDigest, afterDigest: null },
+    region: { kind: "markdown-block", beforeDigest: digest(Buffer.from(block)), afterDigest: null },
   });
 };
 
@@ -80,23 +55,11 @@ const planInstall = (
   request: PlanRequest,
   context: { target: string; before: Buffer | null; source: string },
 ) => {
-  const result = replaceManagedBlock(context.source, managedPromptBlock(optionsFor(request)));
-
-  if (result.conflict) {
-    prepared.publicPlan.conflicts.push({
-      code: "malformed-markers",
-      target: context.target,
-      message: "Managed Bionic Reading markers are unmatched, nested, or duplicated.",
-    });
-
-    return;
-  }
-
-  const after = Buffer.from(result.value);
+  const oldBlock = inspectBlock(context.source).block;
+  const newBlock = managedPromptBlock(optionsFor(request));
+  const after = Buffer.from(replaceManagedBlock(context.source, oldBlock, newBlock));
 
   if (!context.before?.equals(after)) {
-    const oldBlock = managedBlock(context.source);
-    const newBlock = managedBlock(result.value);
     prepared.execution.push({
       kind: "write-file",
       path: context.target,
@@ -125,7 +88,7 @@ const addPublicChange = (prepared: PreparedInstallation, request: PlanRequest, t
     let installed: string | null = null;
 
     if (operation.after) {
-      installed = managedBlock(operation.after.toString("utf-8"));
+      installed = inspectBlock(operation.after.toString("utf-8")).block;
     }
 
     preview = installed ?? "Install managed Bionic Reading block";
@@ -142,6 +105,35 @@ const addPublicChange = (prepared: PreparedInstallation, request: PlanRequest, t
   });
 };
 
+const blockConflict = (source: string, target: string, state: InstallationState | null) => {
+  const { malformed, block } = inspectBlock(source);
+
+  if (malformed) {
+    return {
+      code: "malformed-markers",
+      target,
+      message: "Managed markers must form one ordered pair.",
+    };
+  }
+
+  const expected = state?.effects.find(
+    (effect) => effect.kind === "markdown-block" && effect.path === target,
+  );
+
+  const actual = digest(block === null ? null : Buffer.from(block));
+
+  if (actual !== (expected?.afterDigest ?? null)) {
+    return {
+      code: "owned-content-drift",
+      target,
+      message:
+        "The current block does not match the recorded installation. Review the instructions and ownership record.",
+    };
+  }
+
+  return null;
+};
+
 export const planCodex = async (
   request: PlanRequest,
   recordedState: InstallationState | null = null,
@@ -156,8 +148,16 @@ export const planCodex = async (
   const before = target === override ? overrideBytes : await readOptional(normal);
   const source = before?.toString("utf-8") ?? "";
 
+  const conflict = blockConflict(source, target, recordedState);
+
+  if (conflict) {
+    prepared.publicPlan.conflicts.push(conflict);
+
+    return prepared;
+  }
+
   if (request.workflow === "uninstall") {
-    planUninstall(prepared, { target, before, source, state: recordedState });
+    planUninstall(prepared, { target, before, source });
   } else {
     planInstall(prepared, request, { target, before, source });
   }

@@ -313,3 +313,59 @@ test("Claude uninstall preserves unrelated settings added after setup", async ()
     later: true,
   });
 });
+
+test("doctor reports a missing block and shows the recorded installer version", async () => {
+  const selected = await target();
+  await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
+  const file = path.join(selected.configRoot, "AGENTS.md");
+  await writeFile(file, "personal instructions");
+  const record = statePath(selected);
+  const original = await readFile(record, "utf-8");
+  const bytes = original.replace('"installerVersion": "0.1.0"', '"installerVersion": "0.0.9"');
+  await writeFile(record, bytes);
+
+  const diagnosis = await inspectInstallation(selected);
+  assert.equal(diagnosis.installationVersion, "0.0.9");
+  assert.equal(diagnosis.conflicts[0]?.code, "owned-content-drift");
+  assert.deepEqual(diagnosis.changedPaths, []);
+  assert.equal(await readFile(record, "utf-8"), bytes);
+});
+
+const startMarker = "<!-- stark-ai:bionic-reading:start schema=1 -->";
+const endMarker = "<!-- stark-ai:bionic-reading:end -->";
+
+for (const [source, code] of [
+  [`${startMarker}personal${endMarker}`, "owned-content-drift"],
+  [`${endMarker}${startMarker}`, "malformed-markers"],
+] as const) {
+  test(`setup preserves existing instructions on ${code}`, async () => {
+    const selected = await target();
+    const file = path.join(selected.configRoot, "AGENTS.md");
+    await writeFile(file, source);
+
+    const result = await applyInstallation(
+      await planInstallation({ workflow: "setup", target: selected }),
+    );
+
+    assert.equal(result.conflicts[0]?.code, code);
+    assert.equal(result.installationVersion, null);
+    assert.equal(await readFile(file, "utf-8"), source);
+    assert.deepEqual(result.changedPaths, []);
+  });
+}
+
+test("upgrading unchanged instructions updates only the version record", async () => {
+  const selected = await target();
+  await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
+  const record = statePath(selected);
+  const original = await readFile(record, "utf-8");
+  await writeFile(
+    record,
+    original.replace('"installerVersion": "0.1.0"', '"installerVersion": "0.0.9"'),
+  );
+  const plan = await planInstallation({ workflow: "update", target: selected });
+  assert.equal(plan.recordedVersion, "0.0.9");
+  const result = await applyInstallation(plan);
+  assert.deepEqual(result.changedPaths, [record]);
+  assert.equal(result.installationVersion, "0.1.0");
+});

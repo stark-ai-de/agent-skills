@@ -7,6 +7,7 @@ import { recordEffects } from "./record-effects.js";
 import type { PlanRequest, Conflict } from "./plan-types.js";
 import type { PreparedInstallation } from "./operation-types.js";
 import type { InstallationState } from "./state-types.js";
+import { RUNTIME_VERSION } from "./state.js";
 import { statePath } from "./state-paths.js";
 
 const preferences = (request: PlanRequest, existing: InstallationState | null): PlanRequest => {
@@ -78,6 +79,22 @@ const stop = (prepared: PreparedInstallation, conflict: Conflict) => {
   }
 };
 
+const needsRecord = (prepared: PreparedInstallation, existing: InstallationState | null) => {
+  if (prepared.execution.length) {
+    return true;
+  }
+
+  return (
+    existing !== null &&
+    (prepared.request.workflow === "uninstall" || existing.installerVersion !== RUNTIME_VERSION)
+  );
+};
+
+const withVersion = (prepared: PreparedInstallation, existing: InstallationState | null) => ({
+  ...prepared,
+  recordedVersion: existing?.installerVersion ?? null,
+});
+
 export const planInstallation = async (request: PlanRequest) => {
   const target = await normalizeTarget(request.target);
   const { existing, error } = await readOwnership(target);
@@ -86,7 +103,7 @@ export const planInstallation = async (request: PlanRequest) => {
   if (error) {
     stop(prepared, { ...error, target: statePath(target) });
 
-    return prepared;
+    return withVersion(prepared, existing);
   }
 
   if (request.workflow === "update" && !existing) {
@@ -103,11 +120,11 @@ export const planInstallation = async (request: PlanRequest) => {
     stop(prepared, conflict);
   }
 
-  if (!prepared.publicPlan.conflicts.length && prepared.execution.length) {
+  if (!prepared.publicPlan.conflicts.length && needsRecord(prepared, existing)) {
     await recordEffects(prepared, existing);
   }
 
   prepared.publicPlan.planId = randomUUID();
 
-  return prepared;
+  return withVersion(prepared, existing);
 };

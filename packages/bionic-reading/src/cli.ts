@@ -190,7 +190,7 @@ const cli = {
       target: prepared.publicPlan.target,
       strategy: prepared.publicPlan.strategy,
       runtimeVersion: RUNTIME_VERSION,
-      installationVersion: null,
+      installationVersion: prepared.recordedVersion,
       status,
       verification: {
         artifact: "not-run",

@@ -36,7 +36,7 @@ export const inspectInstallation = async (target: Target) => {
   }
 
   return {
-    ...receipt(prepared, prepared.publicPlan.conflicts.length ? "conflict" : status, []),
+    ...(await receipt(prepared, prepared.publicPlan.conflicts.length ? "conflict" : status, [])),
     operation: "doctor" as const,
   };
 };
