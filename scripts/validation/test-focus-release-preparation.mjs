@@ -25,8 +25,8 @@ test("component workflows are manual, protected, immutable-ref releases without 
   assert.match(focus, /environment: focus-plugin-release/u);
   assert.match(bionic, /environment: bionic-reading-release/u);
   assert.match(focus, /refs\/tags\/\$\{\{ inputs\.tag \}\}/u);
-  assert.match(bionic, /jq -r '\.filename'/u);
-  assert.doesNotMatch(bionic, /\.\[0\]\.filename/u);
+  assert.ok(bionic.includes("npm pack --pack-destination"));
+  assert.ok(bionic.includes("jq -er '.[0].filename'"));
 });
 
 test("MCP deployment is isolated to linked Vercel project and explicit rollback", () => {
@@ -36,7 +36,7 @@ test("MCP deployment is isolated to linked Vercel project and explicit rollback"
   assert.match(text, /--scope servrox-solutions/u);
   assert.match(text, /deploy --prebuilt --prod/u);
   assert.match(text, /vercel@50\.2\.0 rollback/u);
-  assert.match(text, /stark-ai-focus-mcp-\*\.vercel\.app/u);
+  assert.ok(text.includes('.projectId == $project and .readyState == "READY"'));
   assert.doesNotMatch(text, /\bnpm publish\b|vercel link/u);
 });
 

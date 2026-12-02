@@ -29,10 +29,11 @@ jobs:
           }
         run: |
           set -euo pipefail
-          test "$GITHUB_SHA" = "$COMMIT"
+          test "$(git rev-parse HEAD)" = "$COMMIT"
           test -z "$(git status --porcelain --untracked-files=all)"
           pnpm --filter @stark-ai/bionic-reading run build
-          artifact=$(pnpm --filter @stark-ai/bionic-reading pack --pack-destination "$RUNNER_TEMP" --json | jq -r '.filename')
+          filename=$(cd packages/bionic-reading && npm pack --pack-destination "$RUNNER_TEMP" --json | jq -er '.[0].filename')
+          artifact="$RUNNER_TEMP/$filename"
           version=$(node -p "require('./packages/bionic-reading/package.json').version")
           node scripts/bionic-reading/prepare-release.mjs --version "$version" --tag "$TAG" --artifact "$artifact" --expectedDigest "$ARTIFACT_SHA256" --commit "$COMMIT" > bionic-release.json
           cp "$artifact" bionic-reading.tgz
