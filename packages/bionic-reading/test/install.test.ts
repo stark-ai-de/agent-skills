@@ -369,3 +369,50 @@ test("upgrading unchanged instructions updates only the version record", async (
   assert.deepEqual(result.changedPaths, [record]);
   assert.equal(result.installationVersion, "0.1.0");
 });
+
+for (const original of ["", " \t\r\n", "Keep this", "\uFEFFKeep this\r\n"]) {
+  test(`Codex uninstall restores original bytes for ${JSON.stringify(original)}`, async () => {
+    const selected = await target();
+    const file = path.join(selected.configRoot, "AGENTS.md");
+    await writeFile(file, original);
+    await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
+    await applyInstallation(
+      await planInstallation({
+        workflow: "update",
+        target: selected,
+        optionOverrides: { prefixRatio: 0.7 },
+      }),
+    );
+
+    const result = await applyInstallation(
+      await planInstallation({ workflow: "uninstall", target: selected }),
+    );
+
+    assert.equal(result.status, "removed");
+    assert.deepEqual(await readFile(file), Buffer.from(original));
+  });
+}
+
+test("uninstall keeps later notes around the managed section", async () => {
+  const selected = await target();
+  const file = path.join(selected.configRoot, "AGENTS.md");
+  await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
+  const installed = await readFile(file, "utf-8");
+  await writeFile(file, `Before\n${installed}\nAfter\n`);
+  await applyInstallation(await planInstallation({ workflow: "uninstall", target: selected }));
+  assert.equal(await readFile(file, "utf-8"), "Before\n\nAfter\n");
+});
+
+test("setup preserves instructions that cannot round-trip through UTF-8", async () => {
+  const selected = await target();
+  const file = path.join(selected.configRoot, "AGENTS.md");
+  const original = Buffer.from([255, 254, 87, 0]);
+  await writeFile(file, original);
+
+  const result = await applyInstallation(
+    await planInstallation({ workflow: "setup", target: selected }),
+  );
+
+  assert.equal(result.conflicts[0]?.code, "unsupported-encoding");
+  assert.deepEqual(await readFile(file), original);
+});

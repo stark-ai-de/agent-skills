@@ -1,8 +1,10 @@
 import path from "node:path";
-import { readOptional, digest, inspectBlock, replaceManagedBlock } from "../install/edits.js";
+import type { BlockLayout } from "./codex-block.js";
+import { insertionLayout, removeBlock, layoutSchema } from "./codex-block.js";
+import { readOptional, digest, inspectBlock } from "../install/edits.js";
 import type { PlanRequest } from "../install/plan-types.js";
 import type { PreparedInstallation } from "../install/operation-types.js";
-import type { InstallationState } from "../install/state-types.js";
+import type { InstallationState, OwnedEffect } from "../install/state-types.js";
 import { managedPromptBlock } from "../prompt.js";
 import { emptyPrepared, optionsFor } from "./shared.js";
 
@@ -30,6 +32,7 @@ const planUninstall = (
     target: string;
     before: Buffer | null;
     source: string;
+    layout: BlockLayout | undefined;
   },
 ) => {
   const { block } = inspectBlock(context.source);
@@ -38,13 +41,13 @@ const planUninstall = (
     return;
   }
 
-  const after = Buffer.from(context.source.replace(block, "").replace(/^\s+$/u, ""));
+  const after = removeBlock(context.source, block, context.layout);
 
   prepared.execution.push({
     kind: "write-file",
     path: context.target,
     before: context.before,
-    after: after.length ? after : null,
+    after,
     owned: false,
     region: { kind: "markdown-block", beforeDigest: digest(Buffer.from(block)), afterDigest: null },
   });
@@ -53,11 +56,23 @@ const planUninstall = (
 const planInstall = (
   prepared: PreparedInstallation,
   request: PlanRequest,
-  context: { target: string; before: Buffer | null; source: string },
+  context: {
+    target: string;
+    before: Buffer | null;
+    source: string;
+    layout: BlockLayout | undefined;
+  },
 ) => {
   const oldBlock = inspectBlock(context.source).block;
   const newBlock = managedPromptBlock(optionsFor(request));
-  const after = Buffer.from(replaceManagedBlock(context.source, oldBlock, newBlock));
+  const layout = insertionLayout(context.source, context.before === null);
+
+  const updated =
+    oldBlock === null
+      ? `${context.source}${layout.leading}${newBlock}${layout.trailing}`
+      : context.source.replace(oldBlock, () => newBlock);
+
+  const after = Buffer.from(updated);
 
   if (!context.before?.equals(after)) {
     prepared.execution.push({
@@ -68,6 +83,7 @@ const planInstall = (
       owned: context.before === null,
       region: {
         kind: "markdown-block",
+        beforeValue: oldBlock === null ? layout : context.layout,
         beforeDigest: digest(oldBlock ? Buffer.from(oldBlock) : null),
         afterDigest: digest(newBlock ? Buffer.from(newBlock) : null),
       },
@@ -105,7 +121,23 @@ const addPublicChange = (prepared: PreparedInstallation, request: PlanRequest, t
   });
 };
 
-const blockConflict = (source: string, target: string, state: InstallationState | null) => {
+const recordedBlock = (state: InstallationState | null, target: string) =>
+  state?.effects.find((effect) => effect.kind === "markdown-block" && effect.path === target);
+
+const blockConflict = (
+  source: string,
+  bytes: Buffer | null,
+  target: string,
+  expected: OwnedEffect | undefined,
+) => {
+  if (bytes && !Buffer.from(source).equals(bytes)) {
+    return {
+      code: "unsupported-encoding",
+      target,
+      message: "Codex instructions must be valid UTF-8 before editing.",
+    };
+  }
+
   const { malformed, block } = inspectBlock(source);
 
   if (malformed) {
@@ -115,10 +147,6 @@ const blockConflict = (source: string, target: string, state: InstallationState 
       message: "Managed markers must form one ordered pair.",
     };
   }
-
-  const expected = state?.effects.find(
-    (effect) => effect.kind === "markdown-block" && effect.path === target,
-  );
 
   const actual = digest(block === null ? null : Buffer.from(block));
 
@@ -148,7 +176,9 @@ export const planCodex = async (
   const before = target === override ? overrideBytes : await readOptional(normal);
   const source = before?.toString("utf-8") ?? "";
 
-  const conflict = blockConflict(source, target, recordedState);
+  const expected = recordedBlock(recordedState, target);
+  const conflict = blockConflict(source, before, target, expected);
+  const layout = layoutSchema.safeParse(expected?.beforeValue).data;
 
   if (conflict) {
     prepared.publicPlan.conflicts.push(conflict);
@@ -157,9 +187,9 @@ export const planCodex = async (
   }
 
   if (request.workflow === "uninstall") {
-    planUninstall(prepared, { target, before, source });
+    planUninstall(prepared, { target, before, source, layout });
   } else {
-    planInstall(prepared, request, { target, before, source });
+    planInstall(prepared, request, { target, before, source, layout });
   }
 
   addPublicChange(prepared, request, target);

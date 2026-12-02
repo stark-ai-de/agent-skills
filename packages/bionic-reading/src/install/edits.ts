@@ -32,13 +32,3 @@ export const inspectBlock = (source: string) => {
 
   return { malformed, block };
 };
-
-export const replaceManagedBlock = (source: string, previous: string | null, block: string) => {
-  if (previous !== null) {
-    return source.replace(previous, () => block);
-  }
-
-  const eol = lineEnding(source);
-
-  return `${source}${source.length && !source.endsWith(eol) ? eol : ""}${source.length ? eol : ""}${block}${eol}`;
-};
