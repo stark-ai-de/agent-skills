@@ -25,9 +25,17 @@
         >
       </fieldset>
       <section class="controls" aria-label="Reader controls" data-i18n-aria="controls">
-        <label
-          ><span data-i18n="ratio">Prefix ratio</span> <output id="ratio-output">0.5</output
-          ><input id="ratio" type="range" min="0.1" max="0.9" step="0.1" value="0.5"
+        <label for="ratio"
+          ><span id="ratio-label" data-i18n="ratio">Prefix ratio</span>
+          <span aria-hidden="true" id="ratio-output">0.5</span
+          ><input
+            id="ratio"
+            aria-labelledby="ratio-label"
+            type="range"
+            min="0.1"
+            max="0.9"
+            step="0.1"
+            value="0.5"
         /></label>
         <label
           ><span data-i18n="minimum">Minimum word length</span
