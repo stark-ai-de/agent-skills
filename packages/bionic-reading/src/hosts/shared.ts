@@ -5,7 +5,6 @@ import type { FormattingOptions, Strategy } from "../install/target-types.js";
 import { DEFAULT_FORMATTING_OPTIONS } from "../prompt.js";
 import { RUNTIME_VERSION } from "../install/state.js";
 
-
 export const optionsFor = (request: PlanRequest): FormattingOptions =>
   request.workflow === "uninstall"
     ? DEFAULT_FORMATTING_OPTIONS
@@ -16,26 +15,23 @@ export const basePlan = (
   strategy: Strategy,
   effectiveOptions: FormattingOptions | null,
 ): InstallationPlan => ({
-    schemaVersion: 1,
-    planId: randomUUID(),
-    target: request.target,
-    runtimeVersion: RUNTIME_VERSION,
-    strategy,
-    effectiveOptions,
-    changes: [],
-    conflicts: [],
-    requiresReload: true,
-  });
+  schemaVersion: 1,
+  planId: randomUUID(),
+  target: request.target,
+  runtimeVersion: RUNTIME_VERSION,
+  strategy,
+  effectiveOptions,
+  changes: [],
+  conflicts: [],
+  requiresReload: true,
+});
 
-export const emptyPrepared = (
-  request: PlanRequest,
-  strategy: Strategy,
-): PreparedInstallation => ({
-    publicPlan: basePlan(
-      request,
-      strategy,
-      request.workflow === "uninstall" ? null : optionsFor(request),
-    ),
+export const emptyPrepared = (request: PlanRequest, strategy: Strategy): PreparedInstallation => ({
+  publicPlan: basePlan(
     request,
-    execution: [],
-  });
+    strategy,
+    request.workflow === "uninstall" ? null : optionsFor(request),
+  ),
+  request,
+  execution: [],
+});

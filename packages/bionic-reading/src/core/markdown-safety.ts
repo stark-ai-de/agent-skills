@@ -1,5 +1,6 @@
 import type { Nodes, Root } from "mdast";
-import { childNodes, type SourceEdit } from "./markdown-ast.js";
+import type { SourceEdit } from "./markdown-ast.js";
+import { childNodes } from "./markdown-ast.js";
 
 interface MutableParent {
   children: Nodes[];
@@ -42,7 +43,11 @@ export const applyEdits = (markdown: string, edits: SourceEdit[]): AppliedEdits 
 const generatedKey = (node: Nodes, generated: Set<string>): string | undefined => {
   const { position } = node;
 
-  if (node.type !== "strong" || position?.start.offset === undefined || position.end.offset === undefined) {
+  if (
+    node.type !== "strong" ||
+    position?.start.offset === undefined ||
+    position.end.offset === undefined
+  ) {
     return undefined;
   }
 
@@ -128,5 +133,7 @@ export const isStructurallySafe = (
   coalesceText(originalCopy);
   coalesceText(candidateCopy);
 
-  return found.size === generated.size && JSON.stringify(originalCopy) === JSON.stringify(candidateCopy);
+  return (
+    found.size === generated.size && JSON.stringify(originalCopy) === JSON.stringify(candidateCopy)
+  );
 };

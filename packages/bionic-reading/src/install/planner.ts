@@ -1,0 +1,98 @@
+import { randomUUID } from "node:crypto";
+import { adapter, normalizeTarget, readOwnership } from "./plan-adapter.js";
+import { recordEffects } from "./record-effects.js";
+import type { PlanRequest, Conflict } from "./plan-types.js";
+import type { PreparedInstallation } from "./operation-types.js";
+import type { InstallationState } from "./state-types.js";
+import { statePath } from "./state-paths.js";
+
+const preferences = (request: PlanRequest, existing: InstallationState | null): PlanRequest => {
+  if (request.workflow === "uninstall" || !existing) {
+    return request;
+  }
+
+  const strategy = existing.strategy === "manual" ? "auto" : existing.strategy;
+
+  return {
+    ...request,
+    requestedStrategy: request.requestedStrategy ?? strategy,
+    optionOverrides: { ...existing.options, ...request.optionOverrides },
+  };
+};
+
+const compatibility = (
+  prepared: PreparedInstallation,
+  existing: InstallationState | null,
+): Conflict | undefined => {
+  const { target, workflow } = prepared.request;
+  const failure = (code: string, message: string) => ({ code, target: target.configRoot, message });
+
+  if (workflow === "uninstall") {
+    if (!existing && prepared.execution.length) {
+      return failure(
+        "missing-state",
+        "Ownership state is required before removing candidate artifacts.",
+      );
+    }
+
+    return;
+  }
+
+  if (target.version === null) {
+    return failure(
+      "manual-required",
+      "The target host version could not be established; use the generated prompt or provide qualified host evidence.",
+    );
+  }
+
+  if (target.agent === "pi" && target.version !== "1.7.0") {
+    return failure(
+      "manual-required",
+      `Pi ${target.version} is not in the exact qualified capability record.`,
+    );
+  }
+};
+
+const stop = (prepared: PreparedInstallation, conflict: Conflict) => {
+  prepared.publicPlan.conflicts.push(conflict);
+  prepared.execution.length = 0;
+  prepared.publicPlan.changes.length = 0;
+
+  if (conflict.code === "manual-required") {
+    prepared.publicPlan.strategy = "manual";
+  }
+};
+
+export const planInstallation = async (request: PlanRequest) => {
+  const target = await normalizeTarget(request.target);
+  const { existing, error } = await readOwnership(target);
+  const prepared = await adapter(preferences({ ...request, target }, existing), existing);
+
+  if (error) {
+    stop(prepared, { ...error, target: statePath(target) });
+
+    return prepared;
+  }
+
+  if (request.workflow === "update" && !existing) {
+    prepared.publicPlan.conflicts.push({
+      code: "not-installed",
+      target: target.configRoot,
+      message: "Update requires an owned installation.",
+    });
+  }
+
+  const conflict = compatibility(prepared, existing);
+
+  if (conflict) {
+    stop(prepared, conflict);
+  }
+
+  if (!prepared.publicPlan.conflicts.length && prepared.execution.length) {
+    await recordEffects(prepared, existing);
+  }
+
+  prepared.publicPlan.planId = randomUUID();
+
+  return prepared;
+};

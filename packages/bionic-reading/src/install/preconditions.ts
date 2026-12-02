@@ -1,0 +1,31 @@
+import { insideProfile } from "./file-operations.js";
+import { digest, readOptional } from "./edits.js";
+import type { PreparedInstallation, WriteFileOperation } from "./operation-types.js";
+
+const checkFile = async (operation: WriteFileOperation, root: string) => {
+  if (!(await insideProfile(operation.path, root))) {
+    return {
+      code: "path-outside-profile",
+      target: operation.path,
+      message: "A planned path resolves outside the selected profile.",
+    };
+  }
+
+  if (digest(await readOptional(operation.path)) !== digest(operation.before)) {
+    return {
+      code: "stale-plan",
+      target: operation.path,
+      message: "The target changed after planning.",
+    };
+  }
+};
+
+export const checkFiles = async (prepared: PreparedInstallation) => {
+  const files = prepared.execution.filter((operation) => operation.kind === "write-file");
+
+  const results = await Promise.all(
+    files.map((file) => checkFile(file, prepared.publicPlan.target.configRoot)),
+  );
+
+  return results.find(Boolean);
+};

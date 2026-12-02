@@ -20,11 +20,40 @@ interface WalkState {
 }
 
 const protectedTypes = new Set([
-  "blockquote", "code", "inlineCode", "strong", "emphasis", "delete", "link", "linkReference",
-  "image", "imageReference", "definition", "math", "inlineMath", "html", "yaml", "toml",
+  "blockquote",
+  "code",
+  "inlineCode",
+  "strong",
+  "emphasis",
+  "delete",
+  "link",
+  "linkReference",
+  "image",
+  "imageReference",
+  "definition",
+  "math",
+  "inlineMath",
+  "html",
+  "yaml",
+  "toml",
 ]);
-const formattedTypes = new Set(["strong", "emphasis", "delete", "link", "linkReference", "inlineCode"]);
+
+const formattedTypes = new Set([
+  "strong",
+  "emphasis",
+  "delete",
+  "link",
+  "linkReference",
+  "inlineCode",
+]);
 const blockTypes = new Set(["paragraph", "heading", "listItem", "tableCell"]);
+
+const sourceOffsets = (node: Nodes): readonly [number, number] | undefined => {
+  const start = node.position?.start.offset;
+  const end = node.position?.end.offset;
+
+  return start === undefined || end === undefined ? undefined : [start, end];
+};
 
 export const parser = unified()
   .use(remarkParse)
@@ -32,43 +61,50 @@ export const parser = unified()
   .use(remarkMath, { singleDollarTextMath: true })
   .use(remarkFrontmatter, ["yaml", "toml"]);
 
-export const childNodes = (node: Nodes): Nodes[] =>
-  "children" in node ? node.children : [];
+export const childNodes = (node: Nodes): Nodes[] => ("children" in node ? node.children : []);
 
 const containsHtml = (node: Nodes): boolean =>
   node.type === "html" || childNodes(node).some(containsHtml);
 
-export const containsAmbiguousText = (node: Nodes, markdown: string): boolean => {
-  const { position } = node;
+const isProtectedText = (ancestors: Nodes[]): boolean => {
+  const block = ancestors.toReversed().find((item) => blockTypes.has(item.type));
 
-  if (node.type !== "text" || position?.start.offset === undefined || position.end.offset === undefined) {
+  return (
+    ancestors.some((item) => protectedTypes.has(item.type)) ||
+    (block !== undefined && containsHtml(block))
+  );
+};
+
+export const containsAmbiguousText = (node: Nodes, markdown: string): boolean => {
+  const offsets = sourceOffsets(node);
+
+  if (node.type !== "text" || offsets === undefined) {
     return childNodes(node).some((child) => containsAmbiguousText(child, markdown));
   }
 
-  const raw = markdown.slice(position.start.offset, position.end.offset);
+  const raw = markdown.slice(...offsets);
 
   return raw === node.value && (/[[\]]/u.test(raw) || /(?:^|\s)[*_~]{1,2}(?:\s|$)/u.test(raw));
 };
 
 const textEdits = (node: Nodes, ancestors: Nodes[], state: WalkState): SourceEdit[] => {
-  if (node.type !== "text" || node.position?.start.offset === undefined || node.position.end.offset === undefined) {
+  const offsets = sourceOffsets(node);
+
+  if (node.type !== "text" || offsets === undefined) {
     return [];
   }
 
-  const block = ancestors.toReversed().find((item) => blockTypes.has(item.type));
-  const isProtected = ancestors.some((item) => protectedTypes.has(item.type));
-  const start = node.position.start.offset;
-  const end = node.position.end.offset;
+  const [start, end] = offsets;
 
-  if (isProtected || (block !== undefined && containsHtml(block)) || state.markdown.slice(start, end) !== node.value) {
+  if (isProtectedText(ancestors) || state.markdown.slice(start, end) !== node.value) {
     return [];
   }
 
   const parent = ancestors.at(-1);
   const siblings = parent === undefined ? [] : childNodes(parent);
   const index = siblings.indexOf(node);
-  const before = index > 0 ? siblings[index - 1] : undefined;
-  const after = index === -1 ? undefined : siblings[index + 1];
+  const before = siblings[index - 1];
+  const after = siblings[index + 1];
 
   return wordEdits(
     node.value,

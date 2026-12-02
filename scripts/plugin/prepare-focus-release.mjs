@@ -63,6 +63,19 @@ const packageRelease = async ({ root, evidence, output, expectedDigest, source, 
   });
 };
 
+const taggedCommit = (root, tag) => {
+  const revision = (ref) =>
+    execFileSync("git", ["rev-parse", ref], { cwd: root, encoding: "utf-8" }).trim();
+
+  const commit = revision("HEAD");
+
+  if (revision(`refs/tags/${tag}^{commit}`) !== commit) {
+    throw new Error("Focus tag differs from checkout");
+  }
+
+  return commit;
+};
+
 export const prepareFocusRelease = async ({
   root = process.cwd(),
   tag,
@@ -92,14 +105,7 @@ export const prepareFocusRelease = async ({
     throw new Error("Focus tag differs from descriptor version");
   }
 
-  const revision = (ref) =>
-    execFileSync("git", ["rev-parse", ref], { cwd: releaseRoot, encoding: "utf-8" }).trim();
-
-  const commit = revision("HEAD");
-
-  if (revision(`refs/tags/${releaseTag}^{commit}`) !== commit) {
-    throw new Error("Focus tag differs from checkout");
-  }
+  const commit = taggedCommit(releaseRoot, releaseTag);
 
   const qualified = JSON.parse(fs.readFileSync(releaseEvidence, "utf-8"));
 

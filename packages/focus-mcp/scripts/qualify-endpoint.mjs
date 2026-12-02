@@ -71,10 +71,12 @@ try {
   );
 
   const markdown = "Reading helps";
+
   const [formatted, original] = await Promise.all([
     client.callTool({ name: "format_text", arguments: { markdown } }),
     client.callTool({ name: "open_reader", arguments: { markdown, options: { enabled: false } } }),
   ]);
+
   assert.equal(formatted.structuredContent?.markdown, "**Read**ing **hel**ps");
   assert.equal(original.structuredContent?.markdown, markdown);
   assert.equal(original.structuredContent?.skippedReason, "disabled");

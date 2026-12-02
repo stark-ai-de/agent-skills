@@ -12,11 +12,11 @@ import {
 import { journalPath, lockPath, statePath } from "../src/install/state-paths.js";
 import type { Target } from "../src/install/target-types.js";
 
-async function target(): Promise<Target> {
+const target = async (): Promise<Target> => {
   const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-install-"));
 
   return { agent: "codex", version: "1.0.0", configRoot, scope: "user", evidence: ["explicit"] };
-}
+};
 
 test("planning is read-only and apply reports every changed path", async () => {
   const selected = await target();
@@ -98,6 +98,43 @@ test("unknown state schema blocks setup and remains visible to doctor", async ()
   assert.equal(doctor.conflicts[0]?.code, "unsupported-state-schema");
 });
 
+test("doctor and uninstall reject malformed nested ownership without touching its path", async () => {
+  const selected = await target();
+  const outside = path.join(path.dirname(selected.configRoot), "unrelated.txt");
+
+  const malformed = {
+    schemaVersion: 1,
+    installerVersion: "0.1.0",
+    target: selected,
+    strategy: "prompt",
+    options: { prefixRatio: 0.5, minWordLength: 3 },
+    status: "installed",
+    effects: [
+      {
+        kind: "whole-file",
+        path: outside,
+        beforeDigest: null,
+        afterDigest: "not-a-digest",
+      },
+    ],
+  };
+
+  await writeFile(outside, "keep\n");
+  await mkdir(path.dirname(statePath(selected)), { recursive: true });
+  await writeFile(statePath(selected), `${JSON.stringify(malformed)}\n`);
+
+  const doctor = await inspectInstallation(selected);
+  assert.equal(doctor.conflicts[0]?.code, "corrupt-state");
+
+  const uninstall = await applyInstallation(
+    await planInstallation({ workflow: "uninstall", target: selected }),
+  );
+
+  assert.equal(uninstall.status, "conflict");
+  assert.equal(uninstall.conflicts[0]?.code, "corrupt-state");
+  assert.equal(await readFile(outside, "utf-8"), "keep\n");
+});
+
 test("update preserves recorded options when flags are omitted", async () => {
   const selected = await target();
   await applyInstallation(
@@ -115,8 +152,8 @@ test("public previews never expose unrelated configuration bytes", async () => {
   const selected = await target();
   await writeFile(path.join(selected.configRoot, "AGENTS.md"), "PRIVATE_TOKEN=never-show\n");
   const planned = await planInstallation({ workflow: "setup", target: selected });
-  assert.doesNotMatch(JSON.stringify(planned.publicPlan), /PRIVATE_TOKEN|never-show/);
-  assert.match(planned.publicPlan.changes[0]?.preview ?? "", /stark-ai:bionic-reading/);
+  assert.doesNotMatch(JSON.stringify(planned.publicPlan), /PRIVATE_TOKEN|never-show/u);
+  assert.match(planned.publicPlan.changes[0]?.preview ?? "", /stark-ai:bionic-reading/u);
 });
 
 test("pending journal and cross-process lock block mutation", async () => {
@@ -125,11 +162,13 @@ test("pending journal and cross-process lock block mutation", async () => {
   const normalized = prepared.publicPlan.target;
   await mkdir(path.dirname(journalPath(normalized)), { recursive: true });
   await writeFile(journalPath(normalized), '{"schemaVersion":1}\n');
-  assert.equal((await applyInstallation(prepared)).conflicts[0]?.code, "recovery-required");
+  const preparedReceipt = await applyInstallation(prepared);
+  assert.equal(preparedReceipt.conflicts[0]?.code, "recovery-required");
   await rm(journalPath(normalized));
   const lockedPlan = await planInstallation({ workflow: "setup", target: selected });
   await mkdir(lockPath(normalized), { recursive: true });
-  assert.equal((await applyInstallation(lockedPlan)).conflicts[0]?.code, "lock-conflict");
+  const lockedPlanReceipt = await applyInstallation(lockedPlan);
+  assert.equal(lockedPlanReceipt.conflicts[0]?.code, "lock-conflict");
 });
 
 test("symlink escaping the selected profile is rejected", async () => {
@@ -141,17 +180,19 @@ test("symlink escaping the selected profile is rejected", async () => {
     "file",
   );
   const prepared = await planInstallation({ workflow: "setup", target: selected });
-  assert.equal((await applyInstallation(prepared)).conflicts[0]?.code, "path-outside-profile");
+  const preparedReceipt = await applyInstallation(prepared);
+  assert.equal(preparedReceipt.conflicts[0]?.code, "path-outside-profile");
 });
 
 test("Codex uninstall preserves a user-edited managed block", async () => {
   const selected = await target();
   await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
   const file = path.join(selected.configRoot, "AGENTS.md");
-  await writeFile(file, (await readFile(file, "utf-8")).replace("best-effort", "user-edited"));
+  const previous = await readFile(file, "utf-8");
+  await writeFile(file, previous.replace("best-effort", "user-edited"));
   const uninstall = await planInstallation({ workflow: "uninstall", target: selected });
   assert.equal(uninstall.publicPlan.conflicts[0]?.code, "owned-content-drift");
-  assert.match(await readFile(file, "utf-8"), /user-edited/);
+  assert.match(await readFile(file, "utf-8"), /user-edited/u);
 });
 
 test("OpenCode uninstall removes only its array entry and preserves later entries", async () => {
@@ -171,16 +212,17 @@ test("OpenCode uninstall removes only its array entry and preserves later entrie
   );
   await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
   const config = path.join(configRoot, "opencode.jsonc");
-  await writeFile(config, (await readFile(config, "utf-8")).replace("]", ', "later.md"]'));
+  const previous = await readFile(config, "utf-8");
+  await writeFile(config, previous.replace("]", ', "later.md"]'));
 
   const receipt = await applyInstallation(
     await planInstallation({ workflow: "uninstall", target: selected }),
   );
 
   assert.equal(receipt.status, "removed");
-  assert.match(await readFile(config, "utf-8"), /original\.md/);
-  assert.match(await readFile(config, "utf-8"), /later\.md/);
-  assert.doesNotMatch(await readFile(config, "utf-8"), /stark-bionic-reading/);
+  assert.match(await readFile(config, "utf-8"), /original\.md/u);
+  assert.match(await readFile(config, "utf-8"), /later\.md/u);
+  assert.doesNotMatch(await readFile(config, "utf-8"), /stark-bionic-reading/u);
 });
 
 test("Claude uninstall restores the prior scalar while preserving unrelated settings", async () => {
@@ -221,10 +263,8 @@ test("Claude uninstall preserves unrelated settings added after setup", async ()
   await writeFile(path.join(configRoot, "settings.json"), '{"outputStyle":"default"}\n');
   await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
   const settingsPath = path.join(configRoot, "settings.json");
-  await writeFile(
-    settingsPath,
-    (await readFile(settingsPath, "utf-8")).replace("}", ',\n  "later": true\n}'),
-  );
+  const previous = await readFile(settingsPath, "utf-8");
+  await writeFile(settingsPath, previous.replace("}", ',\n  "later": true\n}'));
 
   const receipt = await applyInstallation(
     await planInstallation({ workflow: "uninstall", target: selected }),

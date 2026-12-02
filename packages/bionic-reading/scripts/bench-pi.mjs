@@ -51,11 +51,9 @@ const measure = (count, sample) => Array.from({ length: count }, sample);
 
 const measureCold = (kind, kib) =>
   measure(10, () => {
-    const child = spawnSync(
-      process.execPath,
-      [import.meta.filename, "--cold", kind, String(kib)],
-      { encoding: "utf-8" },
-    );
+    const child = spawnSync(process.execPath, [import.meta.filename, "--cold", kind, String(kib)], {
+      encoding: "utf-8",
+    });
 
     if (child.status !== 0) {
       throw new Error(child.stderr || "cold benchmark child failed");
@@ -91,7 +89,7 @@ const benchmarkCase = ([kind, unit], kib) => {
   };
 };
 
-const [, , mode, selectedKind, selectedKib] = process.argv;
+const [mode, selectedKind, selectedKib] = process.argv.slice(2);
 
 if (mode === "--cold") {
   const unit = selectedKind === "prose" ? proseUnit : mixedUnit;

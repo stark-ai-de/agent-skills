@@ -24,10 +24,7 @@ export const readOptional = async (file: string): Promise<Buffer | null> => {
 
 export const lineEnding = (value: string): string => (value.includes("\r\n") ? "\r\n" : "\n");
 
-export const replaceManagedBlock = (
-  source: string,
-  block: string,
-): BlockReplacement => {
+export const replaceManagedBlock = (source: string, block: string): BlockReplacement => {
   const start = "<!-- stark-ai:bionic-reading:start schema=1 -->";
   const end = "<!-- stark-ai:bionic-reading:end -->";
   const starts = source.split(start).length - 1;

@@ -22,8 +22,10 @@ interface WordContext {
 
 const wordSegmenter = new Intl.Segmenter("en", { granularity: "word" });
 const graphemeSegmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
+
 const technicalToken =
   /^(?:https?:\/\/|www\.|--?\p{L}|[A-Za-z]:[\\/]|\.{0,2}\/|\/)|(?:@|[\\/]|_|\.[A-Za-z0-9]|[a-z][A-Z]|\d+\.\d+)|^\d+(?:[.,:]\d+)*$/u;
+
 const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
 const technicalRanges = (text: string): (readonly [number, number])[] => {
@@ -48,6 +50,7 @@ const overlaps = (candidate: WordCandidate, range?: readonly [number, number]) =
 
 const isEligible = (candidate: WordCandidate, graphemes: string[], context: WordContext) => {
   const atBlockedStart = context.blockedAtStart && candidate.index === 0;
+
   const atBlockedEnd =
     context.blockedAtEnd && candidate.index + candidate.segment.length === context.textLength;
 
@@ -66,6 +69,7 @@ const toEdit = (candidate: WordCandidate, graphemes: string[], prefixRatio: numb
     graphemes.length - 1,
     Math.max(1, Math.ceil(graphemes.length * prefixRatio)),
   );
+
   const prefix = graphemes.slice(0, count).join("");
 
   return { start: candidate.index, end: candidate.index + prefix.length, prefix };
@@ -86,16 +90,20 @@ export const wordEdits = (
       blockedIndex += 1;
     }
 
-    const graphemes = [...graphemeSegmenter.segment(candidate.segment)].map(
-      (item) => item.segment,
-    );
+    const graphemes = [...graphemeSegmenter.segment(candidate.segment)].map((item) => item.segment);
+
     const context: WordContext = {
       textLength: text.length,
       options,
       blockedAtStart,
       blockedAtEnd,
-      ...(blocked[blockedIndex] === undefined ? {} : { blockedRange: blocked[blockedIndex] }),
     };
+
+    const range = blocked[blockedIndex];
+
+    if (range !== undefined) {
+      context.blockedRange = range;
+    }
 
     if (isEligible(candidate, graphemes, context)) {
       edits.push(toEdit(candidate, graphemes, options.prefixRatio));

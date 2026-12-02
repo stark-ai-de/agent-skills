@@ -9,14 +9,12 @@ import { planCodex } from "../src/hosts/codex.js";
 import { planClaudeCode } from "../src/hosts/claude-code.js";
 import { planOpenCode } from "../src/hosts/opencode.js";
 
-async function home(): Promise<string> {
-  return mkdtemp(path.join(tmpdir(), "bionic-host-"));
-}
+const home = (): Promise<string> => mkdtemp(path.join(tmpdir(), "bionic-host-"));
 
 test("fallback prompt substitutes options and retains exclusions", () => {
   const prompt = createFallbackPrompt({ prefixRatio: 0.6, minWordLength: 5 });
-  assert.match(prompt, /60%/);
-  assert.match(prompt, /5 characters/);
+  assert.match(prompt, /60%/u);
+  assert.match(prompt, /5 characters/u);
 
   for (const excluded of [
     "code",
@@ -28,10 +26,10 @@ test("fallback prompt substitutes options and retains exclusions", () => {
     "exact quotations",
     "generated or edited files",
   ]) {
-    assert.match(prompt, new RegExp(excluded, "i"));
+    assert.match(prompt, new RegExp(excluded, "iu"));
   }
 
-  assert.match(prompt, /best effort/i);
+  assert.match(prompt, /best effort/iu);
 });
 
 test("Codex chooses the non-empty override and preserves outside bytes", async () => {
@@ -53,8 +51,8 @@ test("Codex chooses the non-empty override and preserves outside bytes", async (
   assert.equal(prepared.publicPlan.changes[0]?.target, path.join(root, "AGENTS.override.md"));
   const bytes = prepared.execution.find((operation) => operation.kind === "write-file");
   assert.ok(bytes && bytes.kind === "write-file");
-  assert.match(bytes.after.toString("utf-8"), /^override\n/);
-  assert.match(bytes.after.toString("utf-8"), /stark-ai:bionic-reading:start schema=1/);
+  assert.match(bytes.after.toString("utf-8"), /^override\n/u);
+  assert.match(bytes.after.toString("utf-8"), /stark-ai:bionic-reading:start schema=1/u);
 });
 
 test("Codex rejects malformed managed markers", async () => {
@@ -123,7 +121,7 @@ test("OpenCode adds an owned prompt without removing comments or CLAUDE fallback
   );
 
   assert.ok(config && config.kind === "write-file");
-  assert.match(config.after.toString("utf-8"), /\/\/ retain/);
-  assert.match(config.after.toString("utf-8"), /existing\.md/);
+  assert.match(config.after.toString("utf-8"), /\/\/ retain/u);
+  assert.match(config.after.toString("utf-8"), /existing\.md/u);
   assert.equal(await readFile(path.join(root, "CLAUDE.md"), "utf-8"), "keep me\n");
 });

@@ -137,6 +137,7 @@ const pluginManifest = (source, schemaRoot) => ({
 
 export const metadataEntries = ({ root, source, url, json, schemaRoot }) => {
   const manifest = pluginManifest(source, schemaRoot);
+
   const mcp = {
     $schema: `${schemaRoot}/mcp.schema.json`,
     mcpServers: {

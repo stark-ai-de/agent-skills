@@ -19,7 +19,7 @@ const groupTrials = (trials) => {
 
 const outputValue = ({ usage }) => {
   if (!Number.isFinite(usage.parentOutput) || !Number.isFinite(usage.childOutput)) {
-    return undefined;
+    return null;
   }
 
   return usage.parentOutput + usage.childOutput;
@@ -27,6 +27,7 @@ const outputValue = ({ usage }) => {
 
 const baselineScore = (group, baseline) => {
   const rows = group.filter((trial) => trial.baseline === baseline);
+
   const successes = rows.filter(
     ({ quality }) =>
       quality.taskSuccess === true &&
@@ -34,7 +35,9 @@ const baselineScore = (group, baseline) => {
       quality.evidenceComplete === true &&
       quality.ambiguity === false,
   ).length;
-  const outputs = rows.map(outputValue).filter((value) => value !== undefined);
+
+  const outputs = rows.map(outputValue).filter((value) => value !== null);
+
   const samples = rows.length;
   let meanOutput = "unavailable";
   let dispersion = "unavailable";
@@ -45,10 +48,7 @@ const baselineScore = (group, baseline) => {
   }
 
   if (outputs.length > 1) {
-    const squaredDifferences = outputs.reduce(
-      (sum, value) => sum + (value - meanOutput) ** 2,
-      0,
-    );
+    const squaredDifferences = outputs.reduce((sum, value) => sum + (value - meanOutput) ** 2, 0);
 
     dispersion = Math.sqrt(squaredDifferences / outputs.length);
   }
@@ -68,13 +68,16 @@ const scoreGroup = ([caseId, group]) => {
   const configurations = new Set(
     group.map(({ model, effort, tools }) => JSON.stringify([model, effort, tools])),
   );
+
   const sampleSets = baselines.map((baseline) =>
     group
       .filter((trial) => trial.baseline === baseline)
       .map(({ sample }) => sample)
       .toSorted((left, right) => left - right),
   );
+
   const [referenceSamples] = sampleSets;
+
   const matched =
     configurations.size === 1 &&
     referenceSamples.length > 0 &&
@@ -90,20 +93,20 @@ const scoreGroup = ([caseId, group]) => {
 
 export const scoreTrials = (trials) => [...groupTrials(trials)].map(scoreGroup);
 
-const isString = (value) => String(value) === value;
-
 const validateEntry = (entry, ids) => {
   const valid =
     entry !== null &&
     entry !== undefined &&
-    isString(entry.id) &&
-    !ids.has(entry.id) &&
-    ["human", "orchestrator"].includes(entry.audience) &&
-    isString(entry.prompt) &&
-    isString(entry.expected) &&
-    Array.isArray(entry.mustPreserve) &&
-    entry.mustPreserve.length > 0 &&
-    entry.mustPreserve.every(isString);
+    [
+      String(entry.id) === entry.id,
+      !ids.has(entry.id),
+      ["human", "orchestrator"].includes(entry.audience),
+      String(entry.prompt) === entry.prompt,
+      String(entry.expected) === entry.expected,
+      Array.isArray(entry.mustPreserve),
+      entry.mustPreserve?.length > 0,
+      entry.mustPreserve?.every((item) => String(item) === item),
+    ].every(Boolean);
 
   if (!valid) {
     throw new Error(`invalid matched case: ${entry?.id ?? "unknown"}`);

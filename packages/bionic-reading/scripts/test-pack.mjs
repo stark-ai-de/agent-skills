@@ -34,11 +34,13 @@ try {
   );
 
   assert.equal(output, "**Read**ing **hel**ps");
+
   const prompt = execFileSync(
     "npm",
     ["exec", "--offline", "--", "bionic-reading", "prompt", "--json"],
     { cwd: directory, encoding: "utf-8" },
   );
+
   assert.equal(JSON.parse(prompt).operation, "prompt");
   console.log("packed core import smoke test passed");
 } finally {

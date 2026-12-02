@@ -1,6 +1,5 @@
-export { DEFAULT_BIONIC_OPTIONS } from "./core/options.js";
-export { MAX_MARKDOWN_BYTES } from "./core/options.js";
-export type { BionicOptions } from "./core/options.js";
-export type { RenderContext } from "./core/options.js";
-export type { TransformResult } from "./core/options.js";
+// This package entrypoint intentionally forwards the complete stable options contract.
+// eslint-disable-next-line eslint-js/no-restricted-syntax
+export * from "./core/options.js";
+
 export { transformMarkdown } from "./core/markdown.js";

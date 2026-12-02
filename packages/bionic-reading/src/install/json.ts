@@ -1,49 +1,60 @@
-import { applyEdits, modify, parse, parseTree } from 'jsonc-parser';
-import type { Node, ParseError } from 'jsonc-parser';
+import { applyEdits, getNodeValue, modify, parseTree } from "jsonc-parser";
+import type { Node, ParseError } from "jsonc-parser";
 
-function duplicateProperty(node: Node, path: string[] = []): string | null {
-  if (node.type === "object") {
-    const seen = new Set<string>();
+const children = (node: Node) => node.children ?? [];
 
-    for (const property of node.children ?? []) {
-      const key = String(property.children?.[0]?.value ?? "");
+const checkProperties = (node: Node, prefix: string[]) => {
+  const seen = new Set<string>();
 
-      if (seen.has(key)) {return [...path, key].join(".");}
-      seen.add(key);
-      const nested = property.children?.[1];
+  for (const property of children(node)) {
+    const [keyNode, value] = children(property);
+    const key = String(keyNode?.value ?? "");
+    const location = [...prefix, key];
 
-      if (nested) {
-        const duplicate = duplicateProperty(nested, [...path, key]);
-
-        if (duplicate) {return duplicate;}
-      }
+    if (seen.has(key)) {
+      throw new Error(`duplicate-key:${location.join(".")}`);
     }
-  } else
-    {for (const child of node.children ?? []) {
-      const duplicate = duplicateProperty(child, path);
-      if (duplicate) return duplicate;
-    }}
-  return null;
-}
 
-export function parseObject(source: string, allowComments: boolean): Record<string, unknown> {
+    seen.add(key);
+
+    if (value) {
+      checkDuplicates(value, location);
+    }
+  }
+};
+
+const checkDuplicates = (node: Node, prefix: string[]) => {
+  if (node.type === "object") {
+    checkProperties(node, prefix);
+
+    return;
+  }
+
+  for (const child of children(node)) {
+    checkDuplicates(child, prefix);
+  }
+};
+
+export const parseObject = (source: string, allowComments: boolean) => {
   const errors: ParseError[] = [];
   const options = { allowTrailingComma: allowComments, disallowComments: !allowComments };
   const tree = parseTree(source, errors, options);
 
-  if (!tree || tree.type !== "object" || errors.length) {throw new Error("invalid-json");}
-  const duplicate = duplicateProperty(tree);
+  if (!tree || tree.type !== "object" || errors.length) {
+    throw new Error("invalid-json");
+  }
 
-  if (duplicate) {throw new Error(`duplicate-key:${duplicate}`);}
-  return parse(source, [], options) as Record<string, unknown>;
-}
+  checkDuplicates(tree, []);
 
-export function setJsonValue(
+  return getNodeValue(tree);
+};
+
+export const setJsonValue = (
   source: string,
   jsonPath: (string | number)[],
-  value: unknown,
-): string {
-  return applyEdits(
+  value: Parameters<typeof modify>[2],
+): string =>
+  applyEdits(
     source,
     modify(source, jsonPath, value, {
       formattingOptions: {
@@ -53,4 +64,3 @@ export function setJsonValue(
       },
     }),
   );
-}

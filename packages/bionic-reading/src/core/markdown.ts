@@ -30,9 +30,7 @@ const preflight = (
     return unchanged(markdown, "size-limit");
   }
 
-  return /\\\(|\\\)|\\\[|\\\]/u.test(markdown)
-    ? unchanged(markdown, "unsafe-markdown")
-    : undefined;
+  return /\\\(|\\\)|\\\[|\\\]/u.test(markdown) ? unchanged(markdown, "unsafe-markdown") : undefined;
 };
 
 export const transformMarkdown = (

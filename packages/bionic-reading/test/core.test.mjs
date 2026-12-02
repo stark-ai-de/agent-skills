@@ -4,8 +4,9 @@ import test from "node:test";
 import { DEFAULT_BIONIC_OPTIONS, MAX_MARKDOWN_BYTES, transformMarkdown } from "../dist/index.js";
 
 const complete = { isStreaming: false };
-const fixture = async (name, kind) =>
-  readFile(new URL(`./fixtures/markdown/${name}.${kind}.md`, import.meta.url), "utf8");
+
+const fixture = (name, kind) =>
+  readFile(new URL(`fixtures/markdown/${name}.${kind}.md`, import.meta.url), "utf-8");
 
 test("golden default transform", async () => {
   const input = await fixture("basic", "input");
@@ -34,20 +35,22 @@ test("short words remain plain and disabled input is byte-identical", () => {
 
 test("preserves Markdown and technical boundaries", async () => {
   const input = await readFile(
-    new URL("./fixtures/markdown/preservation.input.fixture", import.meta.url),
-    "utf8",
+    new URL("fixtures/markdown/preservation.input.fixture", import.meta.url),
+    "utf-8",
   );
+
   const expected = await readFile(
-    new URL("./fixtures/markdown/preservation.expected.fixture", import.meta.url),
-    "utf8",
+    new URL("fixtures/markdown/preservation.expected.fixture", import.meta.url),
+    "utf-8",
   );
+
   assert.equal(transformMarkdown(input, DEFAULT_BIONIC_OPTIONS, complete).markdown, expected);
 });
 
 test("preserves combining graphemes, emoji, flags, escapes and entities", () => {
   const input = "Cafe\u0301 reading 👩‍💻 🇩🇪";
   const output = transformMarkdown(input, DEFAULT_BIONIC_OPTIONS, complete).markdown;
-  assert.match(output, /\*\*Ca\*\*fé/);
+  assert.match(output, /\*\*Ca\*\*fé/u);
   assert.match(output, /👩‍💻 🇩🇪/u);
   const encoded = "escaped\\*word &amp; focus";
   assert.equal(transformMarkdown(encoded, DEFAULT_BIONIC_OPTIONS, complete).markdown, encoded);
@@ -89,8 +92,10 @@ test("preserves frontmatter, definitions, autolinks, indented code and images", 
     "    Reading focus in code\n",
     '![Reading focus](image.png "Reading focus")',
   ];
+
   for (const input of cases) {
     const result = transformMarkdown(input, DEFAULT_BIONIC_OPTIONS, complete).markdown;
+
     if (input.includes("\n\nReading focus")) {
       assert.equal(
         result.slice(0, result.lastIndexOf("\n\n") + 2),
@@ -118,6 +123,7 @@ test("every streaming prefix is byte-identical", () => {
     "[Reading][ref]\n\n[ref]: https://example.com",
     "Reading $x + y$ focus",
   ];
+
   for (const input of cases) {
     for (let index = 0; index <= input.length; index += 1) {
       const prefix = input.slice(0, index);
@@ -128,6 +134,7 @@ test("every streaming prefix is byte-identical", () => {
       });
     }
   }
+
   assert.equal(transformMarkdown(cases[1], DEFAULT_BIONIC_OPTIONS, complete).changed, true);
 });
 
@@ -138,8 +145,10 @@ test("rejects invalid options and over-limit UTF-8 input", () => {
     { enabled: true, prefixRatio: 0.91, minWordLength: 3 },
     { enabled: true, prefixRatio: 0.5, minWordLength: 1 },
     { enabled: true, prefixRatio: 0.5, minWordLength: 2.5 },
-  ])
+  ]) {
     assert.equal(transformMarkdown("Reading", options, complete).skippedReason, "invalid-options");
+  }
+
   const large = "é".repeat(MAX_MARKDOWN_BYTES / 2 + 1);
   assert.deepEqual(transformMarkdown(large, DEFAULT_BIONIC_OPTIONS, complete), {
     markdown: large,

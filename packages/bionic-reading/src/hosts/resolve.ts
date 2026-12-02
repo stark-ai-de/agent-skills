@@ -6,7 +6,7 @@ import type { AgentId, Target } from "../install/target-types.js";
 
 const execFileAsync = promisify(execFile);
 
-async function detectVersion(agent: AgentId): Promise<string | null> {
+const detectVersion = async (agent: AgentId): Promise<string | null> => {
   const executable = agent === "claude-code" ? "claude" : agent;
 
   try {
@@ -21,26 +21,29 @@ async function detectVersion(agent: AgentId): Promise<string | null> {
   } catch {
     return null;
   }
-}
+};
 
-export async function resolveTarget(agent: AgentId, explicitRoot?: string): Promise<Target> {
-  let configRoot = explicitRoot;
+const defaultRoot = (agent: AgentId): string => {
+  const roots: Record<AgentId, () => string> = {
+    codex: () => process.env.CODEX_HOME ?? path.join(os.homedir(), ".codex"),
+    "claude-code": () => process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude"),
+    opencode: () =>
+      path.join(process.env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config"), "opencode"),
+    pi: () => process.env.PI_CODING_AGENT_DIR ?? path.join(os.homedir(), ".pi", "agent"),
+  };
+
+  return roots[agent]();
+};
+
+export const resolveTarget = async (agent: AgentId, explicitRoot?: string): Promise<Target> => {
+  const configRoot = explicitRoot ?? defaultRoot(agent);
   const evidence = [explicitRoot ? "explicit config root" : "documented personal profile"];
-
-  if (!configRoot) {
-    if (agent === "codex") {configRoot = process.env.CODEX_HOME ?? path.join(os.homedir(), ".codex");}
-    else if (agent === "claude-code")
-      {configRoot = process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude");}
-    else if (agent === "opencode")
-      {configRoot = path.join(
-        process.env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config"),
-        "opencode",
-      );}
-    else {configRoot = process.env.PI_CODING_AGENT_DIR ?? path.join(os.homedir(), ".pi", "agent");}
-  }
 
   const version = await detectVersion(agent);
 
-  if (version) {evidence.push(`verified ${agent} --version`);}
+  if (version) {
+    evidence.push(`verified ${agent} --version`);
+  }
+
   return { agent, version, configRoot: path.resolve(configRoot), scope: "user", evidence };
-}
+};

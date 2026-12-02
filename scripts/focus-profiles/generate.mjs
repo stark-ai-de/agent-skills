@@ -1,83 +1,133 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import path from "node:path";
 
-const scriptDir = dirname(fileURLToPath(import.meta.url));
+const scriptDir = import.meta.dirname;
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 const decode = (bundle, name) => Buffer.from(bundle[name], "base64");
 
-function adapt(name, source) {
-  let body = source
-    .toString("utf8")
-    .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n+/, "")
-    .replace(/^# .*\r?\n+/, "");
-  body = body.replace(/^## Persistence\r?\n[\s\S]*?(?=^## )/m, "");
+const adaptProfileBody = (name, initialBody) => {
+  let body = initialBody;
+
   if (name === "i-have-adhd") {
-    body = body.replace(/^The reader has ADHD\.[\s\S]*?(?=^## Rules)/m, "");
-    body = body.replace(/^### 6\. Give specific time estimates\r?\n[\s\S]*?(?=^### 7\.)/m, "");
+    body = body.replace(/^The reader has ADHD\.[\s\S]*?(?=^## Rules)/mu, "");
+    body = body.replace(/^### 6\. Give specific time estimates\r?\n[\s\S]*?(?=^### 7\.)/mu, "");
     body = body.replace(
       'If anything is left open, name ONE thing the reader can do in under two minutes. Even "open the file" counts.',
       "If anything is left open, name ONE concrete next action.",
     );
-    body = body.replace(/^If the harness has a task or plan tool,[\s\S]*?as prose\.\r?\n+/m, "");
-    body = body.replace(/^3\. Debug spiral\.[\s\S]*?question\.\r?\n/m, "");
-    body = body.replace(/^6\. A rule fights the harness\.[\s\S]*?shape stays\.\r?\n/m, "");
+    body = body.replace(/^If the harness has a task or plan tool,[\s\S]*?as prose\.\r?\n+/mu, "");
+    body = body.replace(/^3\. Debug spiral\.[\s\S]*?question\.\r?\n/mu, "");
+    body = body.replace(/^6\. A rule fights the harness\.[\s\S]*?shape stays\.\r?\n/mu, "");
     body = body
-      .replace(/### 7\./, "### 6.")
-      .replace(/### 8\./, "### 7.")
-      .replace(/### 9\./, "### 8.")
-      .replace(/### 10\./, "### 9.");
+      .replace(/### 7\./u, "### 6.")
+      .replace(/### 8\./u, "### 7.")
+      .replace(/### 9\./u, "### 8.")
+      .replace(/### 10\./u, "### 9.");
   }
+
   if (name === "caveman") {
-    body = body.replace(/^### 7\. Tool runs:[\s\S]*?(?=^### 8\.)/m, "");
-    body = body.replace(/### 8\./, "### 7.").replace(/### 9\./, "### 8.");
-    body = body.replace(/^6\. Harness asks[\s\S]*?how\.\r?\n/m, "");
+    body = body.replace(/^### 7\. Tool runs:[\s\S]*?(?=^### 8\.)/mu, "");
+    body = body.replace(/### 8\./u, "### 7.").replace(/### 9\./u, "### 8.");
+    body = body.replace(/^6\. Harness asks[\s\S]*?how\.\r?\n/mu, "");
   }
+
   if (name === "ultracave" || name === "megacave") {
-    body = body.replace(/^### 5\. Tool runs\r?\n[\s\S]*?(?=^### 6\.)/m, "");
-    body = body.replace(/### 6\./, "### 5.");
-    body = body.replace(/ Harness asks for a status line\./g, "");
+    body = body.replace(/^### 5\. Tool runs\r?\n[\s\S]*?(?=^### 6\.)/mu, "");
+    body = body.replace(/### 6\./u, "### 5.");
+    body = body.replaceAll(" Harness asks for a status line.", "");
   }
-  if (name === "ponytail") body = body.replace(/^Active for the whole session.*\r?\n+/m, "");
-  const title =
-    name === "i-have-adhd"
-      ? "I Have ADHD presentation"
-      : name === "ponytail"
-        ? "Ponytail coding strategy"
-        : `${name[0].toUpperCase()}${name.slice(1)} presentation`;
+
+  if (name === "ponytail") {
+    body = body.replace(/^Active for the whole session.*\r?\n+/mu, "");
+  }
+
+  return body;
+};
+
+const adapt = (name, source) => {
+  const initialBody = source
+    .toString("utf-8")
+    .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n+/u, "")
+    .replace(/^# .*\r?\n+/u, "")
+    .replace(/^## Persistence\r?\n[\s\S]*?(?=^## )/mu, "");
+
+  const body = adaptProfileBody(name, initialBody);
+
+  const titles = {
+    "i-have-adhd": "I Have ADHD presentation",
+    ponytail: "Ponytail coding strategy",
+  };
+  const title = titles[name] ?? `${name[0].toUpperCase()}${name.slice(1)} presentation`;
+
   return Buffer.from(
     `# ${title}\n\n> Modified extract from the pinned upstream instructions. Focus owns activation, routing, scope, and state. Upstream triggers, persistence, hooks, installers, and independent entry points are excluded.\n\n${body.trim()}\n`,
   );
-}
+};
+
+const buildProfileEntries = (profiles, bundle) =>
+  profiles.map((profile) => {
+    const source = decode(bundle, `${profile.name}.source`);
+
+    if (sha256(source) !== profile.sha256) {
+      throw new Error(`locked source drift: ${profile.name}`);
+    }
+
+    const data = adapt(profile.name, source);
+
+    if (profile.outputSha256 && sha256(data) !== profile.outputSha256) {
+      throw new Error(`adapted output drift: ${profile.name}`);
+    }
+
+    return { path: `references/profiles/${profile.name}.md`, data };
+  });
+
+const buildLicenseEntries = (exact, bundle) =>
+  exact.map(([entryPath, name, digest]) => {
+    const data = decode(bundle, name);
+
+    if (sha256(data) !== digest) {
+      throw new Error(`locked license/notice drift: ${name}`);
+    }
+
+    return { path: entryPath, data };
+  });
 
 /** Complete allowlisted package tree. `root` is repository root; `skillRoot` may select admitted public source. */
-export async function generateProfileEntries(root, { skillRoot, dependencyFile } = {}) {
-  root = resolve(root);
-  skillRoot = skillRoot
-    ? resolve(skillRoot)
-    : join(root, "incubator/skills/productivity/focus-mode");
-  const lockBytes = await readFile(join(scriptDir, "source-lock.json"));
+// The explicit allowlist stays together so reviewers can audit the complete package tree in one place.
+// eslint-disable-next-line max-lines-per-function
+export const generateProfileEntries = async (root, { skillRoot, dependencyFile } = {}) => {
+  const resolvedRoot = path.resolve(root);
+
+  const resolvedSkillRoot = skillRoot
+    ? path.resolve(skillRoot)
+    : path.join(resolvedRoot, "incubator/skills/productivity/focus-mode");
+
+  const lockBytes = await readFile(path.join(scriptDir, "source-lock.json"));
+
   const lock = JSON.parse(lockBytes);
+
   const bundle = JSON.parse(
-    await readFile(dependencyFile ?? join(scriptDir, "dependencies/v1/files.json"), "utf8"),
+    await readFile(dependencyFile ?? path.join(scriptDir, "dependencies/v1/files.json"), "utf-8"),
   );
-  const profiles = [...lock.profiles].sort((a, b) => a.name.localeCompare(b.name));
-  if (profiles.length !== 5 || new Set(profiles.map(({ name }) => name)).size !== 5)
+
+  const profiles = lock.profiles.toSorted((a, b) => a.name.localeCompare(b.name));
+
+  if (profiles.length !== 5 || new Set(profiles.map(({ name }) => name)).size !== 5) {
     throw new Error("lock must contain exactly five unique profiles");
-  const entries = [
-    { path: "SKILL.md", data: await readFile(join(skillRoot, "SKILL.md")) },
-    { path: "agents/openai.yaml", data: await readFile(join(skillRoot, "agents/openai.yaml")) },
-  ];
-  for (const profile of profiles) {
-    const source = decode(bundle, `${profile.name}.source`);
-    if (sha256(source) !== profile.sha256) throw new Error(`locked source drift: ${profile.name}`);
-    const data = adapt(profile.name, source);
-    if (profile.outputSha256 && sha256(data) !== profile.outputSha256)
-      throw new Error(`adapted output drift: ${profile.name}`);
-    entries.push({ path: `references/profiles/${profile.name}.md`, data });
   }
+
+  const entries = [
+    { path: "SKILL.md", data: await readFile(path.join(resolvedSkillRoot, "SKILL.md")) },
+    {
+      path: "agents/openai.yaml",
+      data: await readFile(path.join(resolvedSkillRoot, "agents/openai.yaml")),
+    },
+    ...buildProfileEntries(profiles, bundle),
+  ];
+
   const caveman = lock.profiles.find((p) => p.name === "caveman");
+
   const exact = [
     [
       "licenses/i-have-adhd-MIT.txt",
@@ -98,27 +148,26 @@ export async function generateProfileEntries(root, { skillRoot, dependencyFile }
     ["licenses/caveman-NOTICE.txt", "caveman.NOTICE", caveman.noticeSha256.NOTICE],
     ["licenses/caveman-LICENSING.md", "caveman.LICENSING.md", caveman.noticeSha256["LICENSING.md"]],
   ];
-  for (const [path, name, digest] of exact) {
-    const data = decode(bundle, name);
-    if (sha256(data) !== digest) throw new Error(`locked license/notice drift: ${name}`);
-    entries.push({ path, data });
-  }
-  entries.push({
+
+  entries.push(...buildLicenseEntries(exact, bundle), {
     path: "THIRD_PARTY_NOTICES.md",
     data: Buffer.from(
       "# Third-party notices\n\nThe five profile files are modified extracts generated from the source revisions in the manifest. Focus owns activation, routing, scope, and state. No upstream hook, installer, executable, proxy, configuration, metadata entry point, or state file is distributed.\n\n- I Have ADHD: Copyright (c) 2026 Ayoub Ghriss, MIT.\n- Caveman, Ultracave, Megacave: Copyright 2026 Julius Brussee, Apache-2.0; retained MIT and upstream NOTICE included. No upstream marks or logos are included.\n- Ponytail: Copyright (c) 2026 DietrichGebert, MIT.\n",
     ),
   });
+
   const files = Object.fromEntries(
-    entries
-      .filter(({ path }) => path.startsWith("references/profiles/"))
-      .map(({ path, data }) => [path, sha256(data)]),
+    entries.flatMap(({ path: entryPath, data }) =>
+      entryPath.startsWith("references/profiles/") ? [[entryPath, sha256(data)]] : [],
+    ),
   );
+
   entries.push({
     path: "references/profiles/manifest.json",
     data: Buffer.from(
       `${JSON.stringify({ schemaVersion: 1, sourceLockSha256: sha256(lockBytes), files }, null, 2)}\n`,
     ),
   });
+
   return entries;
-}
+};

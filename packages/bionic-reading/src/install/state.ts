@@ -1,46 +1,80 @@
 import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { CorruptStateError } from "./corrupt-state-error.js";
 import { statePath } from "./state-paths.js";
-import type { InstallationState } from "./state-types.js";
+import { stateHeader, stateSchema } from "./state-schema.js";
+import type { InstallationState, OwnedEffect } from "./state-types.js";
 import type { Target } from "./target-types.js";
 import { UnsupportedStateSchemaError } from "./unsupported-state-schema-error.js";
 
 export const RUNTIME_VERSION = "0.1.0";
 
-const parseState = (source: string): InstallationState => {
-  let parsed: unknown;
+const owned = (effect: OwnedEffect, state: InstallationState) => {
+  if (effect.kind === "pi-package") {
+    return (
+      state.target.agent === "pi" &&
+      effect.path === `npm:@stark-ai/bionic-reading@${state.installerVersion}`
+    );
+  }
 
+  const relative = path.relative(state.target.configRoot, effect.path);
+
+  return (
+    path.isAbsolute(effect.path) &&
+    relative !== "" &&
+    relative !== ".." &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  );
+};
+
+const decode = (source: string) => {
   try {
-    parsed = JSON.parse(source);
+    return JSON.parse(source);
   } catch {
     throw new CorruptStateError("Bionic Reading ownership state is not valid JSON.");
   }
+};
 
-  if (parsed === null) {
-    throw new CorruptStateError("Bionic Reading ownership state is not an object.");
+const parseState = (source: string, expected: Target): InstallationState => {
+  const document = decode(source);
+  const header = stateHeader.safeParse(document);
+
+  if (!header.success) {
+    throw new CorruptStateError("Invalid ownership state header.");
   }
 
-  // SAFETY: Required fields are checked below before returning the domain type.
-  const record = parsed as { schemaVersion?: unknown; effects?: unknown };
-
-  if (record.schemaVersion !== 1) {
-    throw new UnsupportedStateSchemaError(String(record.schemaVersion));
+  if (header.data.schemaVersion !== 1) {
+    throw new UnsupportedStateSchemaError(String(header.data.schemaVersion));
   }
 
-  if (!Array.isArray(record.effects)) {
-    throw new CorruptStateError("Bionic Reading ownership state has no valid effects inventory.");
+  const parsed = stateSchema.safeParse(document);
+
+  if (!parsed.success) {
+    throw new CorruptStateError("Invalid installation ownership data.");
   }
 
-  // SAFETY: Schema version and required effects inventory were validated above.
-  return record as InstallationState;
+  const state = parsed.data;
+
+  if (
+    state.target.agent !== expected.agent ||
+    path.resolve(state.target.configRoot) !== path.resolve(expected.configRoot)
+  ) {
+    throw new CorruptStateError("Ownership state belongs to another profile.");
+  }
+
+  if (!state.effects.every((effect) => owned(effect, state))) {
+    throw new CorruptStateError("Invalid installation effect target.");
+  }
+
+  return state;
 };
 
 export const readState = async (target: Target): Promise<InstallationState | null> => {
   try {
-    return parseState(await readFile(statePath(target), "utf-8"));
+    return parseState(await readFile(statePath(target), "utf-8"), target);
   } catch (error) {
-    // SAFETY: Node filesystem errors expose `code`; unexpected errors are rethrown.
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
       return null;
     }
 

@@ -113,6 +113,7 @@ export const buildFocusEntries = async ({
       .map((entry) => [entry.path, digest(entry.data)])
       .toSorted(([left], [right]) => left.localeCompare(right)),
   );
+
   entries.push({
     path: "source-manifest.json",
     data: json({

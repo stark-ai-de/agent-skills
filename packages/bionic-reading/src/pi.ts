@@ -4,18 +4,25 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { DEFAULT_BIONIC_OPTIONS, transformMarkdown } from "./index.js";
 import type { BionicOptions } from "./index.js";
+import { areValidOptions } from "./core/validate-options.js";
 
 export const PI_MAX_SYNCHRONOUS_MARKDOWN_BYTES = 2 * 1024;
 
 const readOptions = (): Readonly<BionicOptions> => {
-  const parsed = JSON.parse(
-    readFileSync(path.join(getAgentDir(), "bionic-reading.json"), "utf-8"),
-  ) as Partial<BionicOptions>;
+  const parsed = JSON.parse(readFileSync(path.join(getAgentDir(), "bionic-reading.json"), "utf-8"));
 
-  return Object.freeze({ ...DEFAULT_BIONIC_OPTIONS, ...parsed });
+  const options = { ...DEFAULT_BIONIC_OPTIONS, ...parsed };
+
+  if (!areValidOptions(options)) {
+    throw new Error("Invalid Bionic Reading options.");
+  }
+
+  return Object.freeze(options);
 };
 
-const registerBionicReading = (pi: ExtensionAPI): void => {
+const registerBionicReading = (
+  pi: Pick<ExtensionAPI, "registerMarkdownTransformer" | "registerCommand">,
+): void => {
   let enabled = true;
   let options: Readonly<BionicOptions> = DEFAULT_BIONIC_OPTIONS;
 
@@ -33,6 +40,7 @@ const registerBionicReading = (pi: ExtensionAPI): void => {
       if (context.messageType !== "assistant" || !enabled) {
         return markdown;
       }
+
       if (
         context.isStreaming ||
         Buffer.byteLength(markdown, "utf-8") > PI_MAX_SYNCHRONOUS_MARKDOWN_BYTES

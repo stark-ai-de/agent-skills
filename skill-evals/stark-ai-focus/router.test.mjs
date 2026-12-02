@@ -13,14 +13,17 @@ const root = path.resolve(import.meta.dirname, "../..");
 
 test("package API exposes only the canonical skill and runtime references", async () => {
   const entries = await generateProfileEntries(root);
-  const paths = entries.map(({ path }) => path);
+  const paths = entries.map(({ path: entryPath }) => entryPath);
+
   assert.equal(paths.length, 15);
   assert.deepEqual(
-    paths.filter((path) => path === "SKILL.md" || path.endsWith("/SKILL.md")),
+    paths.filter((entryPath) => entryPath === "SKILL.md" || entryPath.endsWith("/SKILL.md")),
     ["SKILL.md"],
   );
   assert.ok(
-    !paths.some((entry) => /(?:source-lock|templates|hooks?|state|installer|proxy|bin)/iu.test(entry)),
+    !paths.some((entry) =>
+      /(?:source-lock|templates|hooks?|state|installer|proxy|bin)/iu.test(entry),
+    ),
   );
   assert.ok(paths.includes("THIRD_PARTY_NOTICES.md"));
   assert.ok(paths.includes("references/profiles/megacave.md"));
@@ -76,6 +79,7 @@ test("matched fixture runner covers all baselines and labels only synthetic meas
         Object.values(perBaseline).every(({ samples }) => samples === 1),
     ),
   );
+
   const { stdout } = await exec(
     process.execPath,
     ["skill-evals/stark-ai-focus/run-matched-fixtures.mjs"],
