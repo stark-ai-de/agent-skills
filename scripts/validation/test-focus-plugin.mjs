@@ -36,15 +36,19 @@ const assertPayload = (files) => {
   const skills = [...files.keys()].filter((file) => file.endsWith("/SKILL.md")).toSorted();
   assert.deepEqual(skills, ["skills/bionic-reading/SKILL.md", "skills/focus-mode/SKILL.md"]);
   const provenance = JSON.parse(files.get("source-manifest.json"));
+
   for (const [name, data] of files) {
     if (name !== "source-manifest.json") {
       assert.equal(provenance.files[name], createHash("sha256").update(data).digest("hex"));
     }
+
     if (name.startsWith("skills/")) {
       assert.deepEqual(data, readFileSync(`incubator/skills/productivity/${name.slice(7)}`));
     }
+
     assert.doesNotMatch(name, /(?:node_modules|\.codex-plugin|(?:^|\/)hooks\/|\.(?:js|exe|sh)$)/u);
   }
+
   assert.equal(
     [...files.keys()].filter(
       (name) => name.startsWith("skills/focus-mode/references/profiles/") && name.endsWith(".md"),
@@ -74,8 +78,9 @@ test("reject non-deployable endpoint and channel inputs", async () => {
     "https://name:password@foo.org",
     "https://host.test",
     "https://foo.org/?key=x",
-  ])
-    {assert.throws(() => qualifiedUrl(url));}
+  ]) {
+    assert.throws(() => qualifiedUrl(url));
+  }
 
   await assert.rejects(
     buildFocusEntries({ channel: "release-now", endpoint: "https://foo.org" }),
@@ -113,11 +118,12 @@ test("reject drifted Reader URI and non-exact tool membership", () => {
     { tools: ["format_text"] },
     { tools: ["format_text", "open_reader", "set_preference"] },
     { tools: ["format_text", "format_text"] },
-  ])
-    {assert.throws(
+  ]) {
+    assert.throws(
       () => validateQualificationRecord({ ...qualification, ...patch }, source),
       /qualification evidence/u,
-    );}
+    );
+  }
 });
 
 test("reject untyped versions and non-canonical MCP endpoint", () => {
@@ -131,9 +137,10 @@ test("reject untyped versions and non-canonical MCP endpoint", () => {
     { endpoint: "https://FOCUS.stark-ai.de/mcp" },
     { endpoint: "https://focus.stark-ai.de/mcp/" },
     { endpoint: "https://focus.stark-ai.de/readyz" },
-  ])
-    {assert.throws(
+  ]) {
+    assert.throws(
       () => validateQualificationRecord({ ...qualification, ...patch }, source),
       /qualification evidence/u,
-    );}
+    );
+  }
 });

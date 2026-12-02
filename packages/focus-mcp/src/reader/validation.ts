@@ -1,3 +1,4 @@
+import { MAX_MARKDOWN_BYTES } from "../limits.js";
 import { input, success } from "../schema.js";
 
 const encoder = new TextEncoder();
@@ -5,7 +6,7 @@ const encoder = new TextEncoder();
 export const parseBridgeInput = (payload: Parameters<typeof input.safeParse>[0]) => {
   const result = input.safeParse(payload);
 
-  if (!result.success || encoder.encode(result.data.markdown).length > 256 * 1024) {
+  if (!result.success || encoder.encode(result.data.markdown).length > MAX_MARKDOWN_BYTES) {
     return;
   }
 

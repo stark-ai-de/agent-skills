@@ -293,6 +293,6 @@ const cli = {
 export const runCli = async (argv = process.argv.slice(2)): Promise<number> =>
   await cli.runCli(argv);
 
-if (import.meta.url === `file://${process.argv[1]?.replaceAll("\\", "/")}`) {
+if (import.meta.main) {
   process.exitCode = await runCli();
 }

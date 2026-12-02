@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
@@ -61,6 +62,22 @@ try {
   }
 
   const ready = await readyResponse.json();
+  const resourceDigest = createHash("sha256").update(html).digest("hex");
+  assert.equal(ready.ready, true, "Deployment did not report readiness.");
+  assert.equal(
+    ready.resourceDigest,
+    resourceDigest,
+    "Reader bytes differ from deployment provenance.",
+  );
+
+  const markdown = "Reading helps";
+  const [formatted, original] = await Promise.all([
+    client.callTool({ name: "format_text", arguments: { markdown } }),
+    client.callTool({ name: "open_reader", arguments: { markdown, options: { enabled: false } } }),
+  ]);
+  assert.equal(formatted.structuredContent?.markdown, "**Read**ing **hel**ps");
+  assert.equal(original.structuredContent?.markdown, markdown);
+  assert.equal(original.structuredContent?.skippedReason, "disabled");
 
   if (ready.serviceDigest !== args["service-digest"]) {
     throw new Error(
@@ -72,7 +89,7 @@ try {
     endpoint: endpoint.href,
     observedAt: new Date().toISOString(),
     serviceDigest: args["service-digest"],
-    resourceDigest: `sha256:${createHash("sha256").update(html).digest("hex")}`,
+    resourceDigest: `sha256:${resourceDigest}`,
     serviceVersion: ready.serviceVersion,
     formatterVersion: ready.formatterVersion,
     pluginVersion: args["plugin-version"],

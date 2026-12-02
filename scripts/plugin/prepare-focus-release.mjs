@@ -17,8 +17,9 @@ export const validateFocusReleaseInputs = ({
     const target = path.resolve(resolvedRoot, candidate);
     const rel = path.relative(resolvedRoot, target);
 
-    if (rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel))
-      {throw new Error(`${label} must stay inside repository`);}
+    if (rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+      throw new Error(`${label} must stay inside repository`);
+    }
 
     return target;
   };
@@ -26,8 +27,9 @@ export const validateFocusReleaseInputs = ({
   if (
     !/^stark-ai-focus-v\d+\.\d+\.\d+$/u.test(tag ?? "") ||
     !/^[a-f0-9]{64}$/u.test(expectedDigest ?? "")
-  )
-    {throw new Error("Expected approved Focus tag and ZIP digest");}
+  ) {
+    throw new Error("Expected approved Focus tag and ZIP digest");
+  }
 
   return {
     root: resolvedRoot,
@@ -36,6 +38,29 @@ export const validateFocusReleaseInputs = ({
     expectedDigest,
     output: resolveInside(output, "Output"),
   };
+};
+
+const hasNativeEvidence = (qualified, expectedDigest) =>
+  ["Chat", "Work"].every((host) =>
+    qualified.nativeObservations?.some(
+      (observation) =>
+        observation.host === host &&
+        observation.reader === true &&
+        observation.zipSha256 === expectedDigest,
+    ),
+  );
+
+const packageRelease = async ({ root, evidence, output, expectedDigest, source, qualified }) => {
+  const { packageFocus, validateQualificationRecord } = await import("./package-focus-plugin.mjs");
+  validateQualificationRecord(qualified, source);
+
+  return packageFocus({
+    root,
+    channel: "public",
+    evidence,
+    output,
+    expectedDigest,
+  });
 };
 
 export const prepareFocusRelease = async ({
@@ -52,6 +77,7 @@ export const prepareFocusRelease = async ({
     expectedDigest,
     output,
   });
+
   const releaseRoot = validated.root;
   const releaseTag = validated.tag;
   const releaseEvidence = validated.evidence;
@@ -62,41 +88,36 @@ export const prepareFocusRelease = async ({
     fs.readFileSync(path.join(releaseRoot, "plugins/stark-ai-focus.source.json"), "utf-8"),
   );
 
-  if (releaseTag !== `stark-ai-focus-v${source.version}`)
-    {throw new Error("Focus tag differs from descriptor version");}
+  if (releaseTag !== `stark-ai-focus-v${source.version}`) {
+    throw new Error("Focus tag differs from descriptor version");
+  }
 
   const revision = (ref) =>
     execFileSync("git", ["rev-parse", ref], { cwd: releaseRoot, encoding: "utf-8" }).trim();
 
   const commit = revision("HEAD");
 
-  if (revision(`refs/tags/${releaseTag}^{commit}`) !== commit)
-    {throw new Error("Focus tag differs from checkout");}
+  if (revision(`refs/tags/${releaseTag}^{commit}`) !== commit) {
+    throw new Error("Focus tag differs from checkout");
+  }
 
   const qualified = JSON.parse(fs.readFileSync(releaseEvidence, "utf-8"));
 
-  if (!qualified.rollback?.verified) {throw new Error("Focus evidence lacks verified rollback");}
+  if (!qualified.rollback?.verified) {
+    throw new Error("Focus evidence lacks verified rollback");
+  }
 
-  if (
-    !["Chat", "Work"].every((host) =>
-      qualified.nativeObservations?.some(
-        (observation) =>
-          observation.host === host &&
-          observation.reader === true &&
-          observation.zipSha256 === releaseDigest,
-      ),
-    )
-  )
-    {throw new Error("Exact ZIP requires Chat and Work Reader evidence");}
+  if (!hasNativeEvidence(qualified, releaseDigest)) {
+    throw new Error("Exact ZIP requires Chat and Work Reader evidence");
+  }
 
-  const { packageFocus, validateQualificationRecord } = await import("./package-focus-plugin.mjs");
-  validateQualificationRecord(qualified, source);
-  const result = await packageFocus({
+  const result = await packageRelease({
     root: releaseRoot,
-    channel: "public",
     evidence: releaseEvidence,
     output: releaseOutput,
     expectedDigest: releaseDigest,
+    source,
+    qualified,
   });
 
   return {

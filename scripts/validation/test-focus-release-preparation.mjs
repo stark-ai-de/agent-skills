@@ -17,7 +17,7 @@ test("component workflows are manual, protected, immutable-ref releases without 
 
   for (const text of [focus, bionic]) {
     assert.match(text, /workflow_dispatch:/u);
-    assert.doesNotMatch(text, /\bnpm publish\b|plugins\.openai\.com|marketplace/ui);
+    assert.doesNotMatch(text, /\bnpm publish\b|plugins\.openai\.com|marketplace/iu);
     assert.match(text, /persist-credentials: false/u);
     assert.match(text, /sha256sum/u);
   }
@@ -31,7 +31,7 @@ test("component workflows are manual, protected, immutable-ref releases without 
 
 test("MCP deployment is isolated to linked Vercel project and explicit rollback", () => {
   const text = workflow("deploy-focus-mcp.yml");
-  assert.match(text, /environment: focus-mcp-production/ug);
+  assert.match(text, /environment: focus-mcp-production/gu);
   assert.match(text, /VERCEL_FOCUS_MCP_PROJECT_ID/u);
   assert.match(text, /--scope servrox-solutions/u);
   assert.match(text, /deploy --prebuilt --prod/u);
@@ -66,8 +66,15 @@ test("Focus preparation rejects traversal and malformed immutable identity", () 
 });
 
 test("Focus preparation and packaging use one tagged digest representation", () => {
-  const prepare = readFileSync(path.join(root, "scripts/plugin/prepare-focus-release.mjs"), "utf-8");
-  const packager = readFileSync(path.join(root, "scripts/plugin/package-focus-plugin.mjs"), "utf-8");
+  const prepare = readFileSync(
+    path.join(root, "scripts/plugin/prepare-focus-release.mjs"),
+    "utf-8",
+  );
+
+  const packager = readFileSync(
+    path.join(root, "scripts/plugin/package-focus-plugin.mjs"),
+    "utf-8",
+  );
 
   const qualificationSchema = readFileSync(
     path.join(root, "plugins/stark-ai-focus.qualification.schema.json"),
