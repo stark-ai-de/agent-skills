@@ -14,7 +14,7 @@
     ".": "./dist/index.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/build-reader.mjs && node scripts/write-provenance.mjs",
+    "build": "node scripts/write-build-info.mjs && tsc -p tsconfig.json && node scripts/build-reader.mjs && node scripts/write-provenance.mjs",
     "start": "node dist/server.js",
     "test": "node --import tsx --test test/*.test.ts",
     "test:ui": "node --import tsx --test test/reader-ui.test.ts",
@@ -34,10 +34,11 @@
   "devDependencies": {
     "@types/node": "24.10.1",
     "esbuild": "0.27.1",
+    "jsdom": "27.2.0",
     "tsx": "4.21.0",
     "typescript": "7.0.2"
   },
   "engines": {
-    "node": ">=24.18.0"
+    "node": "24.x"
   }
 }

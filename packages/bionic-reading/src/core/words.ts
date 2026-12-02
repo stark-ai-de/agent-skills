@@ -14,18 +14,16 @@ const TECHNICAL_TOKEN =
   /^(?:https?:\/\/|www\.|--?\p{L}|[A-Za-z]:[\\/]|\.{0,2}\/|\/)|(?:@|[\\/]|_|\.[A-Za-z0-9]|[a-z][A-Z]|\d+\.\d+)|^\d+(?:[.,:]\d+)*$/u;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
-function tokenBounds(text: string, index: number, length: number): [number, number] {
-  let start = index;
-  let end = index + length;
-  while (start > 0 && !/\s/u.test(text[start - 1] ?? "")) start -= 1;
-  while (end < text.length && !/\s/u.test(text[end] ?? "")) end += 1;
-  return [start, end];
-}
-
-function isTechnical(text: string, index: number, length: number): boolean {
-  const [start, end] = tokenBounds(text, index, length);
-  const token = text.slice(start, end).replace(/^[('"`]+|[),;:'"`!?]+$/gu, "");
-  return TECHNICAL_TOKEN.test(token) || EMAIL.test(token);
+function technicalRanges(text: string): Array<readonly [number, number]> {
+  const ranges: Array<readonly [number, number]> = [];
+  for (const match of text.matchAll(/\S+/gu)) {
+    const raw = match[0];
+    const token = raw.replace(/^[('"`]+|[),;:'"`!?]+$/gu, "");
+    if (TECHNICAL_TOKEN.test(token) || EMAIL.test(token)) {
+      ranges.push([match.index, match.index + raw.length]);
+    }
+  }
+  return ranges;
 }
 
 export function wordEdits(
@@ -35,8 +33,19 @@ export function wordEdits(
   blockedAtEnd: boolean,
 ): WordEdit[] {
   const edits: WordEdit[] = [];
+  const blocked = technicalRanges(text);
+  let blockedIndex = 0;
   for (const part of wordSegmenter.segment(text)) {
-    if (!part.isWordLike || isTechnical(text, part.index, part.segment.length)) continue;
+    while ((blocked[blockedIndex]?.[1] ?? Number.POSITIVE_INFINITY) <= part.index)
+      blockedIndex += 1;
+    const blockedRange = blocked[blockedIndex];
+    if (
+      !part.isWordLike ||
+      (blockedRange !== undefined &&
+        part.index < blockedRange[1] &&
+        part.index + part.segment.length > blockedRange[0])
+    )
+      continue;
     const graphemes = [...graphemeSegmenter.segment(part.segment)].map((item) => item.segment);
     if (graphemes.length < options.minWordLength) continue;
     if (

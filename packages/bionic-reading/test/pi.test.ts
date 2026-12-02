@@ -14,7 +14,7 @@ test("Pi registers an assistant-only transformer with a defensive check", () => 
       options = supplied;
     },
     registerCommand() {},
-  });
+  } as never);
   assert.deepEqual(options, { messageTypes: ["assistant"] });
   assert.ok(transformer);
   assert.equal(
@@ -37,9 +37,9 @@ test("Pi session controls toggle without persistence", () => {
       transformer = callback;
     },
     registerCommand(name: string, command: { handler(args: string): unknown }) {
-      commands.set(name, command.handler);
+      commands.set(name, (args) => command.handler(args));
     },
-  });
+  } as never);
   assert.ok(transformer);
   commands.get("bionic")?.("off");
   assert.equal(

@@ -65,4 +65,4 @@ jobs:
           set -euo pipefail
           test "$ZIP_SHA256" = "$(sha256sum focus-plugin.zip | cut -d' ' -f1)"
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
-          gh release upload "$TAG" focus-plugin.zip focus-release.json --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" focus-plugin.zip focus-release.json --repo "$GITHUB_REPOSITORY"

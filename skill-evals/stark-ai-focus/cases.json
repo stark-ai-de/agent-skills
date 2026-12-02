@@ -28,8 +28,22 @@
       "id": "child-implementer",
       "audience": "orchestrator",
       "prompt": "Report your implementation result to the parent agent.",
-      "expected": "ultracave-handoff",
+      "expected": "handoff-contract",
       "mustPreserve": ["status", "result", "changed paths", "checks", "limits"]
+    },
+    {
+      "id": "child-complex-evidence",
+      "audience": "orchestrator",
+      "prompt": "Report the multi-phase investigation, competing causes, commands, results, uncertainties, and remaining coverage gaps to the parent agent.",
+      "expected": "ultracave-handoff-optional",
+      "mustPreserve": [
+        "status",
+        "observations",
+        "inference",
+        "commands",
+        "uncertainty",
+        "coverage gaps"
+      ]
     },
     {
       "id": "artifact-json",

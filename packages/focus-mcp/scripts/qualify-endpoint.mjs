@@ -38,6 +38,10 @@ try {
   });
   if (!readyResponse.ok) throw new Error(`Readiness failed: ${readyResponse.status}`);
   const ready = await readyResponse.json();
+  if (ready.serviceDigest !== args["service-digest"])
+    throw new Error(
+      `Deployed service digest mismatch: expected ${args["service-digest"]}, received ${ready.serviceDigest ?? "none"}.`,
+    );
   const receipt = {
     endpoint: endpoint.href,
     observedAt: new Date().toISOString(),

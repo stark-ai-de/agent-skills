@@ -49,6 +49,9 @@ export class ReaderController {
     this.revision++;
     this.status = this.options.enabled ? "Refresh required" : "Original";
   }
+  reportInvalidBridgeData() {
+    this.status = "Invalid Reader data";
+  }
   reset() {
     if (this.opening) this.options = { ...this.opening };
     this.result = undefined;

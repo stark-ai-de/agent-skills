@@ -1,9 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "pnpm run build",
+  "buildCommand": "pnpm --filter @stark-ai/bionic-reading build && pnpm run build",
   "functions": {
     "api/mcp.ts": {
       "maxDuration": 15,
+      "includeFiles": "dist/{reader-1.0.0.html,format-worker.js,provenance.json}"
+    },
+    "api/readyz.ts": {
+      "maxDuration": 5,
       "includeFiles": "dist/{reader-1.0.0.html,format-worker.js,provenance.json}"
     }
   },

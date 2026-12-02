@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { access, mkdir, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -102,12 +102,14 @@ test("public previews never expose unrelated configuration bytes", async () => {
 test("pending journal and cross-process lock block mutation", async () => {
   const selected = await target();
   const prepared = await planInstallation({ workflow: "setup", target: selected });
-  await mkdir(path.dirname(journalPath(selected)), { recursive: true });
-  await writeFile(journalPath(selected), '{"schemaVersion":1}\n');
+  const normalized = prepared.publicPlan.target;
+  await mkdir(path.dirname(journalPath(normalized)), { recursive: true });
+  await writeFile(journalPath(normalized), '{"schemaVersion":1}\n');
   assert.equal((await applyInstallation(prepared)).conflicts[0]?.code, "recovery-required");
-  await writeFile(journalPath(selected), "");
-  await mkdir(lockPath(selected), { recursive: true });
-  assert.equal((await applyInstallation(prepared)).conflicts[0]?.code, "lock-conflict");
+  await rm(journalPath(normalized));
+  const lockedPlan = await planInstallation({ workflow: "setup", target: selected });
+  await mkdir(lockPath(normalized), { recursive: true });
+  assert.equal((await applyInstallation(lockedPlan)).conflicts[0]?.code, "lock-conflict");
 });
 
 test("symlink escaping the selected profile is rejected", async () => {

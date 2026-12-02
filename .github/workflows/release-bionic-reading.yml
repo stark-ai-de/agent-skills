@@ -62,4 +62,4 @@ jobs:
           set -euo pipefail
           test "$ARTIFACT_SHA256" = "$(sha256sum bionic-reading.tgz | cut -d' ' -f1)"
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
-          gh release upload "$TAG" bionic-reading.tgz bionic-release.json --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" bionic-reading.tgz bionic-release.json --repo "$GITHUB_REPOSITORY"

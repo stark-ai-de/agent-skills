@@ -10,6 +10,8 @@ interface Job {
   reject: (error: unknown) => void;
   admitted: number;
   queueTimer: NodeJS.Timeout | undefined;
+  signal: AbortSignal | undefined;
+  abort: (() => void) | undefined;
 }
 interface Slot {
   worker: Worker;
@@ -26,8 +28,12 @@ export class FormatterWorkerPool {
   ) {
     for (let index = 0; index < size; index++) this.slots.push(this.createSlot());
   }
-  readonly format: Formatter = (markdown, options) =>
+  readonly format: Formatter = (markdown, options, signal) =>
     new Promise((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(new ReaderContractError("unavailable", "Request was cancelled."));
+        return;
+      }
       if (this.queue.length >= this.maxQueued && this.slots.every((slot) => slot.job)) {
         reject(new ReaderContractError("busy", "Reader is busy. Try again shortly.", 1000));
         return;
@@ -40,6 +46,8 @@ export class FormatterWorkerPool {
         reject,
         admitted: Date.now(),
         queueTimer: undefined,
+        signal,
+        abort: undefined,
       };
       job.queueTimer = setTimeout(
         () =>
@@ -50,6 +58,19 @@ export class FormatterWorkerPool {
         5_000,
       );
       this.queue.push(job);
+      job.abort = () => {
+        const queued = this.queue.indexOf(job);
+        if (queued >= 0) {
+          this.queue.splice(queued, 1);
+          if (job.queueTimer) clearTimeout(job.queueTimer);
+          job.reject(new ReaderContractError("unavailable", "Request was cancelled."));
+          return;
+        }
+        const slot = this.slots.find((candidate) => candidate.job === job);
+        if (slot)
+          this.replace(slot, new ReaderContractError("unavailable", "Request was cancelled."));
+      };
+      signal?.addEventListener("abort", job.abort, { once: true });
       this.dispatch();
     });
   private createSlot(): Slot {
@@ -97,6 +118,8 @@ export class FormatterWorkerPool {
   }
   private clear(slot: Slot) {
     if (slot.timer) clearTimeout(slot.timer);
+    if (slot.job?.signal && slot.job.abort)
+      slot.job.signal.removeEventListener("abort", slot.job.abort);
     slot.timer = undefined;
     slot.job = undefined;
   }
@@ -104,6 +127,8 @@ export class FormatterWorkerPool {
     const index = this.queue.indexOf(job);
     if (index >= 0) {
       this.queue.splice(index, 1);
+      if (job.signal && job.abort) job.signal.removeEventListener("abort", job.abort);
+      job.queueTimer = undefined;
       job.reject(error);
     }
   }

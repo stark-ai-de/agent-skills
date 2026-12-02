@@ -2,6 +2,7 @@ import { App } from "@modelcontextprotocol/ext-apps";
 import type { ReaderInput, ReaderResult } from "../contracts.js";
 import { ReaderController } from "./controller.js";
 import { renderSafeMarkdown } from "./render.js";
+import { parseBridgeInput, parseBridgeResult } from "./validation.js";
 
 const app = new App(
   { name: "stark AI Focus Reader", version: "1.0.0" },
@@ -84,12 +85,15 @@ function render() {
   copyFormatted.disabled = !state.canCopyFormatted;
 }
 app.addEventListener("toolinput", ({ arguments: args }) => {
-  reader.receiveInput(args as unknown as ReaderInput);
+  const input = parseBridgeInput(args);
+  if (input) reader.receiveInput(input);
+  else reader.reportInvalidBridgeData();
   render();
 });
 app.addEventListener("toolresult", (result) => {
-  const data = result.structuredContent as unknown as ReaderResult | undefined;
-  if (data?.ok) reader.receiveResult(data);
+  const data = parseBridgeResult(result.structuredContent);
+  if (data) reader.receiveResult(data);
+  else reader.reportInvalidBridgeData();
   render();
 });
 document.querySelectorAll<HTMLInputElement>("input[name=view]").forEach((input) =>

@@ -1,9 +1,21 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { lstat, mkdir, readlink, realpath, rename, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { planClaudeCode } from "../hosts/claude-code.js";
+import { planCodex } from "../hosts/codex.js";
+import { planOpenCode } from "../hosts/opencode.js";
+import { planPi } from "../hosts/pi.js";
 import { digest, readOptional } from "./edits.js";
-import { canonicalRoot, readState, RUNTIME_VERSION, statePath } from "./state.js";
+import {
+  canonicalRoot,
+  journalPath,
+  lockPath,
+  readState,
+  RUNTIME_VERSION,
+  statePath,
+  UnsupportedStateSchemaError,
+} from "./state.js";
 import type {
   InstallationState,
   OperationReceipt,
@@ -12,47 +24,122 @@ import type {
   PreparedOperation,
   Target,
 } from "./types.js";
-import { planCodex } from "../hosts/codex.js";
-import { planClaudeCode } from "../hosts/claude-code.js";
-import { planOpenCode } from "../hosts/opencode.js";
-import { planPi } from "../hosts/pi.js";
 
-const locks = new Set<string>();
 async function normalizeTarget(target: Target): Promise<Target> {
   return { ...target, configRoot: await canonicalRoot(target.configRoot) };
 }
-async function adapter(request: PlanRequest): Promise<PreparedInstallation> {
-  if (request.target.agent === "codex") return planCodex(request);
+
+async function adapter(
+  request: PlanRequest,
+  state: InstallationState | null,
+): Promise<PreparedInstallation> {
+  if (request.target.agent === "codex") return planCodex(request, state);
   if (request.target.agent === "claude-code") return planClaudeCode(request);
   if (request.target.agent === "opencode") return planOpenCode(request);
   return planPi(request);
 }
 
+function stateConflict(error: unknown): { code: string; message: string } {
+  return {
+    code: error instanceof UnsupportedStateSchemaError ? "unsupported-state-schema" : "corrupt-state",
+    message: error instanceof Error ? error.message : String(error),
+  };
+}
+
 export async function planInstallation(request: PlanRequest): Promise<PreparedInstallation> {
   const target = await normalizeTarget(request.target);
-  const normalized = { ...request, target } as PlanRequest;
-  const prepared = await adapter(normalized);
-  const existing = await readState(target);
-  if (request.workflow === "update" && existing === null)
+  let existing: InstallationState | null = null;
+  let readError: unknown = null;
+  try {
+    existing = await readState(target);
+  } catch (error) {
+    readError = error;
+  }
+
+  let normalized = { ...request, target } as PlanRequest;
+  if (request.workflow !== "uninstall" && existing) {
+    normalized = {
+      ...request,
+      target,
+      requestedStrategy:
+        request.requestedStrategy ?? (existing.strategy === "manual" ? "auto" : existing.strategy),
+      optionOverrides: { ...existing.options, ...request.optionOverrides },
+    };
+  }
+
+  const prepared = await adapter(normalized, existing);
+  if (readError) {
+    const conflict = stateConflict(readError);
+    prepared.publicPlan.conflicts.push({ ...conflict, target: statePath(target) });
+    prepared.execution.length = 0;
+    prepared.publicPlan.changes.length = 0;
+    return prepared;
+  }
+  if (request.workflow === "update" && existing === null) {
     prepared.publicPlan.conflicts.push({
       code: "not-installed",
       target: target.configRoot,
       message: "Update requires an owned installation.",
     });
+  }
+  if (request.workflow !== "uninstall" && target.version === null) {
+    prepared.publicPlan.conflicts.push({
+      code: "manual-required",
+      target: target.configRoot,
+      message: "The target host version could not be established; use the generated prompt or provide qualified host evidence.",
+    });
+    prepared.publicPlan.strategy = "manual";
+    prepared.execution.length = 0;
+    prepared.publicPlan.changes.length = 0;
+  }
+  if (
+    request.workflow !== "uninstall" &&
+    target.agent === "pi" &&
+    target.version !== null &&
+    target.version !== "1.7.0"
+  ) {
+    prepared.publicPlan.conflicts.push({
+      code: "manual-required",
+      target: target.configRoot,
+      message: `Pi ${target.version} is not in the exact qualified capability record.`,
+    });
+    prepared.publicPlan.strategy = "manual";
+    prepared.execution.length = 0;
+    prepared.publicPlan.changes.length = 0;
+  }
+  if (request.workflow === "uninstall" && existing === null && prepared.execution.length > 0) {
+    prepared.publicPlan.conflicts.push({
+      code: "missing-state",
+      target: target.configRoot,
+      message: "Ownership state is required before removing candidate artifacts.",
+    });
+    prepared.execution.length = 0;
+    prepared.publicPlan.changes.length = 0;
+  }
+
   if (prepared.publicPlan.conflicts.length === 0 && prepared.execution.length > 0) {
-    const ownedPaths = prepared.execution
-      .filter(
-        (item): item is Extract<PreparedOperation, { kind: "write-file" }> =>
-          item.kind === "write-file",
-      )
-      .map((item) => item.path);
+    const effects = prepared.execution.map((operation) =>
+      operation.kind === "write-file"
+        ? {
+            kind: operation.region?.kind ?? ("whole-file" as const),
+            path: operation.path,
+            beforeDigest: operation.region?.beforeDigest ?? digest(operation.before),
+            afterDigest: operation.region?.afterDigest ?? digest(operation.after),
+          }
+        : {
+            kind: "pi-package" as const,
+            path: operation.args.at(-1) ?? "@stark-ai/bionic-reading",
+            beforeDigest: null,
+            afterDigest: null,
+          },
+    );
     const state: InstallationState = {
       schemaVersion: 1,
       installerVersion: RUNTIME_VERSION,
       target,
       strategy: prepared.publicPlan.strategy,
       options: prepared.publicPlan.effectiveOptions,
-      ownedPaths,
+      effects,
       status: "installed",
     };
     const file = statePath(target);
@@ -68,7 +155,7 @@ export async function planInstallation(request: PlanRequest): Promise<PreparedIn
       preview:
         request.workflow === "uninstall"
           ? "Remove ownership state"
-          : "Record owned installation state",
+          : "Record Bionic Reading ownership metadata",
     });
   }
   prepared.publicPlan.planId = randomUUID();
@@ -85,9 +172,14 @@ async function atomicWrite(file: string, value: Buffer | null): Promise<void> {
   await writeFile(temporary, value);
   await rename(temporary, file);
 }
-function runProcess(operation: Extract<PreparedOperation, { kind: "process" }>): Promise<void> {
+
+function runProcess(
+  operation: Extract<PreparedOperation, { kind: "process" }>,
+  compensate = false,
+): Promise<void> {
+  const args = compensate ? operation.compensateArgs : operation.args;
   return new Promise((resolve, reject) => {
-    const child = spawn(operation.executable, operation.args, {
+    const child = spawn(operation.executable, args, {
       cwd: operation.cwd,
       shell: false,
       stdio: "ignore",
@@ -100,6 +192,7 @@ function runProcess(operation: Extract<PreparedOperation, { kind: "process" }>):
     );
   });
 }
+
 function receipt(
   prepared: PreparedInstallation,
   status: OperationReceipt["status"],
@@ -129,77 +222,162 @@ function receipt(
   };
 }
 
+async function assertPathContained(candidate: string, root: string): Promise<void> {
+  let resolved = candidate;
+  try {
+    const stat = await lstat(candidate);
+    resolved = stat.isSymbolicLink()
+      ? path.resolve(path.dirname(candidate), await readlink(candidate))
+      : await realpath(candidate);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    resolved = path.join(await canonicalRoot(path.dirname(candidate)), path.basename(candidate));
+  }
+  const relative = path.relative(root, resolved);
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+    throw new Error("path-outside-profile");
+  }
+}
+
 export async function applyInstallation(prepared: PreparedInstallation): Promise<OperationReceipt> {
-  if (prepared.publicPlan.conflicts.length)
+  if (prepared.publicPlan.conflicts.length) {
+    const firstCode = prepared.publicPlan.conflicts[0]?.code;
     return receipt(
       prepared,
-      prepared.publicPlan.conflicts[0]?.code === "not-installed" ? "not-installed" : "conflict",
+      firstCode === "not-installed"
+        ? "not-installed"
+        : firstCode === "manual-required"
+          ? "manual-required"
+          : "conflict",
       [],
     );
-  if (!prepared.execution.length)
+  }
+  if (!prepared.execution.length) {
     return receipt(
       prepared,
       prepared.request.workflow === "uninstall" ? "not-installed" : "unchanged",
       [],
     );
-  const key = prepared.publicPlan.target.configRoot;
-  if (locks.has(key)) {
+  }
+  const target = prepared.publicPlan.target;
+  if (await readOptional(journalPath(target))) {
     prepared.publicPlan.conflicts.push({
-      code: "lock-conflict",
-      target: key,
-      message: "Another Bionic Reading operation is active for this profile.",
+      code: "recovery-required",
+      target: journalPath(target),
+      message: "A pending Bionic Reading operation must be reconciled before another mutation.",
     });
     return receipt(prepared, "conflict", []);
   }
-  locks.add(key);
-  const changed: string[] = [];
-  const completed: Extract<PreparedOperation, { kind: "write-file" }>[] = [];
+
+  await mkdir(path.dirname(lockPath(target)), { recursive: true });
   try {
-    for (const operation of prepared.execution)
-      if (
-        operation.kind === "write-file" &&
-        digest(await readOptional(operation.path)) !== digest(operation.before)
-      ) {
-        prepared.publicPlan.conflicts.push({
-          code: "stale-plan",
-          target: operation.path,
-          message: "The target changed after planning.",
-        });
-        return receipt(prepared, "conflict", []);
-      }
+    await mkdir(lockPath(target));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+      prepared.publicPlan.conflicts.push({
+        code: "lock-conflict",
+        target: target.configRoot,
+        message: "Another Bionic Reading operation is active for this profile.",
+      });
+      return receipt(prepared, "conflict", []);
+    }
+    throw error;
+  }
+
+  const changed: string[] = [];
+  const completedFiles: Extract<PreparedOperation, { kind: "write-file" }>[] = [];
+  const completedProcesses: Extract<PreparedOperation, { kind: "process" }>[] = [];
+  try {
     for (const operation of prepared.execution) {
-      if (operation.kind === "process") await runProcess(operation);
-      else {
+      if (operation.kind === "write-file") {
+        try {
+          await assertPathContained(operation.path, target.configRoot);
+        } catch (error) {
+          if (error instanceof Error && error.message === "path-outside-profile") {
+            prepared.publicPlan.conflicts.push({ code: "path-outside-profile", target: operation.path, message: "A planned path resolves outside the selected profile." });
+            return receipt(prepared, "conflict", []);
+          }
+          throw error;
+        }
+        if (digest(await readOptional(operation.path)) !== digest(operation.before)) {
+          prepared.publicPlan.conflicts.push({
+            code: "stale-plan",
+            target: operation.path,
+            message: "The target changed after planning.",
+          });
+          return receipt(prepared, "conflict", []);
+        }
+      }
+    }
+    const journal = {
+      schemaVersion: 1,
+      planId: prepared.publicPlan.planId,
+      operations: prepared.execution.map((operation) =>
+        operation.kind === "write-file"
+          ? { kind: operation.kind, path: operation.path, beforeDigest: digest(operation.before), afterDigest: digest(operation.after) }
+          : { kind: operation.kind, executable: operation.executable, args: operation.args },
+      ),
+    };
+    await atomicWrite(journalPath(target), Buffer.from(`${JSON.stringify(journal, null, 2)}\n`));
+    for (const operation of prepared.execution) {
+      if (operation.kind === "process") {
+        await runProcess(operation);
+        completedProcesses.push(operation);
+      } else {
         await atomicWrite(operation.path, operation.after);
-        completed.push(operation);
+        completedFiles.push(operation);
         changed.push(operation.path);
       }
     }
+    await atomicWrite(journalPath(target), null);
     return receipt(
       prepared,
       prepared.request.workflow === "uninstall" ? "removed" : "configured",
       changed,
     );
   } catch (error) {
-    for (const operation of completed.reverse())
-      if (digest(await readOptional(operation.path)) === digest(operation.after))
+    for (const operation of completedFiles.reverse()) {
+      if (digest(await readOptional(operation.path)) === digest(operation.after)) {
         await atomicWrite(operation.path, operation.before);
+      }
+    }
+    for (const operation of completedProcesses.reverse()) {
+      try {
+        await runProcess(operation, true);
+      } catch {
+        // The retained journal reports native-package residue.
+      }
+    }
     prepared.publicPlan.conflicts.push({
       code: "operation-failed",
-      target: key,
+      target: target.configRoot,
       message: error instanceof Error ? error.message : String(error),
     });
     return receipt(prepared, "failed", changed);
   } finally {
-    locks.delete(key);
+    await rm(lockPath(target), { recursive: true, force: true });
   }
 }
 
 export async function inspectInstallation(target: Target): Promise<OperationReceipt> {
   const normalized = await normalizeTarget(target);
-  const state = await readState(normalized);
-  const prepared = await adapter({ workflow: "uninstall", target: normalized });
+  let state: InstallationState | null;
+  try {
+    state = await readState(normalized);
+  } catch (error) {
+    const prepared = await adapter({ workflow: "uninstall", target: normalized }, null);
+    prepared.execution.length = 0;
+    prepared.publicPlan.changes.length = 0;
+    const conflict = stateConflict(error);
+    prepared.publicPlan.conflicts.push({ ...conflict, target: statePath(normalized) });
+    return receipt(prepared, "conflict", []);
+  }
+  const prepared = await adapter({ workflow: "uninstall", target: normalized }, state);
   prepared.execution.length = 0;
   prepared.publicPlan.changes.length = 0;
+  if (await readOptional(journalPath(normalized))) {
+    prepared.publicPlan.conflicts.push({ code: "recovery-required", target: journalPath(normalized), message: "A pending operation requires manual reconciliation." });
+    return receipt(prepared, "conflict", []);
+  }
   return receipt(prepared, state ? "unchanged" : "not-installed", []);
 }

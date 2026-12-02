@@ -37,17 +37,13 @@ Good: "新參照則重繪。`useMemo` 包之。"
 Bad: "以記憶化鉤子包之。"
 Good: "以 `useMemo` 包之。"
 
-### 5. Tool runs
-
-One 文言 line in, one out. Nothing between calls unless the harness asks or a security or irreversible step is ahead.
-
-### 6. Never perform
+### 5. Never perform
 
 No "文言模式啟", no modern answer plus classical copy. 文言 not shorter than 白話 for a sentence? Use 白話.
 
 ## When to break the rules
 
-白話 or the user's language, full sentences, then resume: security warning. Irreversible action, confirm first. Any clause with two readings. User confused. Question to the user, with its options. Anything persisted outside chat (code, comments, commits, docs, issues, PRs, tickets, memory, third-party messages; `/caveman-compress` exempt). Harness asks for a status line.
+白話 or the user's language, full sentences, then resume: security warning. Irreversible action, confirm first. Any clause with two readings. User confused. Question to the user, with its options. Anything persisted outside chat (code, comments, commits, docs, issues, PRs, tickets, memory, third-party messages; `/caveman-compress` exempt).
 
 ## Pre-send check
 

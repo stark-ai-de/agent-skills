@@ -1,4 +1,5 @@
 import { AdmissionController } from "./admission.js";
+import { FORMATTER_VERSION, SERVICE_VERSION } from "./build-info.generated.js";
 import {
   MAX_RESULT_BYTES,
   ReaderContractError,
@@ -9,8 +10,7 @@ import {
 } from "./contracts.js";
 import type { Formatter } from "./format.js";
 
-export const SERVICE_VERSION = "0.1.0";
-export const FORMATTER_VERSION = "0.0.0";
+export { FORMATTER_VERSION, SERVICE_VERSION };
 const defaultAdmission = new AdmissionController({
   workers: 2,
   maxQueued: 8,
@@ -43,7 +43,7 @@ export function createToolHandler(formatter: Formatter, admission = defaultAdmis
   return async (raw: unknown, signal?: AbortSignal): Promise<ToolResult> => {
     try {
       const { markdown, options } = parseReaderInput(raw);
-      const core = await admission.run(() => formatter(markdown, options), signal);
+      const core = await admission.run(() => formatter(markdown, options, signal), signal);
       if (core.skippedReason && !["disabled", "unsafe-markdown"].includes(core.skippedReason))
         throw new ReaderContractError("unavailable", "Formatter contract failed.");
       const result: ReaderResult = {

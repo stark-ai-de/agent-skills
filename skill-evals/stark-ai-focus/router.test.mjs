@@ -47,8 +47,8 @@ test("router encodes explicit activation and protected fallbacks", async () => {
 test("matched fixture runner covers all baselines and labels only synthetic measurements", async () => {
   const trials = await makeFixtureTrials();
   const scores = scoreTrials(trials);
-  assert.equal(trials.length, 30);
-  assert.equal(scores.length, 10);
+  assert.equal(trials.length, 33);
+  assert.equal(scores.length, 11);
   assert(
     scores.every(
       ({ matched, repetitions, perBaseline }) =>

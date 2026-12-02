@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "sourceLockSha256": "cacf61e82b4f555f79b307cc07939f20a05f2257ec1535729131a1bbb5d3e937",
+  "sourceLockSha256": "91e5a2c901d04069b6110513c8a998fe525f49381815d0088addcdd5e4c8c3d0",
   "files": {
-    "references/profiles/caveman.md": "39709ea50c8ba95b23e9ab87870fffbd37d4c993e5a4b733604d8317829e4233",
-    "references/profiles/i-have-adhd.md": "3270c8f0ead4352c36fdf495914319a03d3ac1d0f18e4d0b01d83e9582de503e",
-    "references/profiles/megacave.md": "9dec80143583ed71aae2719c730526d715f9e1aa6321c83742bf7c57461972e4",
+    "references/profiles/caveman.md": "c5bddc24ab382ba0e560a935cdd7f474d6672de572ffc7ff8ad019fb5289da90",
+    "references/profiles/i-have-adhd.md": "cd799a2cea820774ff858ab39e19d64d1615ca14755252ece05b81835f024165",
+    "references/profiles/megacave.md": "b762c4320a8562f76b822897b184974fa98c8005d062deb8096c756bebd49a8e",
     "references/profiles/ponytail.md": "4efad2537c70d2c6e8fc64d5304fde4f58f2eceb35bf0fb4e1f9ecae9bbacbef",
-    "references/profiles/ultracave.md": "e5106a1d2af8b898d89579ee393b7c59b7185c24d7675d6e9b52893a43822835"
+    "references/profiles/ultracave.md": "55c2bf46a5b08e3737cb7913e84532b09b140a3ed128a1ac7f174bf58f20910f"
   }
 }

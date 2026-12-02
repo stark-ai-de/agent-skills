@@ -38,6 +38,7 @@ export async function readiness() {
     sourceRevision: provenance.sourceRevision,
     deploymentId: provenance.deploymentId,
     resourceDigest: provenance.ui?.sha256,
+    serviceDigest: provenance.serviceDigest,
   };
 }
 function send(

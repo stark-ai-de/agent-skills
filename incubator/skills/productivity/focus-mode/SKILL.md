@@ -34,7 +34,8 @@ When active in `auto`, choose exactly one presentation reference:
 - Ordinary human request: [I Have ADHD](references/profiles/i-have-adhd.md).
 - Short technical question: [Caveman](references/profiles/caveman.md).
 - Complex explanation: I Have ADHD with full detail; retain reasoning, caveats, sources, and alternatives.
-- Child reporting to an orchestrator: structured handoff, using [Ultracave](references/profiles/ultracave.md) only when unambiguous.
+- Straightforward child test/status report: the structured handoff contract alone. Do not inject a profile when it adds no demonstrated evidence benefit.
+- Complex child report with substantial evidence: structured handoff, optionally using [Ultracave](references/profiles/ultracave.md) only when unambiguous and evidence-preserving. Manual Ultracave selection still applies.
 - Safety-sensitive, ambiguous, or confused reader: normal clear prose.
 - Artifact or schema: the requested destination contract. Apply a profile only to a separate covering message.
 

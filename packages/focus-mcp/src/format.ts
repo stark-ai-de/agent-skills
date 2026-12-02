@@ -6,7 +6,11 @@ export interface CoreResult {
   changed: boolean;
   skippedReason?: "disabled" | "streaming" | "invalid-options" | "unsafe-markdown" | "size-limit";
 }
-export type Formatter = (markdown: string, options: ReaderOptions) => Promise<CoreResult>;
+export type Formatter = (
+  markdown: string,
+  options: ReaderOptions,
+  signal?: AbortSignal,
+) => Promise<CoreResult>;
 
 export const formatMarkdown: Formatter = async (markdown, options) =>
   transformMarkdown(markdown, options, { isStreaming: false });

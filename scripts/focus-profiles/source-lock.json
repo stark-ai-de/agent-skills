@@ -8,7 +8,7 @@
       "commit": "08ef2113990e2578f5f3097763211f0d53dc0f87",
       "path": "skills/i-have-adhd/SKILL.md",
       "sha256": "88955c019bbb1419ff4b49dbb1f80a867467de6233d7865af2e06a7d7b76c7d3",
-      "outputSha256": "3270c8f0ead4352c36fdf495914319a03d3ac1d0f18e4d0b01d83e9582de503e",
+      "outputSha256": "cd799a2cea820774ff858ab39e19d64d1615ca14755252ece05b81835f024165",
       "license": "MIT",
       "licensePath": "LICENSE",
       "licenseSha256": "8acbb618089b738404f76ac60fca1aaa995d9a87995eddf95f0b777acd7f7d2c"
@@ -19,7 +19,7 @@
       "commit": "41d4d9afb04a62a4ced3285326998b44895493b1",
       "path": "skills/caveman/SKILL.md",
       "sha256": "415d43518f2b1a9498c15a445d4657117b129ee5e81b19454ce348439cc6672b",
-      "outputSha256": "39709ea50c8ba95b23e9ab87870fffbd37d4c993e5a4b733604d8317829e4233",
+      "outputSha256": "c5bddc24ab382ba0e560a935cdd7f474d6672de572ffc7ff8ad019fb5289da90",
       "license": "Apache-2.0",
       "licensePath": "LICENSE",
       "licenseSha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
@@ -36,7 +36,7 @@
       "commit": "41d4d9afb04a62a4ced3285326998b44895493b1",
       "path": "skills/ultracave/SKILL.md",
       "sha256": "a8da5b0b3501b853e1b98f2ae09fe8dc9c0edf481b1d3fa9529f8557011c1ef8",
-      "outputSha256": "e5106a1d2af8b898d89579ee393b7c59b7185c24d7675d6e9b52893a43822835",
+      "outputSha256": "55c2bf46a5b08e3737cb7913e84532b09b140a3ed128a1ac7f174bf58f20910f",
       "license": "Apache-2.0"
     },
     {
@@ -45,7 +45,7 @@
       "commit": "41d4d9afb04a62a4ced3285326998b44895493b1",
       "path": "skills/megacave/SKILL.md",
       "sha256": "139105296c0686c1ee24610caca1db293ab84162beb0d94aa7a9ad7cbc3352bf",
-      "outputSha256": "9dec80143583ed71aae2719c730526d715f9e1aa6321c83742bf7c57461972e4",
+      "outputSha256": "b762c4320a8562f76b822897b184974fa98c8005d062deb8096c756bebd49a8e",
       "license": "Apache-2.0"
     },
     {

@@ -1,5 +1,7 @@
 ---
 name: bionic-reading
+metadata:
+  internal: true
 description: Enable, update, diagnose, or remove Bionic Reading prefix emphasis for a supported coding agent or the current ChatGPT conversation.
 ---
 

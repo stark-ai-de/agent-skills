@@ -214,7 +214,12 @@ export async function runCli(argv = process.argv.slice(2)): Promise<number> {
       strategy: prepared.publicPlan.strategy,
       runtimeVersion: RUNTIME_VERSION,
       installationVersion: null,
-      status: prepared.publicPlan.conflicts.length ? "conflict" : "planned",
+      status:
+        prepared.publicPlan.conflicts[0]?.code === "manual-required"
+          ? "manual-required"
+          : prepared.publicPlan.conflicts.length
+            ? "conflict"
+            : "planned",
       verification: {
         artifact: "not-run",
         effectiveConfig: "not-run",
@@ -224,7 +229,10 @@ export async function runCli(argv = process.argv.slice(2)): Promise<number> {
       plan: prepared.publicPlan,
       changedPaths: [],
       conflicts: prepared.publicPlan.conflicts,
-      nextActions: [],
+      nextActions:
+        prepared.publicPlan.conflicts[0]?.code === "manual-required"
+          ? ["Use `bionic-reading prompt` for a manual handoff."]
+          : [],
     };
     print(result, parsed.json);
     return exitFor(result);

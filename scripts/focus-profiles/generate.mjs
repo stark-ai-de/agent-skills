@@ -16,11 +16,28 @@ function adapt(name, source) {
   if (name === "i-have-adhd") {
     body = body.replace(/^The reader has ADHD\.[\s\S]*?(?=^## Rules)/m, "");
     body = body.replace(/^### 6\. Give specific time estimates\r?\n[\s\S]*?(?=^### 7\.)/m, "");
+    body = body.replace(
+      'If anything is left open, name ONE thing the reader can do in under two minutes. Even "open the file" counts.',
+      "If anything is left open, name ONE concrete next action.",
+    );
+    body = body.replace(/^If the harness has a task or plan tool,[\s\S]*?as prose\.\r?\n+/m, "");
+    body = body.replace(/^3\. Debug spiral\.[\s\S]*?question\.\r?\n/m, "");
+    body = body.replace(/^6\. A rule fights the harness\.[\s\S]*?shape stays\.\r?\n/m, "");
     body = body
       .replace(/### 7\./, "### 6.")
       .replace(/### 8\./, "### 7.")
       .replace(/### 9\./, "### 8.")
       .replace(/### 10\./, "### 9.");
+  }
+  if (name === "caveman") {
+    body = body.replace(/^### 7\. Tool runs:[\s\S]*?(?=^### 8\.)/m, "");
+    body = body.replace(/### 8\./, "### 7.").replace(/### 9\./, "### 8.");
+    body = body.replace(/^6\. Harness asks[\s\S]*?how\.\r?\n/m, "");
+  }
+  if (name === "ultracave" || name === "megacave") {
+    body = body.replace(/^### 5\. Tool runs\r?\n[\s\S]*?(?=^### 6\.)/m, "");
+    body = body.replace(/### 6\./, "### 5.");
+    body = body.replace(/ Harness asks for a status line\./g, "");
   }
   if (name === "ponytail") body = body.replace(/^Active for the whole session.*\r?\n+/m, "");
   const title =
