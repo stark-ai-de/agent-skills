@@ -69,8 +69,7 @@ const handler = createToolHandler(pooledFormatMarkdown);
 const readerHtmlUrl = new URL("../dist/reader-1.0.0.html", import.meta.url);
 
 export async function buildMcpServer() {
-  const vercelDomain =
-    process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
+  const vercelDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
   const uiDomain =
     process.env.FOCUS_UI_DOMAIN ?? (vercelDomain ? `https://${vercelDomain}` : undefined);
   if (process.env.NODE_ENV === "production" && (!uiDomain || !uiDomain.startsWith("https://"))) {

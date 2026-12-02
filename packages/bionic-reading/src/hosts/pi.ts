@@ -1,15 +1,27 @@
 import path from "node:path";
 import { digest, readOptional } from "../install/edits.js";
-import type { PlanRequest, PreparedInstallation } from "../install/types.js";
+import type { InstallationState, PlanRequest, PreparedInstallation } from "../install/types.js";
 import { emptyPrepared, optionsFor } from "./shared.js";
 import { RUNTIME_VERSION } from "../install/state.js";
 
 const PACKAGE = "@stark-ai/bionic-reading";
-export async function planPi(request: PlanRequest): Promise<PreparedInstallation> {
+export async function planPi(
+  request: PlanRequest,
+  recordedState: InstallationState | null = null,
+): Promise<PreparedInstallation> {
   const prepared = emptyPrepared(request, "renderer");
   const optionsPath = path.join(request.target.configRoot, "bionic-reading.json");
   const before = await readOptional(optionsPath);
   if (request.workflow === "uninstall") {
+    const source = recordedState?.effects.find((effect) => effect.kind === "pi-package")?.path;
+    if (!source) {
+      prepared.publicPlan.conflicts.push({
+        code: "missing-native-source",
+        target: PACKAGE,
+        message: "The exact owned Pi package source is missing from installation state.",
+      });
+      return prepared;
+    }
     if (before)
       prepared.execution.push({
         kind: "write-file",
@@ -21,11 +33,12 @@ export async function planPi(request: PlanRequest): Promise<PreparedInstallation
     prepared.execution.push({
       kind: "process",
       executable: "pi",
-      args: ["remove", PACKAGE],
+      args: ["remove", source],
       cwd: request.target.configRoot,
-      compensateArgs: ["install", `${PACKAGE}@${RUNTIME_VERSION}`],
+      compensateArgs: ["install", source],
     });
   } else {
+    const source = `npm:${PACKAGE}@${RUNTIME_VERSION}`;
     const after = Buffer.from(
       `${JSON.stringify({ enabled: true, ...optionsFor(request) }, null, 2)}\n`,
     );
@@ -40,9 +53,9 @@ export async function planPi(request: PlanRequest): Promise<PreparedInstallation
     prepared.execution.push({
       kind: "process",
       executable: "pi",
-      args: ["install", `${PACKAGE}@${RUNTIME_VERSION}`],
+      args: ["install", source],
       cwd: request.target.configRoot,
-      compensateArgs: ["remove", PACKAGE],
+      compensateArgs: ["remove", source],
     });
   }
   for (const operation of prepared.execution) {

@@ -33,8 +33,14 @@ test("short words remain plain and disabled input is byte-identical", () => {
 });
 
 test("preserves Markdown and technical boundaries", async () => {
-  const input = await readFile(new URL("./fixtures/markdown/preservation.input.fixture", import.meta.url), "utf8");
-  const expected = await readFile(new URL("./fixtures/markdown/preservation.expected.fixture", import.meta.url), "utf8");
+  const input = await readFile(
+    new URL("./fixtures/markdown/preservation.input.fixture", import.meta.url),
+    "utf8",
+  );
+  const expected = await readFile(
+    new URL("./fixtures/markdown/preservation.expected.fixture", import.meta.url),
+    "utf8",
+  );
   assert.equal(transformMarkdown(input, DEFAULT_BIONIC_OPTIONS, complete).markdown, expected);
 });
 

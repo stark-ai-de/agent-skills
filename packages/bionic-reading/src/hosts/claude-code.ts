@@ -53,17 +53,29 @@ export async function planClaudeCode(
       (effect) => effect.kind === "whole-file" && effect.path === stylePath,
     );
     if (settingEffect && settings.outputStyle !== settingEffect.afterValue) {
-      prepared.publicPlan.conflicts.push({ code: "owned-content-drift", target: settingsPath, message: "The selected Claude output style changed after installation." });
+      prepared.publicPlan.conflicts.push({
+        code: "owned-content-drift",
+        target: settingsPath,
+        message: "The selected Claude output style changed after installation.",
+      });
       return prepared;
     }
     if (styleEffect && digest(styleBefore) !== styleEffect.afterDigest) {
-      prepared.publicPlan.conflicts.push({ code: "owned-content-drift", target: stylePath, message: "The owned Claude output style file was edited after installation." });
+      prepared.publicPlan.conflicts.push({
+        code: "owned-content-drift",
+        target: stylePath,
+        message: "The owned Claude output style file was edited after installation.",
+      });
       return prepared;
     }
     if (settingEffect) {
       const prior = settingEffect.beforeValue as { present?: boolean; value?: unknown } | undefined;
       const after = Buffer.from(
-        setJsonValue(settingsBefore?.toString("utf8") ?? "{}", ["outputStyle"], prior?.present ? prior.value : undefined),
+        setJsonValue(
+          settingsBefore?.toString("utf8") ?? "{}",
+          ["outputStyle"],
+          prior?.present ? prior.value : undefined,
+        ),
       );
       prepared.execution.push({
         kind: "write-file",
@@ -71,7 +83,13 @@ export async function planClaudeCode(
         before: settingsBefore,
         after,
         owned: false,
-        region: { kind: "json-value", beforeDigest: settingEffect.afterDigest, afterDigest: settingEffect.beforeDigest, beforeValue: settingEffect.afterValue, afterValue: settingEffect.beforeValue },
+        region: {
+          kind: "json-value",
+          beforeDigest: settingEffect.afterDigest,
+          afterDigest: settingEffect.beforeDigest,
+          beforeValue: settingEffect.afterValue,
+          afterValue: settingEffect.beforeValue,
+        },
       });
     }
     if (styleBefore)
@@ -104,7 +122,16 @@ export async function planClaudeCode(
         before: settingsBefore,
         after: settingsAfter,
         owned: settingsBefore === null,
-        region: { kind: "json-value", beforeDigest: valueDigest(settings.outputStyle), afterDigest: valueDigest(STYLE), beforeValue: { present: Object.hasOwn(settings, "outputStyle"), value: settings.outputStyle }, afterValue: STYLE },
+        region: {
+          kind: "json-value",
+          beforeDigest: valueDigest(settings.outputStyle),
+          afterDigest: valueDigest(STYLE),
+          beforeValue: {
+            present: Object.hasOwn(settings, "outputStyle"),
+            value: settings.outputStyle,
+          },
+          afterValue: STYLE,
+        },
       });
   }
   for (const operation of prepared.execution)

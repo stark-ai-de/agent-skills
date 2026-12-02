@@ -42,26 +42,36 @@ if (process.argv[2] === "--cold") {
 }
 
 const results = [];
-for (const [kind, unit] of [["prose", proseUnit], ["mixed-markdown", mixedUnit]]) {
+for (const [kind, unit] of [
+  ["prose", proseUnit],
+  ["mixed-markdown", mixedUnit],
+]) {
   for (const kib of sizesKiB) {
     const markdown = fixture(unit, kib);
     const cold = [];
     for (let index = 0; index < 10; index += 1) {
-      const child = spawnSync(process.execPath, [new URL(import.meta.url).pathname, "--cold", kind, String(kib)], {
-        encoding: "utf8",
-      });
+      const child = spawnSync(
+        process.execPath,
+        [new URL(import.meta.url).pathname, "--cold", kind, String(kib)],
+        {
+          encoding: "utf8",
+        },
+      );
       if (child.status !== 0) throw new Error(child.stderr || "cold benchmark child failed");
       cold.push(Number(child.stdout));
     }
     const warm = [];
     const redraw = [];
     const streaming = [];
-    for (let index = 0; index < 30; index += 1) warm.push(timed(markdown, { isStreaming: false }).elapsed);
+    for (let index = 0; index < 30; index += 1)
+      warm.push(timed(markdown, { isStreaming: false }).elapsed);
     // Pi invokes the same synchronous callback again for terminal redraws and width changes.
-    for (let index = 0; index < 30; index += 1) redraw.push(timed(markdown, { isStreaming: false }).elapsed);
+    for (let index = 0; index < 30; index += 1)
+      redraw.push(timed(markdown, { isStreaming: false }).elapsed);
     for (let index = 0; index < 100; index += 1) {
       const sample = timed(markdown, { isStreaming: true });
-      if (sample.result.markdown !== markdown || sample.result.changed) throw new Error("streaming mutated input");
+      if (sample.result.markdown !== markdown || sample.result.changed)
+        throw new Error("streaming mutated input");
       streaming.push(sample.elapsed);
     }
     results.push({
@@ -76,8 +86,18 @@ for (const [kind, unit] of [["prose", proseUnit], ["mixed-markdown", mixedUnit]]
   }
 }
 
-console.log(JSON.stringify({
-  runtime: { node: process.version, icu: process.versions.icu, platform: `${process.platform}-${process.arch}` },
-  iterations: { coldProcesses: 10, warm: 30, repeatedRedraw: 30, streaming: 100 },
-  results,
-}, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      runtime: {
+        node: process.version,
+        icu: process.versions.icu,
+        platform: `${process.platform}-${process.arch}`,
+      },
+      iterations: { coldProcesses: 10, warm: 30, repeatedRedraw: 30, streaming: 100 },
+      results,
+    },
+    null,
+    2,
+  ),
+);

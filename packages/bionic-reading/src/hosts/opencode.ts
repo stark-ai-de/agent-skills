@@ -22,83 +22,146 @@ export async function planOpenCode(
     });
     return prepared;
   }
-  const recordedConfig = recordedState?.effects.find((effect) => effect.kind === "json-array-entry")?.path;
-  const configPath = request.workflow === "uninstall" && recordedConfig ? recordedConfig : commented ? jsonc : json;
-  const before = configPath === jsonc ? commented : configPath === json ? strict : await readOptional(configPath);
-  const recordedPrompt = recordedState?.effects.find((effect) => effect.kind === "whole-file")?.path;
-  const promptPath = request.workflow === "uninstall" && recordedPrompt ? recordedPrompt : path.resolve(request.target.configRoot, "stark-bionic-reading.md");
+  const recordedConfig = recordedState?.effects.find(
+    (effect) => effect.kind === "json-array-entry",
+  )?.path;
+  const configPath =
+    request.workflow === "uninstall" && recordedConfig ? recordedConfig : commented ? jsonc : json;
+  const before =
+    configPath === jsonc
+      ? commented
+      : configPath === json
+        ? strict
+        : await readOptional(configPath);
+  const recordedPrompt = recordedState?.effects.find(
+    (effect) => effect.kind === "whole-file",
+  )?.path;
+  const promptPath =
+    request.workflow === "uninstall" && recordedPrompt
+      ? recordedPrompt
+      : path.resolve(request.target.configRoot, "stark-bionic-reading.md");
   const promptBefore = await readOptional(promptPath);
   if (request.workflow === "uninstall") {
-    const configEffect = recordedState?.effects.find((effect) => effect.kind === "json-array-entry" && effect.path === configPath);
-    const promptEffect = recordedState?.effects.find((effect) => effect.kind === "whole-file" && effect.path === promptPath);
+    const configEffect = recordedState?.effects.find(
+      (effect) => effect.kind === "json-array-entry" && effect.path === configPath,
+    );
+    const promptEffect = recordedState?.effects.find(
+      (effect) => effect.kind === "whole-file" && effect.path === promptPath,
+    );
     if (!configEffect || !promptEffect) return prepared;
     if (digest(promptBefore) !== promptEffect.afterDigest) {
-      prepared.publicPlan.conflicts.push({ code: "owned-content-drift", target: promptPath, message: "The owned OpenCode prompt file was edited after installation." });
+      prepared.publicPlan.conflicts.push({
+        code: "owned-content-drift",
+        target: promptPath,
+        message: "The owned OpenCode prompt file was edited after installation.",
+      });
       return prepared;
     }
     const source = before?.toString("utf8") ?? "{}";
     let document: Record<string, unknown>;
-    try { document = parseObject(source, configPath.endsWith(".jsonc")); } catch { prepared.publicPlan.conflicts.push({ code: "invalid-jsonc", target: configPath, message: "The recorded OpenCode configuration is no longer valid." }); return prepared; }
+    try {
+      document = parseObject(source, configPath.endsWith(".jsonc"));
+    } catch {
+      prepared.publicPlan.conflicts.push({
+        code: "invalid-jsonc",
+        target: configPath,
+        message: "The recorded OpenCode configuration is no longer valid.",
+      });
+      return prepared;
+    }
     const instructions = Array.isArray(document.instructions) ? document.instructions : [];
     const matches = instructions.filter((entry) => entry === promptPath).length;
     if (matches !== 1) {
-      prepared.publicPlan.conflicts.push({ code: "owned-content-drift", target: configPath, message: "The owned OpenCode instruction entry is missing or duplicated." });
+      prepared.publicPlan.conflicts.push({
+        code: "owned-content-drift",
+        target: configPath,
+        message: "The owned OpenCode instruction entry is missing or duplicated.",
+      });
       return prepared;
     }
-    const after = Buffer.from(setJsonValue(source, ["instructions"], instructions.filter((entry) => entry !== promptPath)));
-    prepared.execution.push({ kind: "write-file", path: configPath, before, after, owned: false, region: { kind: "json-array-entry", beforeDigest: configEffect.afterDigest, afterDigest: null, beforeValue: promptPath } });
-    prepared.execution.push({ kind: "write-file", path: promptPath, before: promptBefore, after: null, owned: true });
-  } else {
-  const promptAfter = Buffer.from(`${createFallbackPrompt(optionsFor(request))}\n`);
-  if (!promptBefore?.equals(promptAfter))
-    prepared.execution.push({
-      kind: "write-file",
-      path: promptPath,
-      before: promptBefore,
-      after: promptAfter,
-      owned: true,
-    });
-  let source = before?.toString("utf8") ?? '{\n  "instructions": []\n}\n';
-  let document: Record<string, unknown>;
-  try {
-    document = parseObject(source, commented !== null);
-  } catch (error) {
-    prepared.publicPlan.conflicts.push({
-      code:
-        error instanceof Error && error.message.startsWith("duplicate-key")
-          ? "duplicate-key"
-          : "invalid-jsonc",
-      target: configPath,
-      message: "OpenCode configuration must be valid JSON/JSONC without duplicate keys.",
-    });
-    prepared.execution.length = 0;
-    return prepared;
-  }
-  if (document.instructions !== undefined && !Array.isArray(document.instructions)) {
-    prepared.publicPlan.conflicts.push({
-      code: "instructions-not-array",
-      target: configPath,
-      message: "OpenCode instructions must be an array.",
-    });
-    prepared.execution.length = 0;
-    return prepared;
-  }
-  const instructions = Array.isArray(document.instructions)
-    ? document.instructions.filter((item): item is string => typeof item === "string")
-    : [];
-  const updated = instructions.includes(promptPath)
-    ? source
-    : setJsonValue(source, ["instructions"], [...instructions, promptPath]);
-  const after = Buffer.from(updated);
-  if (!before?.equals(after))
+    const after = Buffer.from(
+      setJsonValue(
+        source,
+        ["instructions"],
+        instructions.filter((entry) => entry !== promptPath),
+      ),
+    );
     prepared.execution.push({
       kind: "write-file",
       path: configPath,
       before,
       after,
-      owned: before === null,
-      region: { kind: "json-array-entry", beforeDigest: null, afterDigest: digest(Buffer.from(JSON.stringify(promptPath))), afterValue: promptPath },
+      owned: false,
+      region: {
+        kind: "json-array-entry",
+        beforeDigest: configEffect.afterDigest,
+        afterDigest: null,
+        beforeValue: promptPath,
+      },
     });
+    prepared.execution.push({
+      kind: "write-file",
+      path: promptPath,
+      before: promptBefore,
+      after: null,
+      owned: true,
+    });
+  } else {
+    const promptAfter = Buffer.from(`${createFallbackPrompt(optionsFor(request))}\n`);
+    if (!promptBefore?.equals(promptAfter))
+      prepared.execution.push({
+        kind: "write-file",
+        path: promptPath,
+        before: promptBefore,
+        after: promptAfter,
+        owned: true,
+      });
+    let source = before?.toString("utf8") ?? '{\n  "instructions": []\n}\n';
+    let document: Record<string, unknown>;
+    try {
+      document = parseObject(source, commented !== null);
+    } catch (error) {
+      prepared.publicPlan.conflicts.push({
+        code:
+          error instanceof Error && error.message.startsWith("duplicate-key")
+            ? "duplicate-key"
+            : "invalid-jsonc",
+        target: configPath,
+        message: "OpenCode configuration must be valid JSON/JSONC without duplicate keys.",
+      });
+      prepared.execution.length = 0;
+      return prepared;
+    }
+    if (document.instructions !== undefined && !Array.isArray(document.instructions)) {
+      prepared.publicPlan.conflicts.push({
+        code: "instructions-not-array",
+        target: configPath,
+        message: "OpenCode instructions must be an array.",
+      });
+      prepared.execution.length = 0;
+      return prepared;
+    }
+    const instructions = Array.isArray(document.instructions)
+      ? document.instructions.filter((item): item is string => typeof item === "string")
+      : [];
+    const updated = instructions.includes(promptPath)
+      ? source
+      : setJsonValue(source, ["instructions"], [...instructions, promptPath]);
+    const after = Buffer.from(updated);
+    if (!before?.equals(after))
+      prepared.execution.push({
+        kind: "write-file",
+        path: configPath,
+        before,
+        after,
+        owned: before === null,
+        region: {
+          kind: "json-array-entry",
+          beforeDigest: null,
+          afterDigest: digest(Buffer.from(JSON.stringify(promptPath))),
+          afterValue: promptPath,
+        },
+      });
   }
   for (const operation of prepared.execution)
     if (operation.kind === "write-file")

@@ -211,6 +211,8 @@ Do not use a mandatory persisted message ID for caches: live Pi messages may hav
 
 Use a maximum transformed input size of 256 KiB measured as UTF-8 bytes; larger inputs pass through unchanged with `size-limit`. Check options, disabled/streaming state and size before parsing, in that order. Benchmark 10 KiB and 100 KiB prose/mixed-Markdown fixtures, repeated final renders and width changes on a recorded runtime and machine; verify streaming uses the pass-through path. A median 10 KiB final render under 10 ms and p95 under 25 ms are initial qualification budgets, not measured claims. If the budget is missed, optimize or document a reviewed lower size limit before release. A synchronous callback has no reliable post-start timeout; the size guard and algorithmic behavior are the safeguards.
 
+The initial Pi adapter uses a separately measured 2 KiB UTF-8 synchronous display cutoff; larger completed assistant messages pass through unchanged in Pi. This host cutoff does not change the public pure formatter's 256 KiB contract or the parent Reader/MCP route. Linux-native Node.js 24 measurements found 2 KiB to be the largest tested size whose warmed final renders and repeated redraws met both budgets for prose and mixed Markdown; 5 KiB mixed Markdown did not. Cold-process measurements are recorded separately and are not disguised as callback latency. No display cache is included because repeated 2 KiB redraws met the budget without one. See the [dated implementation evidence](../../skill-evals/bionic-reading/runs/2026-12-02-pi-render-budget.md).
+
 ## 8. Pi extension contract
 
 Use the public API from `@earendil-works/pi-coding-agent`:

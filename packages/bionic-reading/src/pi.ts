@@ -3,6 +3,8 @@ import path from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { DEFAULT_BIONIC_OPTIONS, transformMarkdown, type BionicOptions } from "./index.js";
 
+export const PI_MAX_SYNCHRONOUS_MARKDOWN_BYTES = 2 * 1024;
+
 export default function registerBionicReading(pi: ExtensionAPI): void {
   let enabled = true;
   let options: Readonly<BionicOptions> = DEFAULT_BIONIC_OPTIONS;
@@ -19,6 +21,12 @@ export default function registerBionicReading(pi: ExtensionAPI): void {
   pi.registerMarkdownTransformer(
     (markdown, context) => {
       if (context.messageType !== "assistant" || !enabled) return markdown;
+      if (
+        context.isStreaming ||
+        Buffer.byteLength(markdown, "utf8") > PI_MAX_SYNCHRONOUS_MARKDOWN_BYTES
+      ) {
+        return markdown;
+      }
       return transformMarkdown(markdown, options, { isStreaming: context.isStreaming }).markdown;
     },
     { messageTypes: ["assistant"] },

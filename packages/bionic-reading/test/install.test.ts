@@ -69,7 +69,10 @@ test("doctor and planning do not create an absent config root", async () => {
 
 test("setup falls back to manual when the host version cannot be established", async () => {
   const selected = await target();
-  const prepared = await planInstallation({ workflow: "setup", target: { ...selected, version: null } });
+  const prepared = await planInstallation({
+    workflow: "setup",
+    target: { ...selected, version: null },
+  });
   const receipt = await applyInstallation(prepared);
   assert.equal(receipt.status, "manual-required");
   assert.equal(receipt.strategy, "manual");
@@ -146,12 +149,23 @@ test("Codex uninstall preserves a user-edited managed block", async () => {
 
 test("OpenCode uninstall removes only its array entry and preserves later entries", async () => {
   const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-opencode-"));
-  const selected: Target = { agent: "opencode", version: "1.0.0", configRoot, scope: "user", evidence: ["explicit"] };
-  await writeFile(path.join(configRoot, "opencode.jsonc"), '{\n  // keep\n  "instructions": ["original.md"]\n}\n');
+  const selected: Target = {
+    agent: "opencode",
+    version: "1.0.0",
+    configRoot,
+    scope: "user",
+    evidence: ["explicit"],
+  };
+  await writeFile(
+    path.join(configRoot, "opencode.jsonc"),
+    '{\n  // keep\n  "instructions": ["original.md"]\n}\n',
+  );
   await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
   const config = path.join(configRoot, "opencode.jsonc");
   await writeFile(config, (await readFile(config, "utf8")).replace("]", ', "later.md"]'));
-  const receipt = await applyInstallation(await planInstallation({ workflow: "uninstall", target: selected }));
+  const receipt = await applyInstallation(
+    await planInstallation({ workflow: "uninstall", target: selected }),
+  );
   assert.equal(receipt.status, "removed");
   assert.match(await readFile(config, "utf8"), /original\.md/);
   assert.match(await readFile(config, "utf8"), /later\.md/);
@@ -160,22 +174,46 @@ test("OpenCode uninstall removes only its array entry and preserves later entrie
 
 test("Claude uninstall restores the prior scalar while preserving unrelated settings", async () => {
   const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-claude-"));
-  const selected: Target = { agent: "claude-code", version: "1.0.0", configRoot, scope: "user", evidence: ["explicit"] };
+  const selected: Target = {
+    agent: "claude-code",
+    version: "1.0.0",
+    configRoot,
+    scope: "user",
+    evidence: ["explicit"],
+  };
   await writeFile(path.join(configRoot, "settings.json"), '{"other":true}\n');
   await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
-  const receipt = await applyInstallation(await planInstallation({ workflow: "uninstall", target: selected }));
+  const receipt = await applyInstallation(
+    await planInstallation({ workflow: "uninstall", target: selected }),
+  );
   assert.equal(receipt.status, "removed");
-  assert.deepEqual(JSON.parse(await readFile(path.join(configRoot, "settings.json"), "utf8")), { other: true });
+  assert.deepEqual(JSON.parse(await readFile(path.join(configRoot, "settings.json"), "utf8")), {
+    other: true,
+  });
 });
 
 test("Claude uninstall preserves unrelated settings added after setup", async () => {
   const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-claude-later-"));
-  const selected: Target = { agent: "claude-code", version: "1.0.0", configRoot, scope: "user", evidence: ["explicit"] };
+  const selected: Target = {
+    agent: "claude-code",
+    version: "1.0.0",
+    configRoot,
+    scope: "user",
+    evidence: ["explicit"],
+  };
   await writeFile(path.join(configRoot, "settings.json"), '{"outputStyle":"default"}\n');
   await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
   const settingsPath = path.join(configRoot, "settings.json");
-  await writeFile(settingsPath, (await readFile(settingsPath, "utf8")).replace("}", ',\n  "later": true\n}'));
-  const receipt = await applyInstallation(await planInstallation({ workflow: "uninstall", target: selected }));
+  await writeFile(
+    settingsPath,
+    (await readFile(settingsPath, "utf8")).replace("}", ',\n  "later": true\n}'),
+  );
+  const receipt = await applyInstallation(
+    await planInstallation({ workflow: "uninstall", target: selected }),
+  );
   assert.equal(receipt.status, "removed");
-  assert.deepEqual(JSON.parse(await readFile(settingsPath, "utf8")), { outputStyle: "default", later: true });
+  assert.deepEqual(JSON.parse(await readFile(settingsPath, "utf8")), {
+    outputStyle: "default",
+    later: true,
+  });
 });

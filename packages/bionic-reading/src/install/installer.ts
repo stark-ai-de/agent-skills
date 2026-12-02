@@ -36,12 +36,13 @@ async function adapter(
   if (request.target.agent === "codex") return planCodex(request, state);
   if (request.target.agent === "claude-code") return planClaudeCode(request, state);
   if (request.target.agent === "opencode") return planOpenCode(request, state);
-  return planPi(request);
+  return planPi(request, state);
 }
 
 function stateConflict(error: unknown): { code: string; message: string } {
   return {
-    code: error instanceof UnsupportedStateSchemaError ? "unsupported-state-schema" : "corrupt-state",
+    code:
+      error instanceof UnsupportedStateSchemaError ? "unsupported-state-schema" : "corrupt-state",
     message: error instanceof Error ? error.message : String(error),
   };
 }
@@ -86,7 +87,8 @@ export async function planInstallation(request: PlanRequest): Promise<PreparedIn
     prepared.publicPlan.conflicts.push({
       code: "manual-required",
       target: target.configRoot,
-      message: "The target host version could not be established; use the generated prompt or provide qualified host evidence.",
+      message:
+        "The target host version could not be established; use the generated prompt or provide qualified host evidence.",
     });
     prepared.publicPlan.strategy = "manual";
     prepared.execution.length = 0;
@@ -304,7 +306,11 @@ export async function applyInstallation(prepared: PreparedInstallation): Promise
           await assertPathContained(operation.path, target.configRoot);
         } catch (error) {
           if (error instanceof Error && error.message === "path-outside-profile") {
-            prepared.publicPlan.conflicts.push({ code: "path-outside-profile", target: operation.path, message: "A planned path resolves outside the selected profile." });
+            prepared.publicPlan.conflicts.push({
+              code: "path-outside-profile",
+              target: operation.path,
+              message: "A planned path resolves outside the selected profile.",
+            });
             return receipt(prepared, "conflict", []);
           }
           throw error;
@@ -324,8 +330,19 @@ export async function applyInstallation(prepared: PreparedInstallation): Promise
       planId: prepared.publicPlan.planId,
       operations: prepared.execution.map((operation) =>
         operation.kind === "write-file"
-          ? { kind: operation.kind, path: operation.path, beforeDigest: digest(operation.before), afterDigest: digest(operation.after) }
-          : { kind: operation.kind, executable: operation.executable, args: operation.args },
+          ? {
+              kind: operation.kind,
+              path: operation.path,
+              beforeDigest: digest(operation.before),
+              afterDigest: digest(operation.after),
+              beforeBase64: operation.before?.toString("base64") ?? null,
+            }
+          : {
+              kind: operation.kind,
+              executable: operation.executable,
+              args: operation.args,
+              compensateArgs: operation.compensateArgs,
+            },
       ),
     };
     await atomicWrite(journalPath(target), Buffer.from(`${JSON.stringify(journal, null, 2)}\n`));
@@ -397,8 +414,15 @@ export async function inspectInstallation(target: Target): Promise<OperationRece
   const prepared = await adapter({ workflow: "uninstall", target: normalized }, state);
   prepared.execution.length = 0;
   prepared.publicPlan.changes.length = 0;
+  if (prepared.publicPlan.conflicts.length > 0) {
+    return { ...receipt(prepared, "conflict", []), operation: "doctor" };
+  }
   if (await readOptional(journalPath(normalized))) {
-    prepared.publicPlan.conflicts.push({ code: "recovery-required", target: journalPath(normalized), message: "A pending operation requires manual reconciliation." });
+    prepared.publicPlan.conflicts.push({
+      code: "recovery-required",
+      target: journalPath(normalized),
+      message: "A pending operation requires manual reconciliation.",
+    });
     return { ...receipt(prepared, "conflict", []), operation: "doctor" };
   }
   return { ...receipt(prepared, state ? "unchanged" : "not-installed", []), operation: "doctor" };
