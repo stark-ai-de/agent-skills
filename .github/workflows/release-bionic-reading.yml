@@ -1,0 +1,135 @@
+name: Release Bionic Reading runtime component
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        {
+          description: "Dispatch from this existing bionic-reading-vX.Y.Z tag",
+          required: true,
+          type: string,
+        }
+      commit: { description: "Exact 40-character tagged commit", required: true, type: string }
+      artifact_sha256:
+        { description: "Approved npm pack artifact SHA-256", required: true, type: string }
+      evidence_commit:
+        {
+          description: "Full commit containing the reviewed component qualification",
+          required: true,
+          type: string,
+        }
+      delivery:
+        description: "Approved destination for the verified tarball"
+        required: true
+        type: choice
+        default: prepare
+        options: [prepare, github-release, npm]
+permissions: { contents: read }
+concurrency: { group: "release-bionic-reading-${{ inputs.tag }}", cancel-in-progress: false }
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.commit }}", fetch-depth: 0, persist-credentials: false }
+      - name: Verify the dispatched source and component tag
+        env:
+          TAG: ${{ inputs.tag }}
+          COMMIT: ${{ inputs.commit }}
+          EVIDENCE_COMMIT: ${{ inputs.evidence_commit }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/tags/$TAG"
+          test "$GITHUB_SHA" = "$COMMIT"
+          test "$(git rev-parse HEAD)" = "$COMMIT"
+          test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$COMMIT"
+          [[ "$EVIDENCE_COMMIT" =~ ^[a-f0-9]{40}$ ]]
+          git merge-base --is-ancestor "$EVIDENCE_COMMIT" refs/remotes/origin/main
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.24.0, run_install: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24.18.0, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Build and verify exact runtime pack
+        env:
+          TAG: ${{ inputs.tag }}
+          COMMIT: ${{ inputs.commit }}
+          ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
+          EVIDENCE_COMMIT: ${{ inputs.evidence_commit }}
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain --untracked-files=all)"
+          pnpm --filter @stark-ai/bionic-reading run build
+          filename=$(cd packages/bionic-reading && npm pack --pack-destination "$RUNNER_TEMP" --json | jq -er '.[0].filename')
+          artifact="$RUNNER_TEMP/$filename"
+          node scripts/bionic-reading/prepare-release.mjs --version "${TAG#bionic-reading-v}" --tag "$TAG" \
+            --artifact "$artifact" --expectedDigest "$ARTIFACT_SHA256" --commit "$COMMIT" \
+            --evidenceCommit "$EVIDENCE_COMMIT" > bionic-release.json
+          cp "$artifact" bionic-reading.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bionic-reading-${{ inputs.tag }}
+          path: |
+            bionic-reading.tgz
+            bionic-release.json
+          if-no-files-found: error
+          retention-days: 14
+  test-pack:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node: ["22.19.0", "24.18.0"]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.commit }}", persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ matrix.node }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: "bionic-reading-${{ inputs.tag }}", path: prepared }
+      - name: Smoke-test the approved tarball
+        env:
+          ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
+        run: |
+          set -euo pipefail
+          test "$ARTIFACT_SHA256" = "$(sha256sum prepared/bionic-reading.tgz | cut -d' ' -f1)"
+          node packages/bionic-reading/scripts/test-pack.mjs prepared/bionic-reading.tgz
+  publish-component:
+    if: inputs.delivery == 'github-release'
+    needs: test-pack
+    environment: bionic-reading-release
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: "bionic-reading-${{ inputs.tag }}" }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
+        run: |
+          set -euo pipefail
+          test "$ARTIFACT_SHA256" = "$(sha256sum bionic-reading.tgz | cut -d' ' -f1)"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
+          gh release upload "$TAG" bionic-reading.tgz bionic-release.json --repo "$GITHUB_REPOSITORY"
+  publish-npm:
+    if: inputs.delivery == 'npm'
+    needs: test-pack
+    environment: bionic-reading-npm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: "bionic-reading-${{ inputs.tag }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24.18.0 }
+      - name: Publish the approved tarball using npm trusted publishing
+        env:
+          ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
+        run: |
+          set -euo pipefail
+          test "$ARTIFACT_SHA256" = "$(sha256sum bionic-reading.tgz | cut -d' ' -f1)"
+          npm publish ./bionic-reading.tgz --access public --ignore-scripts --provenance --registry=https://registry.npmjs.org

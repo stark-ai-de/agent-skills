@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { access, mkdtemp, writeFile } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const run = (argv: string[]) => {
+  const entrypoint = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
+  const result = spawnSync(process.execPath, [entrypoint, ...argv], { encoding: "utf-8" });
+  assert.ifError(result.error);
+
+  return result;
+};
+
+const capture = (argv: string[]) => {
+  const result = run(argv);
+
+  return { code: result.status, value: JSON.parse(result.stdout) };
+};
+
+test("prompt JSON is one structured document", () => {
+  const result = capture(["prompt", "--prefix-ratio", "0.6", "--min-word-length", "4", "--json"]);
+
+  assert.equal(result.code, 0);
+  assert.deepEqual(result.value.options, {
+    prefixRatio: 0.6,
+    minWordLength: 4,
+  });
+});
+
+test("a local workflow without an explicit agent requires target selection", () => {
+  const result = capture(["doctor", "--json"]);
+  assert.equal(result.code, 3);
+  assert.equal(result.value.status, "target-required");
+});
+
+test("project scope is recognized but unsupported without writes", () => {
+  const result = capture(["setup", "--agent", "codex", "--scope", "project", "--json"]);
+  assert.equal(result.code, 3);
+  assert.equal(result.value.status, "manual-required");
+});
+
+test("human doctor identifies the affected instructions and the evidence level", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "bionic-human-"));
+  await writeFile(path.join(root, "AGENTS.md"), "<!-- stark-ai:bionic-reading:start schema=1 -->");
+  const result = run(["doctor", "--agent", "codex", "--config-root", root]);
+  assert.equal(result.status, 4);
+  assert.match(result.stdout, /Personal profile: codex/u);
+  assert.match(result.stdout, /Strategy: prompt/u);
+  assert.match(result.stdout, /AGENTS\.md: Managed markers/u);
+  assert.match(result.stdout, /observed output not-run/u);
+});
+
+test("incomplete and repeated target flags cannot select a different profile", () => {
+  const missing = capture(["doctor", "--agent", "codex", "--config-root", "--json"]);
+  assert.equal(missing.code, 2);
+  assert.equal(missing.value.message, "--config-root requires a value");
+  const duplicate = run(["doctor", "--agent", "codex", "--agent", "pi"]);
+  assert.equal(duplicate.status, 2);
+  assert.match(duplicate.stdout, /repeated argument: --agent/u);
+});
+
+for (const agent of ["cursor", "chatgpt", "another-client"]) {
+  test(`${agent} receives a scoped manual prompt without touching a config root`, async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "bionic-manual-"));
+    const root = path.join(directory, "not-created");
+
+    const result = capture([
+      "setup",
+      "--agent",
+      agent,
+      "--prefix-ratio",
+      "0.6",
+      "--config-root",
+      root,
+      "--json",
+    ]);
+
+    assert.equal(result.code, 3);
+    assert.equal(result.value.target, null);
+    assert.equal(result.value.requestedAgent, agent);
+    assert.equal(result.value.status, "manual-required");
+    assert.deepEqual(result.value.changedPaths, []);
+    assert.match(result.value.nextActions[1], /60%/u);
+    await assert.rejects(access(root));
+  });
+}
+
+test("manual removal and diagnosis describe their respective workflows", () => {
+  const remove = capture(["uninstall", "--agent", "cursor", "--json"]);
+  assert.match(remove.value.nextActions[0], /Disable.*Cursor user rules/u);
+  const doctor = capture(["doctor", "--agent", "chatgpt", "--json"]);
+  assert.match(doctor.value.nextActions[0], /Check.*this ChatGPT conversation/u);
+});
+
+test("setup rejects the current project Claude directory even when named as a personal root", async () => {
+  const project = await mkdtemp(path.join(tmpdir(), "bionic-project-"));
+  const root = path.join(project, ".claude");
+  const entrypoint = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
+
+  await writeFile(path.join(project, ".git"), "gitdir: ../worktree-metadata");
+
+  for (const cwd of [project, homedir()]) {
+    const result = spawnSync(
+      process.execPath,
+      [entrypoint, "setup", "--agent", "claude-code", "--config-root", root, "--json"],
+      { cwd, encoding: "utf-8" },
+    );
+
+    assert.equal(result.status, 3);
+    assert.equal(JSON.parse(result.stdout).conflicts[0].code, "unsupported-scope");
+  }
+
+  await assert.rejects(access(root), { code: "ENOENT" });
+});
+
+for (const flags of [["--json"], ["--agent", "pi"], ["--prefix-ratio", "0.7"], ["--dry-run"]]) {
+  test(`--version rejects ignored options ${flags.join(" ")}`, () => {
+    const result = run(["--version", ...flags]);
+    assert.equal(result.status, 2);
+
+    if (flags.includes("--json")) {
+      assert.equal(JSON.parse(result.stdout).status, "invalid-input");
+    }
+  });
+}

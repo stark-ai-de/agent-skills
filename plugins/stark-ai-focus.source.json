@@ -1,0 +1,21 @@
+{
+  "$schema": "./stark-ai-focus.source.schema.json",
+  "name": "stark-ai-focus",
+  "version": "0.1.1",
+  "skills": ["bionic-reading", "focus-mode"],
+  "connection": {
+    "name": "focus",
+    "type": "streamable-http",
+    "auth": "none"
+  },
+  "displayName": "stark AI Focus",
+  "description": "Adaptive replies, independent Bionic Reading and an interactive Reader for selected text.",
+  "publisher": "servrox solutions UG",
+  "website": "https://github.com/stark-ai-de/agent-skills",
+  "listing": "https://github.com/stark-ai-de/agent-skills/blob/main/docs/listing/openai/stark-ai-focus.md",
+  "starters": [
+    "Enable adaptive replies in this chat.",
+    "Open the Reader for the passage I select.",
+    "Show my Focus options."
+  ]
+}
