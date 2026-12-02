@@ -1,3 +1,4 @@
+import { codexProjectChecks } from "./codex-project.js";
 import path from "node:path";
 import type { BlockLayout } from "./codex-block.js";
 import { insertionLayout, removeBlock, layoutSchema } from "./codex-block.js";
@@ -167,6 +168,7 @@ export const planCodex = async (
   recordedState: InstallationState | null = null,
 ): Promise<PreparedInstallation> => {
   const prepared = emptyPrepared(request, "prompt");
+  prepared.hostChecks = await codexProjectChecks(request.target.configRoot);
   const override = path.join(request.target.configRoot, "AGENTS.override.md");
   const normal = path.join(request.target.configRoot, "AGENTS.md");
   const overrideBytes = await readOptional(override);

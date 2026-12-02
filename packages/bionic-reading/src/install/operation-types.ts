@@ -33,4 +33,5 @@ export interface PreparedInstallation {
   publicPlan: InstallationPlan;
   request: PlanRequest;
   execution: PreparedOperation[];
+  hostChecks?: string[];
 }

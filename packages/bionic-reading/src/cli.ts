@@ -185,8 +185,12 @@ const cli = {
       plan: prepared.publicPlan,
       changedPaths: [],
       conflicts: prepared.publicPlan.conflicts,
-      nextActions:
-        status === "manual-required" ? ["Use `bionic-reading prompt` for a manual handoff."] : [],
+      nextActions: [
+        ...(status === "manual-required"
+          ? ["Use `bionic-reading prompt` for a manual handoff."]
+          : []),
+        ...(prepared.hostChecks ?? []),
+      ],
     };
   },
 

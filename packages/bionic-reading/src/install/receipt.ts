@@ -58,5 +58,5 @@ export const receipt = async (
   },
   changedPaths,
   conflicts: prepared.publicPlan.conflicts,
-  nextActions: nextAction(status),
+  nextActions: [...nextAction(status), ...(prepared.hostChecks ?? [])],
 });

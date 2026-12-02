@@ -5,6 +5,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { createFallbackPrompt } from "../src/prompt.js";
+import { codexProjectChecks } from "../src/hosts/codex-project.js";
 import { planCodex } from "../src/hosts/codex.js";
 import { planClaudeCode } from "../src/hosts/claude-code.js";
 import { planOpenCode } from "../src/hosts/opencode.js";
@@ -134,4 +135,29 @@ test("default prompt matches the offline asset and examples follow the selected 
   assert.match(custom, /for example: reading and \*\*prefer\*\*ence/u);
   const long = createFallbackPrompt({ prefixRatio: 0.45, minWordLength: 15 });
   assert.match(long, /for example: reading and preference/u);
+});
+
+test("Codex diagnosis identifies project precedence and the personal byte budget", async () => {
+  const profile = await home();
+  const project = await home();
+  const nested = path.join(project, "inner");
+  await mkdir(path.join(project, ".git"));
+  await mkdir(path.join(project, ".codex"));
+  await mkdir(nested);
+  await writeFile(path.join(project, ".codex", "config.toml"), "# private project settings");
+  await writeFile(
+    path.join(profile, "config.toml"),
+    'project_doc_max_bytes = 4\nmodel_instructions_file = "unused-private-name"\nproject_doc_fallback_filenames = ["OTHER.md"]\n',
+  );
+  await writeFile(path.join(project, "AGENTS.md"), "not selected");
+  await writeFile(path.join(project, "AGENTS.override.md"), "abc");
+  await writeFile(path.join(nested, "OTHER.md"), "def");
+  const hints = await codexProjectChecks(profile, nested);
+  const checks = hints.join("\n");
+  assert.match(checks, /6 bytes.*4 bytes/u);
+  assert.match(checks, /model_instructions_file/u);
+  assert.match(checks, /project trust/u);
+  assert.ok(checks.includes(path.join(project, "AGENTS.override.md")));
+  assert.ok(checks.includes(path.join(nested, "OTHER.md")));
+  assert.doesNotMatch(checks, /unused-private-name|private project settings|not selected/u);
 });

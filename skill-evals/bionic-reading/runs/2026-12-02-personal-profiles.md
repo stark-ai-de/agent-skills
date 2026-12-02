@@ -9,3 +9,19 @@ The developer build of the Bionic CLI performed setup and removal in disposable 
 | OpenCode 2.4.2      | With a disposable XDG configuration tree, opencode debug config --standalone resolved the owned instruction after setup. A second fresh process after uninstall retained the preexisting original.md instruction and omitted the Bionic prompt. This exposed that the CLI originally failed to parse the host's v-prefixed version. |
 
 The Codex and Claude loopback fixtures terminate the request after inspecting the known marker. Neither fixture generated a model response or received live user credentials.
+
+## Codex personal and project instruction layers
+
+Eight fresh Codex 0.172.0 processes targeted a loopback Responses fixture in a disposable Git project. The fixture recorded whether the request contained the installed personal guidance, a project marker and a custom model-instruction marker. It retained no request bodies.
+
+| Project fixture           | Personal configuration                | Personal guidance | Project marker | Custom model instructions |
+| ------------------------- | ------------------------------------- | ----------------- | -------------- | ------------------------- |
+| Short                     | Default                               | Present           | Present        | Absent                    |
+| Short                     | Project budget 0 or 1 byte (two runs) | Present           | Absent         | Absent                    |
+| Short                     | Custom model instructions file        | Present           | Present        | Present                   |
+| Marker after 32,769 bytes | Default                               | Present           | Absent         | Absent                    |
+| Marker after 32,769 bytes | Project budget 0 bytes                | Present           | Absent         | Absent                    |
+| Marker after 32,769 bytes | Project budget 65,536 bytes           | Present           | Present        | Absent                    |
+| Marker after 32,769 bytes | Custom model instructions file        | Present           | Absent         | Present                   |
+
+With the short fixture, doctor identified the project file in all four cases, warned when its size exceeded the configured budget, and identified the custom model instruction setting. It reported no changed paths and kept effective configuration unknown. These probes establish instruction delivery. A generated response is needed to assess how the model resolves competing instructions.

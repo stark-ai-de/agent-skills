@@ -42,6 +42,7 @@
     "remark-math": "6.0.0",
     "remark-parse": "11.0.0",
     "semver": "7.8.6",
+    "smol-toml": "1.9.1",
     "unified": "11.0.5",
     "zod": "4.3.6"
   },
