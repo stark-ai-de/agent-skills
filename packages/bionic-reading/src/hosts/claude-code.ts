@@ -1,12 +1,17 @@
 import path from "node:path";
 import { digest, readOptional } from "../install/edits.js";
-import { parseObject, setJsonValue } from "../install/json.js";
+import { parseObject, setJsonProperty } from "../install/json.js";
 import type { PreparedInstallation } from "../install/operation-types.js";
 import type { PlanRequest } from "../install/plan-types.js";
 import type { InstallationState, OwnedEffect } from "../install/state-types.js";
 import { createFallbackPrompt } from "../prompt.js";
 import { emptyPrepared, optionsFor } from "./shared.js";
-import { conflictingStyle, valueDigest } from "./claude-support.js";
+import {
+  claudePreview,
+  claudeOwnershipConflict,
+  conflictingStyle,
+  valueDigest,
+} from "./claude-support.js";
 import type { JsonValue } from "./claude-support.js";
 
 const STYLE = "stark-bionic-reading";
@@ -37,10 +42,6 @@ const readSettings = (
   }
 };
 
-const addDrift = (prepared: PreparedInstallation, target: string, message: string) => {
-  prepared.publicPlan.conflicts.push({ code: "owned-content-drift", target, message });
-};
-
 interface ClaudeContext {
   settingsPath: string;
   stylePath: string;
@@ -58,9 +59,9 @@ const restoreSetting = (
   const prior = effect.beforeValue as { present?: boolean; value?: JsonValue } | undefined;
 
   const after = Buffer.from(
-    setJsonValue(
+    setJsonProperty(
       context.settingsBefore?.toString("utf-8") ?? "{}",
-      ["outputStyle"],
+      "outputStyle",
       prior?.present ? prior.value : undefined,
     ),
   );
@@ -81,57 +82,17 @@ const restoreSetting = (
   });
 };
 
-const uninstallDrift = (
+const planUninstall = (
   prepared: PreparedInstallation,
   context: ClaudeContext,
   settingEffect: OwnedEffect | undefined,
   styleEffect: OwnedEffect | undefined,
 ) => {
-  if (settingEffect && context.settings.outputStyle !== settingEffect.afterValue) {
-    addDrift(
-      prepared,
-      context.settingsPath,
-      "The selected Claude output style changed after installation.",
-    );
-
-    return true;
-  }
-
-  if (styleEffect && digest(context.styleBefore) !== styleEffect.afterDigest) {
-    addDrift(
-      prepared,
-      context.stylePath,
-
-      "The owned Claude output style file was edited after installation.",
-    );
-
-    return true;
-  }
-
-  return false;
-};
-
-const planUninstall = (
-  prepared: PreparedInstallation,
-  context: ClaudeContext & { state: InstallationState | null },
-) => {
-  const settingEffect = context.state?.effects.find(
-    (effect) => effect.kind === "json-value" && effect.path === context.settingsPath,
-  );
-
-  const styleEffect = context.state?.effects.find(
-    (effect) => effect.kind === "whole-file" && effect.path === context.stylePath,
-  );
-
-  if (uninstallDrift(prepared, context, settingEffect, styleEffect)) {
-    return;
-  }
-
   if (settingEffect) {
     restoreSetting(prepared, context, settingEffect);
   }
 
-  if (context.styleBefore) {
+  if (styleEffect && context.styleBefore) {
     prepared.execution.push({
       kind: "write-file",
       path: context.stylePath,
@@ -162,7 +123,7 @@ const planInstall = (
   }
 
   const settingsAfter = Buffer.from(
-    setJsonValue(context.settingsBefore?.toString("utf-8") ?? "{}", ["outputStyle"], STYLE),
+    setJsonProperty(context.settingsBefore?.toString("utf-8") ?? "{}", "outputStyle", STYLE),
   );
 
   if (!context.settingsBefore?.equals(settingsAfter)) {
@@ -194,13 +155,37 @@ const addPublicChanges = (prepared: PreparedInstallation, stylePath: string) => 
         target: operation.path,
         beforeDigest: digest(operation.before),
         afterDigest: digest(operation.after),
-        preview:
-          operation.path === stylePath
-            ? "Install owned output style"
-            : `Set outputStyle to ${STYLE}`,
+        preview: claudePreview(operation, stylePath),
       });
     }
   }
+};
+
+const ownedEffects = (
+  recordedState: InstallationState | null,
+  settingsPath: string,
+  stylePath: string,
+) => {
+  const effects = recordedState?.effects ?? [];
+
+  const settingEffect = effects.find(
+    (effect) => effect.kind === "json-value" && effect.path === settingsPath,
+  );
+
+  const styleEffect = effects.find(
+    (effect) => effect.kind === "whole-file" && effect.path === stylePath,
+  );
+
+  return { settingEffect, styleEffect };
+};
+
+const readClaudeContext = async (request: PlanRequest, prepared: PreparedInstallation) => {
+  const settingsPath = path.join(request.target.configRoot, "settings.json");
+  const stylePath = path.join(request.target.configRoot, "output-styles", `${STYLE}.md`);
+  const settingsBefore = await readOptional(settingsPath);
+  const settings = readSettings(prepared, settingsPath, settingsBefore);
+
+  return { settingsPath, stylePath, settingsBefore, settings };
 };
 
 export const planClaudeCode = async (
@@ -208,10 +193,11 @@ export const planClaudeCode = async (
   recordedState: InstallationState | null = null,
 ): Promise<PreparedInstallation> => {
   const prepared = emptyPrepared(request, "prompt");
-  const settingsPath = path.join(request.target.configRoot, "settings.json");
-  const stylePath = path.join(request.target.configRoot, "output-styles", `${STYLE}.md`);
-  const settingsBefore = await readOptional(settingsPath);
-  const settings = readSettings(prepared, settingsPath, settingsBefore);
+
+  const { settingsPath, stylePath, settingsBefore, settings } = await readClaudeContext(
+    request,
+    prepared,
+  );
 
   if (!settings) {
     return prepared;
@@ -221,7 +207,7 @@ export const planClaudeCode = async (
     prepared.publicPlan.conflicts.push({
       code: "style-conflict",
       target: settingsPath,
-      message: `The active output style is ${String(settings.outputStyle)}; explicit replacement approval is required.`,
+      message: `Claude currently selects ${String(settings.outputStyle)}. Replacing it with ${STYLE} requires explicit approval.`,
     });
 
     return prepared;
@@ -230,8 +216,17 @@ export const planClaudeCode = async (
   const styleBefore = await readOptional(stylePath);
   const context = { settingsPath, stylePath, settingsBefore, styleBefore, settings };
 
+  const { settingEffect, styleEffect } = ownedEffects(recordedState, settingsPath, stylePath);
+  const issue = claudeOwnershipConflict(context, settingEffect, styleEffect, STYLE);
+
+  if (issue) {
+    prepared.publicPlan.conflicts.push({ code: "owned-content-drift", ...issue });
+
+    return prepared;
+  }
+
   if (request.workflow === "uninstall") {
-    planUninstall(prepared, { ...context, state: recordedState });
+    planUninstall(prepared, context, settingEffect, styleEffect);
   } else {
     planInstall(prepared, request, context);
   }

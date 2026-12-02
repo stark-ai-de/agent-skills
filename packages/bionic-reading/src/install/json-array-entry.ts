@@ -1,22 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
-import {
-  applyEdits,
-  createScanner,
-  findNodeAtLocation,
-  modify,
-  parseTree,
-  SyntaxKind,
-} from "jsonc-parser";
-import type { Edit, Node } from "jsonc-parser";
-import { parseObject } from "./json.js";
-
-const commaBetween = (source: string, start: number, end: number): Edit[] => {
-  const scanner = createScanner(source.slice(start, end), true);
-
-  return scanner.scan() === SyntaxKind.CommaToken
-    ? [{ offset: start + scanner.getTokenOffset(), length: 1, content: "" }]
-    : [];
-};
+import { applyEdits, findNodeAtLocation, modify, parseTree } from "jsonc-parser";
+import type { Node } from "jsonc-parser";
+import { commaBetween, parseObject } from "./json.js";
 
 const removal = (source: string, array: Node, entries: Node[], index: number) => {
   const item = entries[index];

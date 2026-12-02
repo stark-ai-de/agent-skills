@@ -8,6 +8,7 @@ import { createFallbackPrompt } from "../src/prompt.js";
 import { codexProjectChecks } from "../src/hosts/codex-project.js";
 import { planCodex } from "../src/hosts/codex.js";
 import { planClaudeCode } from "../src/hosts/claude-code.js";
+import { setJsonProperty } from "../src/install/json.js";
 import { editInstructionEntry } from "../src/install/json-array-entry.js";
 import { planOpenCode } from "../src/hosts/opencode.js";
 
@@ -207,4 +208,11 @@ test("OpenCode setup refuses unowned prompt files and instruction declarations",
   const file = await planOpenCode(request);
   assert.equal(file.publicPlan.conflicts[0]?.target, prompt);
   assert.deepEqual(file.execution, []);
+});
+
+test("Claude setup and uninstall round-trip unrelated settings bytes", () => {
+  for (const original of ["{}", "{\r\n  }", '{\r\n "ratio" : 1.00  \r\n}']) {
+    const installed = setJsonProperty(original, "outputStyle", "stark-bionic-reading");
+    assert.equal(setJsonProperty(installed, "outputStyle", undefined), original);
+  }
 });

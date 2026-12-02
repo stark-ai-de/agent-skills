@@ -1,5 +1,14 @@
-import { applyEdits, getNodeValue, modify, parseTree } from "jsonc-parser";
-import type { Node, ParseError } from "jsonc-parser";
+import { isDeepStrictEqual } from "node:util";
+import {
+  applyEdits,
+  createScanner,
+  SyntaxKind,
+  findNodeAtLocation,
+  getNodeValue,
+  modify,
+  parseTree,
+} from "jsonc-parser";
+import type { Edit, Node, ParseError } from "jsonc-parser";
 
 const children = (node: Node) => node.children ?? [];
 
@@ -49,18 +58,53 @@ export const parseObject = (source: string, allowComments: boolean) => {
   return getNodeValue(tree);
 };
 
-export const setJsonValue = (
+export const commaBetween = (source: string, start: number, end: number): Edit[] => {
+  const scanner = createScanner(source.slice(start, end), true);
+
+  return scanner.scan() === SyntaxKind.CommaToken
+    ? [{ offset: start + scanner.getTokenOffset(), length: 1, content: "" }]
+    : [];
+};
+
+const removeProperty = (source: string, key: string): Edit[] => {
+  const tree = parseTree(source);
+  const property = tree && findNodeAtLocation(tree, [key])?.parent;
+
+  if (!property || !tree?.children) {
+    return [];
+  }
+
+  const index = tree.children.indexOf(property);
+  const previous = tree.children[index - 1];
+  const end = property.offset + property.length;
+
+  const separator = previous
+    ? commaBetween(source, previous.offset + previous.length, property.offset)
+    : commaBetween(source, end, tree.offset + tree.length - 1);
+
+  return [...separator, { offset: property.offset, length: property.length, content: "" }];
+};
+
+export const setJsonProperty = (
   source: string,
-  jsonPath: (string | number)[],
+  key: string,
   value: Parameters<typeof modify>[2],
-): string =>
-  applyEdits(
-    source,
-    modify(source, jsonPath, value, {
-      formattingOptions: {
-        insertSpaces: true,
-        tabSize: 2,
-        eol: source.includes("\r\n") ? "\r\n" : "\n",
-      },
-    }),
-  );
+): string => {
+  const edits =
+    value === undefined ? removeProperty(source, key) : modify(source, [key], value, {});
+
+  const updated = applyEdits(source, edits);
+  const expected = { ...parseObject(source, false) };
+
+  if (value === undefined) {
+    Reflect.deleteProperty(expected, key);
+  } else {
+    expected[key] = value;
+  }
+
+  if (!isDeepStrictEqual({ ...parseObject(updated, false) }, expected)) {
+    throw new Error("Claude settings could not be edited without changing unrelated values.");
+  }
+
+  return updated;
+};
