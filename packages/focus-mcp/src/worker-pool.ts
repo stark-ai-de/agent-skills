@@ -133,19 +133,10 @@ export class FormatterWorkerPool {
         continue;
       }
 
-      const job = this.queue.shift();
+      const job = this.nextReadyJob();
 
       if (!job) {
         return;
-      }
-
-      if (job.queueTimer) {
-        clearTimeout(job.queueTimer);
-      }
-
-      if (Date.now() - job.admitted >= 5000) {
-        job.reject(new ReaderContractError("timeout", "Reader queue wait timed out.", 1000));
-        continue;
       }
 
       slot.job = job;
@@ -159,6 +150,27 @@ export class FormatterWorkerPool {
       );
       slot.worker.postMessage({ id: job.id, markdown: job.markdown, options: job.options }, []);
     }
+  }
+  private nextReadyJob(): Job | undefined {
+    let job = this.queue.shift();
+
+    while (job) {
+      clearTimeout(job.queueTimer);
+      job.queueTimer = undefined;
+
+      if (Date.now() - job.admitted < 5000) {
+        return job;
+      }
+
+      if (job.abort) {
+        job.signal?.removeEventListener("abort", job.abort);
+      }
+
+      job.reject(new ReaderContractError("timeout", "Reader queue wait timed out.", 1000));
+      job = this.queue.shift();
+    }
+
+    return undefined;
   }
   private static clear(slot: Slot) {
     if (slot.timer) {
