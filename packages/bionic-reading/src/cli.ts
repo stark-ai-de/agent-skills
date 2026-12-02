@@ -10,12 +10,8 @@ import type { OperationReceipt } from "./install/state-types.js";
 import type { AgentId } from "./install/target-types.js";
 import { createFallbackPrompt, DEFAULT_FORMATTING_OPTIONS } from "./prompt.js";
 
-interface HumanOutput {
-  operation?: string | null;
-  status?: string;
-  prompt?: string;
-  nextActions?: readonly string[];
-}
+import { print } from "./cli-output.js";
+import type { HumanOutput } from "./cli-output.js";
 
 interface InputError extends HumanOutput {
   schemaVersion: 1;
@@ -28,19 +24,6 @@ interface InputError extends HumanOutput {
 type Target = Awaited<ReturnType<typeof resolveTarget>>;
 
 type PreparedPlan = Awaited<ReturnType<typeof planInstallation>>;
-
-const human = (result: HumanOutput): string => {
-  const next = result.nextActions?.length ? `\nNext: ${result.nextActions.join(" ")}` : "";
-
-  return (
-    result.prompt ??
-    `${result.operation ?? "bionic-reading"}: ${result.status ?? "complete"}${next}`
-  );
-};
-
-const print = <Result extends HumanOutput>(result: Result, json: boolean): void => {
-  process.stdout.write(json ? `${JSON.stringify(result)}\n` : `${human(result)}\n`);
-};
 
 const inputError = (command: string | null, message: string) =>
   ({
@@ -220,6 +203,12 @@ const cli = {
     const request = cli.planRequest(parsed, target);
 
     const prepared = await planInstallation(request);
+
+    if (!parsed.dryRun && prepared.execution.length && !prepared.publicPlan.conflicts.length) {
+      process.stderr.write(
+        `Personal profile: ${target.agent} at ${prepared.publicPlan.target.configRoot}\n`,
+      );
+    }
 
     const result = parsed.dryRun
       ? cli.dryRunReceipt(request, prepared)

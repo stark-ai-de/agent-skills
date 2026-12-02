@@ -16,6 +16,26 @@ const installedVersion = async (target: PreparedInstallation["request"]["target"
   return state?.installerVersion ?? null;
 };
 
+const nextAction = (status: OperationReceipt["status"]) => {
+  if (status === "manual-required") {
+    return ["Run bionic-reading prompt to obtain the manual instructions."];
+  }
+
+  if (status === "conflict") {
+    return ["Review the reported conflict and run doctor for this profile after reconciliation."];
+  }
+
+  if (status === "configured" || status === "unchanged") {
+    return ["Reload the host or start a fresh session, then observe a prose response."];
+  }
+
+  if (status === "removed") {
+    return ["Reload any running host session to discard cached instructions."];
+  }
+
+  return [];
+};
+
 export const receipt = async (
   prepared: PreparedInstallation,
   status: OperationReceipt["status"],
@@ -38,8 +58,5 @@ export const receipt = async (
   },
   changedPaths,
   conflicts: prepared.publicPlan.conflicts,
-  nextActions:
-    prepared.publicPlan.requiresReload && status === "configured"
-      ? ["Reload the host or start a fresh session, then observe a prose response."]
-      : [],
+  nextActions: nextAction(status),
 });

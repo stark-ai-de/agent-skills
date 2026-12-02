@@ -458,3 +458,32 @@ test("missing Pi retains only its package and supports later native cleanup", as
   assert.equal(finish.status, "removed");
   assert.deepEqual(JSON.parse(await readFile(config, "utf-8")).packages, [sibling]);
 });
+
+for (const workflow of ["setup", "update"] as const) {
+  test(`${workflow} preserves profiles owned by a newer installer`, async () => {
+    const selected = await target();
+    const setup = await planInstallation({ workflow: "setup", target: selected });
+    await applyInstallation(setup);
+    const file = statePath(setup.publicPlan.target);
+    const installed = await readFile(file, "utf-8");
+
+    const newer = installed.replace(
+      '"installerVersion": "0.1.0"',
+      '"installerVersion": "0.10.0-beta.2"',
+    );
+
+    await writeFile(file, newer);
+
+    const plan = await planInstallation({
+      workflow,
+      target: selected,
+      optionOverrides: { prefixRatio: 0.7 },
+    });
+
+    assert.deepEqual(plan.execution, []);
+    const result = await applyInstallation(plan);
+    assert.equal(result.conflicts[0]?.code, "runtime-downgrade");
+    assert.equal(result.installationVersion, "0.10.0-beta.2");
+    assert.equal(await readFile(file, "utf-8"), newer);
+  });
+}

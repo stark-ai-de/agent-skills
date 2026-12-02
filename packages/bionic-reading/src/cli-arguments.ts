@@ -31,7 +31,7 @@ const strategies = new Map<string, Strategy>([
 const requiredValue = (argv: string[], flag: string): string => {
   const value = argv.shift();
 
-  if (!value) {
+  if (!value || value.startsWith("--")) {
     throw new Error(`${flag} requires a value`);
   }
 
@@ -147,10 +147,11 @@ export const parseArguments = (input: readonly string[]): Parsed => {
     const handler = handlers.get(flag);
 
     if (!handler) {
-      throw new Error(`Unknown argument: ${flag}`);
+      throw new Error(`Unrecognized or repeated argument: ${flag}`);
     }
 
     handler();
+    handlers.delete(flag);
   }
 
   return parsed;

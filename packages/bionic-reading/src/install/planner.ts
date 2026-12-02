@@ -1,3 +1,4 @@
+import { gt } from "semver";
 import { conflictStatus } from "./receipt.js";
 import { supportsHost } from "./supported-host.js";
 import { precedenceConflict } from "../hosts/precedence.js";
@@ -90,6 +91,18 @@ const needsRecord = (prepared: PreparedInstallation, existing: InstallationState
   );
 };
 
+const downgradeConflict = (request: PlanRequest, state: InstallationState | null) => {
+  if (state && request.workflow !== "uninstall" && gt(state.installerVersion, RUNTIME_VERSION)) {
+    return {
+      code: "runtime-downgrade",
+      target: statePath(request.target),
+      message: `This profile is owned by version ${state.installerVersion}. Use that installer or a newer release.`,
+    };
+  }
+
+  return null;
+};
+
 const withVersion = (prepared: PreparedInstallation, existing: InstallationState | null) => ({
   ...prepared,
   recordedVersion: existing?.installerVersion ?? null,
@@ -100,8 +113,10 @@ export const planInstallation = async (request: PlanRequest) => {
   const { existing, error } = await readOwnership(target);
   const prepared = await adapter(preferences({ ...request, target }, existing), existing);
 
-  if (error) {
-    stop(prepared, { ...error, target: statePath(target) });
+  const ownershipConflict = error ?? downgradeConflict(prepared.request, existing);
+
+  if (ownershipConflict) {
+    stop(prepared, { ...ownershipConflict, target: statePath(target) });
 
     return withVersion(prepared, existing);
   }

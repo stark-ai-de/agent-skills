@@ -82,6 +82,9 @@ importers:
       remark-parse:
         specifier: 11.0.0
         version: 11.0.0(supports-color@7.2.0)
+      semver:
+        specifier: 7.8.6
+        version: 7.8.6
       unified:
         specifier: 11.0.5
         version: 11.0.5

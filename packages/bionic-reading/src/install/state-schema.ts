@@ -1,3 +1,4 @@
+import { valid } from "semver";
 import { z } from "zod/v4";
 
 const digest = z
@@ -26,7 +27,10 @@ export const stateHeader = z.object({ schemaVersion: z.number().int() });
 
 export const stateSchema = z.object({
   schemaVersion: z.literal(1),
-  installerVersion: z.string().regex(/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/u),
+  installerVersion: z
+    .string()
+    .regex(/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/u)
+    .refine((version) => valid(version) !== null),
   target,
   strategy: z.enum(["renderer", "prompt", "manual"]),
   options: z
