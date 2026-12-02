@@ -1,5 +1,13 @@
 {
   "schemaVersion": 1,
+  "platforms": {
+    "NixOS WSL (linux-x64)": {
+      "platform": "linux",
+      "arch": "x64",
+      "distribution": "nixos",
+      "wsl": true
+    }
+  },
   "capabilities": [
     {
       "agent": "pi",

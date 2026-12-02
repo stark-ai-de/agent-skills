@@ -189,25 +189,7 @@ jobs:
           TARGET: ${{ inputs.rollback_qualification }}
           CANDIDATE: ${{ inputs.candidate_qualification }}
           ZIP_SHA256: ${{ inputs.zip_sha256 }}
-        run: |
-          set -euo pipefail
-          test -n "$LIVE_ORIGIN"
-          git ls-files --error-unmatch -- "$TARGET" >/dev/null
-          url=$(jq -er .deploymentUrl "$TARGET")
-          public="${LIVE_ORIGIN%/}/mcp"
-          test "$(jq -er .endpoint "$TARGET")" = "$public"
-          check=(node packages/focus-mcp/scripts/check-rollback.mjs)
-          "${check[@]}" --receipt "$TARGET" --endpoint "$url/mcp"
-          proof=()
-          if [[ -n "$ZIP_SHA256" || -n "$CANDIDATE" ]]; then
-            [[ "$ZIP_SHA256" =~ ^[0-9a-f]{64}$ ]]
-            git ls-files --error-unmatch -- "$CANDIDATE" >/dev/null
-            test "$(jq -er .deploymentId "$TARGET")" != "$(jq -er .deploymentId "$CANDIDATE")"
-            "${check[@]}" --receipt "$CANDIDATE" --endpoint "$public" --observation before-rollback.json
-            proof=(--candidate before-rollback.json --zipSha256 "$ZIP_SHA256" --output focus-mcp-rollback.json)
-          fi
-          pnpm dlx vercel@50.3.0 rollback "$url" --yes --token "$VERCEL_TOKEN" --scope servrox-solutions
-          "${check[@]}" --receipt "$TARGET" --endpoint "$public" "${proof[@]}"
+        run: bash packages/focus-mcp/scripts/rollback.sh
       - if: inputs.zip_sha256 != ''
         uses: actions/attest@v4
         with: { subject-path: focus-mcp-rollback.json }

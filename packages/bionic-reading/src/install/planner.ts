@@ -2,7 +2,7 @@ import { checkFiles } from "./preconditions.js";
 import { pendingRecovery } from "./recovery-diagnosis.js";
 import { gt } from "semver";
 import { conflictStatus } from "./receipt.js";
-import { supportsHost } from "./supported-host.js";
+import { currentPlatform, supportsHost, type HostPlatform } from "./supported-host.js";
 import { precedenceConflict } from "../hosts/precedence.js";
 import { randomUUID } from "node:crypto";
 import { adapter, normalizeTarget, readOwnership } from "./plan-adapter.js";
@@ -30,6 +30,7 @@ const preferences = (request: PlanRequest, existing: InstallationState | null): 
 const compatibility = async (
   prepared: PreparedInstallation,
   existing: InstallationState | null,
+  host: HostPlatform,
 ): Promise<Conflict | undefined> => {
   const { target, workflow } = prepared.request;
   const failure = (code: string, message: string) => ({ code, target: target.configRoot, message });
@@ -62,10 +63,10 @@ const compatibility = async (
     );
   }
 
-  if (!supportsHost(target)) {
+  if (!supportsHost(target, host)) {
     return failure(
       "manual-required",
-      `${target.agent} ${target.version} is not in the exact qualified capability record.`,
+      `${target.agent} ${target.version} has no qualified capability record for this platform.`,
     );
   }
 
@@ -125,7 +126,7 @@ const withVersion = (prepared: PreparedInstallation, existing: InstallationState
   recordedVersion: existing?.installerVersion ?? null,
 });
 
-export const planInstallation = async (request: PlanRequest) => {
+export const planInstallation = async (request: PlanRequest, host = currentPlatform()) => {
   const target = await normalizeTarget(request.target);
   const { existing, error } = await readOwnership(target);
   const prepared = await adapter(preferences({ ...request, target }, existing), existing);
@@ -148,7 +149,7 @@ export const planInstallation = async (request: PlanRequest) => {
     return withVersion(prepared, existing);
   }
 
-  const conflict = await compatibility(prepared, existing);
+  const conflict = await compatibility(prepared, existing, host);
 
   if (conflict) {
     stop(prepared, conflict);

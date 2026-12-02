@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { validateFocusReleaseInputs } from "../plugin/prepare-focus-release.mjs";
@@ -32,7 +34,7 @@ test("MCP deployment is isolated to linked Vercel project and explicit rollback"
   assert.match(text, /VERCEL_FOCUS_MCP_PROJECT_ID/u);
   assert.match(text, /--scope servrox-solutions/u);
   assert.match(text, /deploy --prebuilt --prod/u);
-  assert.match(text, /vercel@50\.3\.0 rollback/u);
+  assert.ok(text.includes("run: bash packages/focus-mcp/scripts/rollback.sh"));
 
   for (const predicate of [
     ".projectId == $project",
@@ -69,4 +71,105 @@ test("Focus preparation rejects traversal and malformed immutable identity", () 
       }),
     /stay inside repository/u,
   );
+});
+
+test("protected rollback restores and requalifies the signed candidate only for rehearsals", async (t) => {
+  const script = path.join(root, "packages/focus-mcp/scripts/rollback.sh");
+  const origin = "https://public.example";
+  const targetUrl = "https://target.example";
+  const rollback = `rollback ${targetUrl}`;
+  const promote = "promote dpl_candidate";
+  const checkTarget = `target ${origin}/mcp`;
+  const checkCandidate = `candidate ${origin}/mcp`;
+  const preflight = [`target ${targetUrl}/mcp`, checkCandidate];
+  const rehearsal = [...preflight, rollback, checkTarget, promote, checkCandidate];
+
+  for (const [scenario, expected, success] of [
+    ["rehearsal", rehearsal, true],
+    ["wrong-restored-alias", rehearsal, false],
+    ["failed-promotion", rehearsal.slice(0, -1), false],
+    ["failed-target-check", rehearsal, false],
+    ["failed-rollback", [...preflight, rollback, promote, checkCandidate], false],
+    ["ordinary", [preflight[0], rollback, checkTarget], true],
+  ]) {
+    await t.test(scenario, (ctx) => {
+      const dir = mkdtempSync(path.join(os.tmpdir(), "focus-rollback-"));
+      ctx.after(() => rmSync(dir, { recursive: true, force: true }));
+      const write = (name, value) => writeFileSync(path.join(dir, name), value, { mode: 0o700 });
+      write("git", "#!/bin/sh\nexit 0\n");
+      write("active", "candidate\n");
+      for (const name of ["target", "candidate"]) {
+        write(
+          name,
+          JSON.stringify({
+            endpoint: `${origin}/mcp`,
+            deploymentId: `dpl_${name}`,
+            deploymentUrl: `https://${name}.example`,
+          }),
+        );
+      }
+      write(
+        "pnpm",
+        `#!/bin/bash
+set -eu
+echo "$3 $4" >> trace
+case "$3" in
+  rollback) echo target > active; [[ "$SCENARIO" != failed-rollback ]] ;;
+  promote) [[ "$4" == dpl_candidate && "$SCENARIO" != failed-promotion ]]
+           if [[ "$SCENARIO" != wrong-restored-alias ]]; then echo candidate > active; fi ;;
+  *) exit 2 ;;
+esac
+`,
+      );
+      write(
+        "node",
+        `#!/bin/bash
+set -eu
+shift
+receipt= endpoint= output= observation=
+while (( $# )); do
+  case "$1" in
+    --receipt) receipt=$2 ;;
+    --endpoint) endpoint=$2 ;;
+    --output) output=$2 ;;
+    --observation) observation=$2 ;;
+    --candidate) test -f "$2" ;;
+    --zipSha256) ;;
+    *) exit 2 ;;
+  esac
+  shift 2
+done
+echo "$receipt $endpoint" >> trace
+if [[ "$endpoint" == "$LIVE_ORIGIN/mcp" ]]; then
+  [[ "$(cat active)" == "$receipt" ]]
+  [[ "$receipt" != target || "$SCENARIO" != failed-target-check ]]
+fi
+if [[ -n "$output" ]]; then echo proof > "$output"; fi
+if [[ -n "$observation" ]]; then echo observed > "$observation"; fi
+`,
+      );
+      const result = spawnSync("bash", [script], {
+        cwd: dir,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          PATH: `${dir}:${process.env.PATH}`,
+          TMPDIR: dir,
+          SCENARIO: scenario,
+          VERCEL_TOKEN: "fixture",
+          LIVE_ORIGIN: origin,
+          TARGET: "target",
+          CANDIDATE: scenario === "ordinary" ? "" : "candidate",
+          ZIP_SHA256: scenario === "ordinary" ? "" : "a".repeat(64),
+        },
+      });
+      assert.equal(result.status === 0, success, result.stderr);
+      assert.deepEqual(
+        readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()),
+        [],
+      );
+      assert.deepEqual(readFileSync(path.join(dir, "trace"), "utf8").trim().split("\n"), expected);
+      assert.equal(existsSync(path.join(dir, "focus-mcp-rollback.json")), scenario === "rehearsal");
+    });
+  }
 });

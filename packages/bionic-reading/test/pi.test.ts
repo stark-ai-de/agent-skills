@@ -14,12 +14,9 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { planInstallation } from "./fixtures/qualified-planner.js";
 
-import {
-  applyInstallation,
-  inspectInstallation,
-  planInstallation,
-} from "../src/install/installer.js";
+import { applyInstallation, inspectInstallation } from "../src/install/installer.js";
 import { journalPath } from "../src/install/state-paths.js";
 import type { Target } from "../src/install/target-types.js";
 import { RUNTIME_VERSION } from "../src/install/state.js";

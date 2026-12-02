@@ -3,11 +3,12 @@ import { access, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:f
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { planInstallation } from "./fixtures/qualified-planner.js";
 
 import {
   applyInstallation,
   inspectInstallation,
-  planInstallation,
+  planInstallation as planForPlatform,
 } from "../src/install/installer.js";
 import { RUNTIME_VERSION } from "../src/install/state.js";
 import { journalPath, lockPath, statePath } from "../src/install/state-paths.js";
@@ -466,3 +467,27 @@ for (const workflow of ["setup", "update"] as const) {
     assert.equal(await readFile(file, "utf-8"), newer);
   });
 }
+
+test("an exact host version only enables writes on the qualified platform", async () => {
+  const selected = await target();
+  const qualified = { platform: "linux", arch: "x64", distribution: "nixos", wsl: true };
+  for (const host of [
+    { ...qualified, platform: "win32" },
+    { ...qualified, platform: "darwin" },
+    { ...qualified, arch: "arm64" },
+    { ...qualified, distribution: "ubuntu" },
+    { ...qualified, wsl: false },
+  ]) {
+    const plan = await planForPlatform({ workflow: "setup", target: selected }, host);
+    assert.equal((await applyInstallation(plan)).status, "manual-required");
+    assert.deepEqual(plan.execution, []);
+  }
+  await assert.rejects(access(path.join(selected.configRoot, "AGENTS.md")), { code: "ENOENT" });
+  await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
+  const unsupported = { ...qualified, distribution: "ubuntu" };
+  const update = await planForPlatform({ workflow: "update", target: selected }, unsupported);
+  assert.equal((await applyInstallation(update)).status, "manual-required");
+  assert.equal((await inspectInstallation(selected)).status, "unchanged");
+  const removal = await planForPlatform({ workflow: "uninstall", target: selected }, unsupported);
+  assert.equal((await applyInstallation(removal)).status, "removed");
+});

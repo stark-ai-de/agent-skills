@@ -15,7 +15,7 @@ const rpc = (method: string, params = {}) => {
 
 const selected = { markdown: source };
 
-const tool = (name: string, args: Record<string, string | number> = selected) =>
+const tool = (name: string, args: Record<string, unknown> = selected) =>
   rpc("tools/call", { name, arguments: args });
 
 type Rpc = ReturnType<typeof rpc>;
@@ -91,6 +91,24 @@ const checkDiscovery = async (a: string, b: string, store: Fixture) => {
   assert.equal(await store.redis("DBSIZE"), 0);
 };
 
+const checkSchemaDiagnostic = async (server: string, name: string, nested: boolean) => {
+  const marker = "private-field-name";
+  const field = { [marker.repeat(40)]: "private-field-value" };
+  const args = { ...selected, ...(nested ? { options: field } : field) };
+  const { status, body } = await post(server, tool(name, args));
+  assert.equal(status, 200);
+  assert.equal(body.result.isError, true);
+  assert.equal(body.result.structuredContent, undefined);
+  const [diagnostic] = body.result.content;
+  assert.equal(body.result.content.length, 1);
+  assert.equal(diagnostic.type, "text");
+  assert.ok(diagnostic.text.length <= 256);
+
+  for (const privateInput of [marker, "private-field-value", source]) {
+    assert.ok(!JSON.stringify(body).includes(privateInput));
+  }
+};
+
 const checkConcurrentCalls = async (a: string, b: string, store: Fixture) => {
   const outcomes = await Promise.all([
     post(a, tool("open_reader")),
@@ -143,6 +161,15 @@ test("two Reader processes share one expiring counter for both tools", async (t)
   await t.test("discovery and invalid calls leave the store untouched", () =>
     checkDiscovery(a, b, store),
   );
+
+  for (const name of ["format_text", "open_reader"]) {
+    for (const nested of [false, true]) {
+      await t.test(
+        `${name} bounds diagnostics for unknown ${nested ? "option" : "input"} fields`,
+        () => checkSchemaDiagnostic(a, name, nested),
+      );
+    }
+  }
 
   await t.test("simultaneous calls share the global limit", () =>
     checkConcurrentCalls(a, b, store),

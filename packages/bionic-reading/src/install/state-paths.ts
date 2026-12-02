@@ -20,8 +20,23 @@ export const statePath = (target: Target): string =>
 export const journalPath = (target: Target): string =>
   path.join(installationDirectory(target), `${targetId(target)}.pending.json`);
 
+// Node exposes the numeric account on POSIX. Windows supplies a personal temp
+// directory and profile, both protected by the account's inherited ACL.
+export const runtimeRoot = (): string => {
+  const account =
+    process.getuid?.() ?? createHash("sha256").update(os.homedir().toLowerCase()).digest("hex");
+
+  return path.join(os.tmpdir(), `stark-ai-bionic-reading-${account}`);
+};
+
 export const lockPath = (target: Target): string =>
-  path.join(os.tmpdir(), "stark-ai-bionic-reading-locks", rootKey(target));
+  path.join(runtimeRoot(), `${rootKey(target)}.lock`);
 
 export const recoveryPath = (target: Target, planId: string): string =>
+  path.join(runtimeRoot(), `${rootKey(target)}.${planId}.json`);
+
+export const legacyLockPath = (target: Target): string =>
+  path.join(os.tmpdir(), "stark-ai-bionic-reading-locks", rootKey(target));
+
+export const legacyRecoveryPath = (target: Target, planId: string): string =>
   path.join(os.tmpdir(), "stark-ai-bionic-reading-recovery", rootKey(target), `${planId}.json`);

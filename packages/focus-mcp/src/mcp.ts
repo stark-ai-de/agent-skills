@@ -13,6 +13,20 @@ import { reserveFormatting } from "./rate-budget.js";
 import { pooledFormatMarkdown } from "./worker-pool.js";
 import { createToolHandler, SERVICE_VERSION } from "./tools.js";
 
+// The SDK exposes each Standard Schema issue to callers. Keep that diagnostic bounded.
+const toolInput = {
+  "~standard": {
+    ...input["~standard"],
+    validate(value: unknown) {
+      const parsed = input.safeParse(value);
+
+      return parsed.success
+        ? { value: parsed.data }
+        : { issues: [{ message: "Invalid Reader input." }] };
+    },
+  },
+};
+
 const annotations = {
   readOnlyHint: true,
   destructiveHint: false,
@@ -81,7 +95,7 @@ export const buildMcpServer = (reserve = reserveFormatting) => {
     {
       title: "Format selected text",
       description: "Apply deterministic Bionic Reading emphasis to explicitly supplied Markdown.",
-      inputSchema: input,
+      inputSchema: toolInput,
       outputSchema: output,
       annotations,
       _meta: anonymousAccess,
@@ -94,7 +108,7 @@ export const buildMcpServer = (reserve = reserveFormatting) => {
     {
       title: "Open Focus Reader",
       description: "Open an interactive Reader for explicitly supplied selected Markdown.",
-      inputSchema: input,
+      inputSchema: toolInput,
       outputSchema: output,
       annotations,
       _meta: { ...anonymousAccess, ui: { resourceUri: READER_RESOURCE_URI } },

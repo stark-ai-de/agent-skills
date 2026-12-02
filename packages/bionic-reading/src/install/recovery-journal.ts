@@ -1,3 +1,5 @@
+import { writeFile } from "node:fs/promises";
+import { prepareRuntimeRoot } from "./private-storage.js";
 import { prepareStateDirectory } from "./state-directories.js";
 import { atomicWrite } from "./file-operations.js";
 import { digest } from "./edits.js";
@@ -22,7 +24,11 @@ export const recordRecovery = async (prepared: PreparedInstallation) => {
       })),
   };
 
-  await atomicWrite(recovery, Buffer.from(`${JSON.stringify(recoveryCopy, null, 2)}\n`));
+  await prepareRuntimeRoot();
+  await writeFile(recovery, `${JSON.stringify(recoveryCopy, null, 2)}\n`, {
+    flag: "wx",
+    mode: 0o600,
+  });
 
   const journal = {
     schemaVersion: 1,

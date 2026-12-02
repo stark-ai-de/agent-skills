@@ -1,11 +1,18 @@
-import { lstat } from "node:fs/promises";
+import { entryAt, privateFile, trustedDirectory } from "./private-storage.js";
 import path from "node:path";
 import { z } from "zod/v4";
 import { selectedPiSource } from "../hosts/pi-packages.js";
 import { digest, readOptional } from "./edits.js";
 import { insideProfile } from "./file-operations.js";
 import type { Conflict } from "./plan-types.js";
-import { journalPath, recoveryPath, lockPath } from "./state-paths.js";
+import {
+  journalPath,
+  recoveryPath,
+  lockPath,
+  legacyLockPath,
+  legacyRecoveryPath,
+  runtimeRoot,
+} from "./state-paths.js";
 import type { Target } from "./target-types.js";
 
 const hash = z
@@ -69,33 +76,24 @@ const nativeStatus = async (target: Target, operation: z.infer<typeof native>) =
   return `Planned Pi operation: ${action} ${source}. Currently selected: ${current ?? "no Bionic package"}. Reconcile with the Pi package manager in this personal profile.`;
 };
 
-const entryAt = async (location: string) => {
-  try {
-    return await lstat(location);
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
-      return null;
-    }
-
-    throw error;
-  }
-};
-
-const manualReview = async (target: Target, recovery: string) => {
-  const backup = await entryAt(recovery);
-
-  const review = backup?.isFile()
+const manualReview = async (target: Target, recovery: string, legacy: boolean) => {
+  const directory = path.dirname(recovery);
+  const trusted =
+    (!legacy || (await trustedDirectory(path.dirname(directory), true))) &&
+    (await trustedDirectory(directory, legacy));
+  const backup = trusted && (await privateFile(recovery));
+  const review = backup
     ? `Compare the recorded before-images at ${recovery}.`
-    : `No regular recovery copy is available at ${recovery}. Use your own trusted backup before restoring files.`;
+    : `No regular private recovery copy is available at ${recovery}. Use your own trusted backup before restoring files.`;
 
-  const lock = lockPath(target);
-  const lockEntry = await entryAt(lock);
   const actions = [review];
-
-  if (lockEntry) {
-    actions.push(
-      `A profile lock exists at ${lock}. Check for an active installer before any manual recovery; retire a stale lock only after confirming its owner has stopped.`,
-    );
+  for (const lock of [lockPath(target), legacyLockPath(target)]) {
+    const root = path.dirname(lock);
+    if ((await trustedDirectory(root, root !== runtimeRoot())) && (await entryAt(lock))) {
+      actions.push(
+        `A profile lock exists at ${lock}. Check for an active installer before any manual recovery; retire a stale lock only after confirming its owner has stopped.`,
+      );
+    }
   }
 
   actions.push(
@@ -138,7 +136,8 @@ export const recoveryActions = async (target: Target): Promise<string[]> => {
     const pending = journal.parse(JSON.parse(bytes.toString("utf-8")));
     const recovery = recoveryPath(target, pending.planId);
 
-    if (pending.recovery !== recovery) {
+    const legacy = pending.recovery === legacyRecoveryPath(target, pending.planId);
+    if (!legacy && pending.recovery !== recovery) {
       throw new Error("Unexpected recovery location.");
     }
 
@@ -150,7 +149,7 @@ export const recoveryActions = async (target: Target): Promise<string[]> => {
       ),
     );
 
-    return [...observations, ...(await manualReview(target, recovery))];
+    return [...observations, ...(await manualReview(target, pending.recovery, legacy))];
   } catch {
     return [
       `The pending journal at ${location} could not be verified. Preserve the current files and inspect the journal and personal profile manually before retrying.`,
