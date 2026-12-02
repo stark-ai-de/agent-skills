@@ -21,6 +21,21 @@ test("Pi install uses an exact native npm source without project scope", async (
   assert.ok(!operation.args.includes("--local"));
 });
 
+test("Pi refuses to replace preexisting personal options without ownership", async () => {
+  const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-existing-pi-"));
+  const options = path.join(configRoot, "bionic-reading.json");
+  await writeFile(options, '{"enabled":false}');
+
+  const plan = await planPi({
+    workflow: "setup",
+    target: { agent: "pi", version: "1.7.0", configRoot, scope: "user", evidence: ["explicit"] },
+  });
+
+  assert.equal(plan.publicPlan.conflicts[0]?.code, "owned-content-drift");
+  assert.deepEqual(plan.execution, []);
+  assert.equal(await readFile(options, "utf-8"), '{"enabled":false}');
+});
+
 const registered = () => {
   type Transformer = (
     markdown: string,

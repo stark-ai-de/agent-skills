@@ -92,6 +92,14 @@ const publicChange = (operation: PreparedInstallation["execution"][number]) =>
         preview: [operation.executable, ...operation.args].join(" "),
       };
 
+const optionsDrifted = (state: InstallationState | null, file: string, before: Buffer | null) => {
+  const owned = state?.effects.find(
+    (effect) => effect.kind === "whole-file" && effect.path === file,
+  );
+
+  return before !== null && digest(before) !== owned?.afterDigest;
+};
+
 export const planPi = async (
   request: PlanRequest,
   recordedState: InstallationState | null = null,
@@ -99,6 +107,20 @@ export const planPi = async (
   const prepared = emptyPrepared(request, "renderer");
   const optionsPath = path.join(request.target.configRoot, "bionic-reading.json");
   const before = await readOptional(optionsPath);
+
+  if (optionsDrifted(recordedState, optionsPath, before)) {
+    prepared.publicPlan.conflicts.push({
+      code: "owned-content-drift",
+      target: optionsPath,
+      message: "The current Pi options do not match an owned installation.",
+    });
+
+    return prepared;
+  }
+
+  if (request.workflow === "uninstall" && !recordedState) {
+    return prepared;
+  }
 
   if (request.workflow === "uninstall") {
     if (!addUninstallOperations(prepared, { request, state: recordedState, optionsPath, before })) {
