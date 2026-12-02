@@ -6,6 +6,8 @@ type Caller = (
   signal?: AbortSignal,
 ) => Promise<ReaderResult>;
 
+export const invalidReaderRequest = Symbol("invalid Reader request");
+
 export class ReaderController {
   private readonly call: Caller | undefined;
   private readonly timeoutMs: number;
@@ -25,7 +27,10 @@ export class ReaderController {
     this.original = input.markdown;
     this.options = resolveOptions(input.options);
     this.opening ??= { ...this.options };
-    this.status = this.result ? this.resultStatus() : "Ready";
+
+    if (!this.canRetry() && this.status !== "Invalid Reader data") {
+      this.status = this.result ? this.resultStatus() : "Ready";
+    }
   }
   receiveResult(result: ReaderResult) {
     if (!result.ok) {
@@ -34,14 +39,15 @@ export class ReaderController {
 
     this.result = result;
 
-    if (!this.original) {
+    if (this.original === undefined) {
       this.options = { ...result.options };
     }
 
     this.opening ??= { ...result.options };
-    this.status = this.original
-      ? this.resultStatus()
-      : "Paste the original passage or reopen Reader to recompute.";
+    this.status =
+      this.original === undefined
+        ? "Paste the original passage or reopen Reader to recompute."
+        : this.resultStatus();
   }
   setEnabled(enabled: boolean) {
     this.options.enabled = enabled;
@@ -67,7 +73,12 @@ export class ReaderController {
     this.revision += 1;
     this.status = this.options.enabled ? "Refresh required" : "Original";
   }
+  reportUnavailable() {
+    this.result = undefined;
+    this.status = "Formatting unavailable. Retry when ready.";
+  }
   reportInvalidBridgeData() {
+    this.result = undefined;
     this.status = "Invalid Reader data";
   }
   reset() {
@@ -102,8 +113,8 @@ export class ReaderController {
       ]);
 
       this.acceptCurrent(result, revision, source);
-    } catch {
-      this.reportCurrentFailure(revision);
+    } catch (error) {
+      this.reportCurrentFailure(revision, error === invalidReaderRequest);
     } finally {
       clearTimeout(timer);
 
@@ -111,7 +122,7 @@ export class ReaderController {
 
       if (this.pending) {
         this.pending = false;
-        this.refresh().catch(() => null);
+        await this.refresh();
       }
     }
   }
@@ -124,13 +135,18 @@ export class ReaderController {
       displayMarkdown: this.displayMarkdown(),
       status: this.status,
       canRecompute: hasSource,
+      canRetry: hasSource && this.options.enabled && this.canRetry(),
       canCopyOriginal: hasSource,
-      canCopyFormatted: Boolean(this.result && this.options.enabled),
+      canCopyFormatted: Boolean(this.result?.options.enabled && this.options.enabled),
       loading: this.active,
     };
   }
 
   private resultStatus() {
+    if (this.result?.skippedReason === "unsafe-markdown") {
+      return "Original shown because the Markdown cannot be formatted safely.";
+    }
+
     return this.result?.changed ? "Formatted" : "Unchanged";
   }
 
@@ -178,10 +194,17 @@ export class ReaderController {
     }
   }
 
-  private reportCurrentFailure(revision: number) {
+  private canRetry() {
+    return this.status === "Formatting unavailable. Retry when ready.";
+  }
+
+  private reportCurrentFailure(revision: number, invalid: boolean) {
     if (revision === this.revision) {
-      this.result = undefined;
-      this.status = "Formatting unavailable. Retry when ready.";
+      if (invalid) {
+        this.reportInvalidBridgeData();
+      } else {
+        this.reportUnavailable();
+      }
     }
   }
 }

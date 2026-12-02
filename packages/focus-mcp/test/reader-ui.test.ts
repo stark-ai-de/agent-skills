@@ -5,15 +5,16 @@ import { JSDOM } from "jsdom";
 import { renderSafeMarkdown } from "../src/reader/render.ts";
 
 test("Reader source is bilingual, keyboard-accessible and has explicit copy fallback", async () => {
-  const [html, app, style] = await Promise.all([
+  const [html, app, style, localization] = await Promise.all([
     readFile(new URL("../src/reader/index.html", import.meta.url), "utf-8"),
     readFile(new URL("../src/reader/app.ts", import.meta.url), "utf-8"),
     readFile(new URL("../src/reader/style.css", import.meta.url), "utf-8"),
+    readFile(new URL("../src/reader/localization.ts", import.meta.url), "utf-8"),
   ]);
 
   assert.match(html, /aria-live="polite"/u);
   assert.match(html, /type="range"/u);
-  assert.match(app, /Fokus-Lesemodus/u);
+  assert.match(localization, /Fokus-Lesemodus/u);
   assert.match(app, /navigator\.clipboard/u);
   assert.match(app, /setTimeout\([^]*300/u);
   assert.match(style, /:focus-visible/u);

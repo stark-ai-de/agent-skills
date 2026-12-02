@@ -3,7 +3,7 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const bytes = await readFile(path.resolve(root, "dist/reader-1.0.0.html"));
+const bytes = await readFile(path.resolve(root, "dist/reader-1.0.1.html"));
 const packageJson = JSON.parse(await readFile(path.resolve(root, "package.json"), "utf-8"));
 
 const formatterPackage = JSON.parse(
@@ -44,7 +44,7 @@ const provenance = {
   serviceDigest,
   artifactManifest,
   ui: {
-    uri: "ui://stark-ai-focus/reader/1.0.0.html",
+    uri: "ui://stark-ai-focus/reader/1.0.1.html",
     sha256: createHash("sha256").update(bytes).digest("hex"),
   },
   sdk: {

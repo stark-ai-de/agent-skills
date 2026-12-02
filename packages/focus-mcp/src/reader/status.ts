@@ -2,6 +2,7 @@ export const statusKeys = new Map([
   ["Waiting for Reader data…", "waiting"],
   ["Ready", "ready"],
   ["Formatted", "formattedStatus"],
+  ["Original shown because the Markdown cannot be formatted safely.", "unsafe"],
   ["Unchanged", "unchanged"],
   ["Original", "originalStatus"],
   ["Loading…", "loading"],

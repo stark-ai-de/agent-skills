@@ -37,7 +37,7 @@ try {
     client.listResources(),
   ]);
 
-  const resourceUri = "ui://stark-ai-focus/reader/1.0.0.html";
+  const resourceUri = "ui://stark-ai-focus/reader/1.0.1.html";
 
   if (!resources.some((entry) => entry.uri === resourceUri)) {
     throw new Error("Reader resource not listed.");

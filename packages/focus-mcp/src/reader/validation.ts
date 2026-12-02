@@ -1,5 +1,5 @@
 import { MAX_MARKDOWN_BYTES } from "../limits.js";
-import { input, success } from "../schema.js";
+import { input, output, success } from "../schema.js";
 
 const encoder = new TextEncoder();
 
@@ -17,4 +17,15 @@ export const parseBridgeResult = (payload: Parameters<typeof success.safeParse>[
   const result = success.safeParse(payload);
 
   return result.data;
+};
+
+export const permanentFailure = (payload: Parameters<typeof output.safeParse>[0]) => {
+  const result = output.safeParse(payload).data;
+
+  return (
+    result?.ok === false &&
+    ["invalid-input", "invalid-options", "input-too-large", "output-too-large"].includes(
+      result.error.code,
+    )
+  );
 };

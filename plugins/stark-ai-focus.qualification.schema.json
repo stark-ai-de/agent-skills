@@ -31,7 +31,7 @@
     "serviceDigest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
     "resourceDigest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
     "observedAt": { "type": "string", "format": "date-time" },
-    "resourceUri": { "const": "ui://stark-ai-focus/reader/1.0.0.html" },
+    "resourceUri": { "const": "ui://stark-ai-focus/reader/1.0.1.html" },
     "tools": {
       "type": "array",
       "minItems": 2,

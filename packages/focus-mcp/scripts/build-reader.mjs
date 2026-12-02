@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { gunzipSync } from "node:zlib";
 import { build } from "esbuild";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -45,4 +47,15 @@ if (
   throw new Error("The generated Reader HTML does not preserve the bundled module.");
 }
 
-await writeFile(path.resolve(root, "dist/reader-1.0.0.html"), html);
+const retained = gunzipSync(await readFile(path.resolve(root, "resources/reader-1.0.0.html.gz")));
+
+if (
+  createHash("sha256").update(retained).digest("hex") !==
+  "fc3254c2469f1ffc4051bba42339782ede5ea4b2c2f445e301c5418165a1d4f3"
+) {
+  throw new Error("Retained Reader 1.0.0 has changed.");
+}
+
+await writeFile(path.resolve(root, "dist/reader-1.0.0.html"), retained);
+
+await writeFile(path.resolve(root, "dist/reader-1.0.1.html"), html);

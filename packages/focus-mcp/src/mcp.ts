@@ -19,7 +19,6 @@ const annotations = {
 } as const;
 
 const handler = createToolHandler(pooledFormatMarkdown);
-const readerHtmlUrl = new URL("../dist/reader-1.0.0.html", import.meta.url);
 
 const readerDomain = () => {
   const vercelDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
@@ -32,6 +31,34 @@ const readerDomain = () => {
   }
 
   return uiDomain;
+};
+
+const registerReaderResources = (server: McpServer, uiDomain?: string) => {
+  for (const version of ["1.0.0", "1.0.1"]) {
+    const uri = `ui://stark-ai-focus/reader/${version}.html`;
+    const readerHtmlUrl = new URL(`../dist/reader-${version}.html`, import.meta.url);
+    registerAppResource(
+      server,
+      `stark AI Focus Reader ${version}`,
+      uri,
+      { description: `Immutable Focus Reader ${version}` },
+      async () => ({
+        contents: [
+          {
+            uri,
+            mimeType: RESOURCE_MIME_TYPE,
+            text: await readFile(fileURLToPath(readerHtmlUrl), "utf-8"),
+            _meta: {
+              ui: {
+                csp: { connectDomains: [], resourceDomains: [], frameDomains: [] },
+                ...(uiDomain && { domain: uiDomain }),
+              },
+            },
+          },
+        ],
+      }),
+    );
+  }
 };
 
 export const buildMcpServer = () => {
@@ -61,27 +88,8 @@ export const buildMcpServer = () => {
     },
     (args, context) => handler(args, context.mcpReq.signal),
   );
-  registerAppResource(
-    server,
-    "stark AI Focus Reader",
-    READER_RESOURCE_URI,
-    { description: "Immutable Focus Reader 1.0.0" },
-    async () => ({
-      contents: [
-        {
-          uri: READER_RESOURCE_URI,
-          mimeType: RESOURCE_MIME_TYPE,
-          text: await readFile(fileURLToPath(readerHtmlUrl), "utf-8"),
-          _meta: {
-            ui: {
-              csp: { connectDomains: [], resourceDomains: [], frameDomains: [] },
-              ...(uiDomain && { domain: uiDomain }),
-            },
-          },
-        },
-      ],
-    }),
-  );
+
+  registerReaderResources(server, uiDomain);
 
   return server;
 };

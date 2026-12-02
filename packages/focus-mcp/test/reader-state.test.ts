@@ -69,7 +69,6 @@ test("discards stale replies and preserves source on failure", async () => {
     markdown: "stale",
     options: { ...opening.options, prefixRatio: 0.6 },
   });
-  await one;
   await setImmediate();
   requests[1]?.resolve({
     ...formatted,
@@ -77,7 +76,8 @@ test("discards stale replies and preserves source on failure", async () => {
     options: { ...opening.options, prefixRatio: 0.7 },
   });
   await setImmediate();
-  assert.notEqual(reader.snapshot().displayMarkdown, "stale");
+  await one;
+  assert.equal(reader.snapshot().displayMarkdown, "latest");
   assert.equal(reader.snapshot().original, "original");
 });
 
@@ -103,4 +103,24 @@ test("timeout aborts the active SDK call and keeps the original available", asyn
   assert.equal(observedSignal?.aborted, true);
   assert.equal(reader.snapshot().original, "original");
   assert.match(reader.snapshot().status, /unavailable/iu);
+});
+
+test("explicit retry after a transient opening error uses the selected source and settings", async () => {
+  let calls = 0;
+
+  const reader = new ReaderController((args) => {
+    calls += 1;
+    assert.deepEqual(args, opening);
+
+    return Promise.resolve(formatted);
+  });
+
+  reader.reportUnavailable();
+  reader.receiveInput(opening);
+  assert.equal(reader.snapshot().canRetry, true);
+  assert.equal(calls, 0);
+  await reader.refresh();
+  assert.equal(reader.snapshot().displayMarkdown, formatted.markdown);
+  assert.equal(reader.snapshot().canRetry, false);
+  assert.equal(calls, 1);
 });

@@ -4,7 +4,7 @@ import test from "node:test";
 
 test("both Vercel functions package every readiness artifact", async () => {
   const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf-8"));
-  const expected = "dist/{reader-1.0.0.html,format-worker.js,provenance.json}";
+  const expected = "dist/{reader-1.0.0.html,reader-1.0.1.html,format-worker.js,provenance.json}";
   assert.equal(config.functions["api/mcp.ts"].includeFiles, expected);
   assert.equal(config.functions["api/readyz.ts"].includeFiles, expected);
   assert.match(config.buildCommand, /@stark-ai\/bionic-reading build/u);

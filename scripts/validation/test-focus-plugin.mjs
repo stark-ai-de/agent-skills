@@ -101,7 +101,7 @@ const qualification = {
   resourceDigest: `sha256:${"b".repeat(64)}`,
   observedAt: "2026-12-02T12:00:00.000Z",
   endpoint: "https://focus.stark-ai.de/mcp",
-  resourceUri: "ui://stark-ai-focus/reader/1.0.0.html",
+  resourceUri: "ui://stark-ai-focus/reader/1.0.1.html",
   tools: ["format_text", "open_reader"],
 };
 
