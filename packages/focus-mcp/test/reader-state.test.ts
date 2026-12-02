@@ -76,3 +76,16 @@ test("restoration without source disables recomputation and original copy", () =
   assert.equal(reader.snapshot().canCopyOriginal, false);
   assert.match(reader.snapshot().status, /paste|reopen/i);
 });
+
+test("timeout aborts the active SDK call and keeps the original available", async () => {
+  let observedSignal: AbortSignal | undefined;
+  const reader = new ReaderController((_args, signal) => {
+    observedSignal = signal;
+    return new Promise(() => {});
+  }, 5);
+  reader.receiveInput(opening);
+  await reader.refresh();
+  assert.equal(observedSignal?.aborted, true);
+  assert.equal(reader.snapshot().original, "original");
+  assert.match(reader.snapshot().status, /unavailable/i);
+});

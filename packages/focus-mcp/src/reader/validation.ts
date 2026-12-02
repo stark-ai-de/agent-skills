@@ -4,7 +4,10 @@ const exact = (value: Record<string, unknown>, allowed: readonly string[]) =>
   Object.keys(value).every((key) => allowed.includes(key));
 const object = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
-function parseOptions(value: unknown, partial: boolean): Partial<ReaderOptions> | ReaderOptions | undefined {
+function parseOptions(
+  value: unknown,
+  partial: boolean,
+): Partial<ReaderOptions> | ReaderOptions | undefined {
   if (!object(value) || !exact(value, ["enabled", "prefixRatio", "minWordLength"])) return;
   if ((!partial || value.enabled !== undefined) && typeof value.enabled !== "boolean") return;
   if (
@@ -26,7 +29,11 @@ function parseOptions(value: unknown, partial: boolean): Partial<ReaderOptions> 
 }
 
 export function parseBridgeInput(value: unknown): ReaderInput | undefined {
-  if (!object(value) || !exact(value, ["markdown", "options"]) || typeof value.markdown !== "string")
+  if (
+    !object(value) ||
+    !exact(value, ["markdown", "options"]) ||
+    typeof value.markdown !== "string"
+  )
     return;
   if (new TextEncoder().encode(value.markdown).byteLength > 256 * 1024) return;
   const options = value.options === undefined ? undefined : parseOptions(value.options, true);

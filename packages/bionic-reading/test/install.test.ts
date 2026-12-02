@@ -133,3 +133,27 @@ test("Codex uninstall preserves a user-edited managed block", async () => {
   assert.equal(uninstall.publicPlan.conflicts[0]?.code, "owned-content-drift");
   assert.match(await readFile(file, "utf8"), /user-edited/);
 });
+
+test("OpenCode uninstall removes only its array entry and preserves later entries", async () => {
+  const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-opencode-"));
+  const selected: Target = { agent: "opencode", version: "1.0.0", configRoot, scope: "user", evidence: ["explicit"] };
+  await writeFile(path.join(configRoot, "opencode.jsonc"), '{\n  // keep\n  "instructions": ["original.md"]\n}\n');
+  await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
+  const config = path.join(configRoot, "opencode.jsonc");
+  await writeFile(config, (await readFile(config, "utf8")).replace("]", ', "later.md"]'));
+  const receipt = await applyInstallation(await planInstallation({ workflow: "uninstall", target: selected }));
+  assert.equal(receipt.status, "removed");
+  assert.match(await readFile(config, "utf8"), /original\.md/);
+  assert.match(await readFile(config, "utf8"), /later\.md/);
+  assert.doesNotMatch(await readFile(config, "utf8"), /stark-bionic-reading/);
+});
+
+test("Claude uninstall restores the prior scalar while preserving unrelated settings", async () => {
+  const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-claude-"));
+  const selected: Target = { agent: "claude-code", version: "1.0.0", configRoot, scope: "user", evidence: ["explicit"] };
+  await writeFile(path.join(configRoot, "settings.json"), '{"other":true}\n');
+  await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
+  const receipt = await applyInstallation(await planInstallation({ workflow: "uninstall", target: selected }));
+  assert.equal(receipt.status, "removed");
+  assert.deepEqual(JSON.parse(await readFile(path.join(configRoot, "settings.json"), "utf8")), { other: true });
+});

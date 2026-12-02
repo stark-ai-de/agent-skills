@@ -9,11 +9,11 @@ const app = new App(
   { tools: {} },
   { strict: true },
 );
-const reader = new ReaderController(async ({ markdown, options }) => {
-  const result = await app.callServerTool({
-    name: "format_text",
-    arguments: { markdown, options },
-  });
+const reader = new ReaderController(async ({ markdown, options }, signal) => {
+  const result = await app.callServerTool(
+    { name: "format_text", arguments: { markdown, options } },
+    signal ? { signal } : {},
+  );
   if (result.isError || !result.structuredContent) throw new Error("formatting failed");
   return result.structuredContent as unknown as ReaderResult;
 });
@@ -44,6 +44,18 @@ const labels = {
     copyOriginal: "Copy original",
     copyFormatted: "Copy formatted Markdown",
     manual: "Select and copy manually",
+    controls: "Reader controls",
+    preview: "Reader preview",
+    waiting: "Waiting for Reader data…",
+    ready: "Ready",
+    formattedStatus: "Formatted",
+    unchanged: "Unchanged",
+    originalStatus: "Original",
+    loading: "Loading…",
+    refresh: "Refresh required",
+    unavailable: "Formatting unavailable. Retry when ready.",
+    missingSource: "Paste the original passage or reopen Reader to recompute.",
+    invalidData: "Invalid Reader data",
   },
   de: {
     title: "Fokus-Lesemodus",
@@ -59,17 +71,47 @@ const labels = {
     copyOriginal: "Original kopieren",
     copyFormatted: "Formatiertes Markdown kopieren",
     manual: "Manuell markieren und kopieren",
+    controls: "Lesemodus-Steuerung",
+    preview: "Lesemodus-Vorschau",
+    waiting: "Warte auf Lesemodus-Daten…",
+    ready: "Bereit",
+    formattedStatus: "Formatiert",
+    unchanged: "Unverändert",
+    originalStatus: "Original",
+    loading: "Wird geladen…",
+    refresh: "Aktualisierung erforderlich",
+    unavailable: "Formatierung nicht verfügbar. Erneut versuchen.",
+    missingSource: "Originaltext einfügen oder den Lesemodus erneut öffnen.",
+    invalidData: "Ungültige Lesemodus-Daten",
   },
 };
 const language = navigator.language.toLowerCase().startsWith("de") ? "de" : "en";
 document.documentElement.lang = language;
 for (const node of document.querySelectorAll<HTMLElement>("[data-i18n]"))
   node.textContent = labels[language][node.dataset.i18n as keyof typeof labels.en];
+for (const node of document.querySelectorAll<HTMLElement>("[data-i18n-aria]"))
+  node.setAttribute(
+    "aria-label",
+    labels[language][node.dataset.i18nAria as keyof typeof labels.en],
+  );
+
+const statusKeys: Record<string, keyof typeof labels.en> = {
+  "Waiting for Reader data…": "waiting",
+  Ready: "ready",
+  Formatted: "formattedStatus",
+  Unchanged: "unchanged",
+  Original: "originalStatus",
+  "Loading…": "loading",
+  "Refresh required": "refresh",
+  "Formatting unavailable. Retry when ready.": "unavailable",
+  "Paste the original passage or reopen Reader to recompute.": "missingSource",
+  "Invalid Reader data": "invalidData",
+};
 
 function render() {
   const state = reader.snapshot();
-  status.textContent = state.status;
-  preview.innerHTML = renderSafeMarkdown(state.displayMarkdown);
+  status.textContent = labels[language][statusKeys[state.status] ?? "invalidData"];
+  preview.innerHTML = renderSafeMarkdown(state.displayMarkdown, language);
   ratio.value = String(state.options.prefixRatio);
   ratioOutput.textContent = ratio.value;
   minimum.value = String(state.options.minWordLength);

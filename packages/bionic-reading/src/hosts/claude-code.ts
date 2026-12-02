@@ -1,12 +1,15 @@
 import path from "node:path";
 import { digest, readOptional } from "../install/edits.js";
-import type { PlanRequest, PreparedInstallation } from "../install/types.js";
+import type { InstallationState, PlanRequest, PreparedInstallation } from "../install/types.js";
 import { createFallbackPrompt } from "../prompt.js";
 import { parseObject, setJsonValue } from "../install/json.js";
 import { emptyPrepared, optionsFor } from "./shared.js";
 
 const STYLE = "stark-bionic-reading";
-export async function planClaudeCode(request: PlanRequest): Promise<PreparedInstallation> {
+export async function planClaudeCode(
+  request: PlanRequest,
+  recordedState: InstallationState | null = null,
+): Promise<PreparedInstallation> {
   const prepared = emptyPrepared(request, "prompt");
   const settingsPath = path.join(request.target.configRoot, "settings.json");
   const stylePath = path.join(request.target.configRoot, "output-styles", `${STYLE}.md`);
@@ -40,9 +43,24 @@ export async function planClaudeCode(request: PlanRequest): Promise<PreparedInst
   }
   const styleBefore = await readOptional(stylePath);
   if (request.workflow === "uninstall") {
-    if (settings.outputStyle === STYLE) {
+    const settingEffect = recordedState?.effects.find(
+      (effect) => effect.kind === "json-value" && effect.path === settingsPath,
+    );
+    const styleEffect = recordedState?.effects.find(
+      (effect) => effect.kind === "whole-file" && effect.path === stylePath,
+    );
+    if (settingEffect && settings.outputStyle !== settingEffect.afterValue) {
+      prepared.publicPlan.conflicts.push({ code: "owned-content-drift", target: settingsPath, message: "The selected Claude output style changed after installation." });
+      return prepared;
+    }
+    if (styleEffect && digest(styleBefore) !== styleEffect.afterDigest) {
+      prepared.publicPlan.conflicts.push({ code: "owned-content-drift", target: stylePath, message: "The owned Claude output style file was edited after installation." });
+      return prepared;
+    }
+    if (settingEffect) {
+      const prior = settingEffect.beforeValue as { present?: boolean; value?: unknown } | undefined;
       const after = Buffer.from(
-        setJsonValue(settingsBefore?.toString("utf8") ?? "{}", ["outputStyle"], undefined),
+        setJsonValue(settingsBefore?.toString("utf8") ?? "{}", ["outputStyle"], prior?.present ? prior.value : undefined),
       );
       prepared.execution.push({
         kind: "write-file",
@@ -50,6 +68,7 @@ export async function planClaudeCode(request: PlanRequest): Promise<PreparedInst
         before: settingsBefore,
         after,
         owned: false,
+        region: { kind: "json-value", beforeDigest: settingEffect.afterDigest, afterDigest: settingEffect.beforeDigest, beforeValue: settingEffect.afterValue, afterValue: settingEffect.beforeValue },
       });
     }
     if (styleBefore)
@@ -82,6 +101,7 @@ export async function planClaudeCode(request: PlanRequest): Promise<PreparedInst
         before: settingsBefore,
         after: settingsAfter,
         owned: settingsBefore === null,
+        region: { kind: "json-value", beforeDigest: digest(Buffer.from(JSON.stringify(settings.outputStyle))), afterDigest: digest(Buffer.from(JSON.stringify(STYLE))), beforeValue: { present: Object.hasOwn(settings, "outputStyle"), value: settings.outputStyle }, afterValue: STYLE },
       });
   }
   for (const operation of prepared.execution)

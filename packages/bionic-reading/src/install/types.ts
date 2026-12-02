@@ -47,6 +47,8 @@ export interface OwnedRegion {
   kind: "whole-file" | "markdown-block" | "json-value" | "json-array-entry";
   beforeDigest: string | null;
   afterDigest: string | null;
+  beforeValue?: unknown;
+  afterValue?: unknown;
 }
 export interface WriteFileOperation {
   kind: "write-file";
@@ -103,6 +105,8 @@ export interface OwnedEffect {
   path: string;
   beforeDigest: string | null;
   afterDigest: string | null;
+  beforeValue?: unknown;
+  afterValue?: unknown;
 }
 export interface InstallationState {
   schemaVersion: 1;

@@ -190,7 +190,7 @@ export async function runCli(argv = process.argv.slice(2)): Promise<number> {
     );
     return 2;
   }
-  const target = resolveTarget(parsed.agent, parsed.configRoot);
+  const target = await resolveTarget(parsed.agent, parsed.configRoot);
   if (parsed.command === "doctor") {
     const result = await inspectInstallation(target);
     print(result, parsed.json);

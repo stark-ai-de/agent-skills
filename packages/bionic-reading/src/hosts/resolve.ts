@@ -1,8 +1,26 @@
+import { execFile } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
 import type { AgentId, Target } from "../install/types.js";
 
-export function resolveTarget(agent: AgentId, explicitRoot?: string): Target {
+const execFileAsync = promisify(execFile);
+
+async function detectVersion(agent: AgentId): Promise<string | null> {
+  const executable = agent === "claude-code" ? "claude" : agent;
+  try {
+    const { stdout, stderr } = await execFileAsync(executable, ["--version"], {
+      timeout: 5_000,
+      windowsHide: true,
+    });
+    const match = `${stdout}\n${stderr}`.match(/\b\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\b/u);
+    return match?.[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function resolveTarget(agent: AgentId, explicitRoot?: string): Promise<Target> {
   let configRoot = explicitRoot;
   const evidence = explicitRoot ? ["explicit config root"] : ["documented personal profile"];
   if (!configRoot) {
@@ -16,5 +34,7 @@ export function resolveTarget(agent: AgentId, explicitRoot?: string): Target {
       );
     else configRoot = process.env.PI_CODING_AGENT_DIR ?? path.join(os.homedir(), ".pi", "agent");
   }
-  return { agent, version: null, configRoot: path.resolve(configRoot), scope: "user", evidence };
+  const version = await detectVersion(agent);
+  if (version) evidence.push(`verified ${agent} --version`);
+  return { agent, version, configRoot: path.resolve(configRoot), scope: "user", evidence };
 }

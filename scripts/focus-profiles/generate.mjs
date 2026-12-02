@@ -52,14 +52,16 @@ function adapt(name, source) {
 }
 
 /** Complete allowlisted package tree. `root` is repository root; `skillRoot` may select admitted public source. */
-export async function generateProfileEntries(root, { skillRoot } = {}) {
+export async function generateProfileEntries(root, { skillRoot, dependencyFile } = {}) {
   root = resolve(root);
   skillRoot = skillRoot
     ? resolve(skillRoot)
     : join(root, "incubator/skills/productivity/focus-mode");
   const lockBytes = await readFile(join(scriptDir, "source-lock.json"));
   const lock = JSON.parse(lockBytes);
-  const bundle = JSON.parse(await readFile(join(scriptDir, "dependencies/v1/files.json"), "utf8"));
+  const bundle = JSON.parse(
+    await readFile(dependencyFile ?? join(scriptDir, "dependencies/v1/files.json"), "utf8"),
+  );
   const profiles = [...lock.profiles].sort((a, b) => a.name.localeCompare(b.name));
   if (profiles.length !== 5 || new Set(profiles.map(({ name }) => name)).size !== 5)
     throw new Error("lock must contain exactly five unique profiles");

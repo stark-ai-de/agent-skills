@@ -6,12 +6,13 @@ const escape = (value: string) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+let imageOmitted = "Image omitted";
 const marked = new Marked({
   gfm: true,
   async: false,
   renderer: {
     image({ text }) {
-      return `<span class="image-alt" aria-label="Image omitted">[${escape(text)}]</span>`;
+      return `<span class="image-alt" aria-label="${imageOmitted}">[${escape(text)}]</span>`;
     },
     link({ href, title, tokens }) {
       const label = this.parser.parseInline(tokens);
@@ -26,7 +27,8 @@ const marked = new Marked({
     },
   },
 });
-export function renderSafeMarkdown(markdown: string): string {
+export function renderSafeMarkdown(markdown: string, locale: "en" | "de" = "en"): string {
+  imageOmitted = locale === "de" ? "Bild ausgelassen" : "Image omitted";
   const escapedHtml = markdown.replace(/<[^>]*>/gu, (token) => escape(token));
   return marked.parse(escapedHtml) as string;
 }

@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { tmpdir } from "node:os";
 import test from "node:test";
 import { generateProfileEntries } from "../../scripts/focus-profiles/generate.mjs";
 import { makeFixtureTrials, scoreTrials, validateCaseSet } from "./run-matched-fixtures.mjs";
@@ -26,12 +28,24 @@ test("package API exposes only the canonical skill and runtime references", asyn
 });
 
 test("reviewed instruction snapshots match every locked digest", async () => {
-  const sourceDir = resolve(root, "..");
-  await exec(
-    process.execPath,
-    ["scripts/focus-profiles/build.mjs", "--check", "--source-dir", sourceDir],
-    { cwd: root },
-  );
+  await exec(process.execPath, ["scripts/focus-profiles/build.mjs", "--check"], { cwd: root });
+});
+
+test("committed dependency inventory rejects tampered source bytes", async () => {
+  const directory = await mkdtemp(resolve(tmpdir(), "focus-profile-tamper-"));
+  try {
+    const source = resolve(root, "scripts/focus-profiles/dependencies/v1/files.json");
+    const inventory = JSON.parse(await readFile(source, "utf8"));
+    inventory["caveman.source"] = Buffer.from("tampered source").toString("base64");
+    const dependencyFile = resolve(directory, "files.json");
+    await writeFile(dependencyFile, JSON.stringify(inventory));
+    await assert.rejects(
+      () => generateProfileEntries(root, { dependencyFile }),
+      /locked source drift: caveman/,
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 test("router encodes explicit activation and protected fallbacks", async () => {

@@ -14,7 +14,7 @@
     ".": "./dist/index.js"
   },
   "scripts": {
-    "build": "node scripts/write-build-info.mjs && tsc -p tsconfig.json && node scripts/build-reader.mjs && node scripts/write-provenance.mjs",
+    "build": "node scripts/write-build-info.mjs && tsc -p tsconfig.json && node scripts/build-reader.mjs && node scripts/write-provenance.mjs && node scripts/build-public.mjs",
     "start": "node dist/server.js",
     "test": "node --import tsx --test test/*.test.ts",
     "test:ui": "node --import tsx --test test/reader-ui.test.ts",

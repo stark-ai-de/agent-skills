@@ -34,8 +34,8 @@ async function adapter(
   state: InstallationState | null,
 ): Promise<PreparedInstallation> {
   if (request.target.agent === "codex") return planCodex(request, state);
-  if (request.target.agent === "claude-code") return planClaudeCode(request);
-  if (request.target.agent === "opencode") return planOpenCode(request);
+  if (request.target.agent === "claude-code") return planClaudeCode(request, state);
+  if (request.target.agent === "opencode") return planOpenCode(request, state);
   return planPi(request);
 }
 
@@ -125,6 +125,12 @@ export async function planInstallation(request: PlanRequest): Promise<PreparedIn
             path: operation.path,
             beforeDigest: operation.region?.beforeDigest ?? digest(operation.before),
             afterDigest: operation.region?.afterDigest ?? digest(operation.after),
+            ...(operation.region?.beforeValue !== undefined
+              ? { beforeValue: operation.region.beforeValue }
+              : {}),
+            ...(operation.region?.afterValue !== undefined
+              ? { afterValue: operation.region.afterValue }
+              : {}),
           }
         : {
             kind: "pi-package" as const,
@@ -133,13 +139,17 @@ export async function planInstallation(request: PlanRequest): Promise<PreparedIn
             afterDigest: null,
           },
     );
+    const mergedEffects = new Map(
+      (existing?.effects ?? []).map((effect) => [`${effect.kind}:${effect.path}`, effect]),
+    );
+    for (const effect of effects) mergedEffects.set(`${effect.kind}:${effect.path}`, effect);
     const state: InstallationState = {
       schemaVersion: 1,
       installerVersion: RUNTIME_VERSION,
       target,
       strategy: prepared.publicPlan.strategy,
       options: prepared.publicPlan.effectiveOptions,
-      effects,
+      effects: [...mergedEffects.values()],
       status: "installed",
     };
     const file = statePath(target);
@@ -321,7 +331,19 @@ export async function applyInstallation(prepared: PreparedInstallation): Promise
     await atomicWrite(journalPath(target), Buffer.from(`${JSON.stringify(journal, null, 2)}\n`));
     for (const operation of prepared.execution) {
       if (operation.kind === "process") {
-        await runProcess(operation);
+        try {
+          await runProcess(operation);
+        } catch (error) {
+          if (prepared.request.workflow === "uninstall") {
+            prepared.publicPlan.conflicts.push({
+              code: "native-removal-required",
+              target: operation.executable,
+              message: `Owned files were cleaned, but the native package remains: ${error instanceof Error ? error.message : String(error)}`,
+            });
+            return receipt(prepared, "partial", changed);
+          }
+          throw error;
+        }
         completedProcesses.push(operation);
       } else {
         await atomicWrite(operation.path, operation.after);

@@ -1,6 +1,9 @@
 import type { ReaderInput, ReaderOptions, ReaderResult } from "../contracts.js";
 
-type Caller = (args: { markdown: string; options: ReaderOptions }) => Promise<ReaderResult>;
+type Caller = (
+  args: { markdown: string; options: ReaderOptions },
+  signal?: AbortSignal,
+) => Promise<ReaderResult>;
 export class ReaderController {
   private original?: string;
   private options: ReaderOptions = { enabled: true, prefixRatio: 0.5, minWordLength: 3 };
@@ -10,7 +13,10 @@ export class ReaderController {
   private revision = 0;
   private active = false;
   private pending = false;
-  constructor(private readonly call?: Caller) {}
+  constructor(
+    private readonly call?: Caller,
+    private readonly timeoutMs = 10_000,
+  ) {}
   receiveInput(input: ReaderInput) {
     this.original = input.markdown;
     this.options = { enabled: true, prefixRatio: 0.5, minWordLength: 3, ...input.options };
@@ -64,6 +70,7 @@ export class ReaderController {
       return;
     }
     this.active = true;
+    const abort = new AbortController();
     const revision = this.revision;
     const source = this.original;
     const options = { ...this.options };
@@ -71,9 +78,12 @@ export class ReaderController {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const result = await Promise.race([
-        this.call({ markdown: source, options }),
+        this.call({ markdown: source, options }, abort.signal),
         new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new Error("timeout")), 10_000);
+          timer = setTimeout(() => {
+            abort.abort();
+            reject(new Error("timeout"));
+          }, this.timeoutMs);
         }),
       ]);
       if (revision === this.revision && source === this.original && this.options.enabled)
