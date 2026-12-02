@@ -6,5 +6,18 @@
     { "agent": "claude-code", "version": null, "strategy": "prompt", "evidence": "fixture-tested" },
     { "agent": "opencode", "version": null, "strategy": "prompt", "evidence": "fixture-tested" }
   ],
-  "nativeQualified": []
+  "nativeQualified": [
+    {
+      "agent": "pi",
+      "version": "1.7.0",
+      "os": "NixOS WSL (linux-x64)",
+      "profileMode": "disposable",
+      "runtime": "Node.js v26.13.1",
+      "packageRevision": "f56938c37838ce9c95dcc6e7581c59c775bfef26+working-tree",
+      "artifactSha256": "4d3f8f2eeb2df0d2b620ed8cf3991c22bb1eeb4d1530b1350d6a2a4f5c5ab980",
+      "date": "2026-12-02",
+      "result": "passed-bounded-native-render-session-context-export-resume-width",
+      "evidence": "../../skill-evals/bionic-reading/runs/2026-12-02-pi-render-budget.md"
+    }
+  ]
 }

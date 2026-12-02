@@ -1,6 +1,6 @@
 # Pi synchronous render-budget evidence — 2026-12-02
 
-Status: implementation evidence for the Pi-only size fallback. This is not native Pi qualification, publication evidence or proof that Pi loaded the extension.
+Status: implementation and bounded native-host evidence for the Pi-only size fallback. This is not publication evidence or a cross-platform support claim.
 
 ## Environment and method
 
@@ -36,8 +36,12 @@ The Pi adapter cutoff is 2 KiB. It is the largest tested size at which both pros
 
 A display cache was not added: repeated 2 KiB redraws already met the budget, so retaining session content would add lifecycle and privacy cost without an established need. The implementation uses a linear forward source-edit pass and no timeout assumption.
 
-## Bounded Pi load probe
+## Bounded Pi native observation
 
-The exact reviewed host package `@earendil-works/pi-coding-agent@1.7.0` was installed only in the same disposable Linux-native directory. `pi --version` returned `1.7.0`. With `PI_CODING_AGENT_DIR=/tmp/bionic-pi-profile-formatter-20261202`, `PI_OFFLINE=1`, `--no-extensions`, explicit `--extension ./dist/pi.js`, `--offline` and `--list-models`, Pi exited successfully after reporting that the disposable profile had no configured models. This establishes that the built extension module loaded through Pi's public extension path without using the personal profile or making a model call.
+The exact reviewed host package `@earendil-works/pi-coding-agent@1.7.0` was installed only in the same disposable Linux-native directory. `pi --version` returned `1.7.0`. The candidate was built from repository baseline `f56938c37838ce9c95dcc6e7581c59c775bfef26` plus the current uncommitted Bionic package changes; built `dist/pi.js` SHA-256 was `4d3f8f2eeb2df0d2b620ed8cf3991c22bb1eeb4d1530b1350d6a2a4f5c5ab980`.
 
-Outstanding native proof remains explicit: this run did not observe transformed output through the actual terminal renderer, exercise resize/resume/export with a session, or compare stored/model-request bytes. `compatibility.json` therefore remains `fixture-tested`; `nativeQualified` stays empty until those observations exist.
+With `PI_CODING_AGENT_DIR=/tmp/bionic-pi-profile-formatter-20261202`, `PI_OFFLINE=1`, `--no-extensions`, explicit `--extension ./dist/pi.js`, `--offline` and `--list-models`, Pi exited successfully after reporting that the disposable profile had no configured models. A second run used a localhost-only deterministic OpenAI-compatible endpoint, a disposable session directory and no tools. The actual 80-column Pi TUI rendered `Reading helps us focus.` with ANSI bold spans corresponding to `Read`, `hel` and `foc`. `/bionic off` made the next deterministic response plain; `/bionic on` made the next response emphasized again without writing the preference.
+
+The same session was resumed in a fresh 40-column PTY. Restored assistant messages were re-rendered with the same bold prefixes and wrapped to the narrower terminal, including the message created while the prior process's session toggle was off; this confirms the toggle did not persist. The captured localhost request included earlier assistant messages only as the original `Reading helps us focus.`. The JSONL session stored three assistant messages with that exact original text and no inserted `**` delimiters. Pi's HTML export embedded four original-text occurrences and zero `**Read**ing` occurrences. Thus the observed display transformation did not rewrite model context, stored messages or exported transcript data.
+
+The bounded native-qualified cell is Pi `1.7.0` on NixOS WSL/Linux x64 with the disposable profile and candidate digest above. It does not qualify Windows-native, macOS, other Pi versions, personal-profile package installation, an npm release, arbitrary themes or clipboard-selected terminal glyph behavior. The host ran on the available Node.js `v26.13.1`; the synchronous size benchmark separately used the required Node.js `v24.21.0` development lane. Publication and broader support remain unclaimed.
