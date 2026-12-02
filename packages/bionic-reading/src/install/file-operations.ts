@@ -43,7 +43,7 @@ export const atomicWrite = async (file: string, value: Buffer | null) => {
   }
 };
 
-export const insideProfile = async (candidate: string, root: string) => {
+export const fileDestination = async (candidate: string) => {
   let destination = candidate;
 
   try {
@@ -58,7 +58,11 @@ export const insideProfile = async (candidate: string, root: string) => {
     }
   }
 
-  const resolved = await canonicalRoot(destination);
+  return canonicalRoot(destination);
+};
+
+export const insideProfile = async (candidate: string, root: string) => {
+  const resolved = await fileDestination(candidate);
   const relative = path.relative(root, resolved);
 
   return relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);

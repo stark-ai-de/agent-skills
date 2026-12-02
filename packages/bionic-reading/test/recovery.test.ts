@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readlink,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -197,3 +207,31 @@ test(
     assert.equal(existsSync(path.join(configRoot, "stark-ai")), false);
   },
 );
+
+test("setup and removal preserve a personal instructions symlink and edit its target", async () => {
+  const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-linked-config-"));
+  const file = path.join(configRoot, "personal.md");
+  const link = path.join(configRoot, "AGENTS.md");
+  await writeFile(file, "Personal instructions\r\n");
+  await symlink("personal.md", link, "file");
+
+  const target: Target = {
+    agent: "codex",
+    version: "0.172.0",
+    configRoot,
+    scope: "user",
+    evidence: ["explicit"],
+  };
+
+  const run = async (workflow: "setup" | "uninstall") =>
+    applyInstallation(await planInstallation({ workflow, target }));
+
+  const installed = await run("setup");
+  assert.equal(installed.status, "configured");
+  assert.equal(await readlink(link), "personal.md");
+  assert.match(await readFile(file, "utf-8"), /stark-ai:bionic-reading:start/u);
+  const removed = await run("uninstall");
+  assert.equal(removed.status, "removed");
+  assert.equal(await readlink(link), "personal.md");
+  assert.equal(await readFile(file, "utf-8"), "Personal instructions\r\n");
+});

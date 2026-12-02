@@ -1,5 +1,5 @@
 import { writableDestination } from "./writable-destination.js";
-import { atomicWrite, insideProfile } from "./file-operations.js";
+import { atomicWrite, fileDestination, insideProfile } from "./file-operations.js";
 import { digest, readOptional } from "./edits.js";
 import type { PreparedInstallation, WriteFileOperation } from "./operation-types.js";
 
@@ -12,7 +12,7 @@ const checkFile = async (operation: WriteFileOperation, root: string) => {
     };
   }
 
-  if (!(await writableDestination(operation.path))) {
+  if (!(await writableDestination(await fileDestination(operation.path)))) {
     return {
       code: "read-only-target",
       target: operation.path,
@@ -43,12 +43,15 @@ export const writePlannedFile = async (
   operation: WriteFileOperation,
   prepared: PreparedInstallation,
 ) => {
-  const conflict = await checkFile(operation, prepared.publicPlan.target.configRoot);
+  const resolved = { ...operation, path: await fileDestination(operation.path) };
+  const conflict = await checkFile(resolved, prepared.publicPlan.target.configRoot);
 
   if (conflict) {
     prepared.publicPlan.conflicts.push(conflict);
     throw new Error(conflict.message);
   }
 
-  await atomicWrite(operation.path, operation.after);
+  await atomicWrite(resolved.path, resolved.after);
+
+  return resolved;
 };

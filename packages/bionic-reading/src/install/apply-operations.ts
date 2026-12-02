@@ -74,9 +74,9 @@ export const executeOperations = (prepared: PreparedInstallation, applied: Appli
         return partial;
       }
     } else {
-      await writePlannedFile(operation, prepared);
-      applied.files.push(operation);
-      applied.paths.push(operation.path);
+      const written = await writePlannedFile(operation, prepared);
+      applied.files.push(written);
+      applied.paths.push(written.path);
     }
 
     return next();
