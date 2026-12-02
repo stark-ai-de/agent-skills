@@ -1,3 +1,4 @@
+import { checkFiles } from "./preconditions.js";
 import { pendingRecovery } from "./recovery-diagnosis.js";
 import { gt } from "semver";
 import { conflictStatus } from "./receipt.js";
@@ -149,6 +150,12 @@ export const planInstallation = async (request: PlanRequest) => {
 
   if (!prepared.publicPlan.conflicts.length && needsRecord(prepared, existing)) {
     await recordEffects(prepared, existing);
+
+    const fileConflict = await checkFiles(prepared);
+
+    if (fileConflict) {
+      stop(prepared, fileConflict);
+    }
   }
 
   prepared.publicPlan.planId = randomUUID();

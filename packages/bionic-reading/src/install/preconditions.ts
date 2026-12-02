@@ -1,3 +1,4 @@
+import { writableDestination } from "./writable-destination.js";
 import { atomicWrite, insideProfile } from "./file-operations.js";
 import { digest, readOptional } from "./edits.js";
 import type { PreparedInstallation, WriteFileOperation } from "./operation-types.js";
@@ -8,6 +9,14 @@ const checkFile = async (operation: WriteFileOperation, root: string) => {
       code: "path-outside-profile",
       target: operation.path,
       message: "A planned path resolves outside the selected profile.",
+    };
+  }
+
+  if (!(await writableDestination(operation.path))) {
+    return {
+      code: "read-only-target",
+      target: operation.path,
+      message: "The planned file or its containing directory does not permit writes.",
     };
   }
 

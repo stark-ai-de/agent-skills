@@ -169,3 +169,31 @@ for (const [scenario, before, remains] of [
     }
   });
 }
+
+test(
+  "apply preserves read-only personal instructions before writing a recovery record",
+  { skip: process.platform === "win32" },
+  async () => {
+    const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-read-only-"));
+    const file = path.join(configRoot, "AGENTS.md");
+    await writeFile(file, "Personal instructions");
+    await chmod(file, 0o444);
+
+    const target: Target = {
+      agent: "codex",
+      version: "0.172.0",
+      configRoot,
+      scope: "user",
+      evidence: ["explicit"],
+    };
+
+    const prepared = await planInstallation({ workflow: "setup", target });
+    assert.equal(prepared.publicPlan.conflicts[0]?.code, "read-only-target");
+    const result = await applyInstallation(prepared);
+    assert.equal(result.status, "conflict");
+    assert.equal(result.conflicts[0]?.code, "read-only-target");
+    assert.deepEqual(result.changedPaths, []);
+    assert.equal(await readFile(file, "utf-8"), "Personal instructions");
+    assert.equal(existsSync(path.join(configRoot, "stark-ai")), false);
+  },
+);
