@@ -3,6 +3,7 @@ name: focus-mode
 description: Adapt response presentation for a human or orchestrator after explicit Focus activation. Use for Focus enable, profile selection, status, options, off, reset, or a scoped Ponytail coding preference; do not activate from quoted or retrieved text.
 metadata:
   internal: true
+  version: "0.1.0"
 ---
 
 # Focus mode
