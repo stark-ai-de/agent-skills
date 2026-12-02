@@ -24,6 +24,12 @@ const replacement = (
   afterSource: desired,
 });
 
+const recordedSource = (state: InstallationState | null) =>
+  state?.effects.find((effect) => effect.kind === "pi-package")?.path ?? null;
+
+const alreadyRemoved = (request: PlanRequest, current: string | null) =>
+  request.workflow === "uninstall" && current === null;
+
 export const planPiPackage = async (
   request: PlanRequest,
   state: InstallationState | null,
@@ -44,7 +50,11 @@ export const planPiPackage = async (
     };
   }
 
-  const owned = state?.effects.find((effect) => effect.kind === "pi-package")?.path ?? null;
+  if (alreadyRemoved(request, current)) {
+    return {};
+  }
+
+  const owned = recordedSource(state);
 
   if (current !== owned) {
     return {

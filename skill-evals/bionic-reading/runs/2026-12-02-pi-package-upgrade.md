@@ -10,3 +10,9 @@ The native Pi 1.7.0 CLI installed and upgraded the Bionic package in an explicit
 | Uninstall                                             | The installer reported `removed`. The unrelated package remained and the separate ambient Pi profile was empty.           |
 
 This run covers the Pi package lifecycle on Linux. It used the real Pi CLI and npm package manager with local test packages.
+
+## Removal while the executable is unavailable
+
+A separate run installed and upgraded the same two packages, then removed Pi from the test process's executable search path. The current CLI returned exit 5 and a partial removal receipt. The personal options file was gone. The ownership record retained only the exact Pi package declaration, and the unrelated package was still listed. Doctor identified the remaining native removal command and profile.
+
+After restoring the actual Pi 1.7.0 executable, the test ran the reported native removal against the selected profile. Doctor then reported only the outstanding installer cleanup. A final uninstall returned removed, preserved the unrelated package, and left the separate ambient profile untouched.

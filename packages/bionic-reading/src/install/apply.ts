@@ -36,17 +36,18 @@ const executeLocked = async (prepared: PreparedInstallation) => {
     const recovery = await recordRecovery(prepared);
     const partial = await executeOperations(prepared, applied);
 
-    if (partial) {
-      return partial;
+    if (prepared.publicPlan.conflicts.every((conflict) => conflict.code === "pi-unavailable")) {
+      await atomicWrite(journalPath(target), null);
+      await atomicWrite(recovery, null);
     }
 
-    await atomicWrite(journalPath(target), null);
-    await atomicWrite(recovery, null);
-
-    return receipt(
-      prepared,
-      prepared.request.workflow === "uninstall" ? "removed" : "configured",
-      applied.paths,
+    return (
+      partial ??
+      receipt(
+        prepared,
+        prepared.request.workflow === "uninstall" ? "removed" : "configured",
+        applied.paths,
+      )
     );
   } catch (error) {
     await compensate(applied);

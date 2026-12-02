@@ -416,3 +416,45 @@ test("setup preserves instructions that cannot round-trip through UTF-8", async 
   assert.equal(result.conflicts[0]?.code, "unsupported-encoding");
   assert.deepEqual(await readFile(file), original);
 });
+
+const installedPiFixture = async () => {
+  const personal = await target();
+  const selected: Target = { ...personal, agent: "pi", version: "1.7.0" };
+  const draft = await planInstallation({ workflow: "setup", target: selected });
+  const native = draft.execution.find((operation) => operation.kind === "process");
+  assert.ok(native);
+  const pin = native.afterSource;
+  const dir = draft.publicPlan.target.configRoot;
+  const config = path.join(dir, "settings.json");
+  const sibling = "npm:unrelated@1.2.3";
+  draft.execution.splice(draft.execution.indexOf(native), 1);
+  await applyInstallation(draft);
+  await writeFile(config, JSON.stringify({ packages: [sibling, pin] }));
+
+  return { selected, dir, config, sibling, normalized: draft.publicPlan.target };
+};
+
+test("missing Pi retains only its package and supports later native cleanup", async () => {
+  const { selected, dir, config, sibling, normalized } = await installedPiFixture();
+  const uninstall = await planInstallation({ workflow: "uninstall", target: selected });
+  const removal = uninstall.execution.find((operation) => operation.kind === "process");
+  assert.ok(removal);
+  removal.executable = path.join(dir, "absent-pi");
+  const result = await applyInstallation(uninstall);
+  assert.equal(result.status, "partial");
+  assert.match(result.nextActions[0] ?? "", /pi remove npm:@stark-ai\/bionic-reading@0\.1\.0/u);
+  await assert.rejects(access(path.join(dir, "bionic-reading.json")));
+  await assert.rejects(access(journalPath(normalized)));
+  const pending = await inspectInstallation(selected);
+  assert.equal(pending.status, "partial");
+  await writeFile(config, JSON.stringify({ packages: [sibling] }));
+  const cleaned = await inspectInstallation(selected);
+  assert.equal(cleaned.nextActions.length, 1);
+
+  const finish = await applyInstallation(
+    await planInstallation({ workflow: "uninstall", target: selected }),
+  );
+
+  assert.equal(finish.status, "removed");
+  assert.deepEqual(JSON.parse(await readFile(config, "utf-8")).packages, [sibling]);
+});

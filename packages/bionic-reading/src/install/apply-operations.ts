@@ -1,5 +1,6 @@
 import { atomicWrite } from "./file-operations.js";
 import { runProcess } from "./native-operation.js";
+import { removalActions, retainPiDeclaration } from "./pi-removal.js";
 import { receipt } from "./receipt.js";
 import { digest, readOptional } from "./edits.js";
 import type {
@@ -14,6 +15,8 @@ export interface AppliedOperations {
   paths: string[];
 }
 
+const executableMissing = (error: Error) => "code" in error && error.code === "ENOENT";
+
 const executeNative = async (
   prepared: PreparedInstallation,
   applied: AppliedOperations,
@@ -26,13 +29,25 @@ const executeNative = async (
       throw error;
     }
 
+    const failure = error instanceof Error ? error : new Error(String(error));
+    const missing = executableMissing(failure);
+    const source = operation.beforeSource ?? "";
+
     prepared.publicPlan.conflicts.push({
-      code: "native-removal-required",
-      target: operation.executable,
-      message: `Owned files were cleaned, but the native package remains: ${error instanceof Error ? error.message : String(error)}`,
+      code: missing ? "pi-unavailable" : "native-removal-required",
+      target: operation.cwd,
+      message: `Pi did not confirm removal of ${source}. ${failure.message}`,
     });
 
-    return receipt(prepared, "partial", applied.paths);
+    if (missing) {
+      const record = await retainPiDeclaration(prepared.request.target, source);
+      applied.files.push(record);
+      applied.paths.push(record.path);
+    }
+
+    const result = await receipt(prepared, "partial", applied.paths);
+
+    return { ...result, nextActions: removalActions(operation.cwd, source) };
   }
 
   applied.processes.push(operation);
@@ -42,7 +57,7 @@ const executeNative = async (
 export const executeOperations = (prepared: PreparedInstallation, applied: AppliedOperations) => {
   const iterator = prepared.execution.values();
 
-  const next = async (): Promise<ReturnType<typeof receipt> | undefined> => {
+  const next = async (): Promise<Awaited<ReturnType<typeof receipt>> | undefined> => {
     const item = iterator.next();
 
     if (item.done) {
