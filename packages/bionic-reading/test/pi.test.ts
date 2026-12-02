@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -86,4 +86,29 @@ test("Pi applies its measured synchronous cutoff without changing the core limit
   const over = `${exact}x`;
   assert.equal(transformer(over, { messageType: "assistant", isStreaming: false }), over);
   assert.equal(transformer(over, { messageType: "assistant", isStreaming: true }), over);
+});
+
+test("Pi session on overrides a disabled saved preference without changing its file", async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), "bionic-pi-disabled-"));
+  const file = path.join(directory, "bionic-reading.json");
+  const saved = JSON.stringify({ enabled: false, prefixRatio: 0.25, minWordLength: 4 });
+  await writeFile(file, saved);
+
+  const previous = process.env.PI_CODING_AGENT_DIR;
+  process.env.PI_CODING_AGENT_DIR = directory;
+
+  try {
+    const { transformer, command } = registered();
+    const context = { messageType: "assistant", isStreaming: false };
+    assert.equal(transformer("Reading", context), "Reading");
+    await command.handler("on");
+    assert.equal(transformer("Reading", context), "**Re**ading");
+    assert.equal(await readFile(file, "utf-8"), saved);
+  } finally {
+    if (previous === undefined) {
+      delete process.env.PI_CODING_AGENT_DIR;
+    } else {
+      process.env.PI_CODING_AGENT_DIR = previous;
+    }
+  }
 });

@@ -23,7 +23,6 @@ const readOptions = (): Readonly<BionicOptions> => {
 const registerBionicReading = (
   pi: Pick<ExtensionAPI, "registerMarkdownTransformer" | "registerCommand">,
 ): void => {
-  let enabled = true;
   let options: Readonly<BionicOptions> = DEFAULT_BIONIC_OPTIONS;
 
   try {
@@ -31,13 +30,13 @@ const registerBionicReading = (
   } catch (error) {
     // SAFETY: Node filesystem errors expose `code`; other thrown values simply disable the feature.
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-      enabled = false;
+      options = { ...DEFAULT_BIONIC_OPTIONS, enabled: false };
     }
   }
 
   pi.registerMarkdownTransformer(
     (markdown, context) => {
-      if (context.messageType !== "assistant" || !enabled) {
+      if (context.messageType !== "assistant" || !options.enabled) {
         return markdown;
       }
 
@@ -57,13 +56,14 @@ const registerBionicReading = (
     handler: (args, context) => {
       const command = args.trim().toLowerCase();
 
-      if (command === "on") {
-        enabled = true;
-      } else if (command === "off") {
-        enabled = false;
+      if (command === "on" || command === "off") {
+        options = { ...options, enabled: command === "on" };
       }
 
-      context?.ui.notify(`Bionic Reading is ${enabled ? "on" : "off"} for this session.`, "info");
+      context?.ui.notify(
+        `Bionic Reading is ${options.enabled ? "on" : "off"} for this session. Pi assistant display; prefix ratio ${options.prefixRatio}, minimum word length ${options.minWordLength}.`,
+        "info",
+      );
 
       return Promise.resolve();
     },
