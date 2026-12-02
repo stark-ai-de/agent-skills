@@ -1,3 +1,4 @@
+import { supportsHost } from "./supported-host.js";
 import { randomUUID } from "node:crypto";
 import { adapter, normalizeTarget, readOwnership } from "./plan-adapter.js";
 import { recordEffects } from "./record-effects.js";
@@ -45,10 +46,10 @@ const compatibility = (
     );
   }
 
-  if (target.agent === "pi" && target.version !== "1.7.0") {
+  if (!supportsHost(target)) {
     return failure(
       "manual-required",
-      `Pi ${target.version} is not in the exact qualified capability record.`,
+      `${target.agent} ${target.version} is not in the exact qualified capability record.`,
     );
   }
 };

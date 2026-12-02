@@ -15,9 +15,11 @@ const detectVersion = async (agent: AgentId): Promise<string | null> => {
       windowsHide: true,
     });
 
-    const match = `${stdout}\n${stderr}`.match(/\b\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\b/u);
+    const match = `${stdout}\n${stderr}`.match(
+      /\bv?(?<version>\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)\b/u,
+    );
 
-    return match?.[0] ?? null;
+    return match?.groups?.version ?? null;
   } catch {
     return null;
   }

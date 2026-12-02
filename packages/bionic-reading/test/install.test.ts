@@ -15,7 +15,7 @@ import type { Target } from "../src/install/target-types.js";
 const target = async (): Promise<Target> => {
   const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-install-"));
 
-  return { agent: "codex", version: "1.0.0", configRoot, scope: "user", evidence: ["explicit"] };
+  return { agent: "codex", version: "0.172.0", configRoot, scope: "user", evidence: ["explicit"] };
 };
 
 test("planning is read-only and apply reports every changed path", async () => {
@@ -68,7 +68,7 @@ test("doctor and planning do not create an absent config root", async () => {
   };
 
   await inspectInstallation(selected);
-  await planInstallation({ workflow: "setup", target: { ...selected, version: "1.0.0" } });
+  await planInstallation({ workflow: "setup", target: { ...selected, version: "0.172.0" } });
   await assert.rejects(access(configRoot));
 });
 
@@ -84,6 +84,20 @@ test("setup falls back to manual when the host version cannot be established", a
   assert.equal(receipt.status, "manual-required");
   assert.equal(receipt.strategy, "manual");
   assert.deepEqual(receipt.changedPaths, []);
+});
+
+test("an unqualified prompt host version produces a manual plan without writing files", async () => {
+  const selected = await target();
+
+  const prepared = await planInstallation({
+    workflow: "setup",
+    target: { ...selected, version: "999.0.0" },
+  });
+
+  const receipt = await applyInstallation(prepared);
+  assert.equal(receipt.status, "manual-required");
+  assert.deepEqual(receipt.changedPaths, []);
+  await assert.rejects(access(path.join(selected.configRoot, "AGENTS.md")));
 });
 
 test("unknown state schema blocks setup and remains visible to doctor", async () => {
@@ -200,7 +214,7 @@ test("OpenCode uninstall removes only its array entry and preserves later entrie
 
   const selected: Target = {
     agent: "opencode",
-    version: "1.0.0",
+    version: "2.4.2",
     configRoot,
     scope: "user",
     evidence: ["explicit"],
@@ -230,7 +244,7 @@ test("Claude uninstall restores the prior scalar while preserving unrelated sett
 
   const selected: Target = {
     agent: "claude-code",
-    version: "1.0.0",
+    version: "2.1.334",
     configRoot,
     scope: "user",
     evidence: ["explicit"],
@@ -254,7 +268,7 @@ test("Claude uninstall preserves unrelated settings added after setup", async ()
 
   const selected: Target = {
     agent: "claude-code",
-    version: "1.0.0",
+    version: "2.1.334",
     configRoot,
     scope: "user",
     evidence: ["explicit"],

@@ -12,7 +12,8 @@
   },
   "files": [
     "dist",
-    "LICENSES.md"
+    "LICENSES.md",
+    "compatibility.json"
   ],
   "type": "module",
   "exports": {
