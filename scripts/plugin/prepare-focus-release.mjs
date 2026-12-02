@@ -59,8 +59,8 @@ export async function prepareFocusRelease({
     throw new Error("Focus tag differs from checkout");
   const qualified = JSON.parse(fs.readFileSync(evidence, "utf8"));
   if (
-    !/^[a-f0-9]{64}$/.test(qualified.serviceDigest ?? "") ||
-    !/^[a-f0-9]{64}$/.test(qualified.resourceDigest ?? "") ||
+    !/^sha256:[a-f0-9]{64}$/.test(qualified.serviceDigest ?? "") ||
+    !/^sha256:[a-f0-9]{64}$/.test(qualified.resourceDigest ?? "") ||
     !qualified.rollback?.verified
   )
     throw new Error("Focus evidence lacks exact service/resource digests or verified rollback");

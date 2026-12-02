@@ -6,6 +6,9 @@ import { parseObject, setJsonValue } from "../install/json.js";
 import { emptyPrepared, optionsFor } from "./shared.js";
 
 const STYLE = "stark-bionic-reading";
+function valueDigest(value: unknown): string {
+  return digest(Buffer.from(JSON.stringify({ value })))!;
+}
 export async function planClaudeCode(
   request: PlanRequest,
   recordedState: InstallationState | null = null,
@@ -101,7 +104,7 @@ export async function planClaudeCode(
         before: settingsBefore,
         after: settingsAfter,
         owned: settingsBefore === null,
-        region: { kind: "json-value", beforeDigest: digest(Buffer.from(JSON.stringify(settings.outputStyle))), afterDigest: digest(Buffer.from(JSON.stringify(STYLE))), beforeValue: { present: Object.hasOwn(settings, "outputStyle"), value: settings.outputStyle }, afterValue: STYLE },
+        region: { kind: "json-value", beforeDigest: valueDigest(settings.outputStyle), afterDigest: valueDigest(STYLE), beforeValue: { present: Object.hasOwn(settings, "outputStyle"), value: settings.outputStyle }, afterValue: STYLE },
       });
   }
   for (const operation of prepared.execution)

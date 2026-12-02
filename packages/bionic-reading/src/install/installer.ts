@@ -392,14 +392,14 @@ export async function inspectInstallation(target: Target): Promise<OperationRece
     prepared.publicPlan.changes.length = 0;
     const conflict = stateConflict(error);
     prepared.publicPlan.conflicts.push({ ...conflict, target: statePath(normalized) });
-    return receipt(prepared, "conflict", []);
+    return { ...receipt(prepared, "conflict", []), operation: "doctor" };
   }
   const prepared = await adapter({ workflow: "uninstall", target: normalized }, state);
   prepared.execution.length = 0;
   prepared.publicPlan.changes.length = 0;
   if (await readOptional(journalPath(normalized))) {
     prepared.publicPlan.conflicts.push({ code: "recovery-required", target: journalPath(normalized), message: "A pending operation requires manual reconciliation." });
-    return receipt(prepared, "conflict", []);
+    return { ...receipt(prepared, "conflict", []), operation: "doctor" };
   }
-  return receipt(prepared, state ? "unchanged" : "not-installed", []);
+  return { ...receipt(prepared, state ? "unchanged" : "not-installed", []), operation: "doctor" };
 }

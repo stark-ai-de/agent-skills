@@ -67,9 +67,6 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: '*'
         version: 1.7.0(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@7.2.0))(supports-color@7.2.0)(ws@8.23.1)(zod@4.6.7)
-      '@stark-ai/bionic-reading':
-        specifier: file:../bionic-reading
-        version: 'link:'
       jsonc-parser:
         specifier: 3.3.1
         version: 3.3.1

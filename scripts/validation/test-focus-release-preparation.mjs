@@ -23,6 +23,8 @@ test("component workflows are manual, protected, immutable-ref releases without 
   assert.match(focus, /environment: focus-plugin-release/);
   assert.match(bionic, /environment: bionic-reading-release/);
   assert.match(focus, /refs\/tags\/\$\{\{ inputs\.tag \}\}/);
+  assert.match(bionic, /jq -r '\.filename'/);
+  assert.doesNotMatch(bionic, /\.\[0\]\.filename/);
 });
 
 test("MCP deployment is isolated to linked Vercel project and explicit rollback", () => {
@@ -59,6 +61,13 @@ test("Focus preparation rejects traversal and malformed immutable identity", () 
       }),
     /stay inside repository/,
   );
+});
+
+test("Focus preparation and packaging use one tagged digest representation", () => {
+  const prepare = readFileSync(join(root, "scripts/plugin/prepare-focus-release.mjs"), "utf8");
+  const packager = readFileSync(join(root, "scripts/plugin/package-focus-plugin.mjs"), "utf8");
+  assert.match(prepare, /\^sha256:\[a-f0-9\]\{64\}\$/);
+  assert.match(packager, /\^sha256:\[a-f0-9\]\{64\}\$/);
 });
 
 test("Bionic preparation binds tag, commit, package and exact artifact bytes", () => {

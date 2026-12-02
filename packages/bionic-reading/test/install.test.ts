@@ -67,6 +67,15 @@ test("doctor and planning do not create an absent config root", async () => {
   await assert.rejects(access(configRoot));
 });
 
+test("setup falls back to manual when the host version cannot be established", async () => {
+  const selected = await target();
+  const prepared = await planInstallation({ workflow: "setup", target: { ...selected, version: null } });
+  const receipt = await applyInstallation(prepared);
+  assert.equal(receipt.status, "manual-required");
+  assert.equal(receipt.strategy, "manual");
+  assert.deepEqual(receipt.changedPaths, []);
+});
+
 test("unknown state schema blocks setup and remains visible to doctor", async () => {
   const selected = await target();
   await mkdir(path.dirname(statePath(selected)), { recursive: true });
@@ -74,6 +83,7 @@ test("unknown state schema blocks setup and remains visible to doctor", async ()
   const planned = await planInstallation({ workflow: "setup", target: selected });
   assert.equal(planned.publicPlan.conflicts[0]?.code, "unsupported-state-schema");
   const doctor = await inspectInstallation(selected);
+  assert.equal(doctor.operation, "doctor");
   assert.equal(doctor.status, "conflict");
   assert.equal(doctor.conflicts[0]?.code, "unsupported-state-schema");
 });
@@ -156,4 +166,16 @@ test("Claude uninstall restores the prior scalar while preserving unrelated sett
   const receipt = await applyInstallation(await planInstallation({ workflow: "uninstall", target: selected }));
   assert.equal(receipt.status, "removed");
   assert.deepEqual(JSON.parse(await readFile(path.join(configRoot, "settings.json"), "utf8")), { other: true });
+});
+
+test("Claude uninstall preserves unrelated settings added after setup", async () => {
+  const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-claude-later-"));
+  const selected: Target = { agent: "claude-code", version: "1.0.0", configRoot, scope: "user", evidence: ["explicit"] };
+  await writeFile(path.join(configRoot, "settings.json"), '{"outputStyle":"default"}\n');
+  await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
+  const settingsPath = path.join(configRoot, "settings.json");
+  await writeFile(settingsPath, (await readFile(settingsPath, "utf8")).replace("}", ',\n  "later": true\n}'));
+  const receipt = await applyInstallation(await planInstallation({ workflow: "uninstall", target: selected }));
+  assert.equal(receipt.status, "removed");
+  assert.deepEqual(JSON.parse(await readFile(settingsPath, "utf8")), { outputStyle: "default", later: true });
 });

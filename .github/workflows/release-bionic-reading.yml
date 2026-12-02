@@ -32,7 +32,7 @@ jobs:
           test "$GITHUB_SHA" = "$COMMIT"
           test -z "$(git status --porcelain --untracked-files=all)"
           pnpm --filter @stark-ai/bionic-reading run build
-          artifact=$(pnpm --filter @stark-ai/bionic-reading pack --pack-destination "$RUNNER_TEMP" --json | jq -r '.[0].filename')
+          artifact=$(pnpm --filter @stark-ai/bionic-reading pack --pack-destination "$RUNNER_TEMP" --json | jq -r '.filename')
           version=$(node -p "require('./packages/bionic-reading/package.json').version")
           node scripts/bionic-reading/prepare-release.mjs --version "$version" --tag "$TAG" --artifact "$artifact" --expectedDigest "$ARTIFACT_SHA256" --commit "$COMMIT" > bionic-release.json
           cp "$artifact" bionic-reading.tgz
