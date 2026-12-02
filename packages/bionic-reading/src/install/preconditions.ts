@@ -1,23 +1,37 @@
+import { piSettingsPath } from "../hosts/pi-packages.js";
 import { writableDestination } from "./writable-destination.js";
 import { atomicWrite, fileDestination, insideProfile } from "./file-operations.js";
 import { digest, readOptional } from "./edits.js";
-import type { PreparedInstallation, WriteFileOperation } from "./operation-types.js";
+import type {
+  PreparedInstallation,
+  PreparedOperation,
+  WriteFileOperation,
+} from "./operation-types.js";
 
-const checkFile = async (operation: WriteFileOperation, root: string) => {
-  if (!(await insideProfile(operation.path, root))) {
+export const checkDestination = async (file: string, root: string) => {
+  if (!(await insideProfile(file, root))) {
     return {
       code: "path-outside-profile",
-      target: operation.path,
+      target: file,
       message: "A planned path resolves outside the selected profile.",
     };
   }
 
-  if (!(await writableDestination(await fileDestination(operation.path)))) {
+  if (!(await writableDestination(await fileDestination(file)))) {
     return {
       code: "read-only-target",
-      target: operation.path,
+      target: file,
       message: "The planned file or its containing directory does not permit writes.",
     };
+  }
+};
+
+const checkFile = async (operation: PreparedOperation, root: string) => {
+  const file = operation.kind === "process" ? piSettingsPath(operation.cwd) : operation.path;
+  const conflict = await checkDestination(file, root);
+
+  if (conflict || operation.kind === "process") {
+    return conflict;
   }
 
   if (digest(await readOptional(operation.path)) !== digest(operation.before)) {
@@ -30,10 +44,10 @@ const checkFile = async (operation: WriteFileOperation, root: string) => {
 };
 
 export const checkFiles = async (prepared: PreparedInstallation) => {
-  const files = prepared.execution.filter((operation) => operation.kind === "write-file");
-
   const results = await Promise.all(
-    files.map((file) => checkFile(file, prepared.publicPlan.target.configRoot)),
+    prepared.execution.map((operation) =>
+      checkFile(operation, prepared.publicPlan.target.configRoot),
+    ),
   );
 
   return results.find(Boolean);

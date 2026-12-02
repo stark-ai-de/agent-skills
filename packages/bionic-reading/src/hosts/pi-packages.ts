@@ -4,6 +4,7 @@ import { parseObject } from "../install/json.js";
 import { readOptional } from "../install/edits.js";
 
 export const PI_PACKAGE = "@stark-ai/bionic-reading";
+export const piSettingsPath = (directory: string) => path.join(directory, "settings.json");
 const ownedName = /^npm:@stark-ai\/bionic-reading(?:@|$)/u;
 
 const entry = z.union([
@@ -14,7 +15,7 @@ const entry = z.union([
 const settings = z.object({ packages: z.array(entry).default([]) });
 
 export const selectedPiSource = async (directory: string) => {
-  const bytes = await readOptional(path.join(directory, "settings.json"));
+  const bytes = await readOptional(piSettingsPath(directory));
 
   if (!bytes) {
     return null;

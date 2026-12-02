@@ -129,6 +129,10 @@ export const parseArguments = (input: readonly string[]): Parsed => {
 
   const parsed: Parsed = { command: argv.shift() ?? null, json: false, dryRun: false, options: {} };
 
+  if ((parsed.command === "--version" || parsed.command === "version") && argv.length > 0) {
+    throw new Error("The version command does not accept additional arguments.");
+  }
+
   const handlers = flagHandlers(argv, parsed);
 
   while (argv.length > 0) {

@@ -1,50 +1,132 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { existsSync } from "node:fs";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { setTimeout } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { JSDOM } from "jsdom";
-import { renderSafeMarkdown } from "../src/reader/render.ts";
+import { build } from "esbuild";
+import { READER_RESOURCE_URI } from "../src/limits.ts";
 
-test("Reader source is bilingual, keyboard-accessible and has explicit copy fallback", async () => {
-  const [html, app, style, localization] = await Promise.all([
-    readFile(new URL("../src/reader/index.html", import.meta.url), "utf-8"),
-    readFile(new URL("../src/reader/app.ts", import.meta.url), "utf-8"),
-    readFile(new URL("../src/reader/style.css", import.meta.url), "utf-8"),
-    readFile(new URL("../src/reader/localization.ts", import.meta.url), "utf-8"),
+const browserPath = () => {
+  const dirs = (process.env.PATH ?? "").split(path.delimiter);
+  const names = ["chromium", "google-chrome", "google-chrome-stable"];
+
+  const paths = process.env.CHROME_BIN
+    ? [process.env.CHROME_BIN]
+    : names.flatMap((name) => dirs.map((directory) => path.join(directory, name)));
+
+  const executable = paths.find(existsSync);
+  assert.ok(
+    executable,
+    "Reader UI tests require Chromium or Chrome. Set CHROME_BIN to its executable.",
+  );
+
+  return executable;
+};
+
+const fixtureAssets = async () => {
+  const filename = path.basename(new URL(READER_RESOURCE_URI).pathname);
+
+  const [html, fixture] = await Promise.all([
+    readFile(new URL(`../dist/reader-${filename}`, import.meta.url)),
+    build({
+      entryPoints: [fileURLToPath(new URL("reader-browser.ts", import.meta.url))],
+      bundle: true,
+      format: "esm",
+      write: false,
+    }),
   ]);
 
-  assert.match(html, /aria-live="polite"/u);
-  assert.match(html, /type="range"/u);
-  assert.match(localization, /Fokus-Lesemodus/u);
-  assert.match(app, /navigator\.clipboard/u);
-  assert.match(app, /setTimeout\([^]*300/u);
-  assert.match(style, /:focus-visible/u);
-  assert.match(style, /@media \(max-width:/u);
-  assert.doesNotMatch(app, /localStorage|indexedDB|fetch\(/iu);
-});
+  return new Map<string, { type: string; body: string | Uint8Array }>([
+    [
+      "/",
+      {
+        type: "text/html",
+        body: '<!doctype html><body><script type="module" src="/host.js"></script>',
+      },
+    ],
+    ["/reader.html", { type: "text/html; charset=utf-8", body: html }],
+    ["/host.js", { type: "text/javascript", body: fixture.outputFiles[0].contents }],
+  ]);
+};
 
-test("Reader controls and hostile Markdown behave in a browser-like DOM", async () => {
-  const template = await readFile(new URL("../src/reader/index.html", import.meta.url), "utf-8");
-  const dom = new JSDOM(template, { runScripts: "outside-only", url: "https://reader.invalid/" });
-  const { document } = dom.window;
-  const preview = document.querySelector<HTMLElement>("#preview");
+const serve = async () => {
+  const assets = await fixtureAssets();
+  const report = Promise.withResolvers<string>();
 
-  assert.ok(preview);
-  preview.innerHTML = renderSafeMarkdown(
-    "<script>globalThis.pwned=1</script> [unsafe](javascript:alert(1)) ![beacon](https://evil.invalid/pixel)",
+  const server = createServer(async (req, res) => {
+    if (req.url === "/result" && req.method === "POST") {
+      let message = "";
+
+      for await (const chunk of req) {
+        message += chunk;
+      }
+
+      res.end();
+      report.resolve(message);
+
+      return;
+    }
+
+    if (req.url === "/reader-image-sentinel") {
+      report.resolve("Reader requested an image from the passage");
+    }
+
+    const asset = assets.get(req.url ?? "");
+
+    if (asset) {
+      res.writeHead(200, { "content-type": asset.type }).end(asset.body);
+    } else {
+      res.writeHead(404).end();
+    }
+  });
+
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  // SAFETY: listen() above establishes a TCP listener on an explicit loopback address.
+  const { port } = server.address() as AddressInfo;
+
+  return { server, report: report.promise, url: `http://127.0.0.1:${port}/` };
+};
+
+test("built Reader handles opening replays, retry, protected markup, control changes and exact copy in Chromium", async (t) => {
+  const executable = browserPath();
+  const { server, report, url } = await serve();
+  const profile = await mkdtemp(path.join(tmpdir(), "focus-reader-chromium-"));
+
+  const child = spawn(
+    executable,
+    [
+      "--headless",
+      "--disable-background-networking",
+      "--disable-dev-shm-usage",
+      "--no-first-run",
+      `--user-data-dir=${profile}`,
+      url,
+    ],
+    { stdio: "ignore" },
   );
-  assert.equal("pwned" in dom.window, false);
-  assert.equal(preview.querySelector("script, img, iframe, svg"), null);
-  assert.equal(preview.querySelector('a[href^="javascript:"]'), null);
-  assert.equal(document.querySelectorAll('input[name="view"]').length, 2);
-  const ratio = document.querySelector("#ratio");
-  const minimum = document.querySelector("#minimum");
 
-  assert.ok(ratio instanceof dom.window.HTMLInputElement);
-  assert.ok(minimum instanceof dom.window.HTMLInputElement);
-  assert.equal(ratio.min, "0.1");
-  assert.equal(ratio.max, "0.9");
-  assert.equal(minimum.min, "2");
-  assert.ok(document.querySelector("#copy-original"));
-  assert.ok(document.querySelector("#copy-formatted"));
-  dom.window.close();
+  const closed = once(child, "close");
+  t.after(async () => {
+    child.kill();
+    await closed.catch(() => {});
+    server.closeAllConnections();
+    await server[Symbol.asyncDispose]();
+    await rm(profile, { recursive: true, force: true, maxRetries: 3 });
+  });
+
+  const outcome = await Promise.race([
+    report,
+    closed.then(([code]) => `Chromium exited before reporting (${code})`),
+    setTimeout(20_000, "Reader browser fixture timed out", { signal: t.signal, ref: false }),
+  ]);
+
+  assert.equal(outcome, "ok");
 });

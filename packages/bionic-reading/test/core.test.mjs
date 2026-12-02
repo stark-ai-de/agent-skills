@@ -140,6 +140,10 @@ test("every streaming prefix is byte-identical", () => {
 
 test("rejects invalid options and over-limit UTF-8 input", () => {
   for (const options of [
+    null,
+    undefined,
+    [],
+    false,
     { enabled: true, prefixRatio: Number.NaN, minWordLength: 3 },
     { enabled: true, prefixRatio: 0.09, minWordLength: 3 },
     { enabled: true, prefixRatio: 0.91, minWordLength: 3 },

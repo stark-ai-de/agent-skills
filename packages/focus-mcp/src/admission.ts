@@ -70,32 +70,42 @@ export class AdmissionController {
     next.value();
   }
 
-  async run<T>(task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  async run<T>(
+    task: (signal: AbortSignal) => Promise<T>,
+    signal: AbortSignal = new AbortController().signal,
+  ): Promise<T> {
     const deadline = Date.now() + this.limits.deadlineMs;
     await this.acquire(signal);
 
     const remaining = Math.min(this.limits.executionTimeoutMs, deadline - Date.now());
 
-    if (remaining <= 0 || signal?.aborted) {
+    if (remaining <= 0 || signal.aborted) {
       this.release();
-      throw signal?.aborted ? cancelled() : timedOut();
+      throw signal.aborted ? cancelled() : timedOut();
     }
 
     const stopped = Promise.withResolvers<never>();
     const abort = () => stopped.reject(cancelled());
-    const timer = setTimeout(() => stopped.reject(timedOut()), remaining);
-    signal?.addEventListener("abort", abort, { once: true });
+    const execution = new AbortController();
+    const operationSignal = AbortSignal.any([signal, execution.signal]);
+
+    const timer = setTimeout(() => {
+      stopped.reject(timedOut());
+      execution.abort();
+    }, remaining);
+
+    signal.addEventListener("abort", abort, { once: true });
 
     // Keep the worker slot until the actual operation settles, even if its caller times out.
     const work = Promise.resolve()
-      .then(task)
+      .then(() => task(operationSignal))
       .finally(() => this.release());
 
     try {
       return await Promise.race([work, stopped.promise]);
     } finally {
       clearTimeout(timer);
-      signal?.removeEventListener("abort", abort);
+      signal.removeEventListener("abort", abort);
     }
   }
 }

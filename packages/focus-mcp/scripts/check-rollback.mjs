@@ -1,69 +1,57 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { readFile, writeFile } from "node:fs/promises";
+import { parseArgs } from "node:util";
+import { componentIdentity, readAttestedReceipt } from "./component-receipt.mjs";
+import { qualifyEndpoint } from "./qualify-endpoint.mjs";
 
-const [origin, deploymentId, expectedDigest] = process.argv.slice(2);
-const endpoint = new URL("/mcp", origin);
-
-assert.equal(endpoint.protocol, "https:");
-
-assert.match(deploymentId, /^dpl_[a-zA-Z0-9]+$/u);
-
-assert.match(expectedDigest, /^sha256:[a-f0-9]{64}$/u);
-
-const readyResponse = await fetch(new URL("/readyz", endpoint), {
-  redirect: "error",
-  signal: AbortSignal.timeout(10_000),
-});
-
-assert.equal(readyResponse.status, 200);
-
-const ready = await readyResponse.json();
-
-assert.equal(ready.ready, true);
-
-assert.equal(ready.deploymentId, deploymentId);
-
-assert.equal(ready.serviceDigest, expectedDigest);
-
-assert.equal(ready.toolSchemaVersion, 1);
-
-const expected = JSON.parse(
-  await readFile(new URL("../resources/retained.json", import.meta.url), "utf-8"),
+const options = Object.fromEntries(
+  ["receipt", "endpoint", "observation", "candidate", "zipSha256", "output"].map((key) => [
+    key,
+    { type: "string" },
+  ]),
 );
 
-const client = new Client({ name: "focus-rollback-check", version: "1.0.0" });
-const transport = new StreamableHTTPClientTransport(endpoint);
+const { values } = parseArgs({ options });
+const expected = readAttestedReceipt(values.receipt, "deployment");
+const endpoint = values.endpoint ?? expected.endpoint;
 
-await client.connect(transport);
+assert.ok(
+  [expected.endpoint, `${expected.deploymentUrl}/mcp`].includes(endpoint),
+  "Unknown rollback endpoint",
+);
 
-try {
-  const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((tool) => tool.name).toSorted(), ["format_text", "open_reader"]);
+const observed = await qualifyEndpoint(endpoint, expected);
 
-  const readAsset = async ([uri, digest]) => {
-    const { contents } = await client.readResource({ uri });
-    const asset = contents.find((entry) => entry.uri === uri);
+// An immutable deployment URL and its public alias must serve the same signed component.
+assert.deepEqual(
+  { ...observed, endpoint: expected.endpoint, observedAt: expected.observedAt },
+  expected,
+  "Deployed component differs from its qualification",
+);
 
-    assert.equal(asset?.mimeType, "text/html;profile=mcp-app");
+const write = (file, record) =>
+  writeFile(file, `${JSON.stringify(record, null, 2)}\n`, { flag: "wx" });
 
-    assert.equal(createHash("sha256").update(asset.text).digest("hex"), digest);
-  };
+if (values.observation) {
+  await write(values.observation, observed);
+}
 
-  const callTool = async (name) => {
-    const response = await client.callTool({ name, arguments: { markdown: "Reading helps" } });
-
-    assert.equal(response.structuredContent?.markdown, "**Read**ing **hel**ps");
-  };
-
-  await Promise.all(Object.entries(expected).map(readAsset));
-
-  await Promise.all(tools.map((tool) => callTool(tool.name)));
-
-  process.stdout.write(
-    `Confirmed ${deploymentId}: both tools and ${Object.keys(expected).length} immutable resources.\n`,
+if (values.output) {
+  const candidate = JSON.parse(await readFile(values.candidate, "utf-8"));
+  assert.equal(candidate.endpoint, expected.endpoint);
+  assert.equal(observed.endpoint, expected.endpoint);
+  assert.notEqual(
+    candidate.deploymentId,
+    observed.deploymentId,
+    "Rollback must change the active deployment",
   );
-} finally {
-  await client.close();
+  assert.match(values.zipSha256, /^[a-f0-9]{64}$/u);
+  await write(values.output, {
+    kind: "rollback",
+    workflowRevision: process.env.GITHUB_SHA,
+    zipSha256: values.zipSha256,
+    candidate: componentIdentity(candidate),
+    target: componentIdentity(observed),
+    observedAt: observed.observedAt,
+  });
 }

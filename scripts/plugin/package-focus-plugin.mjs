@@ -1,10 +1,10 @@
 import crypto from "node:crypto";
-import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
+import { readAttestedReceipt } from "../../packages/focus-mcp/scripts/component-receipt.mjs";
 import qualificationSchema from "../../plugins/stark-ai-focus.qualification.schema.json" with { type: "json" };
 import schema from "../../plugins/stark-ai-focus.source.schema.json" with { type: "json" };
 import { listTrackedSourceFiles } from "../lib/git-index.mjs";
@@ -60,8 +60,8 @@ export const qualifiedUrl = (value) => {
   return url.href;
 };
 
-export const validateQualificationRecord = (record, source) => {
-  if (!checkQualification(record) || record.pluginVersion !== source.version) {
+export const validateQualificationRecord = (record) => {
+  if (!checkQualification(record)) {
     throw new Error("Missing Reader deployment qualification evidence");
   }
 
@@ -135,9 +135,9 @@ export const packageFocus = async ({
   output,
   expectedDigest,
 }) => {
-  const record = JSON.parse(fs.readFileSync(evidence, "utf-8"));
+  const record = readAttestedReceipt(evidence, "deployment");
   const source = JSON.parse(sourceFile(root, "plugins/stark-ai-focus.source.json"));
-  const { endpoint } = validateQualificationRecord(record, source);
+  const { endpoint } = validateQualificationRecord(record);
   const entries = await buildFocusEntries({ root, channel, endpoint });
 
   if (expectedDigest && digest(encodeZipStoreV1(entries)) !== expectedDigest) {

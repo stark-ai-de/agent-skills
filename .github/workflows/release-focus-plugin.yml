@@ -9,6 +9,7 @@ on:
         { description: "Repository-relative qualified evidence JSON", required: true, type: string }
 permissions:
   contents: read
+  attestations: read
 concurrency:
   group: release-focus-plugin-${{ inputs.tag }}
   cancel-in-progress: false
@@ -27,6 +28,7 @@ jobs:
       - name: Verify immutable source and prepare exact ZIP
         env:
           {
+            GH_TOKEN: "${{ github.token }}",
             TAG: "${{ inputs.tag }}",
             ZIP_SHA256: "${{ inputs.zip_sha256 }}",
             EVIDENCE_PATH: "${{ inputs.evidence_path }}",
@@ -37,11 +39,13 @@ jobs:
           test -z "$(git status --porcelain --untracked-files=all)"
           node scripts/plugin/prepare-focus-release.mjs --tag "$TAG" --evidence "$EVIDENCE_PATH" --expectedDigest "$ZIP_SHA256" --output focus-plugin.zip > focus-release.json
           test "$ZIP_SHA256" = "$(sha256sum focus-plugin.zip | cut -d' ' -f1)"
+          cp -- "$(dirname -- "$EVIDENCE_PATH")/focus-mcp-qualification.json" focus-mcp-signed.json
+          cp -- "$(dirname -- "$EVIDENCE_PATH")/focus-mcp-rollback.json" focus-rollback-signed.json
       - uses: actions/upload-artifact@v4
         with:
           {
             name: "focus-plugin-${{ inputs.tag }}",
-            path: "focus-plugin.zip\nfocus-release.json",
+            path: "focus-plugin.zip\nfocus-release.json\nfocus-mcp-signed.json\nfocus-rollback-signed.json",
             if-no-files-found: error,
             retention-days: 14,
           }
@@ -50,10 +54,17 @@ jobs:
     environment: focus-plugin-release
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    permissions: { contents: write }
+    permissions: { contents: write, attestations: read }
     steps:
+      - uses: actions/checkout@v4
+        with: { ref: "refs/tags/${{ inputs.tag }}", persist-credentials: false }
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.24.0, run_install: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24.18.0, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v4
-        with: { name: "focus-plugin-${{ inputs.tag }}" }
+        with: { name: "focus-plugin-${{ inputs.tag }}", path: release-files }
       - name: Attach exact artifact to component release
         env:
           {
@@ -63,6 +74,7 @@ jobs:
           }
         run: |
           set -euo pipefail
-          test "$ZIP_SHA256" = "$(sha256sum focus-plugin.zip | cut -d' ' -f1)"
+          test "$ZIP_SHA256" = "$(sha256sum release-files/focus-plugin.zip | cut -d' ' -f1)"
+          node packages/focus-mcp/scripts/check-rollback.mjs --receipt release-files/focus-mcp-signed.json
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
-          gh release upload "$TAG" focus-plugin.zip focus-release.json --repo "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" release-files/focus-plugin.zip release-files/focus-release.json release-files/focus-mcp-signed.json release-files/focus-rollback-signed.json --repo "$GITHUB_REPOSITORY"

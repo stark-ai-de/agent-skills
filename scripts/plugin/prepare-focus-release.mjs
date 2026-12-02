@@ -1,4 +1,10 @@
+import assert from "node:assert/strict";
 import fs from "node:fs";
+import {
+  componentIdentity,
+  readAttestedReceipt,
+} from "../../packages/focus-mcp/scripts/component-receipt.mjs";
+import { packageFocus, validateQualificationRecord } from "./package-focus-plugin.mjs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
@@ -40,27 +46,46 @@ export const validateFocusReleaseInputs = ({
   };
 };
 
-const hasNativeEvidence = (qualified, expectedDigest) =>
-  ["Chat", "Work"].every((host) =>
-    qualified.nativeObservations?.some(
-      (observation) =>
-        observation.host === host &&
-        observation.reader === true &&
-        observation.zipSha256 === expectedDigest,
-    ),
-  );
+const isDate = (date) =>
+  /^\d{4}-\d{2}-\d{2}$/u.test(date) &&
+  Number.isFinite(Date.parse(date)) &&
+  new Date(date).toISOString().slice(0, 10) === date;
 
-const packageRelease = async ({ root, evidence, output, expectedDigest, source, qualified }) => {
-  const { packageFocus, validateQualificationRecord } = await import("./package-focus-plugin.mjs");
-  validateQualificationRecord(qualified, source);
+const checkedTime = (date) => {
+  assert.match(date, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/u);
+  assert.ok(isDate(date.slice(0, 10)));
+  const time = Date.parse(date);
+  assert.ok(Number.isFinite(time) && time <= Date.now(), "Invalid observation time");
 
-  return packageFocus({
-    root,
-    channel: "public",
-    evidence,
-    output,
-    expectedDigest,
-  });
+  return time;
+};
+
+export const validateHandoff = ({ component, native, rollback, version, zipSha256 }) => {
+  validateQualificationRecord(component);
+  const identity = componentIdentity(component);
+  const since = checkedTime(component.observedAt);
+  assert.equal(native.pluginVersion, version);
+
+  for (const host of ["Chat", "Work"]) {
+    const observations = native.nativeObservations.filter((item) => item.host === host);
+    assert.ok(observations.length, `Missing ${host} Reader observation`);
+
+    for (const item of observations) {
+      assert.equal(item.reader, true);
+      assert.match(item.hostVersion, /\S/u, "Missing host version");
+      assert.ok(isDate(item.protocolVersion));
+      assert.ok(checkedTime(item.observedAt) >= since);
+      assert.equal(item.zipSha256, zipSha256);
+      assert.deepEqual(componentIdentity(item), identity, `Wrong ${host} Reader deployment`);
+    }
+  }
+
+  assert.equal(rollback.kind, "rollback");
+  assert.equal(rollback.zipSha256, zipSha256);
+  assert.ok(checkedTime(rollback.observedAt) >= since);
+  assert.deepEqual(rollback.candidate, identity, "Rollback exercised a different candidate");
+  assert.equal(rollback.target.endpoint, identity.endpoint);
+  assert.notEqual(rollback.target.deploymentId, identity.deploymentId);
 };
 
 const taggedCommit = (root, tag) => {
@@ -76,62 +101,47 @@ const taggedCommit = (root, tag) => {
   return commit;
 };
 
-export const prepareFocusRelease = async ({
-  root = process.cwd(),
-  tag,
-  evidence,
-  expectedDigest,
-  output,
-}) => {
-  const validated = validateFocusReleaseInputs({
-    root,
-    tag,
-    evidence,
-    expectedDigest,
-    output,
-  });
-
-  const releaseRoot = validated.root;
-  const releaseTag = validated.tag;
-  const releaseEvidence = validated.evidence;
-  const releaseDigest = validated.expectedDigest;
-  const releaseOutput = validated.output;
+export const prepareFocusRelease = async (options) => {
+  const { root, tag, evidence, expectedDigest, output } = validateFocusReleaseInputs(options);
 
   const source = JSON.parse(
-    fs.readFileSync(path.join(releaseRoot, "plugins/stark-ai-focus.source.json"), "utf-8"),
+    fs.readFileSync(path.join(root, "plugins/stark-ai-focus.source.json"), "utf-8"),
   );
 
-  if (releaseTag !== `stark-ai-focus-v${source.version}`) {
+  if (tag !== `stark-ai-focus-v${source.version}`) {
     throw new Error("Focus tag differs from descriptor version");
   }
 
-  const commit = taggedCommit(releaseRoot, releaseTag);
+  const commit = taggedCommit(root, tag);
 
-  const qualified = JSON.parse(fs.readFileSync(releaseEvidence, "utf-8"));
+  const directory = path.dirname(evidence);
+  const componentFile = path.join(directory, "focus-mcp-qualification.json");
+  const rollback = readAttestedReceipt(path.join(directory, "focus-mcp-rollback.json"), "rollback");
+  const native = JSON.parse(fs.readFileSync(evidence, "utf-8"));
+  const component = JSON.parse(fs.readFileSync(componentFile, "utf-8"));
+  validateHandoff({
+    component,
+    native,
+    rollback,
+    version: source.version,
+    zipSha256: expectedDigest,
+  });
 
-  if (!qualified.rollback?.verified) {
-    throw new Error("Focus evidence lacks verified rollback");
-  }
-
-  if (!hasNativeEvidence(qualified, releaseDigest)) {
-    throw new Error("Exact ZIP requires Chat and Work Reader evidence");
-  }
-
-  const result = await packageRelease({
-    root: releaseRoot,
-    evidence: releaseEvidence,
-    output: releaseOutput,
-    expectedDigest: releaseDigest,
-    source,
-    qualified,
+  const result = await packageFocus({
+    root,
+    channel: "public",
+    evidence: componentFile,
+    output,
+    expectedDigest,
   });
 
   return {
     ...result,
     commit,
-    tag: releaseTag,
-    serviceDigest: qualified.serviceDigest,
-    resourceDigest: qualified.resourceDigest,
+    tag,
+    component,
+    rollback,
+    nativeObservations: native.nativeObservations,
   };
 };
 

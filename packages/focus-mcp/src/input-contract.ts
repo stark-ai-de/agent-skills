@@ -1,4 +1,5 @@
-import { input } from "./schema.js";
+import type { JSONSchema } from "zod/v4/core";
+import { input, output } from "./schema.js";
 import { MAX_MARKDOWN_BYTES } from "./limits.js";
 import { resolveOptions } from "./reader-options.js";
 import { ReaderContractError } from "./reader-errors.js";
@@ -26,39 +27,10 @@ export const parseReaderInput = (payload: Parameters<typeof input.safeParse>[0])
   return { markdown, options: resolveOptions(options) };
 };
 
-export const readerInputSchema = {
-  type: "object",
-  additionalProperties: false,
-  required: ["markdown"],
-  properties: {
-    markdown: { type: "string", maxLength: MAX_MARKDOWN_BYTES },
-    options: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        enabled: { type: "boolean" },
-        prefixRatio: { type: "number", minimum: 0.1, maximum: 0.9 },
-        minWordLength: { type: "integer", minimum: 2 },
-      },
-    },
-  },
-} as const;
+// The SDK registrations, bridge parser and public JSON Schemas share one contract.
+export const readerInputSchema: JSONSchema.JSONSchema = input.toJSONSchema();
 
-export const readerOutputSchema = {
+export const readerOutputSchema: JSONSchema.JSONSchema = {
+  ...output.toJSONSchema(),
   type: "object",
-  additionalProperties: false,
-  required: ["schemaVersion", "ok"],
-  properties: {
-    schemaVersion: { const: 1 },
-    ok: { type: "boolean" },
-    markdown: { type: "string" },
-    options: { type: "object" },
-    changed: { type: "boolean" },
-    skippedReason: { enum: ["disabled", "unsafe-markdown"] },
-    inputBytes: { type: "integer" },
-    outputBytes: { type: "integer" },
-    formatterVersion: { type: "string" },
-    serviceVersion: { type: "string" },
-    error: { type: "object" },
-  },
 } as const;

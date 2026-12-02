@@ -9,6 +9,7 @@ import {
   inspectInstallation,
   planInstallation,
 } from "../src/install/installer.js";
+import { RUNTIME_VERSION } from "../src/install/state.js";
 import { journalPath, lockPath, statePath } from "../src/install/state-paths.js";
 import type { Target } from "../src/install/target-types.js";
 
@@ -141,7 +142,7 @@ test("doctor and uninstall reject malformed nested ownership without touching it
 
   const malformed = {
     schemaVersion: 1,
-    installerVersion: "0.1.0",
+    installerVersion: RUNTIME_VERSION,
     target: selected,
     strategy: "prompt",
     options: { prefixRatio: 0.5, minWordLength: 3 },
@@ -321,7 +322,12 @@ test("doctor reports a missing block and shows the recorded installer version", 
   await writeFile(file, "personal instructions");
   const record = statePath(selected);
   const original = await readFile(record, "utf-8");
-  const bytes = original.replace('"installerVersion": "0.1.0"', '"installerVersion": "0.0.9"');
+
+  const bytes = original.replace(
+    `"installerVersion": "${RUNTIME_VERSION}"`,
+    '"installerVersion": "0.0.9"',
+  );
+
   await writeFile(record, bytes);
 
   const diagnosis = await inspectInstallation(selected);
@@ -361,13 +367,13 @@ test("upgrading unchanged instructions updates only the version record", async (
   const original = await readFile(record, "utf-8");
   await writeFile(
     record,
-    original.replace('"installerVersion": "0.1.0"', '"installerVersion": "0.0.9"'),
+    original.replace(`"installerVersion": "${RUNTIME_VERSION}"`, '"installerVersion": "0.0.9"'),
   );
   const plan = await planInstallation({ workflow: "update", target: selected });
   assert.equal(plan.recordedVersion, "0.0.9");
   const result = await applyInstallation(plan);
   assert.deepEqual(result.changedPaths, [record]);
-  assert.equal(result.installationVersion, "0.1.0");
+  assert.equal(result.installationVersion, RUNTIME_VERSION);
 });
 
 for (const original of ["", " \t\r\n", "Keep this", "\uFEFFKeep this\r\n"]) {
@@ -417,46 +423,17 @@ test("setup preserves instructions that cannot round-trip through UTF-8", async 
   assert.deepEqual(await readFile(file), original);
 });
 
-const installedPiFixture = async () => {
-  const personal = await target();
-  const selected: Target = { ...personal, agent: "pi", version: "1.7.0" };
-  const draft = await planInstallation({ workflow: "setup", target: selected });
-  const native = draft.execution.find((operation) => operation.kind === "process");
-  assert.ok(native);
-  const pin = native.afterSource;
-  const dir = draft.publicPlan.target.configRoot;
-  const config = path.join(dir, "settings.json");
-  const sibling = "npm:unrelated@1.2.3";
-  draft.execution.splice(draft.execution.indexOf(native), 1);
-  await applyInstallation(draft);
-  await writeFile(config, JSON.stringify({ packages: [sibling, pin] }));
-
-  return { selected, dir, config, sibling, normalized: draft.publicPlan.target };
-};
-
-test("missing Pi retains only its package and supports later native cleanup", async () => {
-  const { selected, dir, config, sibling, normalized } = await installedPiFixture();
-  const uninstall = await planInstallation({ workflow: "uninstall", target: selected });
-  const removal = uninstall.execution.find((operation) => operation.kind === "process");
-  assert.ok(removal);
-  removal.executable = path.join(dir, "absent-pi");
-  const result = await applyInstallation(uninstall);
-  assert.equal(result.status, "partial");
-  assert.match(result.nextActions[0] ?? "", /pi remove npm:@stark-ai\/bionic-reading@0\.1\.0/u);
-  await assert.rejects(access(path.join(dir, "bionic-reading.json")));
-  await assert.rejects(access(journalPath(normalized)));
-  const pending = await inspectInstallation(selected);
-  assert.equal(pending.status, "partial");
-  await writeFile(config, JSON.stringify({ packages: [sibling] }));
-  const cleaned = await inspectInstallation(selected);
-  assert.equal(cleaned.nextActions.length, 1);
-
-  const finish = await applyInstallation(
-    await planInstallation({ workflow: "uninstall", target: selected }),
+test("an update with no owned installation directs the user to setup", async () => {
+  const selected = await target();
+  const update = await planInstallation({ workflow: "update", target: selected });
+  const result = await applyInstallation(update);
+  assert.equal(result.status, "not-installed");
+  assert.ok(
+    result.nextActions.some((action) => action.includes("bionic-reading setup --agent codex")),
   );
-
-  assert.equal(finish.status, "removed");
-  assert.deepEqual(JSON.parse(await readFile(config, "utf-8")).packages, [sibling]);
+  assert.deepEqual(update.execution, []);
+  assert.deepEqual(result.changedPaths, []);
+  await assert.rejects(access(statePath(selected)), { code: "ENOENT" });
 });
 
 for (const workflow of ["setup", "update"] as const) {
@@ -467,9 +444,11 @@ for (const workflow of ["setup", "update"] as const) {
     const file = statePath(setup.publicPlan.target);
     const installed = await readFile(file, "utf-8");
 
+    const newerVersion = `${Number(RUNTIME_VERSION.split(".")[0]) + 1}.0.0-beta.2`;
+
     const newer = installed.replace(
-      '"installerVersion": "0.1.0"',
-      '"installerVersion": "0.10.0-beta.2"',
+      `"installerVersion": "${RUNTIME_VERSION}"`,
+      `"installerVersion": "${newerVersion}"`,
     );
 
     await writeFile(file, newer);
@@ -483,7 +462,7 @@ for (const workflow of ["setup", "update"] as const) {
     assert.deepEqual(plan.execution, []);
     const result = await applyInstallation(plan);
     assert.equal(result.conflicts[0]?.code, "runtime-downgrade");
-    assert.equal(result.installationVersion, "0.10.0-beta.2");
+    assert.equal(result.installationVersion, newerVersion);
     assert.equal(await readFile(file, "utf-8"), newer);
   });
 }

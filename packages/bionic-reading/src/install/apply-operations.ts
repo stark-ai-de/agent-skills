@@ -2,6 +2,7 @@ import { writePlannedFile } from "./preconditions.js";
 import { atomicWrite } from "./file-operations.js";
 import { runProcess } from "./native-operation.js";
 import { removalActions, retainPiDeclaration } from "./pi-removal.js";
+import { recoveryActions } from "./recovery-diagnosis.js";
 import { receipt } from "./receipt.js";
 import { digest, readOptional } from "./edits.js";
 import type {
@@ -24,7 +25,7 @@ const executeNative = async (
   operation: ProcessOperation,
 ) => {
   try {
-    await runProcess(operation);
+    await runProcess(operation, applied.paths);
   } catch (error) {
     if (prepared.request.workflow !== "uninstall") {
       throw error;
@@ -40,15 +41,20 @@ const executeNative = async (
       message: `Pi did not confirm removal of ${source}. ${failure.message}`,
     });
 
+    let nextActions: string[];
+
     if (missing) {
       const record = await retainPiDeclaration(prepared.request.target, source);
       applied.files.push(record);
       applied.paths.push(record.path);
+      nextActions = removalActions(operation.cwd, source);
+    } else {
+      nextActions = await recoveryActions(prepared.request.target);
     }
 
     const result = await receipt(prepared, "partial", applied.paths);
 
-    return { ...result, nextActions: removalActions(operation.cwd, source) };
+    return { ...result, nextActions };
   }
 
   applied.processes.push(operation);
@@ -91,9 +97,9 @@ const restore = async (file: WriteFileOperation) => {
   }
 };
 
-const undoNative = async (operation: ProcessOperation) => {
+const undoNative = async (operation: ProcessOperation, paths: string[]) => {
   try {
-    await runProcess(operation, true);
+    await runProcess(operation, paths, true);
   } catch {
     /* The retained journal identifies any native residue. */
   }
@@ -116,5 +122,5 @@ const undoInReverse = async <T>(
 
 export const compensate = async (applied: AppliedOperations) => {
   await undoInReverse(applied.files, restore);
-  await undoInReverse(applied.processes, undoNative);
+  await undoInReverse(applied.processes, (operation) => undoNative(operation, applied.paths));
 };

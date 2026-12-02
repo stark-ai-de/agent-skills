@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { conflictStatus } from "./install/receipt.js";
+import { conflictStatus, nextActions } from "./install/receipt.js";
 import { isProjectProfile, resolveTarget } from "./hosts/resolve.js";
 import { localAgents, parseArguments } from "./cli-arguments.js";
 import { manualHandoff } from "./manual-handoff.js";
@@ -185,12 +185,7 @@ const cli = {
       plan: prepared.publicPlan,
       changedPaths: [],
       conflicts: prepared.publicPlan.conflicts,
-      nextActions: [
-        ...(status === "manual-required"
-          ? ["Use `bionic-reading prompt` for a manual handoff."]
-          : []),
-        ...(prepared.hostChecks ?? []),
-      ],
+      nextActions: [...nextActions(status, request), ...(prepared.hostChecks ?? [])],
     };
   },
 

@@ -1,12 +1,31 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["caseId", "baseline", "model", "effort", "tools", "sample", "quality", "usage"],
+  "required": [
+    "caseId",
+    "baseline",
+    "measurementKind",
+    "prompt",
+    "versions",
+    "model",
+    "effort",
+    "tools",
+    "sample",
+    "quality",
+    "usage"
+  ],
   "properties": {
-    "caseId": { "type": "string" },
+    "caseId": { "type": "string", "minLength": 1 },
     "baseline": { "enum": ["native", "handoff-contract", "adaptive-focus"] },
-    "model": { "type": "string" },
-    "effort": { "type": "string" },
+    "measurementKind": { "enum": ["synthetic-fixture", "observed"] },
+    "prompt": { "type": "string", "minLength": 1 },
+    "versions": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "model": { "type": "string", "minLength": 1 },
+    "effort": { "type": "string", "minLength": 1 },
     "tools": { "type": "array", "items": { "type": "string" } },
     "sample": { "type": "integer", "minimum": 1 },
     "quality": {
@@ -33,8 +52,28 @@
         "clarifications",
         "completion"
       ],
-      "additionalProperties": { "type": ["integer", "number", "string"] }
+      "additionalProperties": true,
+      "properties": {
+        "parentInput": { "$ref": "#/$defs/count" },
+        "parentOutput": { "$ref": "#/$defs/count" },
+        "childInput": { "$ref": "#/$defs/count" },
+        "childOutput": { "$ref": "#/$defs/count" },
+        "injectedProfileTokens": { "$ref": "#/$defs/count" },
+        "latencyMs": { "anyOf": [{ "type": "number", "minimum": 0 }, { "const": "unavailable" }] },
+        "calls": { "$ref": "#/$defs/count" },
+        "retries": { "$ref": "#/$defs/count" },
+        "clarifications": { "$ref": "#/$defs/count" },
+        "completion": { "enum": [0, 1, "unavailable"] },
+        "cachedInput": { "$ref": "#/$defs/count" },
+        "reasoningOutput": { "$ref": "#/$defs/count" },
+        "injectedProfileBytes": { "$ref": "#/$defs/count" },
+        "totalInput": { "$ref": "#/$defs/count" },
+        "totalOutput": { "$ref": "#/$defs/count" }
+      }
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "count": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "const": "unavailable" }] }
+  }
 }

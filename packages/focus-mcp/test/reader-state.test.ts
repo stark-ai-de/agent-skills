@@ -124,3 +124,50 @@ test("explicit retry after a transient opening error uses the selected source an
   assert.equal(reader.snapshot().canRetry, false);
   assert.equal(calls, 1);
 });
+
+for (const resultFirst of [false, true]) {
+  test(`late opening notifications preserve a corrected source after a failed refresh (${resultFirst ? "result" : "input"} first)`, async () => {
+    const reader = new ReaderController(() => Promise.reject(new Error("Unavailable")));
+
+    if (resultFirst) {
+      reader.receiveResult(formatted);
+    } else {
+      reader.receiveInput(opening);
+    }
+
+    reader.applySource("corrected");
+    await reader.refresh();
+    const failed = reader.snapshot();
+    reader.receiveInput(opening);
+    reader.receiveResult(formatted);
+    reader.reportUnavailable();
+    reader.reportInvalidBridgeData();
+    assert.deepEqual(reader.snapshot(), failed);
+    assert.equal(failed.original, "corrected");
+    assert.equal(failed.displayMarkdown, "corrected");
+    assert.equal(failed.canRetry, true);
+    assert.equal(failed.canCopyFormatted, false);
+  });
+}
+
+test("returning to Formatted reuses the result for matching source and options", async () => {
+  let calls = 0;
+
+  const reader = new ReaderController(() => {
+    calls += 1;
+
+    return Promise.resolve(formatted);
+  });
+
+  reader.receiveInput(opening);
+  reader.receiveResult(formatted);
+  reader.setEnabled(false);
+  await reader.refresh();
+  reader.setRatio(0.7);
+  reader.setRatio(0.5);
+  reader.setEnabled(true);
+  await reader.refresh();
+  assert.equal(calls, 0);
+  assert.equal(reader.snapshot().status, "Formatted");
+  assert.equal(reader.snapshot().canCopyFormatted, true);
+});

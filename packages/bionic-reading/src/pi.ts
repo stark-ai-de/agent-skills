@@ -8,35 +8,39 @@ import { areValidOptions } from "./core/validate-options.js";
 
 export const PI_MAX_SYNCHRONOUS_MARKDOWN_BYTES = 2 * 1024;
 
-const readOptions = (): Readonly<BionicOptions> => {
-  const parsed = JSON.parse(readFileSync(path.join(getAgentDir(), "bionic-reading.json"), "utf-8"));
+const readOptions = (file: string): Readonly<BionicOptions> | undefined => {
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(file, "utf-8"));
 
-  const options = { ...DEFAULT_BIONIC_OPTIONS, ...parsed };
+    return areValidOptions(parsed) ? Object.freeze(parsed) : undefined;
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      return DEFAULT_BIONIC_OPTIONS;
+    }
 
-  if (!areValidOptions(options)) {
-    throw new Error("Invalid Bionic Reading options.");
+    return undefined;
   }
-
-  return Object.freeze(options);
 };
 
 const registerBionicReading = (
-  pi: Pick<ExtensionAPI, "registerMarkdownTransformer" | "registerCommand">,
+  pi: Pick<ExtensionAPI, "on" | "registerMarkdownTransformer" | "registerCommand">,
 ): void => {
-  let options: Readonly<BionicOptions> = DEFAULT_BIONIC_OPTIONS;
+  const file = path.join(getAgentDir(), "bionic-reading.json");
+  let options = readOptions(file);
 
-  try {
-    options = readOptions();
-  } catch (error) {
-    // SAFETY: Node filesystem errors expose `code`; other thrown values simply disable the feature.
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-      options = { ...DEFAULT_BIONIC_OPTIONS, enabled: false };
-    }
+  if (!options) {
+    const unsubscribe = pi.on("session_start", (_event, context) => {
+      context.ui.notify(
+        `Bionic Reading is off. Check the JSON and option values in ${file}, then run /reload.`,
+        "warning",
+      );
+      unsubscribe();
+    });
   }
 
   pi.registerMarkdownTransformer(
     (markdown, context) => {
-      if (context.messageType !== "assistant" || !options.enabled) {
+      if (context.messageType !== "assistant" || !options?.enabled) {
         return markdown;
       }
 
@@ -56,12 +60,14 @@ const registerBionicReading = (
     handler: (args, context) => {
       const command = args.trim().toLowerCase();
 
-      if (command === "on" || command === "off") {
-        options = { ...options, enabled: command === "on" };
+      if (options && (command === "on" || command === "off")) {
+        options = Object.freeze({ ...options, enabled: command === "on" });
       }
 
       context?.ui.notify(
-        `Bionic Reading is ${options.enabled ? "on" : "off"} for this session. Pi assistant display; prefix ratio ${options.prefixRatio}, minimum word length ${options.minWordLength}.`,
+        options
+          ? `Bionic Reading is ${options.enabled ? "on" : "off"} for this session. Pi assistant display; prefix ratio ${options.prefixRatio}, minimum word length ${options.minWordLength}.`
+          : "Bionic Reading is off for this session because its saved options could not be loaded.",
         "info",
       );
 

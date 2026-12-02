@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 const scriptDir = import.meta.dirname;
+const profileNames = ["caveman", "i-have-adhd", "megacave", "ponytail", "ultracave"];
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 const decode = (bundle, name) => Buffer.from(bundle[name], "base64");
 
@@ -27,15 +28,20 @@ const adaptProfileBody = (name, initialBody) => {
   }
 
   if (name === "caveman") {
-    body = body.replace(/^### 7\. Tool runs:[\s\S]*?(?=^### 8\.)/mu, "");
-    body = body.replace(/### 8\./u, "### 7.").replace(/### 9\./u, "### 8.");
-    body = body.replace(/^6\. Harness asks[\s\S]*?how\.\r?\n/mu, "");
+    body = body
+      .replace(/^### 7\. Tool runs:[\s\S]*?(?=^### 8\.)/mu, "")
+      .replace(/### 8\./u, "### 7.")
+      .replace(/### 9\./u, "### 8.")
+      .replace(/^6\. Harness asks[^\r\n]*\r?\n/mu, "")
+      .replace(/^7\. You ask/mu, "6. You ask")
+      .replace(" `/caveman-compress` exempt.", "");
   }
 
   if (name === "ultracave" || name === "megacave") {
     body = body.replace(/^### 5\. Tool runs\r?\n[\s\S]*?(?=^### 6\.)/mu, "");
     body = body.replace(/### 6\./u, "### 5.");
     body = body.replaceAll(" Harness asks for a status line.", "");
+    body = body.replace("; `/caveman-compress` exempt", "");
   }
 
   if (name === "ponytail") {
@@ -76,7 +82,7 @@ const buildProfileEntries = (profiles, bundle) =>
 
     const data = adapt(profile.name, source);
 
-    if (profile.outputSha256 && sha256(data) !== profile.outputSha256) {
+    if (sha256(data) !== profile.outputSha256) {
       throw new Error(`adapted output drift: ${profile.name}`);
     }
 
@@ -114,8 +120,11 @@ export const generateProfileEntries = async (root, { skillRoot, dependencyFile }
 
   const profiles = lock.profiles.toSorted((a, b) => a.name.localeCompare(b.name));
 
-  if (profiles.length !== 5 || new Set(profiles.map(({ name }) => name)).size !== 5) {
-    throw new Error("lock must contain exactly five unique profiles");
+  if (
+    profiles.length !== profileNames.length ||
+    profiles.some((profile, index) => profile.name !== profileNames[index])
+  ) {
+    throw new Error("lock must contain exactly the five reviewed profiles");
   }
 
   const entries = [

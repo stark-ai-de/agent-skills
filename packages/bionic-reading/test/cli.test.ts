@@ -110,3 +110,14 @@ test("setup rejects the current project Claude directory even when named as a pe
   assert.equal(JSON.parse(result.stdout).conflicts[0].code, "unsupported-scope");
   await assert.rejects(access(root), { code: "ENOENT" });
 });
+
+for (const flags of [["--json"], ["--agent", "pi"], ["--prefix-ratio", "0.7"], ["--dry-run"]]) {
+  test(`--version rejects ignored options ${flags.join(" ")}`, () => {
+    const result = run(["--version", ...flags]);
+    assert.equal(result.status, 2);
+
+    if (flags.includes("--json")) {
+      assert.equal(JSON.parse(result.stdout).status, "invalid-input");
+    }
+  });
+}

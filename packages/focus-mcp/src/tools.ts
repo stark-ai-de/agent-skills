@@ -1,5 +1,7 @@
 import { AdmissionController } from "./admission.js";
 import { FORMATTER_VERSION, SERVICE_VERSION } from "./build-info.generated.js";
+import { reserveFormatting } from "./rate-budget.js";
+import type { ReserveFormatting } from "./rate-budget.js";
 import { MAX_RESULT_BYTES } from "./limits.js";
 import { ReaderContractError } from "./reader-errors.js";
 import { parseReaderInput } from "./input-contract.js";
@@ -47,15 +49,34 @@ const summary = (result: ReaderResult) => {
   return result.changed ? "Formatting applied." : "Text is unchanged.";
 };
 
+const boundedResult = (response: ToolResult) => {
+  if (Buffer.byteLength(JSON.stringify(response)) > MAX_RESULT_BYTES) {
+    throw new ReaderContractError("output-too-large", "Formatted result exceeds 2 MiB.");
+  }
+
+  return response;
+};
+
 export const createToolHandler =
-  (formatter: Formatter, admission = defaultAdmission) =>
+  (
+    formatter: Formatter,
+    admission = defaultAdmission,
+    reserve: ReserveFormatting = reserveFormatting,
+  ) =>
   async (
     raw: Parameters<typeof parseReaderInput>[0],
     signal?: AbortSignal,
   ): Promise<ToolResult> => {
     try {
       const { markdown, options } = parseReaderInput(raw);
-      const core = await admission.run(() => formatter(markdown, options, signal), signal);
+
+      const core = await admission.run(async (operationSignal) => {
+        operationSignal.throwIfAborted();
+        await reserve(operationSignal);
+        operationSignal.throwIfAborted();
+
+        return formatter(markdown, options, operationSignal);
+      }, signal);
 
       if (core.skippedReason && !["disabled", "unsafe-markdown"].includes(core.skippedReason)) {
         throw new ReaderContractError("unavailable", "Formatter contract failed.");
@@ -77,15 +98,13 @@ export const createToolHandler =
         result.skippedReason = core.skippedReason;
       }
 
-      if (Buffer.byteLength(JSON.stringify(result)) > MAX_RESULT_BYTES) {
-        throw new ReaderContractError("output-too-large", "Formatted result exceeds 2 MiB.");
-      }
-
-      return {
+      const response: ToolResult = {
         isError: false,
         structuredContent: result,
         content: [{ type: "text", text: summary(result) }],
       };
+
+      return boundedResult(response);
     } catch (error) {
       return failure(
         error instanceof ReaderContractError

@@ -8,6 +8,11 @@ type Caller = (
 
 export const invalidReaderRequest = Symbol("invalid Reader request");
 
+const sameOptions = (left: ReaderOptions, right: ReaderOptions) =>
+  left.enabled === right.enabled &&
+  left.prefixRatio === right.prefixRatio &&
+  left.minWordLength === right.minWordLength;
+
 export class ReaderController {
   private readonly call: Caller | undefined;
   private readonly timeoutMs: number;
@@ -24,26 +29,45 @@ export class ReaderController {
     this.timeoutMs = timeoutMs;
   }
   receiveInput(input: ReaderInput) {
-    this.original = input.markdown;
-    this.options = resolveOptions(input.options);
-    this.opening ??= { ...this.options };
+    const options = resolveOptions(input.options);
+    this.opening ??= { ...options };
 
-    if (!this.canRetry() && this.status !== "Invalid Reader data") {
+    if (this.original !== undefined) {
+      return;
+    }
+
+    this.original = input.markdown;
+
+    if (this.revision === 0) {
+      this.options = options;
+      this.finishOpeningInput();
+    }
+  }
+
+  private finishOpeningInput() {
+    if (this.result && !this.matchesResult()) {
+      this.fail(true);
+    } else if (!this.canRetry() && this.status !== "Invalid Reader data") {
       this.status = this.result ? this.resultStatus() : "Ready";
     }
   }
   receiveResult(result: ReaderResult) {
-    if (!result.ok) {
+    // Opening notifications have no refresh revision. Late defaults still belong to Reset.
+    this.opening ??= { ...result.options };
+
+    if (this.revision !== 0 || this.result) {
+      return;
+    }
+
+    if (this.original === undefined) {
+      this.options = { ...result.options };
+    } else if (!sameOptions(result.options, this.options)) {
+      this.fail(true);
+
       return;
     }
 
     this.result = result;
-
-    if (this.original === undefined) {
-      this.options = { ...result.options };
-    }
-
-    this.opening ??= { ...result.options };
     this.status =
       this.original === undefined
         ? "Paste the original passage or reopen Reader to recompute."
@@ -58,14 +82,16 @@ export class ReaderController {
     }
   }
   setRatio(prefixRatio: number) {
-    this.options.prefixRatio = prefixRatio;
-    this.revision += 1;
-    this.result = undefined;
+    if (this.options.prefixRatio !== prefixRatio) {
+      this.options.prefixRatio = prefixRatio;
+      this.revision += 1;
+    }
   }
   setMinWordLength(minWordLength: number) {
-    this.options.minWordLength = minWordLength;
-    this.revision += 1;
-    this.result = undefined;
+    if (this.options.minWordLength !== minWordLength) {
+      this.options.minWordLength = minWordLength;
+      this.revision += 1;
+    }
   }
   applySource(markdown: string) {
     this.original = markdown;
@@ -74,19 +100,20 @@ export class ReaderController {
     this.status = this.options.enabled ? "Refresh required" : "Original";
   }
   reportUnavailable() {
-    this.result = undefined;
-    this.status = "Formatting unavailable. Retry when ready.";
+    if (this.revision === 0 && !this.result) {
+      this.fail(false);
+    }
   }
   reportInvalidBridgeData() {
-    this.result = undefined;
-    this.status = "Invalid Reader data";
+    if (this.revision === 0 && !this.result) {
+      this.fail(true);
+    }
   }
   reset() {
     if (this.opening) {
       this.options = { ...this.opening };
     }
 
-    this.result = undefined;
     this.revision += 1;
   }
   async refresh() {
@@ -137,12 +164,20 @@ export class ReaderController {
       canRecompute: hasSource,
       canRetry: hasSource && this.options.enabled && this.canRetry(),
       canCopyOriginal: hasSource,
-      canCopyFormatted: Boolean(this.result?.options.enabled && this.options.enabled),
+      canCopyFormatted: this.options.enabled && this.matchesResult(),
       loading: this.active,
     };
   }
 
+  private matchesResult() {
+    return this.result !== undefined && sameOptions(this.result.options, this.options);
+  }
+
   private resultStatus() {
+    if (!this.options.enabled) {
+      return "Original";
+    }
+
     if (this.result?.skippedReason === "unsafe-markdown") {
       return "Original shown because the Markdown cannot be formatted safely.";
     }
@@ -151,15 +186,28 @@ export class ReaderController {
   }
 
   private displayMarkdown() {
-    if (this.options.enabled) {
-      return this.result?.markdown ?? this.original ?? "";
+    if (
+      this.result &&
+      (this.original === undefined || (this.options.enabled && this.matchesResult()))
+    ) {
+      return this.result.markdown;
     }
 
-    return this.original ?? this.result?.markdown ?? "";
+    return this.original ?? "";
   }
 
   private refreshContext(): { call: Caller; source: string } | undefined {
-    if (!this.call || this.original === undefined || !this.options.enabled) {
+    if (this.original === undefined) {
+      return;
+    }
+
+    if (!this.options.enabled || this.matchesResult()) {
+      this.status = this.resultStatus();
+
+      return;
+    }
+
+    if (!this.call) {
       return;
     }
 
@@ -179,6 +227,7 @@ export class ReaderController {
 
   private beginRefresh() {
     this.active = true;
+    this.revision += 1;
     this.status = "Loading…";
 
     return {
@@ -189,22 +238,32 @@ export class ReaderController {
   }
 
   private acceptCurrent(result: ReaderResult, revision: number, source: string) {
-    if (revision === this.revision && source === this.original && this.options.enabled) {
-      this.receiveResult(result);
+    if (revision !== this.revision || source !== this.original || !this.options.enabled) {
+      return;
     }
+
+    if (!sameOptions(result.options, this.options)) {
+      this.fail(true);
+
+      return;
+    }
+
+    this.result = result;
+    this.status = this.resultStatus();
   }
 
   private canRetry() {
     return this.status === "Formatting unavailable. Retry when ready.";
   }
 
+  private fail(invalid: boolean) {
+    this.result = undefined;
+    this.status = invalid ? "Invalid Reader data" : "Formatting unavailable. Retry when ready.";
+  }
+
   private reportCurrentFailure(revision: number, invalid: boolean) {
     if (revision === this.revision) {
-      if (invalid) {
-        this.reportInvalidBridgeData();
-      } else {
-        this.reportUnavailable();
-      }
+      this.fail(invalid);
     }
   }
 }

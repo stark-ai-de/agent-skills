@@ -9,11 +9,18 @@ on:
       - "scripts/focus-profiles/**"
       - "scripts/bionic-reading/**"
       - "scripts/plugin/*focus*.mjs"
-      - "scripts/validation/test-focus-plugin.mjs"
+      - "scripts/validation/test-focus*.mjs"
+      - "scripts/validation/test-bionic*.mjs"
+      - "scripts/validation/runtime-command-owners.mjs"
+      - "package.json"
+      - ".github/workflows/deploy-focus-mcp.yml"
+      - ".github/workflows/release-focus-plugin.yml"
+      - ".github/workflows/release-bionic-reading.yml"
       - "plugins/stark-ai-focus*"
       - "plugins/assets/stark-ai-focus/**"
       - "skill-evals/stark-ai-focus/**"
       - ".github/workflows/focus-validation.yml"
+      - ".github/actions/focus-test-runtime/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
   workflow_dispatch:
@@ -35,6 +42,7 @@ jobs:
         with:
           bun-version-file: ".bun-version"
       - run: pnpm run validate:bionic-reading
+      - uses: ./.github/actions/focus-test-runtime
       - run: pnpm run validate:focus-mcp
       - run: pnpm run validate:focus-plugin
       - run: node --test skill-evals/stark-ai-focus/router.test.mjs

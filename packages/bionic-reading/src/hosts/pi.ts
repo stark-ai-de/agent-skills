@@ -41,12 +41,17 @@ const publicChange = (operation: PreparedInstallation["execution"][number]) =>
         preview: [operation.executable, ...operation.args].join(" "),
       };
 
-const optionsDrifted = (state: InstallationState | null, file: string, before: Buffer | null) => {
+const optionsDrifted = (
+  state: InstallationState | null,
+  file: string,
+  before: Buffer | null,
+  removing: boolean,
+) => {
   const owned = state?.effects.find(
     (effect) => effect.kind === "whole-file" && effect.path === file,
   );
 
-  return before !== null && digest(before) !== owned?.afterDigest;
+  return !(removing && before === null) && digest(before) !== (owned?.afterDigest ?? null);
 };
 
 export const planPi = async (
@@ -57,7 +62,7 @@ export const planPi = async (
   const optionsPath = path.join(request.target.configRoot, "bionic-reading.json");
   const before = await readOptional(optionsPath);
 
-  if (optionsDrifted(recordedState, optionsPath, before)) {
+  if (optionsDrifted(recordedState, optionsPath, before, request.workflow === "uninstall")) {
     prepared.publicPlan.conflicts.push({
       code: "owned-content-drift",
       target: optionsPath,

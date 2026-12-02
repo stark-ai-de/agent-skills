@@ -6,8 +6,10 @@ import {
   RESOURCE_MIME_TYPE,
 } from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/server";
+import type { ServerContext } from "@modelcontextprotocol/server";
 import { input, output } from "./schema.js";
 import { READER_RESOURCE_URI } from "./limits.js";
+import { reserveFormatting } from "./rate-budget.js";
 import { pooledFormatMarkdown } from "./worker-pool.js";
 import { createToolHandler, SERVICE_VERSION } from "./tools.js";
 
@@ -18,7 +20,7 @@ const annotations = {
   openWorldHint: false,
 } as const;
 
-const handler = createToolHandler(pooledFormatMarkdown);
+const anonymousAccess = { securitySchemes: [{ type: "noauth" }] };
 
 const readerDomain = () => {
   const vercelDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
@@ -34,7 +36,7 @@ const readerDomain = () => {
 };
 
 const registerReaderResources = (server: McpServer, uiDomain?: string) => {
-  for (const version of ["1.0.0", "1.0.1"]) {
+  for (const version of ["1.0.0", "1.0.1", "1.0.2"]) {
     const uri = `ui://stark-ai-focus/reader/${version}.html`;
     const readerHtmlUrl = new URL(`../dist/reader-${version}.html`, import.meta.url);
     registerAppResource(
@@ -61,7 +63,17 @@ const registerReaderResources = (server: McpServer, uiDomain?: string) => {
   }
 };
 
-export const buildMcpServer = () => {
+export const buildMcpServer = (reserve = reserveFormatting) => {
+  const handler = createToolHandler(pooledFormatMarkdown, undefined, reserve);
+
+  const format = (args: Parameters<typeof handler>[0], context: ServerContext) =>
+    handler(
+      args,
+      context.http?.req
+        ? AbortSignal.any([context.mcpReq.signal, context.http.req.signal])
+        : context.mcpReq.signal,
+    );
+
   const uiDomain = readerDomain();
   const server = new McpServer({ name: "stark-ai-focus", version: SERVICE_VERSION });
   server.registerTool(
@@ -72,8 +84,9 @@ export const buildMcpServer = () => {
       inputSchema: input,
       outputSchema: output,
       annotations,
+      _meta: anonymousAccess,
     },
-    (args, context) => handler(args, context.mcpReq.signal),
+    format,
   );
   registerAppTool(
     server,
@@ -84,9 +97,9 @@ export const buildMcpServer = () => {
       inputSchema: input,
       outputSchema: output,
       annotations,
-      _meta: { ui: { resourceUri: READER_RESOURCE_URI } },
+      _meta: { ...anonymousAccess, ui: { resourceUri: READER_RESOURCE_URI } },
     },
-    (args, context) => handler(args, context.mcpReq.signal),
+    format,
   );
 
   registerReaderResources(server, uiDomain);

@@ -37,12 +37,31 @@ export const retainPiDeclaration = async (
   return { kind: "write-file", owned: true, path: file, before, after };
 };
 
-export const diagnosePiRemoval = (
+const pendingDeclaration = (state: InstallationState | null) =>
+  state?.status === "pending"
+    ? state.effects.find((effect) => effect.kind === "pi-package")
+    : undefined;
+
+export const diagnosePiInstallation = (
   result: OperationReceipt,
   state: InstallationState | null,
   hasPackage: boolean,
 ) => {
-  const declaration = state?.effects.find((effect) => effect.kind === "pi-package");
+  if (result.target.agent !== "pi") {
+    return result;
+  }
+
+  const failedArtifact = result.conflicts.some((conflict) =>
+    ["owned-content-drift", "package-declaration-conflict", "package-declaration-drift"].includes(
+      conflict.code,
+    ),
+  );
+
+  if (failedArtifact) {
+    return { ...result, verification: { ...result.verification, artifact: "fail" as const } };
+  }
+
+  const declaration = pendingDeclaration(state);
 
   if (!declaration || result.conflicts.length) {
     return result;
@@ -50,30 +69,10 @@ export const diagnosePiRemoval = (
 
   const actions = removalActions(result.target.configRoot, declaration.path);
 
-  if (state?.status === "pending") {
-    return {
-      ...result,
-      status: "partial" as const,
-      verification: { ...result.verification, artifact: "not-run" as const },
-      nextActions: hasPackage ? actions : actions.slice(1),
-    };
-  }
-
-  if (!hasPackage) {
-    return {
-      ...result,
-      status: "conflict" as const,
-      verification: { ...result.verification, artifact: "fail" as const },
-      conflicts: [
-        {
-          code: "package-declaration-drift",
-          target: result.target.configRoot,
-          message: "The recorded Pi package declaration is missing.",
-        },
-      ],
-      nextActions: actions.slice(1),
-    };
-  }
-
-  return result;
+  return {
+    ...result,
+    status: "partial" as const,
+    verification: { ...result.verification, artifact: "not-run" as const },
+    nextActions: hasPackage ? actions : actions.slice(1),
+  };
 };

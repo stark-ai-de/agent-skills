@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import {
+  componentIdentity,
+  readAttestedReceipt,
+} from "../../packages/focus-mcp/scripts/component-receipt.mjs";
+import { validateHandoff } from "../plugin/prepare-focus-release.mjs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 import manifestSchema from "../vendor/agent-plugins/1.0.0/plugin.schema.json" with { type: "json" };
@@ -89,10 +96,13 @@ test("reject non-deployable endpoint and channel inputs", async () => {
   await assert.rejects(packageFocus({ evidence: "absent-qualification-receipt.json" }), /ENOENT/u);
 });
 
-const source = { version: "0.1.0" };
-
 const qualification = {
-  pluginVersion: "0.1.0",
+  kind: "deployment",
+  deploymentId: "dpl_testCandidate",
+  deploymentUrl: "https://stark-ai-focus-mcp-fixture.vercel.app",
+  sourceRevision: "0".repeat(40),
+  lockDigest: `sha256:${"c".repeat(64)}`,
+  sdk: { server: "2.4.0", node: "2.1.2", extApps: "2.0.4" },
   serviceVersion: "0.1.0",
   formatterVersion: "1.2.3",
   protocolVersion: "2025-06-18",
@@ -101,12 +111,12 @@ const qualification = {
   resourceDigest: `sha256:${"b".repeat(64)}`,
   observedAt: "2026-12-02T12:00:00.000Z",
   endpoint: "https://focus.stark-ai.de/mcp",
-  resourceUri: "ui://stark-ai-focus/reader/1.0.1.html",
+  resourceUri: "ui://stark-ai-focus/reader/1.0.2.html",
   tools: ["format_text", "open_reader"],
 };
 
 test("accept exact typed Reader qualification contract", () => {
-  assert.deepEqual(validateQualificationRecord(qualification, source), {
+  assert.deepEqual(validateQualificationRecord(qualification), {
     endpoint: qualification.endpoint,
   });
 });
@@ -120,7 +130,7 @@ test("reject drifted Reader URI and non-exact tool membership", () => {
     { tools: ["format_text", "format_text"] },
   ]) {
     assert.throws(
-      () => validateQualificationRecord({ ...qualification, ...patch }, source),
+      () => validateQualificationRecord({ ...qualification, ...patch }),
       /qualification evidence/u,
     );
   }
@@ -139,8 +149,116 @@ test("reject untyped versions and non-canonical MCP endpoint", () => {
     { endpoint: "https://focus.stark-ai.de/readyz" },
   ]) {
     assert.throws(
-      () => validateQualificationRecord({ ...qualification, ...patch }, source),
+      () => validateQualificationRecord({ ...qualification, ...patch }),
       /qualification evidence/u,
     );
   }
+});
+
+const handoff = () => {
+  const component = { ...qualification, observedAt: "2025-05-01T10:00:00Z" };
+  const identity = componentIdentity(component);
+  const zipSha256 = "a".repeat(64);
+  const observedAt = "2025-05-02T10:00:00Z";
+
+  const nativeObservations = ["Chat", "Work"].map((host) => ({
+    host,
+    hostVersion: "fixture",
+    protocolVersion: "2025-03-26",
+    reader: true,
+    observedAt,
+    zipSha256,
+    ...identity,
+  }));
+
+  return {
+    component,
+    version: "1.5.0",
+    zipSha256,
+    native: { pluginVersion: "1.5.0", nativeObservations },
+    rollback: {
+      kind: "rollback",
+      observedAt,
+      zipSha256,
+      candidate: identity,
+      target: { ...identity, deploymentId: "dpl_old" },
+    },
+  };
+};
+
+test("bind both dated native observations and rollback to the independent service release", () => {
+  assert.doesNotThrow(() => validateHandoff(handoff()));
+
+  for (const fields of [
+    { serviceDigest: `sha256:${"f".repeat(64)}` },
+    { sourceRevision: "9".repeat(40) },
+    { deploymentId: "dpl_changed" },
+    { resourceDigest: `sha256:${"7".repeat(64)}` },
+  ]) {
+    const replay = handoff();
+    Object.assign(replay.component, fields);
+    assert.throws(() => validateHandoff(replay));
+    const oldRollback = handoff();
+    Object.assign(oldRollback.rollback.candidate, fields);
+    assert.throws(() => validateHandoff(oldRollback));
+  }
+
+  for (const change of [
+    { observedAt: undefined },
+    { observedAt: "2024-02-31T12:00:00Z" },
+    { zipSha256: "f".repeat(64) },
+    { hostVersion: "" },
+  ]) {
+    const replay = handoff();
+    Object.assign(replay.native.nativeObservations[1], change);
+    assert.throws(() => validateHandoff(replay));
+  }
+
+  const missing = handoff();
+  missing.native.nativeObservations.pop();
+  assert.throws(() => validateHandoff(missing), /Work/u);
+  const wrongZip = handoff();
+  wrongZip.rollback.zipSha256 = "0".repeat(64);
+  assert.throws(() => validateHandoff(wrongZip));
+});
+
+const assertPinnedComponent = (calls) => {
+  const args = readFileSync(calls, "utf-8").trim().split("\n");
+  const value = (name) => args[args.indexOf(name) + 1];
+  assert.equal(value("--repo"), "stark-ai-de/agent-skills");
+  assert.equal(
+    value("--signer-workflow"),
+    "stark-ai-de/agent-skills/.github/workflows/deploy-focus-mcp.yml",
+  );
+  assert.equal(value("--source-ref"), `refs/tags/focus-mcp-v${qualification.serviceVersion}`);
+  assert.equal(value("--source-digest"), qualification.sourceRevision);
+  assert.equal(value("--signer-digest"), qualification.sourceRevision);
+};
+
+test("qualification verifier pins the service workflow, component tag and service source; signature failure stops packaging", async (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), "focus-receipt-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const record = path.join(directory, "focus-mcp-qualification.json");
+  const calls = path.join(directory, "args");
+  writeFileSync(record, JSON.stringify(qualification));
+  writeFileSync(
+    path.join(directory, "gh"),
+    '#!/bin/sh\nprintf "%s\\n" "$@" > "$FOCUS_TEST_ARGS"\nexit "$FOCUS_TEST_STATUS"\n',
+    { mode: 0o755 },
+  );
+  const saved = { ...process.env };
+  t.after(() => {
+    process.env.PATH = saved.PATH;
+    delete process.env.FOCUS_TEST_ARGS;
+    delete process.env.FOCUS_TEST_STATUS;
+  });
+  process.env.PATH = `${directory}${path.delimiter}${saved.PATH}`;
+  process.env.FOCUS_TEST_ARGS = calls;
+  process.env.FOCUS_TEST_STATUS = "0";
+  assert.deepEqual(readAttestedReceipt(record, "deployment"), qualification);
+  assertPinnedComponent(calls);
+  process.env.FOCUS_TEST_STATUS = "1";
+  await assert.rejects(
+    packageFocus({ evidence: record, output: path.join(directory, "must-not-exist.zip") }),
+  );
 });

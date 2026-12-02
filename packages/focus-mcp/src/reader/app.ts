@@ -1,4 +1,5 @@
 import { $, inputElement, textAreaElement, buttonElement } from "./elements.js";
+import { bindCopyActions } from "./copy.js";
 import { App } from "@modelcontextprotocol/ext-apps";
 import { invalidReaderRequest, ReaderController } from "./controller.js";
 import { readerLanguage, localized, setLanguage } from "./localization.js";
@@ -7,7 +8,7 @@ import { renderSafeMarkdown } from "./render.js";
 import { permanentFailure, parseBridgeInput, parseBridgeResult } from "./validation.js";
 
 const app = new App(
-  { name: "stark AI Focus Reader", version: "1.0.1" },
+  { name: "stark AI Focus Reader", version: "1.0.2" },
   { tools: {} },
   { strict: true },
 );
@@ -42,18 +43,18 @@ const ratioOutput = $("ratio-output");
 const minimum = inputElement("minimum");
 const source = textAreaElement("source");
 
-const copyOriginal = buttonElement("copy-original");
-const copyFormatted = buttonElement("copy-formatted");
-const manual = $("manual-copy");
-const copyField = textAreaElement("copy-field");
+const updateCopyActions = bindCopyActions(reader);
+const viewInputs = document.querySelectorAll<HTMLInputElement>("input[name=view]");
+const reset = buttonElement("reset");
 
 let lastSource: string | undefined;
+let draftRatio: number | undefined;
 
 const render = () => {
   const state = reader.snapshot();
   status.textContent = localized(statusKeys.get(state.status));
-  preview.innerHTML = renderSafeMarkdown(state.displayMarkdown, readerLanguage());
-  ratio.value = String(state.options.prefixRatio);
+  preview.replaceChildren(renderSafeMarkdown(state.displayMarkdown, document, readerLanguage()));
+  ratio.value = String(draftRatio ?? state.options.prefixRatio);
   ratioOutput.textContent = ratio.value;
   minimum.value = String(state.options.minWordLength);
 
@@ -64,18 +65,15 @@ const render = () => {
 
   $("retry").hidden = !state.canRetry || state.loading;
 
-  const selected = document.querySelector(
-    `input[name=view][value=${state.options.enabled ? "formatted" : "original"}]`,
-  );
-
-  if (selected instanceof HTMLInputElement) {
-    selected.checked = true;
+  for (const input of viewInputs) {
+    input.checked = (input.value === "formatted") === state.options.enabled;
+    input.disabled = !state.canRecompute;
   }
 
+  reset.disabled = !state.canRecompute;
   ratio.disabled = !state.canRecompute;
   minimum.disabled = !state.canRecompute;
-  copyOriginal.disabled = !state.canCopyOriginal;
-  copyFormatted.disabled = !state.canCopyFormatted;
+  updateCopyActions(state);
 };
 
 app.addEventListener("toolinput", ({ arguments: args }) => {
@@ -120,25 +118,36 @@ const refreshView = () => {
   operation.then(render).catch(render);
 };
 
-for (const input of document.querySelectorAll<HTMLInputElement>("input[name=view]")) {
-  input.addEventListener("change", () => {
-    reader.setEnabled(input.value === "formatted");
-    refreshView();
-  });
-}
-
 let pointerRatio = false;
 let keyboardTimer: ReturnType<typeof setTimeout>;
 
 const commitRatio = () => {
   clearTimeout(keyboardTimer);
-  const value = Number(ratio.value);
+  const value = draftRatio;
+  draftRatio = undefined;
 
-  if (value !== reader.snapshot().options.prefixRatio) {
-    reader.setRatio(value);
+  if (value === undefined || value === reader.snapshot().options.prefixRatio) {
+    return false;
+  }
+
+  reader.setRatio(value);
+
+  return true;
+};
+
+const refreshRatio = () => {
+  if (commitRatio()) {
     refreshView();
   }
 };
+
+for (const input of viewInputs) {
+  input.addEventListener("change", () => {
+    commitRatio();
+    reader.setEnabled(input.value === "formatted");
+    refreshView();
+  });
+}
 
 ratio.addEventListener("pointerdown", () => {
   pointerRatio = true;
@@ -147,20 +156,22 @@ ratio.addEventListener("pointerdown", () => {
 
 ratio.addEventListener("pointerup", () => {
   pointerRatio = false;
-  commitRatio();
+  refreshRatio();
 });
 
 ratio.addEventListener("pointercancel", () => {
   pointerRatio = false;
+  draftRatio = undefined;
   render();
 });
 
 ratio.addEventListener("input", () => {
+  draftRatio = Number(ratio.value);
   ratioOutput.textContent = ratio.value;
 
   if (!pointerRatio) {
     clearTimeout(keyboardTimer);
-    keyboardTimer = setTimeout(commitRatio, 300);
+    keyboardTimer = setTimeout(refreshRatio, 300);
   }
 });
 
@@ -174,40 +185,22 @@ minimum.addEventListener("change", () => {
 });
 
 $("apply").addEventListener("click", () => {
-  reader.applySource(source.value);
+  const { original } = reader.snapshot();
+  reader.applySource(
+    original !== undefined && source.value === original.replaceAll(/\r\n?/gu, "\n")
+      ? original
+      : source.value,
+  );
   refreshView();
 });
 
 $("retry").addEventListener("click", refreshView);
 
-$("reset").addEventListener("click", () => {
+reset.addEventListener("click", () => {
   clearTimeout(keyboardTimer);
+  draftRatio = undefined;
   reader.reset();
   refreshView();
-});
-
-const copy = async (text: string) => {
-  try {
-    if (!navigator.clipboard?.writeText) {
-      throw new Error("Clipboard unavailable");
-    }
-
-    await navigator.clipboard.writeText(text);
-    manual.hidden = true;
-  } catch {
-    copyField.value = text;
-    manual.hidden = false;
-    copyField.focus();
-    copyField.select();
-  }
-};
-
-copyOriginal.addEventListener("click", () => {
-  copy(reader.snapshot().original ?? "").catch(render);
-});
-
-copyFormatted.addEventListener("click", () => {
-  copy(reader.snapshot().displayMarkdown).catch(render);
 });
 
 const applyHostContext = () => {

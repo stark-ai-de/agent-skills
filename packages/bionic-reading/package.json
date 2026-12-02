@@ -7,6 +7,11 @@
     "pi-package"
   ],
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stark-ai-de/agent-skills.git",
+    "directory": "packages/bionic-reading"
+  },
   "bin": {
     "bionic-reading": "./dist/cli.js"
   },

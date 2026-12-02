@@ -1,11 +1,20 @@
 import type { BionicOptions } from "./options.js";
 
-const isBoolean = (value: boolean) => value === true || value === false;
+interface OptionValues {
+  enabled?: unknown;
+  prefixRatio?: unknown;
+  minWordLength?: unknown;
+}
 
-export const areValidOptions = (options: Readonly<BionicOptions>): boolean =>
-  isBoolean(options.enabled) &&
-  Number.isFinite(options.prefixRatio) &&
+const isRecord = (value: unknown): value is OptionValues =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+export const areValidOptions = (options: unknown): options is Readonly<BionicOptions> =>
+  isRecord(options) &&
+  typeof options.enabled === "boolean" &&
+  typeof options.prefixRatio === "number" &&
   options.prefixRatio >= 0.1 &&
   options.prefixRatio <= 0.9 &&
+  typeof options.minWordLength === "number" &&
   Number.isSafeInteger(options.minWordLength) &&
   options.minWordLength >= 2;

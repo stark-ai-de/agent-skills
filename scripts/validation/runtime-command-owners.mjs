@@ -6,7 +6,8 @@ export const productRootCommands = new Map([
   [
     "validate:focus-plugin",
     {
-      command: "node --test scripts/validation/test-focus-plugin.mjs",
+      command:
+        "node --test scripts/validation/test-focus-plugin.mjs scripts/validation/test-focus-release-preparation.mjs scripts/validation/test-bionic-release-preparation.mjs",
       surface: "package:root:focus-node",
     },
   ],

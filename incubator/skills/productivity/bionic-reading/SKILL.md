@@ -2,7 +2,7 @@
 name: bionic-reading
 metadata:
   internal: true
-  version: "0.1.0"
+  version: "0.1.1"
 description: Enable, update, diagnose, or remove Bionic Reading prefix emphasis. Use when the user requests this reading preference for a supported coding agent or the current ChatGPT conversation.
 ---
 
@@ -18,7 +18,7 @@ Use this skill when the user asks to enable, update, diagnose, disable, or remov
 
 ## When not to use
 
-Do not invoke it for selected-text Reader requests, general Focus routing, exact/plain output, medical advice, or an unsupported host where the user did not request a manual prompt.
+One-time reading or conversion of a specific passage follows the selected-text route in `focus-mode`. Do not invoke this preference for general Focus routing, exact/plain output, medical advice, or an unsupported host where the user did not request a manual prompt.
 
 ## Inputs to inspect
 
@@ -42,7 +42,7 @@ For a bare invocation, options request, or ambiguous intent, show all four workf
 
 Reuse authorization already established in the conversation. Announce the selected route, target, and personal profile before any local write. An explicit target wins over executing-agent evidence. Never infer a target from the first installed binary, a model name, or a directory alone. Local v1 writes support personal user scope only; project files are read-only diagnostic context.
 
-In ChatGPT Web with Focus available, apply [the packaged prompt](assets/fallback-prompt.md) only to subsequent ordinary prose in the current conversation. `uninstall` means disable this conversation preference, not uninstall Focus. A selected-text Reader request uses Focus's separate Reader route and does not enable this preference. This route needs no executor, package download, MCP call, memory write, account-setting write, or local receipt.
+In ChatGPT Chat or Work with Focus available, apply [the packaged prompt](assets/fallback-prompt.md) only to subsequent ordinary prose in the current conversation. `uninstall` means disable this conversation preference, not uninstall Focus. This route needs no executor, package download, MCP call, memory write, account-setting write, or local receipt.
 
 For conversational setup, use the requested ratio and minimum length, defaulting to 50% and three characters. Show a short prose preview. On update, change only the requested options and use them in the examples. On doctor, report the current mode, options and exclusions, and show a prose sample alongside an unchanged exact quotation. If earlier activation is no longer visible, report the mode as uncertain. On uninstall, end the conversation override and preserve the other Focus preferences.
 

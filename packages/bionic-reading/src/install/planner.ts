@@ -83,6 +83,10 @@ const stop = (prepared: PreparedInstallation, conflict: Conflict) => {
 };
 
 const needsRecord = (prepared: PreparedInstallation, existing: InstallationState | null) => {
+  if (prepared.publicPlan.conflicts.length) {
+    return false;
+  }
+
   if (prepared.execution.length) {
     return true;
   }
@@ -134,12 +138,14 @@ export const planInstallation = async (request: PlanRequest) => {
     return withVersion(prepared, existing);
   }
 
-  if (request.workflow === "update" && !existing) {
-    prepared.publicPlan.conflicts.push({
+  if (request.workflow === "update" && !existing && !prepared.publicPlan.conflicts.length) {
+    stop(prepared, {
       code: "not-installed",
       target: target.configRoot,
       message: "Update requires an owned installation.",
     });
+
+    return withVersion(prepared, existing);
   }
 
   const conflict = await compatibility(prepared, existing);
@@ -148,7 +154,7 @@ export const planInstallation = async (request: PlanRequest) => {
     stop(prepared, conflict);
   }
 
-  if (!prepared.publicPlan.conflicts.length && needsRecord(prepared, existing)) {
+  if (needsRecord(prepared, existing)) {
     await recordEffects(prepared, existing);
 
     const fileConflict = await checkFiles(prepared);

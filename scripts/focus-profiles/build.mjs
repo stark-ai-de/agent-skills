@@ -1,104 +1,150 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
-import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  rmdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
+import { parseArgs } from "node:util";
 import { generateProfileEntries } from "./generate.mjs";
 
-const scriptDir = import.meta.dirname;
-const repoRoot = path.resolve(scriptDir, "../..");
-const args = process.argv.slice(2);
+const repoRoot = realpathSync(path.resolve(import.meta.dirname, "../.."));
 
-const value = (flag) => {
-  const index = args.indexOf(flag);
+const { values } = parseArgs({
+  options: {
+    check: { type: "boolean" },
+    output: { type: "string" },
+    "source-dir": { type: "string" },
+  },
+});
 
-  return index === -1 ? undefined : args[index + 1];
+const output = path.resolve(repoRoot, values.output ?? "incubator/skills/productivity/focus-mode");
+
+// Check every existing component, including the first one above a missing directory.
+const directoryExists = (target) => {
+  const relative = path.relative(repoRoot, target);
+
+  if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+    throw new Error(`output escapes repository: ${target}`);
+  }
+
+  let current = repoRoot;
+
+  for (const segment of relative.split(path.sep).filter(Boolean)) {
+    current = path.join(current, segment);
+    const stat = lstatSync(current, { throwIfNoEntry: false });
+
+    if (!stat) {
+      return false;
+    }
+
+    if (!stat.isDirectory()) {
+      throw new Error(`expected a real output directory: ${current}`);
+    }
+  }
+
+  return true;
 };
 
-const output = path.resolve(
-  repoRoot,
-  value("--output") ?? "incubator/skills/productivity/focus-mode",
-);
-
-const inside = (root, target) => {
-  const relativePath = path.relative(root, target);
-
-  return (
-    relativePath === "" ||
-    (!relativePath.startsWith(`..${path.sep}`) &&
-      relativePath !== ".." &&
-      !path.isAbsolute(relativePath))
+const verifySources = (sourceDir) => {
+  const lock = JSON.parse(
+    readFileSync(path.join(import.meta.dirname, "source-lock.json"), "utf-8"),
   );
+
+  for (const profile of lock.profiles) {
+    const data = readFileSync(path.resolve(sourceDir, `${profile.name}.source`));
+    const digest = createHash("sha256").update(data).digest("hex");
+
+    if (digest !== profile.sha256) {
+      throw new Error(`unreviewed drift for ${profile.name}: ${digest}`);
+    }
+  }
 };
 
-if (!inside(repoRoot, output)) {
-  throw new Error(`output escapes repository: ${output}`);
+const inspectDestinations = (entries) => {
+  const expected = new Set(entries.map((entry) => entry.path));
+
+  for (const folder of ["references/profiles", "licenses"]) {
+    const target = path.join(output, folder);
+
+    if (!directoryExists(target)) {
+      continue;
+    }
+
+    for (const name of readdirSync(target).toSorted()) {
+      if (!expected.has(`${folder}/${name}`)) {
+        throw new Error(`unexpected generated entry: ${folder}/${name}`);
+      }
+    }
+  }
+
+  return entries.filter((entry) => {
+    const target = path.join(output, entry.path);
+    const stat = lstatSync(target, { throwIfNoEntry: false });
+
+    if (!stat) {
+      return true;
+    }
+
+    if (!stat.isFile()) {
+      throw new Error(`expected a regular output file: ${entry.path}`);
+    }
+
+    return !readFileSync(target).equals(entry.data);
+  });
+};
+
+const writeEntries = (entries) => {
+  if (entries.length === 0) {
+    return;
+  }
+
+  mkdirSync(output, { recursive: true });
+  const staging = mkdtempSync(path.join(output, ".focus-profiles-"));
+  const stagedFile = path.join(staging, "entry");
+
+  try {
+    for (const entry of entries) {
+      const target = path.join(output, entry.path);
+      mkdirSync(path.dirname(target), { recursive: true });
+      writeFileSync(stagedFile, entry.data, { flag: "wx" });
+      renameSync(stagedFile, target);
+    }
+  } finally {
+    rmSync(stagedFile, { force: true });
+    rmdirSync(staging);
+  }
+};
+
+directoryExists(output);
+
+if (values["source-dir"]) {
+  verifySources(values["source-dir"]);
 }
 
-const lock = JSON.parse(await readFile(path.join(scriptDir, "source-lock.json"), "utf-8"));
-const sourceDir = value("--source-dir");
+const generated = await generateProfileEntries(repoRoot);
 
-const verifySource = async (profile) => {
-  const sourcePath = path.join(path.resolve(sourceDir), `${profile.name}.source`);
-  const data = await readFile(sourcePath);
-  const digest = createHash("sha256").update(data).digest("hex");
-
-  if (digest !== profile.sha256) {
-    throw new Error(`unreviewed drift for ${profile.name}: ${digest}`);
-  }
-};
-
-if (sourceDir) {
-  await Promise.all(lock.profiles.map(verifySource));
-}
-
-const generatedEntries = await generateProfileEntries(repoRoot);
-
-const entries = generatedEntries.filter(
-  ({ path: entryPath }) => entryPath !== "SKILL.md" && entryPath !== "agents/openai.yaml",
+const entries = generated.filter(
+  (entry) => !["SKILL.md", "agents/openai.yaml"].includes(entry.path),
 );
 
-const checkEntry = async ({ path: entryPath, data }) => {
-  const current = await readFile(path.join(output, entryPath)).catch(() => null);
+const stale = inspectDestinations(entries);
 
-  if (!current?.equals(data)) {
-    throw new Error(`stale or missing generated file: ${entryPath}`);
-  }
-};
-
-const checkFolder = async (folder, expected) => {
-  const names = await readdir(path.join(output, folder));
-  const unexpected = names.find((name) => !expected.has(`${folder}/${name}`));
-
-  if (unexpected !== undefined) {
-    throw new Error(`unexpected generated entry: ${folder}/${unexpected}`);
-  }
-};
-
-const writeEntry = async ({ path: entryPath, data }) => {
-  const target = path.join(output, entryPath);
-
-  if (!inside(output, target)) {
-    throw new Error(`generated path escape: ${entryPath}`);
+if (values.check) {
+  if (stale.length > 0) {
+    throw new Error(`stale or missing generated file: ${stale[0].path}`);
   }
 
-  await mkdir(path.dirname(target), { recursive: true });
-  await writeFile(target, data);
-};
-
-if (args.includes("--check")) {
-  await Promise.all(entries.map(checkEntry));
-
-  const expected = new Set(entries.map(({ path: entryPath }) => entryPath));
-
-  await Promise.all(
-    ["references/profiles", "licenses"].map((folder) => checkFolder(folder, expected)),
-  );
   console.log(`focus profiles current: ${entries.length} files`);
 } else {
-  await Promise.all([
-    rm(path.join(output, "references/profiles"), { recursive: true, force: true }),
-    rm(path.join(output, "licenses"), { recursive: true, force: true }),
-  ]);
-  await Promise.all(entries.map(writeEntry));
+  writeEntries(stale);
   console.log(`generated ${entries.length} focus profile files in ${output}`);
 }

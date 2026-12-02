@@ -1,5 +1,6 @@
 import { readState, RUNTIME_VERSION } from "./state.js";
 import type { PreparedInstallation } from "./operation-types.js";
+import type { PlanRequest } from "./plan-types.js";
 import type { OperationReceipt } from "./state-types.js";
 
 export const conflictStatus = (code: string) => {
@@ -16,7 +17,13 @@ const installedVersion = async (target: PreparedInstallation["request"]["target"
   return state?.installerVersion ?? null;
 };
 
-const nextAction = (status: OperationReceipt["status"]) => {
+export const nextActions = (status: OperationReceipt["status"], request: PlanRequest) => {
+  if (status === "not-installed" && request.workflow === "update") {
+    return [
+      `Run bionic-reading setup --agent ${request.target.agent} with --config-root set to ${request.target.configRoot}.`,
+    ];
+  }
+
   if (status === "manual-required") {
     return ["Run bionic-reading prompt to obtain the manual instructions."];
   }
@@ -58,5 +65,5 @@ export const receipt = async (
   },
   changedPaths,
   conflicts: prepared.publicPlan.conflicts,
-  nextActions: [...nextAction(status), ...(prepared.hostChecks ?? [])],
+  nextActions: [...nextActions(status, prepared.request), ...(prepared.hostChecks ?? [])],
 });

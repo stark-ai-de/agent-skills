@@ -47,22 +47,35 @@ if (
   throw new Error("The generated Reader HTML does not preserve the bundled module.");
 }
 
-const retained = gunzipSync(await readFile(path.resolve(root, "resources/reader-1.0.0.html.gz")));
-
 const inventory = JSON.parse(
   await readFile(path.resolve(root, "resources/retained.json"), "utf-8"),
 );
 
-const versions = { "1.0.0": retained, "1.0.1": html };
+const currentUri = "ui://stark-ai-focus/reader/1.0.2.html";
 
-for (const [version, bytes] of Object.entries(versions)) {
-  const uri = `ui://stark-ai-focus/reader/${version}.html`;
-
-  if (inventory[uri] !== createHash("sha256").update(bytes).digest("hex")) {
-    throw new Error(`Immutable Reader ${version} differs from the accepted resource digest.`);
-  }
+if (!Object.hasOwn(inventory, currentUri)) {
+  throw new Error("The current Reader is missing from the immutable resource inventory.");
 }
 
-await writeFile(path.resolve(root, "dist/reader-1.0.0.html"), retained);
+const emitResource = async ([uri, expected]) => {
+  const match = /^ui:\/\/stark-ai-focus\/reader\/(?<version>\d+\.\d+\.\d+)\.html$/u.exec(uri);
 
-await writeFile(path.resolve(root, "dist/reader-1.0.1.html"), html);
+  if (!match) {
+    throw new Error(`Invalid Reader resource URI: ${uri}`);
+  }
+
+  const file = `reader-${match.groups.version}.html`;
+
+  const bytes =
+    uri === currentUri
+      ? Buffer.from(html)
+      : gunzipSync(await readFile(path.resolve(root, "resources", `${file}.gz`)));
+
+  if (createHash("sha256").update(bytes).digest("hex") !== expected) {
+    throw new Error(`Immutable Reader differs from its accepted resource digest: ${uri}`);
+  }
+
+  await writeFile(path.resolve(root, "dist", file), bytes);
+};
+
+await Promise.all(Object.entries(inventory).map(emitResource));

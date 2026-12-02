@@ -1,9 +1,8 @@
-import path from "node:path";
 import { RUNTIME_VERSION } from "../install/state.js";
 import type { InstallationState } from "../install/state-types.js";
 import type { Conflict, PlanRequest } from "../install/plan-types.js";
 import type { ProcessOperation } from "../install/operation-types.js";
-import { PI_PACKAGE, selectedPiSource } from "./pi-packages.js";
+import { PI_PACKAGE, piSettingsPath, selectedPiSource } from "./pi-packages.js";
 
 interface PackagePlan {
   conflict?: Conflict;
@@ -35,7 +34,7 @@ export const planPiPackage = async (
   state: InstallationState | null,
 ): Promise<PackagePlan> => {
   const cwd = request.target.configRoot;
-  const target = path.join(cwd, "settings.json");
+  const target = piSettingsPath(cwd);
   let current: string | null;
 
   try {
