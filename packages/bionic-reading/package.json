@@ -30,7 +30,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "pnpm run build && node --test test/core.test.mjs && bun test test/install.test.ts test/prompt-hosts.test.ts test/pi.test.ts test/cli.test.ts",
+    "test": "pnpm run build && node --test test/core.test.mjs && bun test test/install.test.ts test/recovery.test.ts test/prompt-hosts.test.ts test/pi.test.ts test/cli.test.ts",
     "test:pack": "pnpm run build && node scripts/test-pack.mjs",
     "bench": "pnpm run build && node scripts/bench.mjs",
     "bench:pi": "pnpm run build && node scripts/bench-pi.mjs"

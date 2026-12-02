@@ -2,8 +2,8 @@ import { diagnosePiRemoval } from "./pi-removal.js";
 import { receipt } from "./receipt.js";
 import { precedenceConflict } from "../hosts/precedence.js";
 import { adapter, normalizeTarget, readOwnership } from "./plan-adapter.js";
-import { readOptional } from "./edits.js";
-import { journalPath, statePath } from "./state-paths.js";
+import { pendingRecovery, recoveryActions } from "./recovery-diagnosis.js";
+import { statePath } from "./state-paths.js";
 import type { Target } from "./target-types.js";
 
 export { planInstallation } from "./planner.js";
@@ -22,12 +22,17 @@ export const inspectInstallation = async (target: Target) => {
     prepared.publicPlan.conflicts.push({ ...error, target: statePath(normalized) });
   }
 
-  if (!prepared.publicPlan.conflicts.length && (await readOptional(journalPath(normalized)))) {
-    prepared.publicPlan.conflicts.push({
-      code: "recovery-required",
-      target: journalPath(normalized),
-      message: "A pending operation requires manual reconciliation.",
-    });
+  const pending = await pendingRecovery(normalized);
+
+  if (pending) {
+    prepared.publicPlan.conflicts.unshift(pending);
+    const result = await receipt(prepared, "conflict", []);
+
+    return {
+      ...result,
+      operation: "doctor" as const,
+      nextActions: await recoveryActions(normalized),
+    };
   }
 
   const status = existing ? "unchanged" : "not-installed";

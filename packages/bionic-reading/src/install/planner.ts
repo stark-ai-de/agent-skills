@@ -1,3 +1,4 @@
+import { pendingRecovery } from "./recovery-diagnosis.js";
 import { gt } from "semver";
 import { conflictStatus } from "./receipt.js";
 import { supportsHost } from "./supported-host.js";
@@ -71,7 +72,7 @@ const compatibility = async (
 };
 
 const stop = (prepared: PreparedInstallation, conflict: Conflict) => {
-  prepared.publicPlan.conflicts.push(conflict);
+  prepared.publicPlan.conflicts.unshift(conflict);
   prepared.execution.length = 0;
   prepared.publicPlan.changes.length = 0;
 
@@ -103,6 +104,17 @@ const downgradeConflict = (request: PlanRequest, state: InstallationState | null
   return null;
 };
 
+const blockingConflict = async (
+  request: PlanRequest,
+  state: InstallationState | null,
+  error: { code: string; message: string } | null,
+) => {
+  const ownership = error ?? downgradeConflict(request, state);
+  const pending = await pendingRecovery(request.target);
+
+  return pending ?? (ownership && { ...ownership, target: statePath(request.target) });
+};
+
 const withVersion = (prepared: PreparedInstallation, existing: InstallationState | null) => ({
   ...prepared,
   recordedVersion: existing?.installerVersion ?? null,
@@ -113,10 +125,10 @@ export const planInstallation = async (request: PlanRequest) => {
   const { existing, error } = await readOwnership(target);
   const prepared = await adapter(preferences({ ...request, target }, existing), existing);
 
-  const ownershipConflict = error ?? downgradeConflict(prepared.request, existing);
+  const blocker = await blockingConflict(prepared.request, existing, error);
 
-  if (ownershipConflict) {
-    stop(prepared, { ...ownershipConflict, target: statePath(target) });
+  if (blocker) {
+    stop(prepared, blocker);
 
     return withVersion(prepared, existing);
   }

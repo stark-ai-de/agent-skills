@@ -1,6 +1,6 @@
 import { mkdir, rmdir } from "node:fs/promises";
 import path from "node:path";
-import { readOptional } from "./edits.js";
+import { pendingRecovery } from "./recovery-diagnosis.js";
 import { atomicWrite } from "./file-operations.js";
 import { conflictStatus, receipt } from "./receipt.js";
 import { checkFiles } from "./preconditions.js";
@@ -15,12 +15,10 @@ const executeLocked = async (prepared: PreparedInstallation) => {
   const applied: AppliedOperations = { files: [], processes: [], paths: [] };
 
   try {
-    if (await readOptional(journalPath(target))) {
-      prepared.publicPlan.conflicts.push({
-        code: "recovery-required",
-        target: journalPath(target),
-        message: "A pending Bionic Reading operation must be reconciled before another mutation.",
-      });
+    const pending = await pendingRecovery(target);
+
+    if (pending) {
+      prepared.publicPlan.conflicts.unshift(pending);
 
       return receipt(prepared, "conflict", []);
     }
@@ -85,6 +83,14 @@ export const applyInstallation = async (prepared: PreparedInstallation) => {
   }
 
   if (!prepared.execution.length) {
+    const pending = await pendingRecovery(prepared.publicPlan.target);
+
+    if (pending) {
+      prepared.publicPlan.conflicts.unshift(pending);
+
+      return receipt(prepared, "conflict", []);
+    }
+
     return receipt(
       prepared,
       prepared.request.workflow === "uninstall" ? "not-installed" : "unchanged",
@@ -98,8 +104,9 @@ export const applyInstallation = async (prepared: PreparedInstallation) => {
   if (!(await acquire(lock))) {
     prepared.publicPlan.conflicts.push({
       code: "lock-conflict",
-      target: target.configRoot,
-      message: "Another Bionic Reading operation is active for this profile.",
+      target: lock,
+      message:
+        "The profile is locked. Wait for the active installer to finish and retry once. If the lock persists, inspect the owner before manual recovery.",
     });
 
     return receipt(prepared, "conflict", []);

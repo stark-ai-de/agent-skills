@@ -573,7 +573,7 @@ Rollout order for local integrations is: core and installer fixtures; Pi/Codex d
 
 ## 15. ADR gate, risks and completion
 
-ADR-0081 is proposed and unlocked. It records the new skill/runtime ownership and independent release boundary. Maintainer acceptance during normal review resolves that gate; the specification does not require another architecture discovery phase. The number is the next contiguous ID on this PR's main baseline. Another open PR also proposes the next ID; if it merges first, renumber this still-proposed triplet and the consecutive Focus decision together, including all references, before merge. Never renumber an accepted record or import an unmerged policy merely to fill a numbering gap.
+The maintainer accepted ADR-0081 on 2026-12-02. It assigns ownership of the Bionic Reading skill and independently versioned package. ADR-0081, ADR-0082 and ADR-0083 are locked. Reconcile the pending proposal in PR #212 against these accepted IDs before integration.
 
 Existing decisions remain authoritative:
 
