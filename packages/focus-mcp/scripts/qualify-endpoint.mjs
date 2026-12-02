@@ -47,9 +47,11 @@ try {
     observedAt: new Date().toISOString(),
     serviceDigest: args["service-digest"],
     resourceDigest: `sha256:${createHash("sha256").update(html).digest("hex")}`,
+    serviceVersion: ready.serviceVersion,
     formatterVersion: ready.formatterVersion,
     pluginVersion: args["plugin-version"],
     protocolVersion: transport.protocolVersion,
+    toolSchemaVersion: ready.toolSchemaVersion,
     tools: tools.map((tool) => tool.name).sort(),
     resourceUri,
   };

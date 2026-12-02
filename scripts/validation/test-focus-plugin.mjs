@@ -5,7 +5,12 @@ import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 import manifestSchema from "../vendor/agent-plugins/1.0.0/plugin.schema.json" with { type: "json" };
 import mcpSchema from "../vendor/agent-plugins/1.0.0/mcp.schema.json" with { type: "json" };
-import { buildFocusEntries, qualifiedUrl, packageFocus } from "../plugin/package-focus-plugin.mjs";
+import {
+  buildFocusEntries,
+  qualifiedUrl,
+  packageFocus,
+  validateQualificationRecord,
+} from "../plugin/package-focus-plugin.mjs";
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 
 test("the test fixture selects both skills and exactly one anonymous Reader", async () => {
@@ -66,4 +71,57 @@ test("reject non-deployable endpoint and channel inputs", async () => {
     /channel/,
   );
   await assert.rejects(packageFocus({ evidence: "absent-qualification-receipt.json" }), /ENOENT/);
+});
+
+const source = { version: "0.1.0" };
+const qualification = {
+  pluginVersion: "0.1.0",
+  serviceVersion: "0.1.0",
+  formatterVersion: "1.2.3",
+  protocolVersion: "2025-06-18",
+  toolSchemaVersion: 1,
+  serviceDigest: `sha256:${"a".repeat(64)}`,
+  resourceDigest: `sha256:${"b".repeat(64)}`,
+  observedAt: "2026-12-02T12:00:00.000Z",
+  endpoint: "https://focus.stark-ai.de/mcp",
+  resourceUri: "ui://stark-ai-focus/reader/1.0.0.html",
+  tools: ["format_text", "open_reader"],
+};
+
+test("accept exact typed Reader qualification contract", () => {
+  assert.deepEqual(validateQualificationRecord(qualification, source), {
+    endpoint: qualification.endpoint,
+  });
+});
+
+test("reject drifted Reader URI and non-exact tool membership", () => {
+  for (const patch of [
+    { resourceUri: "ui://stark-ai-focus/reader/2.0.0.html" },
+    { resourceUri: "ui://other/reader/1.0.0.html" },
+    { tools: ["format_text"] },
+    { tools: ["format_text", "open_reader", "set_preference"] },
+    { tools: ["format_text", "format_text"] },
+  ])
+    assert.throws(
+      () => validateQualificationRecord({ ...qualification, ...patch }, source),
+      /qualification evidence/,
+    );
+});
+
+test("reject untyped versions and non-canonical MCP endpoint", () => {
+  for (const patch of [
+    { serviceVersion: 1 },
+    { formatterVersion: {} },
+    { protocolVersion: true },
+    { protocolVersion: "latest" },
+    { protocolVersion: "2025-99-99" },
+    { toolSchemaVersion: "1" },
+    { endpoint: "https://FOCUS.stark-ai.de/mcp" },
+    { endpoint: "https://focus.stark-ai.de/mcp/" },
+    { endpoint: "https://focus.stark-ai.de/readyz" },
+  ])
+    assert.throws(
+      () => validateQualificationRecord({ ...qualification, ...patch }, source),
+      /qualification evidence/,
+    );
 });

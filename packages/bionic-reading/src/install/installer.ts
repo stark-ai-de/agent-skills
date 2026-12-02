@@ -12,6 +12,7 @@ import {
   journalPath,
   lockPath,
   readState,
+  recoveryPath,
   RUNTIME_VERSION,
   statePath,
   UnsupportedStateSchemaError,
@@ -325,9 +326,25 @@ export async function applyInstallation(prepared: PreparedInstallation): Promise
         }
       }
     }
+    const recovery = recoveryPath(target, prepared.publicPlan.planId);
+    const recoveryCopy = {
+      schemaVersion: 1,
+      planId: prepared.publicPlan.planId,
+      files: prepared.execution
+        .filter(
+          (operation): operation is Extract<PreparedOperation, { kind: "write-file" }> =>
+            operation.kind === "write-file",
+        )
+        .map((operation) => ({
+          path: operation.path,
+          beforeBase64: operation.before?.toString("base64") ?? null,
+        })),
+    };
+    await atomicWrite(recovery, Buffer.from(`${JSON.stringify(recoveryCopy, null, 2)}\n`));
     const journal = {
       schemaVersion: 1,
       planId: prepared.publicPlan.planId,
+      recovery,
       operations: prepared.execution.map((operation) =>
         operation.kind === "write-file"
           ? {
@@ -335,7 +352,6 @@ export async function applyInstallation(prepared: PreparedInstallation): Promise
               path: operation.path,
               beforeDigest: digest(operation.before),
               afterDigest: digest(operation.after),
-              beforeBase64: operation.before?.toString("base64") ?? null,
             }
           : {
               kind: operation.kind,
@@ -345,7 +361,12 @@ export async function applyInstallation(prepared: PreparedInstallation): Promise
             },
       ),
     };
-    await atomicWrite(journalPath(target), Buffer.from(`${JSON.stringify(journal, null, 2)}\n`));
+    try {
+      await atomicWrite(journalPath(target), Buffer.from(`${JSON.stringify(journal, null, 2)}\n`));
+    } catch (error) {
+      await atomicWrite(recovery, null);
+      throw error;
+    }
     for (const operation of prepared.execution) {
       if (operation.kind === "process") {
         try {
@@ -369,6 +390,7 @@ export async function applyInstallation(prepared: PreparedInstallation): Promise
       }
     }
     await atomicWrite(journalPath(target), null);
+    await atomicWrite(recovery, null);
     return receipt(
       prepared,
       prepared.request.workflow === "uninstall" ? "removed" : "configured",

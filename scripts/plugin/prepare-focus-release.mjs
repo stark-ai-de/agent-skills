@@ -58,12 +58,7 @@ export async function prepareFocusRelease({
   if (revision("refs/tags/" + tag + "^{commit}") !== commit)
     throw new Error("Focus tag differs from checkout");
   const qualified = JSON.parse(fs.readFileSync(evidence, "utf8"));
-  if (
-    !/^sha256:[a-f0-9]{64}$/.test(qualified.serviceDigest ?? "") ||
-    !/^sha256:[a-f0-9]{64}$/.test(qualified.resourceDigest ?? "") ||
-    !qualified.rollback?.verified
-  )
-    throw new Error("Focus evidence lacks exact service/resource digests or verified rollback");
+  if (!qualified.rollback?.verified) throw new Error("Focus evidence lacks verified rollback");
   if (
     !["Chat", "Work"].every((host) =>
       qualified.nativeObservations?.some(
@@ -75,7 +70,8 @@ export async function prepareFocusRelease({
     )
   )
     throw new Error("Exact ZIP requires Chat and Work Reader evidence");
-  const { packageFocus } = await import("./package-focus-plugin.mjs");
+  const { packageFocus, validateQualificationRecord } = await import("./package-focus-plugin.mjs");
+  validateQualificationRecord(qualified, source);
   const result = await packageFocus({ root, channel: "public", evidence, output, expectedDigest });
   return {
     ...result,

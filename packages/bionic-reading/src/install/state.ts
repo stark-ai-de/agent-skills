@@ -63,6 +63,11 @@ export function lockPath(target: Target): string {
   return path.join(os.tmpdir(), "stark-ai-bionic-reading-locks", key);
 }
 
+export function recoveryPath(target: Target, planId: string): string {
+  const key = createHash("sha256").update(target.configRoot, "utf8").digest("hex");
+  return path.join(os.tmpdir(), "stark-ai-bionic-reading-recovery", key, `${planId}.json`);
+}
+
 export async function readState(target: Target): Promise<InstallationState | null> {
   let source: string;
   try {
@@ -81,5 +86,8 @@ export async function readState(target: Target): Promise<InstallationState | nul
     throw new CorruptStateError("Bionic Reading ownership state is not an object.");
   const schema = (parsed as { schemaVersion?: unknown }).schemaVersion;
   if (schema !== 1) throw new UnsupportedStateSchemaError(schema);
+  if (!Array.isArray((parsed as { effects?: unknown }).effects)) {
+    throw new CorruptStateError("Bionic Reading ownership state has no valid effects inventory.");
+  }
   return parsed as InstallationState;
 }

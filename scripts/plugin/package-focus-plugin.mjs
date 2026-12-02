@@ -41,6 +41,43 @@ export function qualifiedUrl(value) {
   return url.href;
 }
 
+const versionPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+const protocolPattern = /^\d{4}-\d{2}-\d{2}$/;
+const readerResourceUri = "ui://stark-ai-focus/reader/1.0.0.html";
+
+export function validateQualificationRecord(record, source) {
+  if (!record || typeof record !== "object" || Array.isArray(record))
+    throw new Error("Missing Reader deployment qualification evidence");
+  const endpoint = typeof record.endpoint === "string" ? qualifiedUrl(record.endpoint) : "";
+  const endpointUrl = endpoint ? new URL(endpoint) : undefined;
+  const tools = Array.isArray(record.tools) ? record.tools : [];
+  if (
+    typeof record.pluginVersion !== "string" ||
+    record.pluginVersion !== source.version ||
+    typeof record.serviceVersion !== "string" ||
+    !versionPattern.test(record.serviceVersion) ||
+    typeof record.formatterVersion !== "string" ||
+    !versionPattern.test(record.formatterVersion) ||
+    typeof record.protocolVersion !== "string" ||
+    !protocolPattern.test(record.protocolVersion) ||
+    !Number.isFinite(Date.parse(`${record.protocolVersion}T00:00:00Z`)) ||
+    record.toolSchemaVersion !== 1 ||
+    !/^sha256:[a-f0-9]{64}$/.test(record.serviceDigest) ||
+    !/^sha256:[a-f0-9]{64}$/.test(record.resourceDigest) ||
+    typeof record.observedAt !== "string" ||
+    !Number.isFinite(Date.parse(record.observedAt)) ||
+    record.resourceUri !== readerResourceUri ||
+    tools.length !== 2 ||
+    new Set(tools).size !== 2 ||
+    !tools.includes("open_reader") ||
+    !tools.includes("format_text") ||
+    record.endpoint !== endpoint ||
+    endpointUrl?.pathname !== "/mcp"
+  )
+    throw new Error("Missing Reader deployment qualification evidence");
+  return { endpoint };
+}
+
 function sourceFile(root, relative) {
   assertSafeArchivePath(relative);
   const target = path.resolve(root, relative);
@@ -192,20 +229,8 @@ export async function packageFocus({
 }) {
   const record = JSON.parse(fs.readFileSync(evidence, "utf8"));
   const source = JSON.parse(sourceFile(root, "plugins/stark-ai-focus.source.json"));
-  if (
-    record.pluginVersion !== source.version ||
-    !/^sha256:[a-f0-9]{64}$/.test(record.serviceDigest) ||
-    !/^sha256:[a-f0-9]{64}$/.test(record.resourceDigest) ||
-    !record.formatterVersion ||
-    !record.protocolVersion ||
-    !record.observedAt ||
-    !Number.isFinite(Date.parse(record.observedAt)) ||
-    !record.tools?.includes("open_reader") ||
-    !record.tools?.includes("format_text") ||
-    !record.resourceUri?.startsWith("ui://")
-  )
-    throw new Error("Missing Reader deployment qualification evidence");
-  const entries = await buildFocusEntries({ root, channel, endpoint: record.endpoint });
+  const { endpoint } = validateQualificationRecord(record, source);
+  const entries = await buildFocusEntries({ root, channel, endpoint });
   if (expectedDigest && digest(encodeZipStoreV1(entries)) !== expectedDigest)
     throw new Error("Focus release digest differs from approved ZIP");
   return writeZipStoreV1({

@@ -28,7 +28,7 @@ Do not invoke it for selected-text Reader requests, general Focus routing, exact
 
 ## Workflow
 
-## Workflows
+### Workflows
 
 - `setup`: enable or reconcile the preference.
 - `update`: change owned options or advance an owned local installation.

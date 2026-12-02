@@ -66,7 +66,7 @@ test("Focus preparation rejects traversal and malformed immutable identity", () 
 test("Focus preparation and packaging use one tagged digest representation", () => {
   const prepare = readFileSync(join(root, "scripts/plugin/prepare-focus-release.mjs"), "utf8");
   const packager = readFileSync(join(root, "scripts/plugin/package-focus-plugin.mjs"), "utf8");
-  assert.match(prepare, /\^sha256:\[a-f0-9\]\{64\}\$/);
+  assert.match(prepare, /validateQualificationRecord\(qualified, source\)/);
   assert.match(packager, /\^sha256:\[a-f0-9\]\{64\}\$/);
 });
 
