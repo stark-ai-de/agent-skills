@@ -4,60 +4,11 @@ import { fileURLToPath } from "node:url";
 
 import { packageCommandRuntimes, runtimeAlignmentErrors } from "../lib/runtime-selection.mjs";
 
+import { nodeAutomationOwners, productRootCommands } from "./runtime-command-owners.mjs";
+
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const errors = [];
 const nativeRootScripts = new Set(["format", "format:check", "lint", "lint:fix"]);
-const productRootCommands = new Map([
-  [
-    "package:focus-plugin",
-    { command: "node scripts/plugin/package-focus-plugin.mjs", surface: "package:root:focus-node" },
-  ],
-  [
-    "validate:focus-plugin",
-    {
-      command: "node --test scripts/validation/test-focus-plugin.mjs",
-      surface: "package:root:focus-node",
-    },
-  ],
-  [
-    "validate:focus-mcp",
-    {
-      command:
-        "pnpm --filter @stark-ai/bionic-reading run build && pnpm --filter @stark-ai/focus-mcp run build && pnpm --filter @stark-ai/focus-mcp run typecheck && pnpm --filter @stark-ai/focus-mcp run test && pnpm --filter @stark-ai/focus-mcp run test:pack",
-      surface: "package:root:pnpm-orchestration",
-    },
-  ],
-  [
-    "validate:bionic-reading",
-    {
-      command:
-        "pnpm --filter @stark-ai/bionic-reading run typecheck && pnpm --filter @stark-ai/bionic-reading run test && pnpm --filter @stark-ai/bionic-reading run test:pack",
-      surface: "package:root:pnpm-orchestration",
-    },
-  ],
-  [
-    "validate:ads-mcp",
-    {
-      command: "node --test packages/openai-ads-mcp/test/*.test.mjs",
-      surface: "package:root:ads-mcp-node",
-    },
-  ],
-  [
-    "validate:ads-plugin",
-    {
-      command:
-        "node scripts/plugin/validate-ads-plugin.mjs && node --test scripts/validation/test-ads-plugin.mjs",
-      surface: "package:root:ads-plugin-node",
-    },
-  ],
-  [
-    "package:ads-plugin",
-    {
-      command: "node scripts/plugin/package-ads-plugin.mjs",
-      surface: "package:root:ads-plugin-node",
-    },
-  ],
-]);
 const internalNodeOwners = new Map([
   ["scripts/quality/oxlint.mjs", "internal:shared-quality:node-cli"],
   ["scripts/quality/contract.test.mjs", "internal:shared-quality:node-cli"],
@@ -93,44 +44,6 @@ const internalPythonOwners = new Map([
 ]);
 const explicitPythonSelector =
   /\b(?:spawnSync|spawn|execFileSync|execFile|run)\s*\(\s*["']python3?["']/s;
-const nodeAutomationOwners = new Map([
-  [
-    ".github/workflows/focus-validation.yml",
-    {
-      surface: "ci:focus:node",
-      requiredText: "node --test skill-evals/stark-ai-focus/router.test.mjs",
-    },
-  ],
-  [
-    ".github/workflows/release-bionic-reading.yml",
-    { surface: "ci:focus:node", requiredText: "node scripts/bionic-reading/prepare-release.mjs" },
-  ],
-  [
-    ".github/workflows/release-focus-plugin.yml",
-    { surface: "ci:focus:node", requiredText: "node scripts/plugin/prepare-focus-release.mjs" },
-  ],
-  [
-    ".github/workflows/deploy-focus-mcp.yml",
-    {
-      surface: "ci:focus:node",
-      requiredText: "node -p \"require('./packages/focus-mcp/package.json').version\"",
-    },
-  ],
-  [
-    ".github/actions/post-release-subjects/action.yml",
-    {
-      surface: "ci:historical-tag:node",
-      requiredText: 'node "$RUNNER_TEMP/post-release-contract/scripts/release/',
-    },
-  ],
-  [
-    ".github/workflows/post-release-evidence.yml",
-    {
-      surface: "ci:historical-tag:node",
-      requiredText: "node scripts/release/",
-    },
-  ],
-]);
 const explicitNodeSelector =
   /\b(?:spawnSync|spawn|execFileSync|execFile|check|resolveCommandPath)\s*\(\s*["']node["']/s;
 const explicitAutomationNode = /\bnode[ \t]+(?=["'$./-]|[A-Za-z0-9_])/;
@@ -412,9 +325,7 @@ function negativeFixtureErrors() {
       sitePackageJson.scripts,
     );
     if (!changed.errors.some((error) => error.startsWith(`${name}:`))) {
-      findings.push(
-        `${name}: changing the product runtime or dropping its owning command must fail`,
-      );
+      findings.push(`${name}: changing the owning command must fail`);
     }
   }
   const allFailBoundary = {

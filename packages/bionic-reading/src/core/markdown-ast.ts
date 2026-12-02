@@ -46,6 +46,7 @@ const formattedTypes = new Set([
   "linkReference",
   "inlineCode",
 ]);
+
 const blockTypes = new Set(["paragraph", "heading", "listItem", "tableCell"]);
 
 const sourceOffsets = (node: Nodes): readonly [number, number] | undefined => {

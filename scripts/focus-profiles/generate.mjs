@@ -58,6 +58,7 @@ const adapt = (name, source) => {
     "i-have-adhd": "I Have ADHD presentation",
     ponytail: "Ponytail coding strategy",
   };
+
   const title = titles[name] ?? `${name[0].toUpperCase()}${name.slice(1)} presentation`;
 
   return Buffer.from(
