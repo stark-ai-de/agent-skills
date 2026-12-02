@@ -7,9 +7,11 @@ import { atomicWrite } from "./file-operations.js";
 import { conflictStatus, receipt } from "./receipt.js";
 import { checkFiles } from "./preconditions.js";
 import { recordRecovery } from "./recovery-journal.js";
-import { legacyLockPath, lockPath, journalPath } from "./state-paths.js";
+import { legacyLockPath } from "./runtime-paths.js";
+import { lockPath, journalPath } from "./state-paths.js";
 import { compensate, executeOperations } from "./apply-operations.js";
 import type { AppliedOperations } from "./apply-operations.js";
+import type { Target } from "./target-types.js";
 import type { PreparedInstallation } from "./operation-types.js";
 
 const executeLocked = async (prepared: PreparedInstallation) => {
@@ -76,6 +78,62 @@ const acquire = async (lock: string) => {
   }
 };
 
+const acquireProfileLocks = async (target: Target, held: string[]) => {
+  await prepareRuntimeRoot();
+  const lock = lockPath(target);
+  const oldLock = legacyLockPath(target);
+  const hasLegacyRoot = await trustedDirectory(path.dirname(oldLock), true);
+
+  if (!(await acquire(lock))) {
+    return lock;
+  }
+
+  held.push(lock);
+
+  if (hasLegacyRoot) {
+    // Older installers only recognize the lock in their existing account-owned root.
+    if (!(await acquire(oldLock))) {
+      return oldLock;
+    }
+
+    held.push(oldLock);
+  }
+};
+
+const applyWithLocks = async (prepared: PreparedInstallation) => {
+  const { target } = prepared.publicPlan;
+  const held: string[] = [];
+
+  try {
+    const conflict = await acquireProfileLocks(target, held);
+
+    if (conflict) {
+      prepared.publicPlan.conflicts.push({
+        code: "lock-conflict",
+        target: conflict,
+        message:
+          "The profile is locked. Wait for the active installer to finish and retry once. If the lock persists, inspect the owner before manual recovery.",
+      });
+
+      return await receipt(prepared, "conflict", []);
+    }
+
+    const result = await executeLocked(prepared);
+
+    return await finishDirectoryCleanup(target, result);
+  } catch (error) {
+    prepared.publicPlan.conflicts.push({
+      code: "operation-failed",
+      target: lockPath(target),
+      message: error instanceof Error ? error.message : String(error),
+    });
+
+    return receipt(prepared, "failed", []);
+  } finally {
+    await Promise.all(held.map((candidate) => rmdir(candidate)));
+  }
+};
+
 export const applyInstallation = async (prepared: PreparedInstallation) => {
   const [first] = prepared.publicPlan.conflicts;
 
@@ -99,40 +157,5 @@ export const applyInstallation = async (prepared: PreparedInstallation) => {
     );
   }
 
-  const { target } = prepared.publicPlan;
-  const lock = lockPath(target);
-
-  const held: string[] = [];
-  try {
-    await prepareRuntimeRoot();
-    const oldLock = legacyLockPath(target);
-    const locks = [lock];
-    if (await trustedDirectory(path.dirname(oldLock), true)) {
-      // Serialize with an older installer using this account's existing legacy root.
-      locks.push(oldLock);
-    }
-    for (const candidate of locks) {
-      if (!(await acquire(candidate))) {
-        prepared.publicPlan.conflicts.push({
-          code: "lock-conflict",
-          target: candidate,
-          message:
-            "The profile is locked. Wait for the active installer to finish and retry once. If the lock persists, inspect the owner before manual recovery.",
-        });
-        return await receipt(prepared, "conflict", []);
-      }
-      held.push(candidate);
-    }
-    const result = await executeLocked(prepared);
-    return await finishDirectoryCleanup(target, result);
-  } catch (error) {
-    prepared.publicPlan.conflicts.push({
-      code: "operation-failed",
-      target: lock,
-      message: error instanceof Error ? error.message : String(error),
-    });
-    return receipt(prepared, "failed", []);
-  } finally {
-    await Promise.all(held.map((candidate) => rmdir(candidate)));
-  }
+  return applyWithLocks(prepared);
 };

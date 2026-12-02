@@ -17,7 +17,7 @@ import { createToolHandler, SERVICE_VERSION } from "./tools.js";
 const toolInput = {
   "~standard": {
     ...input["~standard"],
-    validate(value: unknown) {
+    validate(value: Parameters<typeof input.safeParse>[0]) {
       const parsed = input.safeParse(value);
 
       return parsed.success

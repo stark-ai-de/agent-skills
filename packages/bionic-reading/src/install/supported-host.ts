@@ -13,6 +13,7 @@ const platformSchema = z.object({
 export type HostPlatform = z.infer<typeof platformSchema>;
 
 const hostVersion = z.object({ agent: z.string(), version: z.string() });
+
 const manifest = z.object({
   schemaVersion: z.literal(1),
   capabilities: z.array(hostVersion.extend({ evidence: z.string() })),
@@ -28,7 +29,7 @@ const distributionId = (): string => {
   try {
     const source = readFileSync("/etc/os-release", "utf-8");
 
-    return /^ID=(["']?)([a-z0-9._-]+)\1$/mu.exec(source)?.[2] ?? "";
+    return /^ID=(?<quote>["']?)(?<id>[a-z0-9._-]+)\k<quote>$/mu.exec(source)?.groups?.id ?? "";
   } catch {
     return "";
   }
@@ -41,7 +42,7 @@ export const currentPlatform = (): HostPlatform => ({
   wsl: process.platform === "linux" && /microsoft/iu.test(release()),
 });
 
-export const supportsHost = (target: Target, host: HostPlatform) => {
+export const supportsHost = (target: Target, host = currentPlatform()) => {
   const matchesVersion = (row: { agent: string; version: string }) =>
     row.agent === target.agent && row.version === target.version;
 

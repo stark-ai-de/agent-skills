@@ -468,26 +468,32 @@ for (const workflow of ["setup", "update"] as const) {
   });
 }
 
-test("an exact host version only enables writes on the qualified platform", async () => {
-  const selected = await target();
-  const qualified = { platform: "linux", arch: "x64", distribution: "nixos", wsl: true };
-  for (const host of [
-    { ...qualified, platform: "win32" },
-    { ...qualified, platform: "darwin" },
-    { ...qualified, arch: "arm64" },
-    { ...qualified, distribution: "ubuntu" },
-    { ...qualified, wsl: false },
-  ]) {
+const qualified = { platform: "linux", arch: "x64", distribution: "nixos", wsl: true };
+
+for (const host of [
+  { ...qualified, platform: "win32" },
+  { ...qualified, platform: "darwin" },
+  { ...qualified, arch: "arm64" },
+  { ...qualified, distribution: "ubuntu" },
+  { ...qualified, wsl: false },
+]) {
+  test(`an exact host version on ${JSON.stringify(host)} requires manual setup`, async () => {
+    const selected = await target();
     const plan = await planForPlatform({ workflow: "setup", target: selected }, host);
-    assert.equal((await applyInstallation(plan)).status, "manual-required");
+    const result = await applyInstallation(plan);
+    assert.equal(result.status, "manual-required");
     assert.deepEqual(plan.execution, []);
-  }
-  await assert.rejects(access(path.join(selected.configRoot, "AGENTS.md")), { code: "ENOENT" });
+    await assert.rejects(access(path.join(selected.configRoot, "AGENTS.md")), { code: "ENOENT" });
+  });
+}
+
+test("unqualified platforms allow diagnosis and owned removal after refusing an update", async () => {
+  const selected = await target();
   await applyInstallation(await planInstallation({ workflow: "setup", target: selected }));
   const unsupported = { ...qualified, distribution: "ubuntu" };
   const update = await planForPlatform({ workflow: "update", target: selected }, unsupported);
-  assert.equal((await applyInstallation(update)).status, "manual-required");
-  assert.equal((await inspectInstallation(selected)).status, "unchanged");
+  assert.partialDeepStrictEqual(await applyInstallation(update), { status: "manual-required" });
+  assert.partialDeepStrictEqual(await inspectInstallation(selected), { status: "unchanged" });
   const removal = await planForPlatform({ workflow: "uninstall", target: selected }, unsupported);
-  assert.equal((await applyInstallation(removal)).status, "removed");
+  assert.partialDeepStrictEqual(await applyInstallation(removal), { status: "removed" });
 });

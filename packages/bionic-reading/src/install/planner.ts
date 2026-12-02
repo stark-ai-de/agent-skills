@@ -2,7 +2,8 @@ import { checkFiles } from "./preconditions.js";
 import { pendingRecovery } from "./recovery-diagnosis.js";
 import { gt } from "semver";
 import { conflictStatus } from "./receipt.js";
-import { currentPlatform, supportsHost, type HostPlatform } from "./supported-host.js";
+import type { HostPlatform } from "./supported-host.js";
+import { supportsHost } from "./supported-host.js";
 import { precedenceConflict } from "../hosts/precedence.js";
 import { randomUUID } from "node:crypto";
 import { adapter, normalizeTarget, readOwnership } from "./plan-adapter.js";
@@ -30,7 +31,7 @@ const preferences = (request: PlanRequest, existing: InstallationState | null): 
 const compatibility = async (
   prepared: PreparedInstallation,
   existing: InstallationState | null,
-  host: HostPlatform,
+  host?: HostPlatform,
 ): Promise<Conflict | undefined> => {
   const { target, workflow } = prepared.request;
   const failure = (code: string, message: string) => ({ code, target: target.configRoot, message });
@@ -126,7 +127,7 @@ const withVersion = (prepared: PreparedInstallation, existing: InstallationState
   recordedVersion: existing?.installerVersion ?? null,
 });
 
-export const planInstallation = async (request: PlanRequest, host = currentPlatform()) => {
+export const planInstallation = async (request: PlanRequest, host?: HostPlatform) => {
   const target = await normalizeTarget(request.target);
   const { existing, error } = await readOwnership(target);
   const prepared = await adapter(preferences({ ...request, target }, existing), existing);

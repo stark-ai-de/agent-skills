@@ -237,6 +237,85 @@ test("setup and removal preserve a personal instructions symlink and edit its ta
   assert.equal(await readFile(file, "utf-8"), "Personal instructions\r\n");
 });
 
+const planSetup = (target: Target) => planInstallation({ workflow: "setup", target });
+
+const assertSetupFails = async (target: Target) => {
+  const result = await applyInstallation(await planSetup(target));
+  assert.equal(result.status, "failed");
+};
+
+const assertUnsafeRoots = async (target: Target, root: string, outside: string) => {
+  const prepared = await planSetup(target);
+  assert.ok(process.getuid);
+  assert.ok(path.basename(root).includes(String(process.getuid())));
+  await symlink(outside, root);
+  await assertSetupFails(target);
+  await assert.rejects(recordRecovery(prepared));
+  assert.deepEqual(await readdir(outside), []);
+  await rm(root);
+  await mkdir(root, { mode: 0o700 });
+  await chmod(root, 0o755);
+  await assertSetupFails(target);
+  await chmod(root, 0o700);
+
+  return prepared;
+};
+
+const assertLegacyLock = async (target: Target, oldLock: string) => {
+  await mkdir(oldLock, { recursive: true, mode: 0o700 });
+  const blocked = await applyInstallation(await planSetup(target));
+  assert.equal(blocked.conflicts[0]?.target, oldLock);
+  assert.equal(blocked.conflicts[0]?.code, "lock-conflict");
+};
+
+const assertNoComparison = async (target: Target) => {
+  const { nextActions } = await inspectInstallation(target);
+  assert.ok(nextActions.every((action) => !action.includes("Compare the recorded before-images")));
+};
+
+const assertLinkedRuntimeRoot = async (target: Target, root: string, stored: string) => {
+  await rename(root, stored);
+  await symlink(stored, root);
+  await assertNoComparison(target);
+  await rm(root);
+  await rename(stored, root);
+};
+
+const assertLegacyJournal = async (target: Target, legacy: string, oldLock: string) => {
+  const pending = journalPath(target);
+  const json = JSON.parse(await readFile(pending, "utf-8"));
+  await writeFile(pending, JSON.stringify({ ...json, recovery: legacy }));
+  const { nextActions } = await inspectInstallation(target);
+  assert.ok(
+    nextActions.some(
+      (action) => action.includes(legacy) && action.includes("Compare the recorded before-images"),
+    ),
+  );
+  assert.ok(nextActions.some((action) => action.includes(oldLock)));
+};
+
+const checkPrivateStorage = async (parent: string, target: Target) => {
+  const root = path.dirname(lockPath(target));
+  const outside = await mkdtemp(path.join(parent, "outside-"));
+  const prepared = await assertUnsafeRoots(target, root, outside);
+  const id = prepared.publicPlan.planId;
+  const key = createHash("sha256").update(target.configRoot).digest("hex");
+  const oldLock = path.join(parent, "stark-ai-bionic-reading-locks", key);
+  await assertLegacyLock(target, oldLock);
+  const backup = await recordRecovery(prepared);
+  assert.equal(backup, recoveryPath(target, id));
+  const info = await stat(backup);
+  assert.equal(info.mode % 0o1000, 0o600);
+  await assertLinkedRuntimeRoot(target, root, path.join(parent, "saved"));
+  const legacy = path.join(parent, "stark-ai-bionic-reading-recovery", key, `${id}.json`);
+  await mkdir(path.dirname(legacy), { recursive: true, mode: 0o700 });
+  await rename(backup, legacy);
+  await assertLegacyJournal(target, legacy, oldLock);
+  await rename(path.dirname(legacy), `${outside}-old`);
+  await symlink(`${outside}-old`, path.dirname(legacy));
+  await assertNoComparison(target);
+};
+
 test(
   "private installer storage rejects unsafe roots and diagnoses older journals and locks",
   {
@@ -246,72 +325,22 @@ test(
     const parent = await mkdtemp(path.join(tmpdir(), "bionic-private-test-"));
     const previous = process.env.TMPDIR;
     process.env.TMPDIR = parent;
+
     try {
-      const target: Target = {
+      await checkPrivateStorage(parent, {
         agent: "codex",
         version: "0.172.0",
         configRoot: await mkdtemp(path.join(parent, "profile-")),
         scope: "user",
         evidence: ["explicit"],
-      };
-      const plan = () => planInstallation({ workflow: "setup", target });
-      const prepared = await plan();
-      const id = prepared.publicPlan.planId;
-      const lock = lockPath(target);
-      const root = path.dirname(lock);
-      assert.ok(path.basename(root).includes(String(process.getuid!())));
-      const outside = await mkdtemp(path.join(parent, "outside-"));
-      await symlink(outside, root);
-      assert.equal((await applyInstallation(await plan())).status, "failed");
-      await assert.rejects(recordRecovery(prepared));
-      assert.deepEqual(await readdir(outside), []);
-      await rm(root);
-      await mkdir(root, { mode: 0o700 });
-      await chmod(root, 0o755);
-      assert.equal((await applyInstallation(await plan())).status, "failed");
-      await chmod(root, 0o700);
-
-      const key = createHash("sha256").update(target.configRoot).digest("hex");
-      const oldLock = path.join(parent, "stark-ai-bionic-reading-locks", key);
-      await mkdir(oldLock, { recursive: true, mode: 0o700 });
-      const blocked = await applyInstallation(await plan());
-      assert.equal(blocked.conflicts[0]?.target, oldLock);
-      assert.equal(blocked.conflicts[0]?.code, "lock-conflict");
-      const backup = await recordRecovery(prepared);
-      assert.equal(backup, recoveryPath(target, id));
-      assert.equal((await stat(backup)).mode & 0o777, 0o600);
-      const stored = path.join(parent, "saved");
-      await rename(root, stored);
-      await symlink(stored, root);
-      assert.ok(
-        (await inspectInstallation(target)).nextActions.every(
-          (a) => !a.includes("Compare the recorded before-images"),
-        ),
-      );
-      await rm(root);
-      await rename(stored, root);
-
-      const legacy = path.join(parent, "stark-ai-bionic-reading-recovery", key, id + ".json");
-      await mkdir(path.dirname(legacy), { recursive: true, mode: 0o700 });
-      await rename(backup, legacy);
-      const pending = journalPath(target);
-      const json = JSON.parse(await readFile(pending, "utf8"));
-      await writeFile(pending, JSON.stringify({ ...json, recovery: legacy }));
-      const actions = (await inspectInstallation(target)).nextActions;
-      assert.ok(
-        actions.some((a) => a.includes(legacy) && a.includes("Compare the recorded before-images")),
-      );
-      assert.ok(actions.some((a) => a.includes(oldLock)));
-      await rename(path.dirname(legacy), outside + "-old");
-      await symlink(outside + "-old", path.dirname(legacy));
-      assert.ok(
-        (await inspectInstallation(target)).nextActions.every(
-          (a) => !a.includes("Compare the recorded before-images"),
-        ),
-      );
+      });
     } finally {
-      if (previous === undefined) delete process.env.TMPDIR;
-      else process.env.TMPDIR = previous;
+      if (previous === undefined) {
+        delete process.env.TMPDIR;
+      } else {
+        process.env.TMPDIR = previous;
+      }
+
       await rm(parent, { recursive: true, force: true });
     }
   },

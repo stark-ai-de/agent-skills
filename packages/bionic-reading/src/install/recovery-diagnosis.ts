@@ -5,14 +5,8 @@ import { selectedPiSource } from "../hosts/pi-packages.js";
 import { digest, readOptional } from "./edits.js";
 import { insideProfile } from "./file-operations.js";
 import type { Conflict } from "./plan-types.js";
-import {
-  journalPath,
-  recoveryPath,
-  lockPath,
-  legacyLockPath,
-  legacyRecoveryPath,
-  runtimeRoot,
-} from "./state-paths.js";
+import { journalPath, recoveryPath, lockPath } from "./state-paths.js";
+import { legacyLockPath, legacyRecoveryPath } from "./runtime-paths.js";
 import type { Target } from "./target-types.js";
 
 const hash = z
@@ -76,31 +70,35 @@ const nativeStatus = async (target: Target, operation: z.infer<typeof native>) =
   return `Planned Pi operation: ${action} ${source}. Currently selected: ${current ?? "no Bionic package"}. Reconcile with the Pi package manager in this personal profile.`;
 };
 
+const lockReview = async (lock: string, legacy = false) => {
+  if ((await trustedDirectory(path.dirname(lock), legacy)) && (await entryAt(lock))) {
+    return [
+      `A profile lock exists at ${lock}. Check for an active installer before any manual recovery; retire a stale lock only after confirming its owner has stopped.`,
+    ];
+  }
+
+  return [];
+};
+
 const manualReview = async (target: Target, recovery: string, legacy: boolean) => {
   const directory = path.dirname(recovery);
+
   const trusted =
     (!legacy || (await trustedDirectory(path.dirname(directory), true))) &&
     (await trustedDirectory(directory, legacy));
+
   const backup = trusted && (await privateFile(recovery));
+
   const review = backup
     ? `Compare the recorded before-images at ${recovery}.`
     : `No regular private recovery copy is available at ${recovery}. Use your own trusted backup before restoring files.`;
 
-  const actions = [review];
-  for (const lock of [lockPath(target), legacyLockPath(target)]) {
-    const root = path.dirname(lock);
-    if ((await trustedDirectory(root, root !== runtimeRoot())) && (await entryAt(lock))) {
-      actions.push(
-        `A profile lock exists at ${lock}. Check for an active installer before any manual recovery; retire a stale lock only after confirming its owner has stopped.`,
-      );
-    }
-  }
-
-  actions.push(
+  return [
+    review,
+    ...(await lockReview(lockPath(target))),
+    ...(await lockReview(legacyLockPath(target), true)),
     `After reconciling all effects, retire the pending journal at ${journalPath(target)} and run doctor again.`,
-  );
-
-  return actions;
+  ];
 };
 
 export const pendingRecovery = async (target: Target): Promise<Conflict | undefined> => {
@@ -137,6 +135,7 @@ export const recoveryActions = async (target: Target): Promise<string[]> => {
     const recovery = recoveryPath(target, pending.planId);
 
     const legacy = pending.recovery === legacyRecoveryPath(target, pending.planId);
+
     if (!legacy && pending.recovery !== recovery) {
       throw new Error("Unexpected recovery location.");
     }

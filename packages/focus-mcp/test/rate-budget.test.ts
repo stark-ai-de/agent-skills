@@ -3,38 +3,10 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { startBudgetFixture } from "./fixtures/redis-rest.mjs";
 
-const source = "synthetic-selected-passage";
+import { checkSchemaDiagnostics, post, rpc, selected, tool } from "./fixtures/reader-rpc.ts";
+
+const source = selected.markdown;
 const key = "stark-ai-focus:format:synthetic";
-let id = 0;
-
-const rpc = (method: string, params = {}) => {
-  id += 1;
-
-  return { jsonrpc: "2.0", id, method, params };
-};
-
-const selected = { markdown: source };
-
-const tool = (name: string, args: Record<string, unknown> = selected) =>
-  rpc("tools/call", { name, arguments: args });
-
-type Rpc = ReturnType<typeof rpc>;
-
-const post = async (server: string, message: Rpc | Rpc[]) => {
-  const response = await fetch(new URL("/mcp", server), {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      accept: "application/json, text/event-stream",
-      "mcp-protocol-version": "2025-11-25",
-      "x-forwarded-for": "192.0.2.10",
-    },
-    body: JSON.stringify(message),
-    signal: AbortSignal.timeout(10_000),
-  });
-
-  return { status: response.status, headers: response.headers, body: await response.json() };
-};
 
 const free = async (a: string, b: string) => {
   const init = await post(
@@ -91,24 +63,6 @@ const checkDiscovery = async (a: string, b: string, store: Fixture) => {
   assert.equal(await store.redis("DBSIZE"), 0);
 };
 
-const checkSchemaDiagnostic = async (server: string, name: string, nested: boolean) => {
-  const marker = "private-field-name";
-  const field = { [marker.repeat(40)]: "private-field-value" };
-  const args = { ...selected, ...(nested ? { options: field } : field) };
-  const { status, body } = await post(server, tool(name, args));
-  assert.equal(status, 200);
-  assert.equal(body.result.isError, true);
-  assert.equal(body.result.structuredContent, undefined);
-  const [diagnostic] = body.result.content;
-  assert.equal(body.result.content.length, 1);
-  assert.equal(diagnostic.type, "text");
-  assert.ok(diagnostic.text.length <= 256);
-
-  for (const privateInput of [marker, "private-field-value", source]) {
-    assert.ok(!JSON.stringify(body).includes(privateInput));
-  }
-};
-
 const checkConcurrentCalls = async (a: string, b: string, store: Fixture) => {
   const outcomes = await Promise.all([
     post(a, tool("open_reader")),
@@ -162,14 +116,7 @@ test("two Reader processes share one expiring counter for both tools", async (t)
     checkDiscovery(a, b, store),
   );
 
-  for (const name of ["format_text", "open_reader"]) {
-    for (const nested of [false, true]) {
-      await t.test(
-        `${name} bounds diagnostics for unknown ${nested ? "option" : "input"} fields`,
-        () => checkSchemaDiagnostic(a, name, nested),
-      );
-    }
-  }
+  await checkSchemaDiagnostics(t, a);
 
   await t.test("simultaneous calls share the global limit", () =>
     checkConcurrentCalls(a, b, store),
