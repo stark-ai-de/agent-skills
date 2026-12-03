@@ -1636,13 +1636,14 @@ for (const required of [
 }
 // Current runtime surfaces must not reintroduce the superseded conversation stop.
 // Historical ADRs and locked evaluation baselines intentionally retain old wording.
+const lifecycleGuidePath = path.join(referencesDir, `${expectedStems.get(71)}.guide.md`);
 for (const currentFile of [
   skillFile,
   path.join(
     referencesDir,
     "ac-adr-036-keep-architecture-compass-portable-through-host-adapters.guide.md",
   ),
-  path.join(referencesDir, "ac-adr-071-run-repository-bootstrap-during-setup.guide.md"),
+  lifecycleGuidePath,
 ]) {
   const currentText = readRegularFile(currentFile);
   for (const obsolete of [
@@ -1659,9 +1660,7 @@ for (const currentFile of [
     }
   }
 }
-const lifecycleGuide = readRegularFile(
-  path.join(referencesDir, "ac-adr-071-run-repository-bootstrap-during-setup.guide.md"),
-);
+const lifecycleGuide = readRegularFile(lifecycleGuidePath);
 for (const required of [
   "Reuse a prior approval of the same version/scope",
   "A mode toggle alone is not content approval.",

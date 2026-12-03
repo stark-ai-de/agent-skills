@@ -21,7 +21,7 @@ Variants: **Short** · [Long, canonical](ac-adr-071-run-repository-bootstrap-dur
 
 ## Decision summary
 
-Keep five public workflows and one concrete approval across supported planning hosts. Setup evaluates the seven governance foundations as before. In a fresh Git repo it also evaluates AC-ADR-072 and AC-ADR-073 in both coverage modes and writes the authorized missing defaults alongside local ADRs. Established or unclear targets need explicit file scope and compatible local evidence. Preserve existing paths, local authority, and idempotent mapping. Include a README when the fresh target has a known identity and no existing equivalent.
+Keep five public workflows and one concrete approval across supported planning hosts. Setup evaluates the seven governance foundations as before. In a fresh Git repo it also evaluates AC-ADR-072 and AC-ADR-073 in both coverage modes and writes the authorized missing defaults alongside local ADRs. An initial scaffold with some exact starter files still qualifies when the repository otherwise meets the fresh-target criteria. Established or unclear targets need explicit file scope and compatible local evidence. Preserve existing paths, local authority, and idempotent mapping. Include a README when the fresh target has a known identity and no existing equivalent.
 
 ## Read next
 

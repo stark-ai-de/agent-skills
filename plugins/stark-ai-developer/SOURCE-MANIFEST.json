@@ -1701,22 +1701,22 @@
       "sha256": "764285242dc5d26a08bd939e6a70e5c77a737a777e78ccdfb82d81a6c6eed1da"
     },
     {
-      "byteLength": 18265,
+      "byteLength": 18426,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-071-run-repository-bootstrap-during-setup.guide.md",
-      "sha256": "115bf9eb4f5d64847e7e543ee344a930ff3637359567992391493abaeba72286"
+      "sha256": "7a718f4dc4127e81148400602c54a0a8efb35e596f8991f6ae08669a050f9367"
     },
     {
-      "byteLength": 11582,
+      "byteLength": 11815,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-071-run-repository-bootstrap-during-setup.long.md",
-      "sha256": "4962bb9925a6c93b751b473453764d9db7616fd5081eb4a76ae171c97a4dd5c1"
+      "sha256": "4aecb280fc7204a55e173e29756e0a4283e1f0536247a8c59501ac434af24d4d"
     },
     {
-      "byteLength": 1560,
+      "byteLength": 1689,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-071-run-repository-bootstrap-during-setup.short.md",
-      "sha256": "a08c8ce045ae08b48824b5b3303112a42c48cb0527d3e0337d593284d0326431"
+      "sha256": "4295d39a64a7354c36fad3b6b1f40f38b86bc5d8575b49cb31a015046250aea2"
     },
     {
       "byteLength": 2368,
@@ -3045,5 +3045,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "bd0d1937d9d4b3d70f0b1fa1de1780a9790b41170da9d1ac2f838bf536dba0ea"
+  "treeHash": "92e3a5a6d9e0ea463297fbc70daebce75068927fb86f0068daac33a185d4b33f"
 }
