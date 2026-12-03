@@ -1,14 +1,14 @@
 # Implementation spec for Architecture Compass repository setup
 
-**Status** Draft for review. The requested deliverable is this implementation spec. The provider decisions below require maintainer acceptance before the implementation is enabled.
+**Status** Implemented in [PR #221](https://github.com/stark-ai-de/agent-skills/pull/221) under accepted AC-ADR-071, AC-ADR-072 and AC-ADR-073. This spec records the implementation scope and acceptance scenarios; the PR records verification results and remaining evidence limits.
 
 ## Outcome
 
 An ordinary, authorized Architecture Compass `setup` in a new Git repository leaves usable repository defaults on disk in the same run as its local ADRs. A developer can clone the subsequent committed result and use the shared text rules and VS Code workspace configuration immediately. The setup receipt shows what was created, what was already present and what needs a repository-specific decision.
 
-## Current behavior and governing decisions
+## Pre-implementation baseline and governing decisions
 
-Verified in source at `0dc974be`.
+The following baseline was verified in source at `0dc974be`, before AC-ADR-071 superseded AC-ADR-064.
 
 - [AC-ADR-064 Long](../../skills/engineering-workflows/architecture-compass/references/ac-adr-064-preserve-approved-scope-through-capability-aware-planning.long.md#L30) governs the current five workflows and `setup` coverage. The seven initial governance candidates are AC-ADR-005, 006, 018, 019, 021, 022 and 049. The [setup procedure](../../skills/engineering-workflows/architecture-compass/references/ac-adr-064-preserve-approved-scope-through-capability-aware-planning.guide.md#L67) and [receipt template](../../skills/engineering-workflows/architecture-compass/assets/setup-report-template.md#L10) cover ADR governance, the receipt and supported agent instructions. They provide no path for generating editor or Git defaults.
 - [AC-ADR-005 Long](../../skills/engineering-workflows/architecture-compass/references/ac-adr-005-make-repository-adrs-binding-agent-guardrails.long.md#L26) requires a canonical ADR location, index and binding agent instructions. [AC-ADR-052 Long](../../skills/engineering-workflows/architecture-compass/references/ac-adr-052-persist-agent-governance-through-host-neutral-repository-surfaces.long.md#L28) makes the actual instruction file depend on repository conventions, supported host surfaces and authority. Root `AGENTS.md` is the normal initial binding when supported and in scope. Existing supported alternatives also qualify. The historical [July 31 setup receipt](../../skill-evals/architecture-compass/runs/2026-07-31-setup-complete.md#L21) recorded an update to an already-present `AGENTS.md`.
@@ -80,6 +80,6 @@ Run `pnpm run validate:architecture-compass`, `pnpm run validate:projections` an
 
 The primary risks are overwriting established conventions, creating ADRs that claim authority prematurely, and shipping ADR prose without the materialization step. The acceptance scenarios cover these boundaries. Before publication, revise the change normally. Once a provider decision is accepted, any later policy change follows reciprocal succession. Target rollback removes only still-unmodified files owned by that setup run and follows local rules for any adopted ADR.
 
-## Execution handoff
+## Implementation review
 
-Implement this spec after the maintainer accepts the three proposed decisions and authorizes implementation. Start with the accepted successor and the two adoptable triplets. Wire them into normal Setup, regenerate the distributions, and prove fresh, established and rerun behavior from the delivered skill. Return the actual provider ADR IDs, file inventory and verification results. A draft spec or valid ADR catalog alone does not satisfy the acceptance criteria.
+Review the implementation against the accepted successor and the two adoptable triplets. Verify normal Setup, regenerated distributions, and fresh, established and rerun behavior from the delivered skill. Report the actual provider ADR IDs, file inventory, verification results and unmeasured scenarios. A valid ADR catalog or packaged template check alone does not prove agent workflow behavior or editor activation.

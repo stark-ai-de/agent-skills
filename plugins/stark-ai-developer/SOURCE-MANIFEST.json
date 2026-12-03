@@ -1071,10 +1071,10 @@
       "sha256": "22037f24e84ccedd190e0520b0889a262af8f109cb70a7d5286d8a300eaccd8e"
     },
     {
-      "byteLength": 19748,
+      "byteLength": 20294,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-036-keep-architecture-compass-portable-through-host-adapters.guide.md",
-      "sha256": "0fa2078e7d1b41781e24fa2514e58cdc11aed5a2d09470a0e3c0e9eb952d1ea7"
+      "sha256": "d0dcf7147a945d20cd860f2934cacfb8c5eca03a4d4cc0e04d8a670b759cc421"
     },
     {
       "byteLength": 4323,
@@ -1359,10 +1359,10 @@
       "sha256": "932d1c91ff319336c29afe44724837d882335f810ef0c711ea110167443df38b"
     },
     {
-      "byteLength": 4517,
+      "byteLength": 4497,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-052-persist-agent-governance-through-host-neutral-repository-surfaces.guide.md",
-      "sha256": "797657fb2aec5ede2f28b6c3d8d9917592e6d0a94634f05c1739a91ccdea29c0"
+      "sha256": "3f8a9dabb841614f675fffb6938378c85d35066384936d9cd204b4ac0c00b415"
     },
     {
       "byteLength": 7154,
@@ -3045,5 +3045,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "92e3a5a6d9e0ea463297fbc70daebce75068927fb86f0068daac33a185d4b33f"
+  "treeHash": "92d025a686ea47fbad33400f72e3e9657935428bbe500ea8d8425d774aea76fd"
 }
