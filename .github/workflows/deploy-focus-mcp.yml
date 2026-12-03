@@ -109,7 +109,9 @@ jobs:
               if link.is_symlink() and (link.readlink().is_absolute() or not link.resolve(strict=True).is_relative_to(root)):
                   raise ValueError(f'Prebuilt symlink leaves the deployment artifact: {link}')
           PYTHON
-          tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner -cf focus-mcp-build.tar .vercel/output
+          # The CLI resolves filePathMap entries relative to the workspace during upload.
+          tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+            -cf focus-mcp-build.tar .vercel/output packages/focus-mcp/dist/provenance.json packages/focus-mcp/dist/reader-*.html
           sha256sum focus-mcp-build.tar >> "$GITHUB_STEP_SUMMARY"
       - if: inputs.operation == 'prepare'
         uses: actions/attest@v4
@@ -149,7 +151,7 @@ jobs:
           gh attestation verify prepared/focus-mcp-build.tar --repo "$GITHUB_REPOSITORY" \
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/deploy-focus-mcp.yml" \
             --signer-digest "$GITHUB_SHA" --source-digest "$GITHUB_SHA" --source-ref "$GITHUB_REF" --deny-self-hosted-runners
-          tar --extract --file prepared/focus-mcp-build.tar --no-same-owner .vercel/output
+          tar --extract --file prepared/focus-mcp-build.tar --no-same-owner
           vercel deploy --prebuilt --prod --skip-domain --env "FOCUS_MCP_ARTIFACT_DIGEST=sha256:$BUILD_SHA256" --token "$VERCEL_TOKEN" --scope servrox-solutions --yes > "$RUNNER_TEMP/focus-deployment.json"
           url=$(jq -er '.deployment.url' "$RUNNER_TEMP/focus-deployment.json")
           [[ "$url" =~ ^https://[a-z0-9-]+\.vercel\.app$ ]]
