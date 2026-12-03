@@ -90,7 +90,7 @@
       "byteLength": 756,
       "mode": "0644",
       "path": "plugin.json",
-      "sha256": "75e0f377a9e6d910f454dc10190dd889518d7272207b9535895163c112e5f7ec"
+      "sha256": "f047091511ac1d27fa7cc6d5c63057dc1876b2164025fd75ab0d329d4d8a78f7"
     },
     {
       "byteLength": 2128,
@@ -294,7 +294,7 @@
       "byteLength": 18401,
       "mode": "0644",
       "path": "skills/architecture-compass/SKILL.md",
-      "sha256": "e6b866f231dc0f2213f3d788b81cedfdaef4dc47b0867cca202a0e93980e8240"
+      "sha256": "74b83ab377de2cd0b4e262e4a50effa6918869d08b60588402cc4d38bfcdb001"
     },
     {
       "byteLength": 692,
@@ -3041,9 +3041,9 @@
   ],
   "plugin": {
     "id": "stark-ai-developer",
-    "version": "1.25.0"
+    "version": "1.25.1"
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "729d0dfb08081984dab45e796a9799e7b2a05a807c181dc5676a661a3865e0fe"
+  "treeHash": "30c165b4c0866544f90080b785f340a575f09cce2754627b55144cc48fa0580d"
 }
