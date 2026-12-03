@@ -23,7 +23,7 @@ Variants: [Short](ac-adr-069-require-shared-code-quality-with-explicit-toolchain
 
 This guide is non-normative. Read Long for obligations; use this sequence within the selected workflow and existing target authority.
 
-Contents: [Applicability](#applicability-and-local-mapping) · [Installation](#install-the-reviewed-package) · [Configuration](#configure-one-policy-owner) · [Ownership](#shared-policy-and-consumer-extensions) · [Migration](#qualify-compatibility-and-migrate-existing-debt) · [Toolchain](#typescript-package-runtime-and-build-ownership) · [Proof](#proof-and-update-checklist).
+Contents: [Applicability](#applicability-and-local-mapping) · [Installation](#install-the-reviewed-package) · [Configuration](#configure-one-policy-owner) · [Ownership](#shared-policy-and-consumer-extensions) · [Shared commands](#use-the-shared-quality-commands) · [Migration](#qualify-compatibility-and-migrate-existing-debt) · [Toolchain](#typescript-package-runtime-and-build-ownership) · [Proof](#proof-and-update-checklist) · [Editor integration](#editor-integration).
 
 Use [the complete adoption recipes](../assets/shared-quality-adoption-recipes.md) for a new Node consumer, an existing-debt baseline wrapper, required CI, daily report/fix/prune usage, and reviewed policy/path migrations. Record the resulting implementation handoff in the existing setup report; do not create another evidence ledger.
 
@@ -124,7 +124,7 @@ The reviewed modularity defaults are eight top-level functions, five explicit ES
 
 With a reviewed release or commit whose CLI help documents the built-in `--scope all`, use the maintained-source workflow in the [adoption recipes](../assets/shared-quality-adoption-recipes.md#shared-cli-workflow). The package owns the standard commands and the fallback scope. Each consumer owns its maintained lint and format roots, native exclusions and custom scopes. A configured `scopes.all` takes precedence.
 
-Use `quality:check` for the full suite and required CI. Run `quality:fix` explicitly to apply supported lint and format fixes, then rerun the full check. Review existing wrappers and preserve their required checks. Keep a required manifest pin when wiring the script, and use the exact supported tool versions of that pin. The Git pin in the installation example above belongs to the legacy workflow.
+Use unscoped `quality:check` for the full suite and required CI. Named scopes, explicit paths and changed-file checks cover lint and formatting only, including `--scope all`. Run `quality:fix` explicitly for authorized lint and format fixes, then rerun the full check. Reconcile script collisions and callers before applying the preview, preserving required wrapper checks. Keep a required manifest pin when wiring the script, and use only commands and tool versions supported by that pin. The Git pin in the installation example above belongs to the legacy workflow.
 
 ### Qualify compatibility and migrate existing debt
 
@@ -166,3 +166,7 @@ Use the target's `packageManager`, workspace membership and one lockfile. In an 
 - [Reviewed package exports and peer versions](https://github.com/servrox/code-quality/blob/28e1af8201a2e06692caf1a51c38d8a024899fd2/package.json)
 - [Oxc configuration](https://oxc.rs/docs/guide/usage/linter/config.html)
 - [pnpm frozen installs](https://pnpm.io/cli/install)
+
+## Editor integration
+
+The [editing-default ADR](ac-adr-072-own-shared-editing-defaults-in-the-repository.short.md) supplies the generic workspace files through the [Setup procedure](ac-adr-071-run-repository-bootstrap-during-setup.guide.md#setup-procedure). If shared JavaScript or TypeScript quality integration is authorized, verify which formatter owns each language and which config the consumer actually loads. With Oxfmt adopted, recommend the Oxc extension and select it only for the confirmed language scopes. Preserve existing workspace settings and save actions unless an authorized change resolves their ownership. An extension recommendation or editor setting does not prove that the local formatter or required CI gate ran.

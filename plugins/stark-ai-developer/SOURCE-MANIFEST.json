@@ -90,7 +90,7 @@
       "byteLength": 756,
       "mode": "0644",
       "path": "plugin.json",
-      "sha256": "8a0cb361ff2a507211fb07b5643f8c2e95d05b1ef7ed6248d4bc250c9a5dd5c3"
+      "sha256": "75e0f377a9e6d910f454dc10190dd889518d7272207b9535895163c112e5f7ec"
     },
     {
       "byteLength": 2128,
@@ -291,10 +291,10 @@
       "sha256": "a37e1bc72c46376a710e18cf4c4f863d3a4cc90e22903df55f53f443e3c70f3f"
     },
     {
-      "byteLength": 17920,
+      "byteLength": 18401,
       "mode": "0644",
       "path": "skills/architecture-compass/SKILL.md",
-      "sha256": "32e3e56beb56e581ee828acf2dd0594c568f6dcd87c25d920904002cea0977eb"
+      "sha256": "e6b866f231dc0f2213f3d788b81cedfdaef4dc47b0867cca202a0e93980e8240"
     },
     {
       "byteLength": 692,
@@ -357,10 +357,10 @@
       "sha256": "4980ec56ad627b40ddcf49c3cd328a0052f9769bd510397a5b0601f7c9101f67"
     },
     {
-      "byteLength": 6897,
+      "byteLength": 7043,
       "mode": "0644",
       "path": "skills/architecture-compass/assets/new-repo-adoption-plan-template.md",
-      "sha256": "b045aca266e58e1a29fece118f9d91b713eecfb66f180cc41c7610217565c921"
+      "sha256": "0f4e4c8c565708dea650f67aab675fa0fa95bca52bb08e0a22d0ddf9023bd3b1"
     },
     {
       "byteLength": 64281,
@@ -387,16 +387,46 @@
       "sha256": "dcaf228aedb426b3f8194a2dbc64cd4d01fc2eae2c49704d35a980763e3c3ae4"
     },
     {
-      "byteLength": 16785,
+      "byteLength": 188,
       "mode": "0644",
-      "path": "skills/architecture-compass/assets/setup-report-template.md",
-      "sha256": "f0fe2236a73e4643d3c788f484506ac87a06897f881cb32abcac8bc3c145337b"
+      "path": "skills/architecture-compass/assets/repository-bootstrap/editorconfig",
+      "sha256": "82112cfe2a93d2835a1143aeec24f0e55620f29b5baa41b54fcbb95985fe6f05"
     },
     {
-      "byteLength": 16505,
+      "byteLength": 19,
+      "mode": "0644",
+      "path": "skills/architecture-compass/assets/repository-bootstrap/gitattributes",
+      "sha256": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c"
+    },
+    {
+      "byteLength": 26,
+      "mode": "0644",
+      "path": "skills/architecture-compass/assets/repository-bootstrap/gitignore",
+      "sha256": "bfc70df0a5a52d08512cb68fedf1fbe721908981af7e965f13f9000b8465c576"
+    },
+    {
+      "byteLength": 55,
+      "mode": "0644",
+      "path": "skills/architecture-compass/assets/repository-bootstrap/vscode-extensions.json",
+      "sha256": "1abd419710a54b031871501dbfee2480c0882522f3535e18d0204ab6be7c0953"
+    },
+    {
+      "byteLength": 47,
+      "mode": "0644",
+      "path": "skills/architecture-compass/assets/repository-bootstrap/vscode-settings.json",
+      "sha256": "6ae024ca4e56318b98eddd99cb7388da78624b6e2f1b866651920522ffde3bdd"
+    },
+    {
+      "byteLength": 17551,
+      "mode": "0644",
+      "path": "skills/architecture-compass/assets/setup-report-template.md",
+      "sha256": "3d5caa2cfc90eaf0318558af7a480a8a108b5632a2ef31db849c8e7600871612"
+    },
+    {
+      "byteLength": 17103,
       "mode": "0644",
       "path": "skills/architecture-compass/assets/shared-quality-adoption-recipes.md",
-      "sha256": "f7e75301bf081ec578630eb2c9ac1feec0cd425128cad6d27a3fb02ac5a4b43e"
+      "sha256": "9cd835a448fa88b0ea752c10ab61ec10372d63f969b1717c72497384799e0e58"
     },
     {
       "byteLength": 6103,
@@ -1041,10 +1071,10 @@
       "sha256": "22037f24e84ccedd190e0520b0889a262af8f109cb70a7d5286d8a300eaccd8e"
     },
     {
-      "byteLength": 19768,
+      "byteLength": 20294,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-036-keep-architecture-compass-portable-through-host-adapters.guide.md",
-      "sha256": "c7fe243b1df1d36e06c078288912c8fce529388fa6279b546a33d68af96d0a21"
+      "sha256": "d0dcf7147a945d20cd860f2934cacfb8c5eca03a4d4cc0e04d8a670b759cc421"
     },
     {
       "byteLength": 4323,
@@ -1257,10 +1287,10 @@
       "sha256": "8ac4eaf5cc3d8beb65e2cc4bf8d57360a245eb54bd298f7a3a8fdef5ffe4360f"
     },
     {
-      "byteLength": 10899,
+      "byteLength": 10879,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-048-persist-approved-governance-before-planned-architecture-refactors.guide.md",
-      "sha256": "a662317cdfb3e8fb61696bf3e5786a2587967aa166434b48cb2b1e7f3b649e44"
+      "sha256": "aa5e3753125d85da3e77d09afd02a27595e395cacb2a8b031153ce69459d33b5"
     },
     {
       "byteLength": 8938,
@@ -1329,10 +1359,10 @@
       "sha256": "932d1c91ff319336c29afe44724837d882335f810ef0c711ea110167443df38b"
     },
     {
-      "byteLength": 4537,
+      "byteLength": 4497,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-052-persist-agent-governance-through-host-neutral-repository-surfaces.guide.md",
-      "sha256": "17626c05ab37aad6b9ced29c7f0fbfb0f4e4102dcd9891746b0dcf64dddf3bde"
+      "sha256": "3f8a9dabb841614f675fffb6938378c85d35066384936d9cd204b4ac0c00b415"
     },
     {
       "byteLength": 7154,
@@ -1545,22 +1575,22 @@
       "sha256": "40890b255471e9e4f21e4c4ee49bf5d2db8da5b1d423b7baf686e0a24d94c988"
     },
     {
-      "byteLength": 17516,
+      "byteLength": 17524,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-064-preserve-approved-scope-through-capability-aware-planning.guide.md",
-      "sha256": "2529d4c113e0ccb4a7219d932e162e82d955ad203d59699ee54633089eeab0aa"
+      "sha256": "7b5e89109a9c962f6e9e56f671f68057ce0ff057a714902d714718637a85d420"
     },
     {
-      "byteLength": 9221,
+      "byteLength": 9229,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-064-preserve-approved-scope-through-capability-aware-planning.long.md",
-      "sha256": "3cdd3dbad64b16d42db2f98896ee3b93914800e3d6bc02d5b679eb2fdf2f986f"
+      "sha256": "7719529dd6a3030a78010d966b6c27cb8f3b661a9bbe95cac0835fc69eb2b8d8"
     },
     {
-      "byteLength": 2615,
+      "byteLength": 2623,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-064-preserve-approved-scope-through-capability-aware-planning.short.md",
-      "sha256": "9e095f6a44a9d78928aeed56bcc5d367284b5da2b31147cf6303549d0b2c5993"
+      "sha256": "932d63e1c5ef51be558ee5367953d915454acaed26ad711c91bde197c483354a"
     },
     {
       "byteLength": 9269,
@@ -1635,10 +1665,10 @@
       "sha256": "16fba1f41aac19375ce0a32a86067e0770795c784edc2aad9e089d3a6ddbce5c"
     },
     {
-      "byteLength": 18613,
+      "byteLength": 19619,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.guide.md",
-      "sha256": "73ee547e20ac1a47c5f0944c0229aab143bdf0ae48b74405857b75ec077e5b8f"
+      "sha256": "7c477250ad58cfc91a5820ad9bcafd4d8768e5d5e6cd2dd5a66aa2704230ab4f"
     },
     {
       "byteLength": 10055,
@@ -1671,16 +1701,70 @@
       "sha256": "764285242dc5d26a08bd939e6a70e5c77a737a777e78ccdfb82d81a6c6eed1da"
     },
     {
-      "byteLength": 58162,
+      "byteLength": 18426,
       "mode": "0644",
-      "path": "skills/architecture-compass/references/adr-catalog.md",
-      "sha256": "b9ccf159b42eee913724b5bfe84edf2d44ecf863860163984c60795507d74dd6"
+      "path": "skills/architecture-compass/references/ac-adr-071-run-repository-bootstrap-during-setup.guide.md",
+      "sha256": "7a718f4dc4127e81148400602c54a0a8efb35e596f8991f6ae08669a050f9367"
     },
     {
-      "byteLength": 6988,
+      "byteLength": 11815,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-071-run-repository-bootstrap-during-setup.long.md",
+      "sha256": "4aecb280fc7204a55e173e29756e0a4283e1f0536247a8c59501ac434af24d4d"
+    },
+    {
+      "byteLength": 1689,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-071-run-repository-bootstrap-during-setup.short.md",
+      "sha256": "4295d39a64a7354c36fad3b6b1f40f38b86bc5d8575b49cb31a015046250aea2"
+    },
+    {
+      "byteLength": 2368,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-072-own-shared-editing-defaults-in-the-repository.guide.md",
+      "sha256": "a3f153157b9a2acb7f90db3b5a3a2256c9e6af2ccdd079313c7c0cd46fa8ce3c"
+    },
+    {
+      "byteLength": 2033,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-072-own-shared-editing-defaults-in-the-repository.long.md",
+      "sha256": "061e7730053b4add94e97987688770c39c93da94800c6cb4c044b0f26fa3efbf"
+    },
+    {
+      "byteLength": 1239,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-072-own-shared-editing-defaults-in-the-repository.short.md",
+      "sha256": "fee95a0938da4f04fcbae50587b4c28644c51afd1491f0a2b188281767533635"
+    },
+    {
+      "byteLength": 1880,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-073-own-git-path-and-line-ending-defaults-in-the-repository.guide.md",
+      "sha256": "24c130bcf8ab0bdb27fc87c7a28271e45dcb850de5c70e3eebb26f46bd0af172"
+    },
+    {
+      "byteLength": 2048,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-073-own-git-path-and-line-ending-defaults-in-the-repository.long.md",
+      "sha256": "012d398ae5babcae2a83a765826a8e77ebc54c60f18109e0080a1d5be54b6ae8"
+    },
+    {
+      "byteLength": 1324,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-073-own-git-path-and-line-ending-defaults-in-the-repository.short.md",
+      "sha256": "c2601e7fe01bb77c0105340028eb0167916a902136e6a34edced05e2668f7b6e"
+    },
+    {
+      "byteLength": 59743,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/adr-catalog.md",
+      "sha256": "cddd885c6b1b99723324fa40f0874641521c374d50ee37a733aef568c55fa5cf"
+    },
+    {
+      "byteLength": 6968,
       "mode": "0644",
       "path": "skills/architecture-compass/references/internal/internal-adr-001-resolve-persistence-surfaces-before-writes.guide.md",
-      "sha256": "a82fa81b2696aa39c8f312ce0efca2f5c11ffbd4e2b6b9ab2284cef791eea612"
+      "sha256": "bf38d32d20df597d210d1916ff35607d48a5db8b0c64fe1bc29d98a990313de8"
     },
     {
       "byteLength": 11441,
@@ -1713,10 +1797,10 @@
       "sha256": "ea0db8a05d1136d3774a9d0bd4bfd087c14a4b7763b0abd0cb34ff45214bf599"
     },
     {
-      "byteLength": 7386,
+      "byteLength": 7306,
       "mode": "0644",
       "path": "skills/architecture-compass/references/internal/internal-adr-index.md",
-      "sha256": "0282f00a5c522ac6c1578a13cb5e4ac2c1d6e0d92f3e6d0ebd5bb9357d3abb18"
+      "sha256": "4bc3155c999ff602f2886f26c428ad5a8449de640352cf0ed37c7f8abd7d7ffe"
     },
     {
       "byteLength": 8643,
@@ -2957,9 +3041,9 @@
   ],
   "plugin": {
     "id": "stark-ai-developer",
-    "version": "1.24.1"
+    "version": "1.25.0"
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "f5e64e4deed64d7aba6cb5603cdd1018d381be8dfc0f5b0e9ab77b6e93ffa1c9"
+  "treeHash": "729d0dfb08081984dab45e796a9799e7b2a05a807c181dc5676a661a3865e0fe"
 }
