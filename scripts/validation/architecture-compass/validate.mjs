@@ -1634,9 +1634,9 @@ for (const required of [
     fail(`${skillRel}: missing workflow invariant ${JSON.stringify(required)}`);
   }
 }
-// Current runtime surfaces must not reintroduce the superseded conversation stop.
-// Historical ADRs and locked evaluation baselines intentionally retain old wording.
+
 const lifecycleGuidePath = path.join(referencesDir, `${expectedStems.get(71)}.guide.md`);
+
 for (const currentFile of [
   skillFile,
   path.join(
