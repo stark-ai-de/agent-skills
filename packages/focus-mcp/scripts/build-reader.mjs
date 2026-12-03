@@ -41,14 +41,20 @@ const [template, css] = await Promise.all([
 ]);
 
 const javascript = result.outputFiles.find((file) => file.path.endsWith(".js"))?.text;
+
 if (!javascript) {
   throw new Error("Missing Reader JavaScript bundle");
 }
+
 const sdkCss = result.outputFiles.find((file) => file.path.endsWith(".css"))?.text ?? "";
+
 const sdkStyles = await compile('@import "@openai/apps-sdk-ui/css";', {
   base: root,
-  onDependency: () => {},
+  onDependency: () => {
+    // The full build does not use a dependency watcher.
+  },
 });
+
 const compiledCss = sdkStyles.build(["flex", "inline-flex", "items-center", "justify-center"]);
 
 const html = template

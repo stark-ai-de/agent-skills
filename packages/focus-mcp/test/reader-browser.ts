@@ -152,13 +152,14 @@ const lateOpening = async (resultFirst: boolean) => {
 
 const checkHostLayouts = async () => {
   const source = "Grüße aus Köln – Äpfel & Öl.";
-  const formatted = "**Grü**ße **au**s **Kö**ln – **Äpf**el & Öl.";
-  for (const width of [390, 706]) {
-    for (const theme of ["light", "dark"] as const) {
-      const reader = await openReader(width, theme);
-      try {
+  const formattedGerman = "**Grü**ße **au**s **Kö**ln – **Äpf**el & Öl.";
+
+  const checkLayout = async (width: number, theme: "light" | "dark") => {
+    const reader = await openReader(width, theme);
+
+    try {
         await reader.host.sendToolInput({ arguments: { markdown: source, options } });
-        await reader.host.sendToolResult(result(formatted, source, options));
+        await reader.host.sendToolResult(result(formattedGerman, source, options));
         await until(() => !reader.copyFormatted.disabled, "Reader did not hydrate");
         const root = reader.doc.documentElement;
         check(root.style.colorScheme === theme, `Missing ${theme} host theme`);
@@ -174,19 +175,25 @@ const checkHostLayouts = async () => {
         Object.defineProperty(reader.clipboard, "clipboard", {
           configurable: true,
           value: {
-            writeText: async (value: string) => {
+            writeText: (value: string) => {
               copied.push(value);
+
+              return Promise.resolve();
             },
           },
         });
         reader.copyOriginal.click();
         reader.copyFormatted.click();
-        check(copied[0] === source && copied[1] === formatted, "German clipboard bytes changed");
-      } finally {
-        await reader.close();
-      }
+        check(copied[0] === source && copied[1] === formattedGerman, "German clipboard bytes changed");
+    } finally {
+      await reader.close();
     }
-  }
+  };
+
+  await checkLayout(390, "light");
+  await checkLayout(390, "dark");
+  await checkLayout(706, "light");
+  await checkLayout(706, "dark");
 };
 
 try {

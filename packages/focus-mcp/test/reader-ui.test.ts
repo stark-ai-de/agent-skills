@@ -114,7 +114,7 @@ test("built Reader handles opening replays, retry, protected markup, control cha
   );
 
   let browserError = "";
-  child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+  child.stderr.setEncoding("utf-8").on("data", (chunk: string) => {
     browserError = (browserError + chunk).slice(-4096);
   });
   const closed = once(child, "close");

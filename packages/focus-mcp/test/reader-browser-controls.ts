@@ -55,7 +55,9 @@ const originalView = async (reader: Reader) => {
 const queuedRefresh = async (reader: Reader) => {
   increaseRatio(reader);
   await until(() => reader.ratio.value === "70", "SDK slider did not update");
-  await new Promise((resolve) => setTimeout(resolve, 350));
+  const initialDebounce = Promise.withResolvers<boolean>();
+  setTimeout(() => initialDebounce.resolve(true), 350);
+  await initialDebounce.promise;
   increaseRatio(reader);
   increaseRatio(reader);
   const elapsed = Promise.withResolvers<boolean>();
