@@ -23,7 +23,7 @@ Variants: [Short](ac-adr-069-require-shared-code-quality-with-explicit-toolchain
 
 This guide is non-normative. Read Long for obligations; use this sequence within the selected workflow and existing target authority.
 
-Contents: [Applicability](#applicability-and-local-mapping) · [Installation](#install-the-reviewed-package) · [Configuration](#configure-one-policy-owner) · [Ownership](#shared-policy-and-consumer-extensions) · [Migration](#qualify-compatibility-and-migrate-existing-debt) · [Toolchain](#typescript-package-runtime-and-build-ownership) · [Proof](#proof-and-update-checklist).
+Contents: [Applicability](#applicability-and-local-mapping) · [Installation](#install-the-reviewed-package) · [Configuration](#configure-one-policy-owner) · [Ownership](#shared-policy-and-consumer-extensions) · [Shared commands](#use-the-shared-quality-commands) · [Migration](#qualify-compatibility-and-migrate-existing-debt) · [Toolchain](#typescript-package-runtime-and-build-ownership) · [Proof](#proof-and-update-checklist) · [Editor integration](#editor-integration).
 
 Use [the complete adoption recipes](../assets/shared-quality-adoption-recipes.md) for a new Node consumer, an existing-debt baseline wrapper, required CI, daily report/fix/prune usage, and reviewed policy/path migrations. Record the resulting implementation handoff in the existing setup report; do not create another evidence ledger.
 
@@ -42,7 +42,7 @@ Governance acceptance is not installed or active enforcement. Record source-insp
 
 ### Install the reviewed package
 
-The reviewed public source is [servrox/code-quality at `28e1af8201a2e06692caf1a51c38d8a024899fd2`](https://github.com/servrox/code-quality/tree/28e1af8201a2e06692caf1a51c38d8a024899fd2). The installation below pins this source commit, which retains the exported-arrow function-budget fix and provides package version `0.1.0` under Apache-2.0. Its public npm publication configuration does not prove that a registry release is available; this recipe consumes the exact Git source.
+The legacy recipe uses the reviewed public source [servrox/code-quality at `28e1af8201a2e06692caf1a51c38d8a024899fd2`](https://github.com/servrox/code-quality/tree/28e1af8201a2e06692caf1a51c38d8a024899fd2). The installation below pins this source commit, which retains the exported-arrow function-budget fix and provides package version `0.1.0` under Apache-2.0. Its public npm publication configuration does not prove that a registry release is available; this recipe consumes the exact Git source.
 
 ```sh
 pnpm add -D '@servrox/code-quality@git+https://github.com/servrox/code-quality.git#28e1af8201a2e06692caf1a51c38d8a024899fd2' \
@@ -120,6 +120,12 @@ These optional analyses are selected from repository evidence; their package exp
 
 The reviewed modularity defaults are eight top-level functions, five explicit ESM exports or CommonJS object properties, and 300 physical lines per file (500 for test/spec files). They are team policy and syntax-based signals, not proof of cohesion. Change a reusable threshold or fix a missed syntax case upstream with failing/passing fixtures and the package's verification gate. Keep a deliberate package entrypoint exception local and exact, preserving unrelated function/file limits. Adopt the resulting immutable commit and lockfile only after consumer fixtures prove the rule executes and each exception stays bounded.
 
+### Use the shared quality commands
+
+With a reviewed release or commit whose CLI help documents the built-in `--scope all`, use the maintained-source workflow in the [adoption recipes](../assets/shared-quality-adoption-recipes.md#shared-cli-workflow). The package owns the standard commands and the fallback scope. Each consumer owns its maintained lint and format roots, native exclusions and custom scopes. A configured `scopes.all` takes precedence.
+
+Use unscoped `quality:check` for the full suite and required CI. Named scopes, explicit paths and changed-file checks cover lint and formatting only, including `--scope all`. Run `quality:fix` explicitly for authorized lint and format fixes, then rerun the full check. Reconcile script collisions and callers before applying the preview, preserving required wrapper checks. Keep a required manifest pin when wiring the script, and use only commands and tool versions supported by that pin. The Git pin in the installation example above belongs to the legacy workflow.
+
 ### Qualify compatibility and migrate existing debt
 
 Before Oxc adoption, inventory current rules, parsers, plugins, processors, resolvers, formatting, inline suppressions, editors and CI exit behavior. Preserve their required coverage. Record an existing/current owner, required capability, evidenced gap, chosen shared policy, exact exception if needed, local ADR impact and focused proof. A technically unsupported file remains covered by its current owner or explicitly unqualified; a green empty scan is not evidence.
@@ -144,6 +150,7 @@ Use the target's `packageManager`, workspace membership and one lockfile. In an 
 
 - Inspect the packed/installed exports from a clean consumer and the immutable source pin; verify one frozen lockfile and no implicit runtime installation.
 - Run actual lint/format commands over all declared maintained source boundaries, compiler checks, framework/build checks and applicable behavior tests.
+- In a disposable consumer, run the generated `quality:fix` and a focused fix. Verify the changed files against the declared roots and native ignores.
 - Exercise a real forbidden source example and an allowed example; for migrations also prove new findings, increasing metrics, malformed reports and process failures reject through the wrapper.
 - Verify compatibility exceptions, generated/vendor exclusions, entrypoints and framework scopes explicitly.
 - Record local and hosted CI evidence separately with exact candidate, commands, source scope, tool/config/lockfile identity and limitations.

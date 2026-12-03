@@ -2,11 +2,21 @@
 
 > Derived, non-normative asset. The applicable canonical Long ADRs prevail if this example conflicts or drifts. Adapt source paths and CI ownership to the inspected target.
 
-Use these non-normative recipes with [AC-ADR-069 Long](../references/ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.long.md) and its [installation/configuration Guide](../references/ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.guide.md). Select the authorized workflow first. `setup` records governance and the handoff; implementation uses an already-authorized `refactor`. `audit` remains read-only.
+Use these non-normative recipes with [AC-ADR-069 Long](../references/ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.long.md) and its [installation/configuration Guide](../references/ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.guide.md). Select the authorized workflow first. For quality adoption, `setup` records governance and the implementation handoff; package, command and CI changes use an already-authorized `refactor`. `audit` remains read-only.
 
-Contents: [New repository](#new-repository) · [Existing debt](#existing-repository-with-debt) · [Consumer wrapper](#minimal-baseline-wrapper) · [CI](#ci-and-rejecting-proof) · [Daily use](#daily-use) · [Updates and moves](#policy-updates-and-file-moves).
+Contents: [Shared CLI](#shared-cli-workflow) · [New repository](#new-repository) · [Existing debt](#existing-repository-with-debt) · [Consumer wrapper](#minimal-baseline-wrapper) · [CI](#ci-and-rejecting-proof) · [Daily use](#daily-use) · [Updates and moves](#policy-updates-and-file-moves).
+
+## Shared CLI workflow
+
+1. Inspect the selected immutable release or Git commit. Use this workflow once its CLI help documents the built-in `--scope all`. The legacy sections below use the older Git pin from the Guide.
+2. Run the selected release's `code-quality setup` or `repair` preview. Before applying it, reconcile proposed script names with existing commands and their CI, hook and runbook callers. Automatic fix-script migration covers only the exact old `code-quality fix`; resolve customized commands explicitly and preserve distinct checks. Apply compatible changes under the consumer's accepted pin policy. Where the manifest must retain an immutable pin, keep the reviewed pin and manually merge only required peers and scripts supported by that pin, including `"quality:fix": "code-quality fix --scope all"` when qualified. Preserve required consumer wrappers and migrate superseded callers in the same change.
+3. Configure the maintained roots, tool-native exclusions and existing required checks. With a custom `scopes.all`, verify the scope it actually selects. Run `quality:report` before deciding how to handle existing findings. Use an existing approved baseline. For a reviewed initial allowance, configure its gate-specific path and run `pnpm exec code-quality baseline create GATE`. Use the existing gate if it enforces additional history or migration controls.
+4. Run `pnpm run quality:check`, explicitly apply authorized `pnpm run quality:fix`, and rerun `pnpm run quality:check`. For a focused fix append `-- src/` or `--scope NAME`; these override the default selection, including a custom `scopes.all`. Use `code-quality baseline prune GATE` only for an explicitly reviewed baseline reduction.
+5. In a disposable consumer, verify root and focused fixes, applicable exclusions, and a real new violation that fails the full check. Named scopes, explicit paths and changed-file checks run lint and formatting only, including `--scope all`. Run unscoped `quality:check` for all five built-in gates and required repository extensions, plus the consumer's other required gates, in CI after the frozen install.
 
 ## New repository
+
+This example uses the legacy Git pin from the Guide. Use the shared CLI workflow above with a compatible release.
 
 1. Map the provider decision to accepted local governance. Inventory all maintained source, tests and helpers.
 2. Install the Guide's reviewed full Git SHA and exact peers. Create its shared Oxlint and Oxfmt configurations.
@@ -246,7 +256,7 @@ Keep raw Oxlint diagnostics available during investigation: `pnpm exec oxlint --
 
 ## Daily use
 
-Expose one discoverable command for each task. The `agent-skills` consumer uses:
+For the legacy wrapper, expose one discoverable command for each task. The `agent-skills` consumer uses:
 
 | Task                        | Command                                       | Write effect                          |
 | --------------------------- | --------------------------------------------- | ------------------------------------- |
