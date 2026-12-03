@@ -1,3 +1,4 @@
+import { mountReaderControls, renderReaderRatio, renderReaderView } from "./view.js";
 import { $, inputElement, textAreaElement, buttonElement } from "./elements.js";
 import { bindCopyActions } from "./copy.js";
 import { App } from "@modelcontextprotocol/ext-apps";
@@ -8,7 +9,7 @@ import { renderSafeMarkdown } from "./render.js";
 import { permanentFailure, parseBridgeInput, parseBridgeResult } from "./validation.js";
 
 const app = new App(
-  { name: "stark AI Focus Reader", version: "1.0.2" },
+  { name: "stark AI Focus Reader", version: "1.0.3" },
   { tools: {} },
   { strict: true },
 );
@@ -36,15 +37,16 @@ const reader = new ReaderController(async ({ markdown, options }, signal) => {
   return parsed;
 });
 
+mountReaderControls();
+
 const status = $("status");
 const preview = $("preview");
-const ratio = inputElement("ratio");
-const ratioOutput = $("ratio-output");
+const ratio = $("ratio");
 const minimum = inputElement("minimum");
 const source = textAreaElement("source");
 
 const updateCopyActions = bindCopyActions(reader);
-const viewInputs = document.querySelectorAll<HTMLInputElement>("input[name=view]");
+const view = $("view");
 const reset = buttonElement("reset");
 
 let lastSource: string | undefined;
@@ -54,8 +56,12 @@ const render = () => {
   const state = reader.snapshot();
   status.textContent = localized(statusKeys.get(state.status));
   preview.replaceChildren(renderSafeMarkdown(state.displayMarkdown, document, readerLanguage()));
-  ratio.value = String(draftRatio ?? state.options.prefixRatio);
-  ratioOutput.textContent = ratio.value;
+  renderReaderRatio(
+    ratio,
+    draftRatio ?? state.options.prefixRatio,
+    !state.canRecompute,
+    changeRatio,
+  );
   minimum.value = String(state.options.minWordLength);
 
   if (state.original !== lastSource) {
@@ -65,13 +71,9 @@ const render = () => {
 
   $("retry").hidden = !state.canRetry || state.loading;
 
-  for (const input of viewInputs) {
-    input.checked = (input.value === "formatted") === state.options.enabled;
-    input.disabled = !state.canRecompute;
-  }
+  renderReaderView(view, state.options.enabled, !state.canRecompute, changeView);
 
   reset.disabled = !state.canRecompute;
-  ratio.disabled = !state.canRecompute;
   minimum.disabled = !state.canRecompute;
   updateCopyActions(state);
 };
@@ -141,13 +143,11 @@ const refreshRatio = () => {
   }
 };
 
-for (const input of viewInputs) {
-  input.addEventListener("change", () => {
-    commitRatio();
-    reader.setEnabled(input.value === "formatted");
-    refreshView();
-  });
-}
+const changeView = (enabled: boolean) => {
+  commitRatio();
+  reader.setEnabled(enabled);
+  refreshView();
+};
 
 ratio.addEventListener("pointerdown", () => {
   pointerRatio = true;
@@ -165,15 +165,16 @@ ratio.addEventListener("pointercancel", () => {
   render();
 });
 
-ratio.addEventListener("input", () => {
-  draftRatio = Number(ratio.value);
-  ratioOutput.textContent = ratio.value;
+const changeRatio = (value: number) => {
+  draftRatio = value;
+  const state = reader.snapshot();
+  renderReaderRatio(ratio, value, !state.canRecompute, changeRatio);
 
   if (!pointerRatio) {
     clearTimeout(keyboardTimer);
     keyboardTimer = setTimeout(refreshRatio, 300);
   }
-});
+};
 
 minimum.addEventListener("change", () => {
   if (minimum.value === "" || !minimum.reportValidity()) {

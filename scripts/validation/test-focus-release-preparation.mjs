@@ -85,10 +85,10 @@ const rehearsal = [...preflight, rollback, checkTarget, promote, checkCandidate]
 
 const vercelStub = `#!/bin/bash
 set -eu
-echo "$3 $4" >> trace
-case "$3" in
+echo "$1 $2" >> trace
+case "$1" in
   rollback) echo target > active; [[ "$SCENARIO" != failed-rollback ]] ;;
-  promote) [[ "$4" == dpl_candidate && "$SCENARIO" != failed-promotion ]]
+  promote) [[ "$2" == dpl_candidate && "$SCENARIO" != failed-promotion ]]
            if [[ "$SCENARIO" != wrong-restored-alias ]]; then echo candidate > active; fi ;;
   *) exit 2 ;;
 esac
@@ -106,6 +106,7 @@ while (( $# )); do
     --observation) observation=$2 ;;
     --candidate) test -f "$2" ;;
     --zipSha256) ;;
+    --protected) shift; continue ;;
     *) exit 2 ;;
   esac
   shift 2
@@ -121,7 +122,7 @@ if [[ -n "$observation" ]]; then echo observed > "$observation"; fi
 
 const prepareRollbackFixture = (dir) => {
   const write = (name, value) => writeFileSync(path.join(dir, name), value, { mode: 0o700 });
-  write("pnpm", vercelStub);
+  write("vercel", vercelStub);
   write("node", qualificationStub);
   write("git", "#!/bin/sh\nexit 0\n");
   write("active", "candidate\n");

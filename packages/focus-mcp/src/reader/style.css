@@ -3,8 +3,9 @@
   font:
     16px/1.55 system-ui,
     sans-serif;
-  --accent: #6d5bd0;
-  --surface: color-mix(in srgb, Canvas 94%, CanvasText);
+  --accent: #339cff;
+  --surface: light-dark(#f3f3f3, #181818);
+  --reader-border: light-dark(#dfdfdf, #393939);
 }
 * {
   box-sizing: border-box;
@@ -123,4 +124,39 @@ input:disabled {
   button {
     width: 100%;
   }
+}
+
+main {
+  max-width: 46rem;
+}
+.view-toggle {
+  width: fit-content;
+  gap: 0;
+  padding: 4px;
+  border-radius: 999px;
+  background: light-dark(#ededed, #303030);
+}
+.view-toggle label {
+  position: relative;
+  padding: 5px 13px;
+  border-radius: 999px;
+}
+.view-toggle label:has(:checked) {
+  background: light-dark(#ffffff, #414141);
+}
+.view-toggle input {
+  position: absolute;
+  opacity: 0;
+}
+.view-toggle label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+#preview,
+textarea,
+#minimum {
+  border: 1px solid var(--reader-border);
+  border-radius: 12px;
+}
+[hidden] {
+  display: none !important;
 }

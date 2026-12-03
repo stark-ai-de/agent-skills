@@ -110,9 +110,13 @@ test("built Reader handles opening replays, retry, protected markup, control cha
       `--user-data-dir=${profile}`,
       url,
     ],
-    { stdio: "ignore" },
+    { stdio: ["ignore", "ignore", "pipe"] },
   );
 
+  let browserError = "";
+  child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+    browserError = (browserError + chunk).slice(-4096);
+  });
   const closed = once(child, "close");
   t.after(async () => {
     child.kill();
@@ -128,5 +132,5 @@ test("built Reader handles opening replays, retry, protected markup, control cha
     setTimeout(20_000, "Reader browser fixture timed out", { signal: t.signal, ref: false }),
   ]);
 
-  assert.equal(outcome, "ok");
+  assert.equal(outcome, "ok", browserError);
 });

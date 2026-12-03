@@ -124,8 +124,8 @@ const retryAndCopy = async (reader: Reader) => {
     writes.length === 2 && writes[0] === corrected && writes[1] === formatted,
     "Clipboard changed source or formatted Markdown",
   );
-  reader.element<HTMLInputElement>('input[value="original"]').click();
-  reader.element<HTMLInputElement>('input[value="formatted"]').click();
+  reader.element<HTMLButtonElement>('[role="radio"]:nth-of-type(1)').click();
+  reader.element<HTMLButtonElement>('[role="radio"]:nth-of-type(2)').click();
   check(
     !reader.copyFormatted.disabled &&
       reader.preview.querySelector("strong")?.textContent === "Corr",
@@ -150,10 +150,50 @@ const lateOpening = async (resultFirst: boolean) => {
   }
 };
 
+const checkHostLayouts = async () => {
+  const source = "Grüße aus Köln – Äpfel & Öl.";
+  const formatted = "**Grü**ße **au**s **Kö**ln – **Äpf**el & Öl.";
+  for (const width of [390, 706]) {
+    for (const theme of ["light", "dark"] as const) {
+      const reader = await openReader(width, theme);
+      try {
+        await reader.host.sendToolInput({ arguments: { markdown: source, options } });
+        await reader.host.sendToolResult(result(formatted, source, options));
+        await until(() => !reader.copyFormatted.disabled, "Reader did not hydrate");
+        const root = reader.doc.documentElement;
+        check(root.style.colorScheme === theme, `Missing ${theme} host theme`);
+        check(
+          reader.frame.clientWidth === width && root.scrollWidth <= root.clientWidth,
+          `Overflow at ${width}px (${theme}): ${root.scrollWidth}`,
+        );
+        check(
+          reader.preview.textContent.trim() === source,
+          "Reader changed the visible German text",
+        );
+        const copied: string[] = [];
+        Object.defineProperty(reader.clipboard, "clipboard", {
+          configurable: true,
+          value: {
+            writeText: async (value: string) => {
+              copied.push(value);
+            },
+          },
+        });
+        reader.copyOriginal.click();
+        reader.copyFormatted.click();
+        check(copied[0] === source && copied[1] === formatted, "German clipboard bytes changed");
+      } finally {
+        await reader.close();
+      }
+    }
+  }
+};
+
 try {
   await lateOpening(false);
   await lateOpening(true);
   await exerciseControls();
+  await checkHostLayouts();
   await fetch("/result", { method: "POST", body: "ok" });
 } catch (error) {
   await fetch("/result", { method: "POST", body: String(error) });

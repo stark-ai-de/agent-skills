@@ -82,6 +82,7 @@ jobs:
         uses: ./.github/actions/focus-test-runtime
       - if: inputs.operation == 'prepare'
         run: pnpm run validate:focus-mcp
+      - run: bash packages/focus-mcp/scripts/install-vercel-cli.sh
       - name: Check the project linked to the protected environment
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -90,7 +91,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$VERCEL_ORG_ID" && test -n "$VERCEL_PROJECT_ID"
-          pnpm dlx vercel@50.3.0 pull --yes --environment=production --token "$VERCEL_TOKEN" --scope servrox-solutions
+          vercel pull --yes --environment=production --token "$VERCEL_TOKEN" --scope servrox-solutions
           node -e 'const p=require("./.vercel/project.json"); if(p.projectId!==process.env.VERCEL_PROJECT_ID || p.orgId!==process.env.VERCEL_ORG_ID || p.projectName!=="stark-ai-focus-mcp") throw new Error("unexpected linked Vercel project")'
       - name: Build the complete prebuilt service once
         if: inputs.operation == 'prepare'
@@ -99,7 +100,8 @@ jobs:
           SOURCE_REVISION: ${{ inputs.commit }}
         run: |
           set -euo pipefail
-          pnpm dlx vercel@50.3.0 build --prod --token "$VERCEL_TOKEN" --scope servrox-solutions
+          vercel build --prod --token "$VERCEL_TOKEN" --scope servrox-solutions
+          node packages/focus-mcp/scripts/check-build-output.mjs
           python3 - <<'PYTHON'
           from pathlib import Path
           root = Path('.vercel/output').resolve()
@@ -148,14 +150,15 @@ jobs:
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/deploy-focus-mcp.yml" \
             --signer-digest "$GITHUB_SHA" --source-digest "$GITHUB_SHA" --source-ref "$GITHUB_REF" --deny-self-hosted-runners
           tar --extract --file prepared/focus-mcp-build.tar --no-same-owner .vercel/output
-          url=$(pnpm dlx vercel@50.3.0 deploy --prebuilt --prod --skip-domain --env "FOCUS_MCP_ARTIFACT_DIGEST=sha256:$BUILD_SHA256" --token "$VERCEL_TOKEN" --scope servrox-solutions)
-          [[ "$url" =~ ^https://stark-ai-focus-mcp-[a-z0-9-]+\.vercel\.app$ ]]
+          vercel deploy --prebuilt --prod --skip-domain --env "FOCUS_MCP_ARTIFACT_DIGEST=sha256:$BUILD_SHA256" --token "$VERCEL_TOKEN" --scope servrox-solutions --yes > "$RUNNER_TEMP/focus-deployment.json"
+          url=$(jq -er '.deployment.url' "$RUNNER_TEMP/focus-deployment.json")
+          [[ "$url" =~ ^https://[a-z0-9-]+\.vercel\.app$ ]]
           deployment_id=$(curl --fail --silent --show-error --header "Authorization: Bearer $VERCEL_TOKEN" \
             "https://api.vercel.com/v13/deployments/${url#https://}?teamId=$VERCEL_ORG_ID" \
             | jq --exit-status --raw-output --arg project "$VERCEL_PROJECT_ID" --arg url "${url#https://}" 'select(.projectId == $project and .readyState == "READY" and .target == "production" and .url == $url) | .id')
           qualify=(node packages/focus-mcp/scripts/qualify-endpoint.mjs --deploymentUrl "$url" --deploymentId "$deployment_id" --serviceDigest "sha256:$BUILD_SHA256" --sourceRevision "$SOURCE_REVISION")
-          "${qualify[@]}" --endpoint "$url/mcp" --output staged.json
-          pnpm dlx vercel@50.3.0 promote "$deployment_id" --yes --token "$VERCEL_TOKEN" --scope servrox-solutions
+          "${qualify[@]}" --protected --endpoint "$url/mcp" --output staged.json
+          vercel promote "$deployment_id" --yes --token "$VERCEL_TOKEN" --scope servrox-solutions
           "${qualify[@]}" --endpoint "${LIVE_ORIGIN%/}/mcp" --output focus-mcp-qualification.json
       - if: inputs.operation == 'deploy'
         uses: actions/attest@v4
@@ -181,6 +184,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24.18.0 }
       - run: pnpm install --frozen-lockfile
+      - run: bash packages/focus-mcp/scripts/install-vercel-cli.sh
       - name: Verify the signed target and every supported Reader before and after rollback
         env:
           GH_TOKEN: ${{ github.token }}
