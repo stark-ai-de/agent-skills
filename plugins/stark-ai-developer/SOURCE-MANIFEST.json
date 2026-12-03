@@ -1797,10 +1797,10 @@
       "sha256": "ea0db8a05d1136d3774a9d0bd4bfd087c14a4b7763b0abd0cb34ff45214bf599"
     },
     {
-      "byteLength": 7366,
+      "byteLength": 7306,
       "mode": "0644",
       "path": "skills/architecture-compass/references/internal/internal-adr-index.md",
-      "sha256": "7380a4f69f41f8aa292ccfafaa5d3857c1c8d58346696283b42147e2ea1789f5"
+      "sha256": "4bc3155c999ff602f2886f26c428ad5a8449de640352cf0ed37c7f8abd7d7ffe"
     },
     {
       "byteLength": 8643,
@@ -3045,5 +3045,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "2f5f29b4728de4acbb367fc4392b59fff5952541342858d24ee6daff9b09ba5c"
+  "treeHash": "bd0d1937d9d4b3d70f0b1fa1de1780a9790b41170da9d1ac2f838bf536dba0ea"
 }
