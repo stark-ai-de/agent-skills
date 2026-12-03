@@ -74,6 +74,7 @@ Focused workflow and lifecycle cases:
 - `cases/ambiguous-workflow-selection.md`
 - `cases/agent-initiated-audit-authority.md`
 - `cases/setup-coverage-matrix.md`
+- `cases/setup-repository-bootstrap.md`
 - `cases/audit-strict-read-only.md`
 - `cases/refactor-governance-boundary.md`
 - `cases/plan-mode-lifecycle.md`

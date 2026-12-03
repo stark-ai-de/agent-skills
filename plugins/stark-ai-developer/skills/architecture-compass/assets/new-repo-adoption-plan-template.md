@@ -9,6 +9,8 @@ Use this after `setup` establishes repository-native governance. It does not ext
 - Setup coverage: `recommended | complete`
 - Repository evidence state: `new | evidence-empty`
 - Foundation candidates evaluated: `AC-ADR-005, AC-ADR-006, AC-ADR-018, AC-ADR-019, AC-ADR-021, AC-ADR-022, AC-ADR-049`
+- Bootstrap candidates in a fresh Git target: `AC-ADR-072, AC-ADR-073`
+- Bootstrap file dispositions and unresolved paths from the setup receipt:
 - Provider-to-local mapping path:
 - Accepted local decisions and unresolved decisions:
 - Protected paths and pre-existing state:
