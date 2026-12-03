@@ -38,13 +38,17 @@ License, ownership, contribution and security files, package manifests, CI, hook
 
 ## ADRs to implement and ship
 
-Use the next available AC-ADR IDs when implementing. Each entry below is a proposed decision, with Short, canonical Long and non-normative Guide.
+The implementation uses AC-ADR-071 for setup, AC-ADR-072 for editing defaults and AC-ADR-073 for Git defaults. Each decision ships with Short, canonical Long and non-normative Guide.
 
 1. **Run repository bootstrap during Architecture Compass setup** (`skill-runtime`, `Adoptable: false`). Make this a reciprocal successor to AC-ADR-064. Carry forward its workflow selection, Plan, authority and persistence rules. Add a bootstrap step and its write scope to both setup coverage modes. Preserve the seven governance candidates and evaluate the two new target decisions as an additional default for a fresh target. Include the missing README rule as part of this setup behavior. Keep the existing Long decision text and fingerprint for AC-ADR-064.
 2. **Own shared editing defaults in the repository** (`target-repository`, `Adoptable: true`). The canonical rule owns portable text defaults and their VS Code workspace adapter. Its Guide gives small starter files and describes how to extend them from local formatter and tool ownership. A repository with an equivalent accepted policy maps to it.
 3. **Own Git path and line-ending defaults in the repository** (`target-repository`, `Adoptable: true`). The canonical rule owns normalization for new content and the handling of repo-local files in shared ignore policy. Its Guide gives starter attributes and ignores, how to verify their effect, and when existing history or tracked content needs a separately governed migration.
 
 Setup records the two target decisions under repository-native IDs and conventions, with provider-to-local mapping and dispositions. An existing accepted equivalent is reused. A pending local decision remains pending. If local governance requires separate acceptance, defer the affected files until that decision is resolved. Provider decisions do not acquire local authority by being bundled.
+
+## Shared quality boundary
+
+The shipped Architecture Compass bootstrap supplies all generic files without a JS/TS toolchain. When separately authorized, use the Code Quality skill to qualify the existing package and reconcile the repository’s quality scripts and their callers. Use the AC-ADR-069 Guide for optional Oxfmt editor integration. The package continues to supply the quality CLI and presets. Its release and exports are independent of this bootstrap.
 
 ## Behavior by repository state
 

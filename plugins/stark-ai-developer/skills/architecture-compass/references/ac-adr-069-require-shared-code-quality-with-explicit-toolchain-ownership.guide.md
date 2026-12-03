@@ -159,3 +159,7 @@ Use the target's `packageManager`, workspace membership and one lockfile. In an 
 - [Reviewed package exports and peer versions](https://github.com/servrox/code-quality/blob/28e1af8201a2e06692caf1a51c38d8a024899fd2/package.json)
 - [Oxc configuration](https://oxc.rs/docs/guide/usage/linter/config.html)
 - [pnpm frozen installs](https://pnpm.io/cli/install)
+
+## Editor integration
+
+The [editing-default ADR](ac-adr-072-own-shared-editing-defaults-in-the-repository.short.md) supplies the generic workspace files through the [Setup procedure](ac-adr-071-run-repository-bootstrap-during-setup.guide.md#setup-procedure). If shared JavaScript or TypeScript quality integration is authorized, verify which formatter owns each language and which config the consumer actually loads. With Oxfmt adopted, recommend the Oxc extension and select it only for the confirmed language scopes. Preserve existing workspace settings and save actions unless an authorized change resolves their ownership. An extension recommendation or editor setting does not prove that the local formatter or required CI gate ran.

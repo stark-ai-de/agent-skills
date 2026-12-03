@@ -209,7 +209,7 @@ Use [AC-ADR-037](ac-adr-037-preserve-target-contracts-and-gate-gateway-extractio
 - [ChatGPT and Codex developer commands](https://learn.chatgpt.com/docs/developer-commands)
 - [ChatGPT Plugins](https://learn.chatgpt.com/docs/plugins)
 - [ChatGPT Skills and Plugins](https://learn.chatgpt.com/docs/skills-and-plugins)
-- [AC-ADR-064 workflow routing Guide](ac-adr-064-preserve-approved-scope-through-capability-aware-planning.guide.md)
+- [AC-ADR-071 workflow routing Guide](ac-adr-071-run-repository-bootstrap-during-setup.guide.md)
 
 ## Revisit
 

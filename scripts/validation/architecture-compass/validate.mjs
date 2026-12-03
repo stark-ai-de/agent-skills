@@ -84,7 +84,7 @@ const allowedCategories = new Set([
 const internalAllowedCategories = new Set([...allowedCategories, "implementation-policy"]);
 const allowedStatuses = new Set(["Accepted", "Superseded"]);
 const skillRuntimeIds = new Set([
-  1, 2, 3, 4, 26, 36, 39, 43, 44, 45, 46, 48, 50, 51, 52, 53, 64, 68,
+  1, 2, 3, 4, 26, 36, 39, 43, 44, 45, 46, 48, 50, 51, 52, 53, 64, 68, 71,
 ]);
 const expectedCategories = new Map([
   [1, "governance"],
@@ -157,8 +157,14 @@ const expectedCategories = new Map([
   [68, "governance"],
   [69, "stack-tooling"],
   [70, "stack-tooling"],
+  [71, "governance"],
+  [72, "stack-tooling"],
+  [73, "repository-architecture"],
 ]);
 const expectedStems = new Map([
+  [71, "ac-adr-071-run-repository-bootstrap-during-setup"],
+  [72, "ac-adr-072-own-shared-editing-defaults-in-the-repository"],
+  [73, "ac-adr-073-own-git-path-and-line-ending-defaults-in-the-repository"],
   [69, "ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership"],
   [70, "ac-adr-070-use-shared-quality-in-the-public-skill-repository-profile"],
   [67, "ac-adr-067-coordinate-product-planning-through-intent-bound-skill-contracts"],
@@ -269,6 +275,7 @@ const baselineEvalCases = [
   "ambiguous-workflow-selection.md",
   "agent-initiated-audit-authority.md",
   "setup-coverage-matrix.md",
+  "setup-repository-bootstrap.md",
   "audit-strict-read-only.md",
   "refactor-governance-boundary.md",
   "plan-mode-lifecycle.md",
@@ -1621,7 +1628,7 @@ for (const required of [
   "Silence, timeout, and preselected options are not approval.",
   "Write no target repository/workspace artifact while Plan mode is active.",
   "Recheck state after approval and Plan-mode exit when required",
-  "references/ac-adr-064-preserve-approved-scope-through-capability-aware-planning.short.md",
+  "references/ac-adr-071-run-repository-bootstrap-during-setup.short.md",
 ]) {
   if (!skillText.includes(required)) {
     fail(`${skillRel}: missing workflow invariant ${JSON.stringify(required)}`);
@@ -1635,10 +1642,7 @@ for (const currentFile of [
     referencesDir,
     "ac-adr-036-keep-architecture-compass-portable-through-host-adapters.guide.md",
   ),
-  path.join(
-    referencesDir,
-    "ac-adr-064-preserve-approved-scope-through-capability-aware-planning.guide.md",
-  ),
+  path.join(referencesDir, "ac-adr-071-run-repository-bootstrap-during-setup.guide.md"),
 ]) {
   const currentText = readRegularFile(currentFile);
   for (const obsolete of [
@@ -1656,10 +1660,7 @@ for (const currentFile of [
   }
 }
 const lifecycleGuide = readRegularFile(
-  path.join(
-    referencesDir,
-    "ac-adr-064-preserve-approved-scope-through-capability-aware-planning.guide.md",
-  ),
+  path.join(referencesDir, "ac-adr-071-run-repository-bootstrap-during-setup.guide.md"),
 );
 for (const required of [
   "Reuse a prior approval of the same version/scope",
@@ -1670,7 +1671,7 @@ for (const required of [
   "While a required answer is pending, continue only independent authorized work.",
 ]) {
   if (!lifecycleGuide.includes(required)) {
-    fail(`AC-ADR-064 Guide: missing approval or capability boundary ${JSON.stringify(required)}`);
+    fail(`AC-ADR-071 Guide: missing approval or capability boundary ${JSON.stringify(required)}`);
   }
 }
 const conditionalSelector = sectionText(skillText, "Conditional stable-skill selector instruction");

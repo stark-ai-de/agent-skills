@@ -2,7 +2,7 @@
 
 ID: AC-ADR-064
 Title: Preserve Approved Scope Through Capability-Aware Planning
-Status: Accepted
+Status: Superseded
 Date: 2026-09-21
 Owner: stark-ai-de
 Scope: skill-runtime
@@ -13,7 +13,7 @@ Adoptable: false
 Variant: Guide
 Canonical variant: Long
 Supersedes: AC-ADR-048
-Superseded by: none
+Superseded by: AC-ADR-071
 Guide verified: 2026-09-21
 Gist: Preserve five workflows and one concrete approval while adapting planning controls to observed host capabilities.
 
