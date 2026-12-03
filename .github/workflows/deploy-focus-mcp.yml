@@ -152,7 +152,7 @@ jobs:
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/deploy-focus-mcp.yml" \
             --signer-digest "$GITHUB_SHA" --source-digest "$GITHUB_SHA" --source-ref "$GITHUB_REF" --deny-self-hosted-runners
           tar --extract --file prepared/focus-mcp-build.tar --no-same-owner
-          vercel deploy --prebuilt --prod --skip-domain --env "FOCUS_MCP_ARTIFACT_DIGEST=sha256:$BUILD_SHA256" --token "$VERCEL_TOKEN" --scope servrox-solutions --yes > "$RUNNER_TEMP/focus-deployment.json"
+          vercel deploy --prebuilt --prod --skip-domain --json --env "FOCUS_MCP_ARTIFACT_DIGEST=sha256:$BUILD_SHA256" --token "$VERCEL_TOKEN" --scope servrox-solutions --yes > "$RUNNER_TEMP/focus-deployment.json"
           url=$(jq -er '.deployment.url' "$RUNNER_TEMP/focus-deployment.json")
           [[ "$url" =~ ^https://[a-z0-9-]+\.vercel\.app$ ]]
           deployment_id=$(curl --fail --silent --show-error --header "Authorization: Bearer $VERCEL_TOKEN" \
