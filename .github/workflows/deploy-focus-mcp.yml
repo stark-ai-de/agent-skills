@@ -80,8 +80,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - if: inputs.operation == 'prepare'
         uses: ./.github/actions/focus-test-runtime
-      - if: inputs.operation == 'prepare'
-        run: pnpm run validate:focus-mcp
+      # Temporarily run Focus MCP validation from the CLI before deployment.
+      # - if: inputs.operation == 'prepare'
+      #   run: pnpm run validate:focus-mcp
       - name: Check the project linked to the protected environment
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
