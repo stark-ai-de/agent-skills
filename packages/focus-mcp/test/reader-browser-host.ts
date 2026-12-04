@@ -47,7 +47,7 @@ const controls = (doc: Document) => {
     copyFormatted: element<HTMLButtonElement>("#copy-formatted"),
     manual: element("#manual-copy"),
     field: element<HTMLTextAreaElement>("#copy-field"),
-    ratio: element<HTMLInputElement>("#ratio"),
+    ratio: element<HTMLInputElement>("#ratio input"),
     minimum: element<HTMLInputElement>("#minimum"),
   };
 };
@@ -67,8 +67,9 @@ const queueRequests = (host: AppBridge) => {
   return requests;
 };
 
-export const openReader = async () => {
+export const openReader = async (width = 706, theme: "light" | "dark" = "dark") => {
   const frame = document.createElement("iframe");
+  frame.style.width = `${width}px`;
   document.body.append(frame);
   const child = frame.contentWindow;
   check(child, "Reader iframe unavailable");
@@ -77,7 +78,7 @@ export const openReader = async () => {
     null,
     { name: "Reader test", version: "1" },
     { serverTools: {} },
-    { hostContext: { locale: "de-DE", theme: "dark" } },
+    { hostContext: { locale: "de-DE", theme } },
   );
 
   const requests = queueRequests(host);
@@ -91,6 +92,7 @@ export const openReader = async () => {
 
   return {
     host,
+    frame,
     doc,
     requests,
     clipboard: child.navigator,

@@ -21,7 +21,7 @@ const file = z.object({
   afterDigest: hash,
 });
 
-const pin = z.string().regex(/^npm:@stark-ai\/bionic-reading@\d+\.\d+\.\d+(?:-[\w.-]+)?$/u);
+const pin = z.string().regex(/^npm:@stark-ai(?:-de)?\/bionic-reading@\d+\.\d+\.\d+(?:-[\w.-]+)?$/u);
 const command = z.tuple([z.enum(["install", "remove"]), pin]);
 
 const native = z.object({

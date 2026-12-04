@@ -3,6 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { componentIdentity, readAttestedReceipt } from "./component-receipt.mjs";
 import { qualifyEndpoint } from "./qualify-endpoint.mjs";
+import { protectedVercelRequest } from "./protected-vercel-request.mjs";
 
 const options = Object.fromEntries(
   ["receipt", "endpoint", "observation", "candidate", "zipSha256", "output"].map((key) => [
@@ -11,7 +12,7 @@ const options = Object.fromEntries(
   ]),
 );
 
-const { values } = parseArgs({ options });
+const { values } = parseArgs({ options: { ...options, protected: { type: "boolean" } } });
 const expected = readAttestedReceipt(values.receipt, "deployment");
 const endpoint = values.endpoint ?? expected.endpoint;
 
@@ -20,7 +21,8 @@ assert.ok(
   "Unknown rollback endpoint",
 );
 
-const observed = await qualifyEndpoint(endpoint, expected);
+const request = values.protected ? protectedVercelRequest(expected.deploymentUrl) : fetch;
+const observed = await qualifyEndpoint(endpoint, expected, request);
 
 // An immutable deployment URL and its public alias must serve the same signed component.
 assert.deepEqual(

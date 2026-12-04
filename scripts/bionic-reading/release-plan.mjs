@@ -41,7 +41,7 @@ export const readReleaseSource = ({ root, commit, version }) => {
 
 const proposeManifest = (source, version) => {
   const pkg = JSON.parse(source);
-  assert.equal(pkg.name, "@stark-ai/bionic-reading");
+  assert.equal(pkg.name, "@stark-ai-de/bionic-reading");
   assert.ok(compare(version, pkg.version) >= 0, "A component release cannot downgrade the runtime");
 
   const proposed = source.replace(

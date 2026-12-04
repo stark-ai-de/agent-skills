@@ -9,7 +9,7 @@ import { planRuntimeRelease } from "../bionic-reading/release-plan.mjs";
 import { prepareRuntimeRelease } from "../bionic-reading/prepare-release.mjs";
 
 const component = "packages/bionic-reading";
-const name = "@stark-ai/bionic-reading";
+const name = "@stark-ai-de/bionic-reading";
 const version = "1.2.3";
 const tag = `bionic-reading-v${version}`;
 const report = "skill-evals/bionic-reading/runs/fixture.md";

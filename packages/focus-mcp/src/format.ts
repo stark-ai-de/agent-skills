@@ -1,4 +1,4 @@
-import { transformMarkdown } from "@stark-ai/bionic-reading";
+import { transformMarkdown } from "@stark-ai-de/bionic-reading";
 import type { ReaderOptions } from "./reader-options.js";
 
 export interface CoreResult {

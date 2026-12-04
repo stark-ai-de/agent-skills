@@ -34,6 +34,8 @@ export const readiness = async () => {
     access(new URL("../dist/reader-1.0.0.html", import.meta.url)),
     access(new URL("../dist/reader-1.0.1.html", import.meta.url)),
     access(new URL("../dist/reader-1.0.2.html", import.meta.url)),
+    access(new URL("../dist/reader-1.0.3.html", import.meta.url)),
+    access(new URL("../dist/reader-1.0.4.html", import.meta.url)),
     access(new URL("../dist/format-worker.js", import.meta.url)),
   ]);
 

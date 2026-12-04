@@ -15,7 +15,7 @@ import {
 } from "./release-plan.mjs";
 import { verifyQualification } from "./release-qualification.mjs";
 
-const packageName = "@stark-ai/bionic-reading";
+const packageName = "@stark-ai-de/bionic-reading";
 const repositoryUrl = "git+https://github.com/stark-ai-de/agent-skills.git";
 
 const checkAdmission = (pkg, version) => {

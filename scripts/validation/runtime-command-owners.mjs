@@ -7,7 +7,7 @@ export const productRootCommands = new Map([
     "validate:focus-plugin",
     {
       command:
-        "node --test scripts/validation/test-focus-plugin.mjs scripts/validation/test-focus-release-preparation.mjs scripts/validation/test-bionic-release-preparation.mjs",
+        "node --test scripts/validation/test-focus-plugin.mjs scripts/validation/test-focus-release-preparation.mjs scripts/validation/test-focus-workflows.mjs scripts/validation/test-bionic-release-preparation.mjs",
       surface: "package:root:focus-node",
     },
   ],
@@ -15,7 +15,7 @@ export const productRootCommands = new Map([
     "validate:focus-mcp",
     {
       command:
-        "pnpm --filter @stark-ai/bionic-reading run build && pnpm --filter @stark-ai/focus-mcp run build && pnpm --filter @stark-ai/focus-mcp run typecheck && pnpm --filter @stark-ai/focus-mcp run test && pnpm --filter @stark-ai/focus-mcp run test:pack",
+        "pnpm --filter @stark-ai-de/bionic-reading run build && pnpm --filter @stark-ai/focus-mcp run build && pnpm --filter @stark-ai/focus-mcp run typecheck && pnpm --filter @stark-ai/focus-mcp run test && pnpm --filter @stark-ai/focus-mcp run test:pack",
       surface: "package:root:pnpm-orchestration",
     },
   ],
@@ -23,7 +23,7 @@ export const productRootCommands = new Map([
     "validate:bionic-reading",
     {
       command:
-        "node scripts/bionic-reading/sync-prompt.mjs --check && pnpm --filter @stark-ai/bionic-reading run typecheck && pnpm --filter @stark-ai/bionic-reading run test && pnpm --filter @stark-ai/bionic-reading run test:pack",
+        "node scripts/bionic-reading/sync-prompt.mjs --check && pnpm --filter @stark-ai-de/bionic-reading run typecheck && pnpm --filter @stark-ai-de/bionic-reading run test && pnpm --filter @stark-ai-de/bionic-reading run test:pack",
       surface: "package:root:pnpm-orchestration",
     },
   ],

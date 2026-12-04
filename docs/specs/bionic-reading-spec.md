@@ -5,7 +5,7 @@ Owner: stark-ai-de.
 Source review date: 2026-12-01.
 Repository baseline: `09a8b5f47780d77aadd3d57c3665910765b47e32`.
 Proposed skill: `bionic-reading`.
-Proposed runtime package: `@stark-ai/bionic-reading`.
+Proposed runtime package: `@stark-ai-de/bionic-reading`.
 Parent product: [stark AI Focus plugin](focus-plugin-spec.md).
 
 Verify that router auto/manual/off/reset and Ponytail selections leave Bionic state untouched. Apply emphasis once to eligible prose after routing. Reader controls affect only the open view. The [parent routing matrix](focus-plugin-spec.md#3-adaptive-output-routing) owns cross-axis fixtures.
@@ -283,7 +283,7 @@ Do not create a global `AGENTS.md`, because doing so can suppress the user's exi
 
 ### ChatGPT Web through the Focus plugin
 
-When the installed Focus plugin exposes this skill, apply the packaged prompt asset in the current conversation. This conversational preference route requires no Node runtime, package download, local executor, MCP call or configuration-directory write. The plugin additionally includes the parent-owned Reader MCP service from its first release. An explicit selected-text request uses that separate Reader tool route; it does not implicitly enable conversational emphasis, change a local installation or run the four workflows below. The plugin, Reader and skill admission/packaging contracts belong to the [Focus specification](focus-plugin-spec.md); the feature name and npm package remain `bionic-reading` and `@stark-ai/bionic-reading`.
+When the installed Focus plugin exposes this skill, apply the packaged prompt asset in the current conversation. This conversational preference route requires no Node runtime, package download, local executor, MCP call or configuration-directory write. The plugin additionally includes the parent-owned Reader MCP service from its first release. An explicit selected-text request uses that separate Reader tool route; it does not implicitly enable conversational emphasis, change a local installation or run the four workflows below. The plugin, Reader and skill admission/packaging contracts belong to the [Focus specification](focus-plugin-spec.md); the feature name and npm package remain `bionic-reading` and `@stark-ai-de/bionic-reading`.
 
 The four workflows retain explicit, host-appropriate meanings:
 
@@ -395,10 +395,10 @@ A skill invocation passes the resolved agent explicitly. A standalone command wi
 Example command shapes below are proposed interfaces, not instructions for an already-published package. `${VERSION}` denotes an actual exact version selected from release-specific qualification metadata. The first and fourth examples intentionally execute that version rather than passing it to an older binary:
 
 ```bash
-pnpm dlx "@stark-ai/bionic-reading@${VERSION}" setup --agent codex --scope user --dry-run
-pnpm dlx "@stark-ai/bionic-reading@${VERSION}" setup --agent codex --scope user
+pnpm dlx "@stark-ai-de/bionic-reading@${VERSION}" setup --agent codex --scope user --dry-run
+pnpm dlx "@stark-ai-de/bionic-reading@${VERSION}" setup --agent codex --scope user
 bionic-reading doctor --agent codex --scope user --json
-pnpm dlx "@stark-ai/bionic-reading@${VERSION}" update --agent pi --scope user
+pnpm dlx "@stark-ai-de/bionic-reading@${VERSION}" update --agent pi --scope user
 bionic-reading uninstall --agent opencode --scope user --dry-run
 bionic-reading prompt --prefix-ratio 0.5 --min-word-length 3
 ```
@@ -537,11 +537,11 @@ Proposed package scripts are `test`, `typecheck`, `build`, `test:pack` and `benc
 The implementation must supply these commands before claiming completion:
 
 ```bash
-pnpm --filter @stark-ai/bionic-reading test
-pnpm --filter @stark-ai/bionic-reading typecheck
-pnpm --filter @stark-ai/bionic-reading build
-pnpm --filter @stark-ai/bionic-reading test:pack
-pnpm --filter @stark-ai/bionic-reading bench
+pnpm --filter @stark-ai-de/bionic-reading test
+pnpm --filter @stark-ai-de/bionic-reading typecheck
+pnpm --filter @stark-ai-de/bionic-reading build
+pnpm --filter @stark-ai-de/bionic-reading test:pack
+pnpm --filter @stark-ai-de/bionic-reading bench
 pnpm run validate:bionic-reading
 ```
 

@@ -83,7 +83,11 @@ const detectPi = async (directory: string) => {
     .object({ packages: z.array(packageEntry).default([]) })
     .parse(parseObject(bytes.toString("utf-8"), false));
 
-  if (settings.packages.some((source) => /^npm:@stark-ai\/bionic-reading(?:@|$)/u.test(source))) {
+  if (
+    settings.packages.some((source) =>
+      /^npm:@stark-ai(?:-de)?\/bionic-reading(?:@|$)/u.test(source),
+    )
+  ) {
     return shadow(file, "The project declares its own Bionic Pi package.");
   }
 };

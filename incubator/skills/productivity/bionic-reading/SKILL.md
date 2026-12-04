@@ -2,7 +2,7 @@
 name: bionic-reading
 metadata:
   internal: true
-  version: "0.1.1"
+  version: "0.1.2"
 description: Enable, update, diagnose, or remove Bionic Reading prefix emphasis. Use when the user requests this reading preference for a supported coding agent or the current ChatGPT conversation.
 ---
 
@@ -67,7 +67,7 @@ Preserve unrelated reading preferences. Exact/plain-output requests take precede
 
 ## Scripts
 
-No repository-relative script is required. Local workflows invoke one exact qualified `@stark-ai/bionic-reading` release. The ChatGPT conversation and manual routes use the packaged prompt without an executor.
+No repository-relative script is required. Local workflows invoke one exact qualified `@stark-ai-de/bionic-reading` release. The ChatGPT conversation and manual routes use the packaged prompt without an executor.
 
 ## Output format
 

@@ -3,8 +3,8 @@
 For local agents, select an exact published runtime version and pass the target explicitly. Never use floating `latest`, pass a desired version into an old installer, or treat stale qualification evidence as current observation.
 
 ```console
-pnpm dlx @stark-ai/bionic-reading@<exact-version> setup --agent <pi|codex|claude-code|opencode> --scope user --dry-run --json
-pnpm dlx @stark-ai/bionic-reading@<exact-version> setup --agent <target> --scope user --json
+pnpm dlx @stark-ai-de/bionic-reading@<exact-version> setup --agent <pi|codex|claude-code|opencode> --scope user --dry-run --json
+pnpm dlx @stark-ai-de/bionic-reading@<exact-version> setup --agent <target> --scope user --json
 bionic-reading doctor --agent <target> --scope user --json
 ```
 

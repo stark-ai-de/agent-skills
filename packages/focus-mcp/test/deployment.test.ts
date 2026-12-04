@@ -9,11 +9,11 @@ test("both Vercel functions package every readiness artifact", async () => {
   const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf-8"));
 
   const expected =
-    "dist/{reader-1.0.0.html,reader-1.0.1.html,reader-1.0.2.html,format-worker.js,provenance.json}";
+    "dist/{reader-1.0.0.html,reader-1.0.1.html,reader-1.0.2.html,reader-1.0.3.html,reader-1.0.4.html,format-worker.js,provenance.json}";
 
   assert.equal(config.functions["api/mcp.ts"].includeFiles, expected);
   assert.equal(config.functions["api/readyz.ts"].includeFiles, expected);
-  assert.match(config.buildCommand, /@stark-ai\/bionic-reading build/u);
+  assert.match(config.buildCommand, /@stark-ai-de\/bionic-reading build/u);
   assert.equal(config.outputDirectory, "public");
   assert.notEqual(config.outputDirectory, "dist");
 });
@@ -75,6 +75,37 @@ const expected = {
 const inventory = JSON.parse(
   await readFile(new URL("../resources/retained.json", import.meta.url), "utf-8"),
 );
+
+test("readiness rejects a missing resource from every retained Reader version", () => {
+  const http = new URL("../dist/http.js", import.meta.url);
+  const files = Object.keys(inventory).map((uri) => `reader-${uri.split("/").at(-1)}`);
+
+  const program = `import assert from "node:assert/strict";
+    import fs from "node:fs/promises";
+    import { syncBuiltinESMExports } from "node:module";
+    const access = fs.access;
+    let missing;
+    fs.access = async (url, ...args) => {
+      if (new URL(url).pathname.endsWith("/" + missing)) {
+        throw new Error("Missing retained Reader");
+      }
+      return access(url, ...args);
+    };
+    syncBuiltinESMExports();
+    const { readiness } = await import(${JSON.stringify(http.href)});
+    for (const file of ${JSON.stringify(files)}) {
+      missing = file;
+      await assert.rejects(readiness(), /Missing retained Reader/, file);
+    }
+    missing = undefined;
+    assert.equal((await readiness()).ready, true);
+    process.exit(0);`;
+
+  execFileSync(process.execPath, ["--input-type=module", "--eval", program], {
+    encoding: "utf-8",
+    timeout: 10_000,
+  });
+});
 
 const ready = {
   ...expected,

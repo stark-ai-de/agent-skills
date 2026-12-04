@@ -13,7 +13,10 @@ const owned = (effect: OwnedEffect, state: InstallationState) => {
   if (effect.kind === "pi-package") {
     return (
       state.target.agent === "pi" &&
-      effect.path === `npm:@stark-ai/bionic-reading@${state.installerVersion}`
+      [
+        `npm:@stark-ai-de/bionic-reading@${state.installerVersion}`,
+        `npm:@stark-ai/bionic-reading@${state.installerVersion}`,
+      ].includes(effect.path)
     );
   }
 

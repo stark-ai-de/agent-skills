@@ -6,6 +6,8 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
+import { protectedVercelRequest } from "./protected-vercel-request.mjs";
+
 const readReady = async (endpoint, request) => {
   const response = await request(new URL("/readyz", endpoint), {
     redirect: "error",
@@ -140,7 +142,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     ),
   );
 
-  const { values } = parseArgs({ options });
-  const receipt = await qualifyEndpoint(values.endpoint, values);
+  const { values } = parseArgs({ options: { ...options, protected: { type: "boolean" } } });
+  const request = values.protected ? protectedVercelRequest(values.deploymentUrl) : fetch;
+  const receipt = await qualifyEndpoint(values.endpoint, values, request);
   await writeFile(values.output, `${JSON.stringify(receipt, null, 2)}\n`, { flag: "wx" });
 }

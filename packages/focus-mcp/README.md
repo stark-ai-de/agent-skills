@@ -1,8 +1,12 @@
 # stark AI Focus MCP
 
-Remote, anonymous, read-only MCP service for the Focus Reader. It exposes `format_text`, `open_reader`, and the immutable `ui://stark-ai-focus/reader/1.0.2.html` MCP App resource.
+Remote, anonymous, read-only MCP service for the Focus Reader. It exposes `format_text`, `open_reader`, and the immutable `ui://stark-ai-focus/reader/1.0.4.html` MCP App resource.
 
 ## Runtime
+
+The public release endpoint is `https://focus-mcp.stark-ai.de/mcp`. Keep the legacy Vercel host in `ALLOWED_HOSTS` for prior test installations and use the official HTTPS origin in `FOCUS_UI_DOMAIN` and `FOCUS_MCP_PRODUCTION_ORIGIN`.
+
+To verify the domain in the OpenAI portal, set the exact challenge value in the Vercel Production variable `OPENAI_APPS_CHALLENGE`. Deploy and verify the official host returns the exact plain-text body at `/.well-known/openai-apps-challenge` before connecting the draft.
 
 Node.js 24.18.0 or later is required. The service listens on `PORT` and exposes Streamable HTTP at `/mcp`; TLS is terminated by Vercel. `/readyz` verifies the bundled worker, Reader and provenance before reporting build versions. Production accepts Vercel's trusted deployment/branch/production host variables plus optional exact custom domains in `ALLOWED_HOSTS`; configure `ALLOWED_ORIGINS` and `FOCUS_UI_DOMAIN` explicitly.
 
@@ -37,6 +41,6 @@ For a plugin release, place the signed service qualification and rollback rehear
 A normal rollback leaves the signed target active. Use this recovery procedure only when the interrupted run supplied both `candidate_qualification` and `zip_sha256`. Cancellation or a hard runner timeout can occur after the alias moves and before candidate restoration completes.
 
 1. Confirm the run has stopped and check for subsequent production operations. In the Vercel team `servrox-solutions`, verify the project ID against the protected `VERCEL_FOCUS_MCP_PROJECT_ID`, and inspect the deployment currently serving `FOCUS_MCP_PRODUCTION_ORIGIN`. Reconcile any newer release or unexpected deployment with its operator before changing the alias.
-2. From the workflow's exact repository revision, set `CANDIDATE` to the tracked qualification path from that run. Confirm its `endpoint` equals the protected origin's `/mcp` URL. Run `node packages/focus-mcp/scripts/check-rollback.mjs --receipt "$CANDIDATE" --endpoint "$(jq -er .deploymentUrl "$CANDIDATE")/mcp"` to verify its attestation, deployment ID and Reader on the immutable URL. Confirm that deployment ID belongs to the verified production project.
-3. If the alias still serves the rehearsal target, promote the verified candidate with `pnpm dlx vercel@50.3.0 promote "$(jq -er .deploymentId "$CANDIDATE")" --yes --scope servrox-solutions` under the authorized production account. If it already serves the candidate, skip promotion.
+2. From the workflow's exact repository revision, set `CANDIDATE` to the tracked qualification path from that run. Confirm its `endpoint` equals the protected origin's `/mcp` URL. Run `node packages/focus-mcp/scripts/check-rollback.mjs --receipt "$CANDIDATE" --protected --endpoint "$(jq -er .deploymentUrl "$CANDIDATE")/mcp"` to verify its attestation, deployment ID and Reader on the immutable URL. Confirm that deployment ID belongs to the verified production project.
+3. If the alias still serves the rehearsal target, promote the verified candidate with `vercel promote "$(jq -er .deploymentId "$CANDIDATE")" --yes --scope servrox-solutions` under the authorized production account. If it already serves the candidate, skip promotion.
 4. Qualify the public alias with `node packages/focus-mcp/scripts/check-rollback.mjs --receipt "$CANDIDATE" --endpoint "${FOCUS_MCP_PRODUCTION_ORIGIN%/}/mcp"`. A release requiring signed rehearsal proof needs a successful protected rehearsal run.

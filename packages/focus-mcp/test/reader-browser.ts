@@ -2,6 +2,7 @@ import { check, openReader, until } from "./reader-browser-host.ts";
 import type { Reader } from "./reader-browser-host.ts";
 import { options, result, unavailable } from "./reader-browser-data.ts";
 import { exerciseControls } from "./reader-browser-controls.ts";
+import { checkReaderAppearance } from "./reader-browser-appearance.ts";
 
 const original = "Opening passage\r\n\r\n`<Label>`\r\n";
 const corrected = "Corrected passage\n\n`<Label>`  \n";
@@ -124,8 +125,8 @@ const retryAndCopy = async (reader: Reader) => {
     writes.length === 2 && writes[0] === corrected && writes[1] === formatted,
     "Clipboard changed source or formatted Markdown",
   );
-  reader.element<HTMLInputElement>('input[value="original"]').click();
-  reader.element<HTMLInputElement>('input[value="formatted"]').click();
+  reader.element<HTMLButtonElement>('[role="radio"]:nth-of-type(1)').click();
+  reader.element<HTMLButtonElement>('[role="radio"]:nth-of-type(2)').click();
   check(
     !reader.copyFormatted.disabled &&
       reader.preview.querySelector("strong")?.textContent === "Corr",
@@ -150,10 +151,58 @@ const lateOpening = async (resultFirst: boolean) => {
   }
 };
 
+const checkHostLayouts = async () => {
+  const source = "Grüße aus Köln – Äpfel & Öl.";
+  const formattedGerman = "**Grü**ße **au**s **Kö**ln – **Äpf**el & Öl.";
+
+  const checkLayout = async (width: number, theme: "light" | "dark") => {
+    const reader = await openReader(width, theme);
+
+    try {
+      await reader.host.sendToolInput({ arguments: { markdown: source, options } });
+      await reader.host.sendToolResult(result(formattedGerman, source, options));
+      await until(() => !reader.copyFormatted.disabled, "Reader did not hydrate");
+      const root = reader.doc.documentElement;
+      check(root.style.colorScheme === theme, `Missing ${theme} host theme`);
+      await checkReaderAppearance(reader, theme);
+      check(
+        reader.frame.clientWidth === width && root.scrollWidth <= root.clientWidth,
+        `Overflow at ${width}px (${theme}): ${root.scrollWidth}`,
+      );
+      check(reader.preview.textContent.trim() === source, "Reader changed the visible German text");
+      const copied: string[] = [];
+      Object.defineProperty(reader.clipboard, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: (value: string) => {
+            copied.push(value);
+
+            return Promise.resolve();
+          },
+        },
+      });
+      reader.copyOriginal.click();
+      reader.copyFormatted.click();
+      check(
+        copied[0] === source && copied[1] === formattedGerman,
+        "German clipboard bytes changed",
+      );
+    } finally {
+      await reader.close();
+    }
+  };
+
+  await checkLayout(390, "light");
+  await checkLayout(390, "dark");
+  await checkLayout(706, "light");
+  await checkLayout(706, "dark");
+};
+
 try {
   await lateOpening(false);
   await lateOpening(true);
   await exerciseControls();
+  await checkHostLayouts();
   await fetch("/result", { method: "POST", body: "ok" });
 } catch (error) {
   await fetch("/result", { method: "POST", body: String(error) });

@@ -10,12 +10,20 @@ const input = (control: HTMLInputElement, value: string, event: string) => {
   control.dispatchEvent(new Event(event));
 };
 
+const increaseRatio = (reader: Reader) => {
+  reader
+    .element('[role="slider"]')
+    .dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+};
+
 const originalView = async (reader: Reader) => {
   await reader.host.sendToolInput({ arguments: { markdown: "Opening", options: disabled } });
   await reader.host.sendToolResult(result("Opening", "Opening", disabled));
   await until(() => !reader.copyOriginal.disabled, "Reader never received Original");
   check(
-    reader.element<HTMLInputElement>('input[value="original"]').checked,
+    reader
+      .element<HTMLButtonElement>('[role="radio"]:nth-of-type(1)')
+      .getAttribute("aria-checked") === "true",
     "Disabled opening selected Formatted",
   );
   check(
@@ -27,15 +35,13 @@ const originalView = async (reader: Reader) => {
   reader.source.value = source;
   reader.apply.click();
   input(reader.minimum, "4", "change");
-  reader.ratio.dispatchEvent(new PointerEvent("pointerdown"));
-  input(reader.ratio, "0.6", "input");
-  reader.ratio.dispatchEvent(new PointerEvent("pointerup"));
+  increaseRatio(reader);
   await reader.setLocale("en");
   check(
     reader.requests.length === 0 && reader.preview.textContent.includes("Applied"),
     "Original edits must apply locally",
   );
-  reader.element<HTMLInputElement>('input[value="formatted"]').click();
+  reader.element<HTMLButtonElement>('[role="radio"]:nth-of-type(2)').click();
   await until(
     () => reader.requests.length === 1,
     "Formatted view did not request pending settings",
@@ -48,12 +54,20 @@ const originalView = async (reader: Reader) => {
   );
 };
 
+const selectRatioDisplay = (reader: Reader) => {
+  reader.ratio.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 7 }));
+  reader.doc.body.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 7 }));
+};
+
 const queuedRefresh = async (reader: Reader) => {
-  reader.ratio.dispatchEvent(new PointerEvent("pointerdown"));
-  input(reader.ratio, "0.7", "input");
-  reader.ratio.dispatchEvent(new PointerEvent("pointerup"));
-  input(reader.ratio, "0.8", "input");
-  input(reader.ratio, "0.9", "input");
+  selectRatioDisplay(reader);
+  increaseRatio(reader);
+  await until(() => reader.ratio.value === "70", "SDK slider did not update");
+  const initialDebounce = Promise.withResolvers<boolean>();
+  setTimeout(() => initialDebounce.resolve(true), 350);
+  await initialDebounce.promise;
+  increaseRatio(reader);
+  increaseRatio(reader);
   const elapsed = Promise.withResolvers<boolean>();
   setTimeout(() => elapsed.resolve(true), 350);
   await elapsed.promise;
@@ -101,9 +115,11 @@ const resetAfterCopy = async (reader: Reader) => {
     "A stale clipboard denial reopened an old manual copy",
   );
   check(
-    reader.element<HTMLInputElement>('input[value="original"]').checked &&
+    reader
+      .element<HTMLButtonElement>('[role="radio"]:nth-of-type(1)')
+      .getAttribute("aria-checked") === "true" &&
       reader.minimum.value === "3" &&
-      reader.ratio.value === "0.5",
+      reader.ratio.value === "50",
     "Reset did not restore opening controls",
   );
   check(
