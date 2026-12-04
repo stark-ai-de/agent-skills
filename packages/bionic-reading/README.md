@@ -1,6 +1,6 @@
 # @stark-ai-de/bionic-reading
 
-This private workspace package provides Markdown prefix emphasis and personal-profile setup, update, diagnosis and removal for Pi, Codex CLI, Claude Code and OpenCode. Prefix emphasis is a presentation preference. The project makes no medical or reading-speed claim.
+This package provides Markdown prefix emphasis and personal-profile setup, update, diagnosis and removal for Pi, Codex CLI, Claude Code and OpenCode. Prefix emphasis is a presentation preference. The project makes no medical or reading-speed claim.
 
 From the package directory, a local development build can preview a plan and diagnose the selected profile. `prompt` prints the shared best-effort instructions.
 
@@ -38,6 +38,6 @@ Dispatch **Release Bionic Reading runtime component** from the component tag. Su
 
 ## npm publication
 
-A maintainer must verify the npm scope rights, require reviewers for the `bionic-reading-npm` GitHub environment and restrict its deployment tags. Configure npm's GitHub Actions trusted publisher for the exact repository, `release-bionic-reading.yml` workflow and that environment. After explicit publication approval, the `npm` destination publishes the verified artifact using the job's short-lived OIDC identity. The package remains private in this candidate.
+A maintainer must verify the npm scope rights, require reviewers for the `bionic-reading-npm` GitHub environment and restrict its deployment tags. Configure npm's GitHub Actions trusted publisher for the exact repository, `release-bionic-reading.yml` workflow and that environment. After explicit publication approval, the `npm` destination publishes the verified artifact using the job's short-lived OIDC identity.
 
 npm requires an existing package to register a trusted publisher. For an authorized first publication, the verified scope maintainer can download the `prepare` artifact, independently check its SHA-256 and publish that same tarball using their authenticated npm CLI with 2FA. Register the trusted publisher before using the protected workflow for subsequent releases. Verify registry integrity before updating any skill bootstrap reference. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) · [npm trust prerequisites](https://docs.npmjs.com/cli/v11/commands/npm-trust/)

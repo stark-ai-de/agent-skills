@@ -1,7 +1,7 @@
 {
   "name": "@stark-ai-de/bionic-reading",
   "version": "0.1.0",
-  "private": true,
+  "private": false,
   "description": "Markdown-safe prefix emphasis for Bionic Reading preferences",
   "keywords": [
     "pi-package"
