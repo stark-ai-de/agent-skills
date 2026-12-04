@@ -122,6 +122,7 @@ test("accept exact typed Reader qualification contract", () => {
 
 test("accept the current Reader and immutable Vercel deployment suffix", () => {
   const endpoint = "https://focus-mcp.stark-ai.de/mcp";
+
   const record = {
     ...qualification,
     endpoint,
@@ -129,6 +130,7 @@ test("accept the current Reader and immutable Vercel deployment suffix", () => {
     resourceUri: "ui://stark-ai-focus/reader/1.0.4.html",
     resourceDigest: "sha256:1b1bbc61cc87df194472d20fb0fa14d27feba7c52b30b02ea4190b2aa0613824",
   };
+
   assert.deepEqual(validateQualificationRecord(record), { endpoint });
 });
 
