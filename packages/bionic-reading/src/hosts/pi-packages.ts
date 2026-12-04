@@ -3,9 +3,9 @@ import { z } from "zod/v4";
 import { parseObject } from "../install/json.js";
 import { readOptional } from "../install/edits.js";
 
-export const PI_PACKAGE = "@stark-ai/bionic-reading";
+export const PI_PACKAGE = "@stark-ai-de/bionic-reading";
 export const piSettingsPath = (directory: string) => path.join(directory, "settings.json");
-const ownedName = /^npm:@stark-ai\/bionic-reading(?:@|$)/u;
+const ownedName = /^npm:@stark-ai(?:-de)?\/bionic-reading(?:@|$)/u;
 
 const entry = z.union([
   z.string().transform((source) => ({ source, customized: false })),

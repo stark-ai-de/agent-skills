@@ -59,7 +59,7 @@ jobs:
         run: |
           set -euo pipefail
           test -z "$(git status --porcelain --untracked-files=all)"
-          pnpm --filter @stark-ai/bionic-reading run build
+          pnpm --filter @stark-ai-de/bionic-reading run build
           filename=$(cd packages/bionic-reading && npm pack --pack-destination "$RUNNER_TEMP" --json | jq -er '.[0].filename')
           artifact="$RUNNER_TEMP/$filename"
           node scripts/bionic-reading/prepare-release.mjs --version "${TAG#bionic-reading-v}" --tag "$TAG" \

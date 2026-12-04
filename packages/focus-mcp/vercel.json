@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "pnpm --filter @stark-ai/bionic-reading build && pnpm run build",
+  "buildCommand": "pnpm --filter @stark-ai-de/bionic-reading build && pnpm run build",
   "outputDirectory": "public",
   "functions": {
     "api/mcp.ts": {

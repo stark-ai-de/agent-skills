@@ -1,4 +1,4 @@
-# @stark-ai/bionic-reading
+# @stark-ai-de/bionic-reading
 
 This private workspace package provides Markdown prefix emphasis and personal-profile setup, update, diagnosis and removal for Pi, Codex CLI, Claude Code and OpenCode. Prefix emphasis is a presentation preference. The project makes no medical or reading-speed claim.
 
@@ -28,7 +28,7 @@ Build and pack that commit with the workflow's Node/npm toolchain. Qualify those
 
 | Field                                                            | Required content                                                                                                                                                                                                                                                           |
 | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schemaVersion`, `package`, `version`, `tag`, `commit`, `sha256` | Schema `1`, `@stark-ai/bionic-reading`, exact version, component tag, full source commit and lowercase tarball SHA-256.                                                                                                                                                    |
+| `schemaVersion`, `package`, `version`, `tag`, `commit`, `sha256` | Schema `1`, `@stark-ai-de/bionic-reading`, exact version, component tag, full source commit and lowercase tarball SHA-256.                                                                                                                                                    |
 | `observations`                                                   | One successful row per native capability and OS/profile combination in the packed matrix. Copy its `agent`, `version`, `strategy`, `qualifiedCapability`, `os` and `profileMode`. Include `date` (`YYYY-MM-DD`), nonempty `testCommands`, `result: "passed"` and `report`. |
 | `benchmark`                                                      | Record `result` as `met-budget` or `reviewed-lower-cutoff` with its `report`. Document the actual workload, results and any approved cutoff there.                                                                                                                         |
 

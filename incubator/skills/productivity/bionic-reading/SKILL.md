@@ -67,7 +67,7 @@ Preserve unrelated reading preferences. Exact/plain-output requests take precede
 
 ## Scripts
 
-No repository-relative script is required. Local workflows invoke one exact qualified `@stark-ai/bionic-reading` release. The ChatGPT conversation and manual routes use the packaged prompt without an executor.
+No repository-relative script is required. Local workflows invoke one exact qualified `@stark-ai-de/bionic-reading` release. The ChatGPT conversation and manual routes use the packaged prompt without an executor.
 
 ## Output format
 

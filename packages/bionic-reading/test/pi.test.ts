@@ -33,7 +33,7 @@ test("Pi install uses an exact native npm source without project scope", async (
 
   const operation = prepared.execution.find((item) => item.kind === "process");
   assert.ok(operation && operation.kind === "process");
-  assert.deepEqual(operation.args, ["install", `npm:@stark-ai/bionic-reading@${RUNTIME_VERSION}`]);
+  assert.deepEqual(operation.args, ["install", `npm:@stark-ai-de/bionic-reading@${RUNTIME_VERSION}`]);
   assert.ok(!operation.args.includes("--local"));
 });
 
@@ -217,7 +217,7 @@ for (const drift of ["missing options", "changed declaration", "missing declarat
     } else {
       const packages =
         drift === "changed declaration"
-          ? [sibling, "npm:@stark-ai/bionic-reading@0.0.9"]
+          ? [sibling, "npm:@stark-ai-de/bionic-reading@0.0.9"]
           : [sibling];
 
       await writeFile(config, JSON.stringify({ packages }));
@@ -274,7 +274,7 @@ test("missing Pi retains only its package and supports later native cleanup", as
   assert.equal(result.status, "partial");
   assert.ok(!result.changedPaths.includes(config));
   assert.ok(
-    result.nextActions[0]?.includes(`pi remove npm:@stark-ai/bionic-reading@${RUNTIME_VERSION}`),
+    result.nextActions[0]?.includes(`pi remove npm:@stark-ai-de/bionic-reading@${RUNTIME_VERSION}`),
   );
   await assert.rejects(access(path.join(dir, "bionic-reading.json")));
   await assert.rejects(access(journalPath(normalized)));

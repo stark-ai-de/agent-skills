@@ -1,5 +1,5 @@
 import { parentPort } from "node:worker_threads";
-import { transformMarkdown } from "@stark-ai/bionic-reading";
+import { transformMarkdown } from "@stark-ai-de/bionic-reading";
 import type { ReaderOptions } from "./reader-options.js";
 
 parentPort?.on("message", (job: { id: number; markdown: string; options: ReaderOptions }) => {

@@ -4,7 +4,7 @@
 
 **Goal:** Enable Bionic Reading through one portable setup skill and a separately versioned runtime with supported host integrations.
 
-**Architecture:** The skill delegates deterministic work to `@stark-ai/bionic-reading`. The package contains a pure Markdown transform, a native Pi extension, targeted prompt adapters and an ownership-aware installer. The Focus Reader MCP service consumes that same public transform; its UI, transport and deployment follow the parent specification. One repository holds the sources; runtime, plugin and catalog release identities remain distinct.
+**Architecture:** The skill delegates deterministic work to `@stark-ai-de/bionic-reading`. The package contains a pure Markdown transform, a native Pi extension, targeted prompt adapters and an ownership-aware installer. The Focus Reader MCP service consumes that same public transform; its UI, transport and deployment follow the parent specification. One repository holds the sources; runtime, plugin and catalog release identities remain distinct.
 
 **Tech stack:** Existing pnpm workspace and TypeScript 7 build lane on Node.js 24.18.0 or later; ES2022 ESM compatible with Node.js 22.19.0 or later; Node's built-in test runner; public Pi extension API; unified 11.0.5, remark-parse 11.0.0, remark-gfm 4.0.1, remark-math 6.0.0 and remark-frontmatter 5.0.0; jsonc-parser 3.3.1 for narrow JSON/JSONC edits. Use the existing shared quality policy.
 

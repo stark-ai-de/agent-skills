@@ -13,7 +13,7 @@ test("both Vercel functions package every readiness artifact", async () => {
 
   assert.equal(config.functions["api/mcp.ts"].includeFiles, expected);
   assert.equal(config.functions["api/readyz.ts"].includeFiles, expected);
-  assert.match(config.buildCommand, /@stark-ai\/bionic-reading build/u);
+  assert.match(config.buildCommand, /@stark-ai-de\/bionic-reading build/u);
   assert.equal(config.outputDirectory, "public");
   assert.notEqual(config.outputDirectory, "dist");
 });

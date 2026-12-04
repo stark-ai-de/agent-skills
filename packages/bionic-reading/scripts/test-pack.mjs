@@ -30,7 +30,7 @@ try {
       "--input-type=module",
       "--eval",
       `
-    const api = await import("@stark-ai/bionic-reading");
+    const api = await import("@stark-ai-de/bionic-reading");
     process.stdout.write(api.transformMarkdown("Reading helps", api.DEFAULT_BIONIC_OPTIONS, {isStreaming:false}).markdown);
   `,
     ],
