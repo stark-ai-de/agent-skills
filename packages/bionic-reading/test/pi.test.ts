@@ -17,9 +17,9 @@ import test from "node:test";
 import { planInstallation } from "./fixtures/qualified-planner.js";
 
 import { applyInstallation, inspectInstallation } from "../src/install/installer.js";
-import { journalPath } from "../src/install/state-paths.js";
+import { journalPath, statePath } from "../src/install/state-paths.js";
 import type { Target } from "../src/install/target-types.js";
-import { RUNTIME_VERSION } from "../src/install/state.js";
+import { readState, RUNTIME_VERSION } from "../src/install/state.js";
 import { planPi } from "../src/hosts/pi.js";
 import register, { PI_MAX_SYNCHRONOUS_MARKDOWN_BYTES } from "../src/pi.js";
 
@@ -33,7 +33,10 @@ test("Pi install uses an exact native npm source without project scope", async (
 
   const operation = prepared.execution.find((item) => item.kind === "process");
   assert.ok(operation && operation.kind === "process");
-  assert.deepEqual(operation.args, ["install", `npm:@stark-ai-de/bionic-reading@${RUNTIME_VERSION}`]);
+  assert.deepEqual(operation.args, [
+    "install",
+    `npm:@stark-ai-de/bionic-reading@${RUNTIME_VERSION}`,
+  ]);
   assert.ok(!operation.args.includes("--local"));
 });
 
@@ -182,7 +185,7 @@ for (const saved of ["{", "null", "false", "42", '"text"', "[]", '{"enabled":"ye
   });
 }
 
-const installedPiFixture = async () => {
+const installedPiFixture = async (legacy = false) => {
   const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-pi-install-"));
 
   const selected: Target = {
@@ -196,16 +199,74 @@ const installedPiFixture = async () => {
   const draft = await planInstallation({ workflow: "setup", target: selected });
   const native = draft.execution.find((operation) => operation.kind === "process");
   assert.ok(native);
-  const pin = native.afterSource;
+  const pin = legacy ? `npm:@stark-ai/bionic-reading@${RUNTIME_VERSION}` : native.afterSource;
   const dir = draft.publicPlan.target.configRoot;
   const config = path.join(dir, "settings.json");
   const sibling = "npm:unrelated@1.2.3";
   draft.execution.splice(draft.execution.indexOf(native), 1);
   await applyInstallation(draft);
+
+  if (legacy) {
+    const state = await readState(draft.publicPlan.target);
+    assert.ok(state);
+    const owned = state.effects.find((effect) => effect.kind === "pi-package");
+    assert.ok(owned);
+    owned.path = `npm:@stark-ai/bionic-reading@${RUNTIME_VERSION}`;
+    await writeFile(statePath(draft.publicPlan.target), JSON.stringify(state));
+  }
+
   await writeFile(config, JSON.stringify({ packages: [sibling, pin] }));
 
   return { selected, dir, config, sibling, normalized: draft.publicPlan.target };
 };
+
+for (const workflow of ["setup", "update"] as const) {
+  test(`Pi ${workflow} refuses a scope migration before changing the profile`, async (t) => {
+    const { selected, dir, config, normalized } = await installedPiFixture(true);
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const files = [config, path.join(dir, "bionic-reading.json"), statePath(normalized)];
+    const before = await Promise.all(files.map((file) => readFile(file)));
+
+    const plan = await planInstallation({
+      workflow,
+      target: selected,
+      optionOverrides: { prefixRatio: 0.8 },
+    });
+
+    assert.equal(plan.publicPlan.conflicts[0]?.code, "package-declaration-conflict");
+    assert.match(plan.publicPlan.conflicts[0]?.message ?? "", /uninstall.*setup/iu);
+    assert.deepEqual(plan.execution, []);
+    assert.deepEqual(plan.publicPlan.changes, []);
+
+    const result = await applyInstallation(plan);
+    assert.equal(result.status, "conflict");
+    assert.deepEqual(result.changedPaths, []);
+    assert.deepEqual(await Promise.all(files.map((file) => readFile(file))), before);
+    await assert.rejects(access(journalPath(normalized)), { code: "ENOENT" });
+  });
+}
+
+test("Pi uninstall still removes an owned package under the former scope", async (t) => {
+  const { selected, dir, config, sibling, normalized } = await installedPiFixture(true);
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const plan = await planInstallation({ workflow: "uninstall", target: selected });
+  assert.deepEqual(plan.publicPlan.conflicts, []);
+  const native = plan.execution.find((operation) => operation.kind === "process");
+  assert.ok(native);
+  assert.deepEqual(native.args, ["remove", `npm:@stark-ai/bionic-reading@${RUNTIME_VERSION}`]);
+
+  native.executable = process.execPath;
+  native.args = [
+    "-e",
+    `require("node:fs").writeFileSync("settings.json", JSON.stringify({ packages: [${JSON.stringify(sibling)}] }));`,
+  ];
+
+  const result = await applyInstallation(plan);
+  assert.equal(result.status, "removed");
+  assert.deepEqual(JSON.parse(await readFile(config, "utf-8")).packages, [sibling]);
+  await assert.rejects(access(path.join(dir, "bionic-reading.json")), { code: "ENOENT" });
+  await assert.rejects(access(statePath(normalized)), { code: "ENOENT" });
+});
 
 for (const drift of ["missing options", "changed declaration", "missing declaration"] as const) {
   test(`Pi doctor reports ${drift} without changing the profile`, async () => {

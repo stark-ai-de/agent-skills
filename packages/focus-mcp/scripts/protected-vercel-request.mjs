@@ -1,13 +1,28 @@
 import { spawnSync } from "node:child_process";
 
 const curlArguments = (url, deploymentUrl, init) => {
-  const args = ["curl", url.pathname + url.search, "--deployment", deploymentUrl, "--scope", "servrox-solutions"];
+  const args = [
+    "curl",
+    url.pathname + url.search,
+    "--deployment",
+    deploymentUrl,
+    "--scope",
+    "servrox-solutions",
+  ];
 
   if (process.env.VERCEL_TOKEN) {
     args.push("--token", process.env.VERCEL_TOKEN);
   }
 
-  args.push("--", "--silent", "--show-error", "--max-time", "20", "--request", init.method ?? "GET");
+  args.push(
+    "--",
+    "--silent",
+    "--show-error",
+    "--max-time",
+    "20",
+    "--request",
+    init.method ?? "GET",
+  );
 
   for (const [name, value] of new Headers(init.headers)) {
     args.push("--header", `${name}: ${value}`);
@@ -36,19 +51,21 @@ const asResponse = (result) => {
   });
 };
 
-export const protectedVercelRequest = (deploymentUrl) => (input, init = {}) => {
-  const url = new URL(input);
+export const protectedVercelRequest =
+  (deploymentUrl) =>
+  (input, init = {}) => {
+    const url = new URL(input);
 
-  if (url.origin !== deploymentUrl) {
-    return Promise.reject(new Error("Unexpected protected Vercel origin"));
-  }
+    if (url.origin !== deploymentUrl) {
+      return Promise.reject(new Error("Unexpected protected Vercel origin"));
+    }
 
-  const result = spawnSync("vercel", curlArguments(url, deploymentUrl, init), {
-    input: init.body ?? undefined,
-    encoding: "utf-8",
-    maxBuffer: 8 * 1024 * 1024,
-    timeout: 25_000,
-  });
+    const result = spawnSync("vercel", curlArguments(url, deploymentUrl, init), {
+      input: init.body ?? undefined,
+      encoding: "utf-8",
+      maxBuffer: 8 * 1024 * 1024,
+      timeout: 25_000,
+    });
 
-  return Promise.resolve(asResponse(result));
-};
+    return Promise.resolve(asResponse(result));
+  };

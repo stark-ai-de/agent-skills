@@ -10,12 +10,6 @@ const root = path.resolve(import.meta.dirname, "..");
 const result = await build({
   entryPoints: [path.resolve(root, "src/reader/app.ts")],
   bundle: true,
-  alias: {
-    react: "preact/compat",
-    "react-dom": "preact/compat",
-    "react/jsx-runtime": "preact/jsx-runtime",
-    "react/jsx-dev-runtime": "preact/jsx-dev-runtime",
-  },
   outdir: path.resolve(root, "dist"),
   minify: true,
   format: "esm",
@@ -48,14 +42,21 @@ if (!javascript) {
 
 const sdkCss = result.outputFiles.find((file) => file.path.endsWith(".css"))?.text ?? "";
 
-const sdkStyles = await compile('@import "@openai/apps-sdk-ui/css";', {
+const sdkStyles = await compile('@import "@openai/apps-sdk-ui/css"; @tailwind utilities;', {
   base: root,
   onDependency: () => {
     // The full build does not use a dependency watcher.
   },
 });
 
-const compiledCss = sdkStyles.build(["flex", "inline-flex", "items-center", "justify-center"]);
+const compiledCss = sdkStyles.build([
+  "flex",
+  "inline-flex",
+  "items-center",
+  "justify-center",
+  "relative",
+  "flex-1",
+]);
 
 const html = template
   .replace("/*__READER_CSS__*/", () => [compiledCss, sdkCss, css].join("\n"))
@@ -74,7 +75,7 @@ const inventory = JSON.parse(
   await readFile(path.resolve(root, "resources/retained.json"), "utf-8"),
 );
 
-const currentUri = "ui://stark-ai-focus/reader/1.0.3.html";
+const currentUri = "ui://stark-ai-focus/reader/1.0.4.html";
 
 if (!Object.hasOwn(inventory, currentUri)) {
   throw new Error("The current Reader is missing from the immutable resource inventory.");

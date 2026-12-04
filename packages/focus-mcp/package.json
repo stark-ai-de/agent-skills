@@ -1,6 +1,6 @@
 {
   "name": "@stark-ai/focus-mcp",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "files": [
     "api",
@@ -30,13 +30,16 @@
     "@openai/apps-sdk-ui": "0.2.2",
     "@stark-ai-de/bionic-reading": "workspace:*",
     "marked": "17.0.1",
-    "preact": "10.29.8",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "tailwindcss": "4.1.18",
     "zod": "4.3.6"
   },
   "devDependencies": {
     "@tailwindcss/node": "4.1.18",
     "@types/node": "24.10.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "esbuild": "0.27.1",
     "jsdom": "27.2.0",
     "tsx": "4.21.0",

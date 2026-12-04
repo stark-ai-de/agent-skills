@@ -2,6 +2,7 @@ import { check, openReader, until } from "./reader-browser-host.ts";
 import type { Reader } from "./reader-browser-host.ts";
 import { options, result, unavailable } from "./reader-browser-data.ts";
 import { exerciseControls } from "./reader-browser-controls.ts";
+import { checkReaderAppearance } from "./reader-browser-appearance.ts";
 
 const original = "Opening passage\r\n\r\n`<Label>`\r\n";
 const corrected = "Corrected passage\n\n`<Label>`  \n";
@@ -158,33 +159,34 @@ const checkHostLayouts = async () => {
     const reader = await openReader(width, theme);
 
     try {
-        await reader.host.sendToolInput({ arguments: { markdown: source, options } });
-        await reader.host.sendToolResult(result(formattedGerman, source, options));
-        await until(() => !reader.copyFormatted.disabled, "Reader did not hydrate");
-        const root = reader.doc.documentElement;
-        check(root.style.colorScheme === theme, `Missing ${theme} host theme`);
-        check(
-          reader.frame.clientWidth === width && root.scrollWidth <= root.clientWidth,
-          `Overflow at ${width}px (${theme}): ${root.scrollWidth}`,
-        );
-        check(
-          reader.preview.textContent.trim() === source,
-          "Reader changed the visible German text",
-        );
-        const copied: string[] = [];
-        Object.defineProperty(reader.clipboard, "clipboard", {
-          configurable: true,
-          value: {
-            writeText: (value: string) => {
-              copied.push(value);
+      await reader.host.sendToolInput({ arguments: { markdown: source, options } });
+      await reader.host.sendToolResult(result(formattedGerman, source, options));
+      await until(() => !reader.copyFormatted.disabled, "Reader did not hydrate");
+      const root = reader.doc.documentElement;
+      check(root.style.colorScheme === theme, `Missing ${theme} host theme`);
+      await checkReaderAppearance(reader, theme);
+      check(
+        reader.frame.clientWidth === width && root.scrollWidth <= root.clientWidth,
+        `Overflow at ${width}px (${theme}): ${root.scrollWidth}`,
+      );
+      check(reader.preview.textContent.trim() === source, "Reader changed the visible German text");
+      const copied: string[] = [];
+      Object.defineProperty(reader.clipboard, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: (value: string) => {
+            copied.push(value);
 
-              return Promise.resolve();
-            },
+            return Promise.resolve();
           },
-        });
-        reader.copyOriginal.click();
-        reader.copyFormatted.click();
-        check(copied[0] === source && copied[1] === formattedGerman, "German clipboard bytes changed");
+        },
+      });
+      reader.copyOriginal.click();
+      reader.copyFormatted.click();
+      check(
+        copied[0] === source && copied[1] === formattedGerman,
+        "German clipboard bytes changed",
+      );
     } finally {
       await reader.close();
     }

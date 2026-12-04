@@ -50,7 +50,7 @@ const readerDomain = () => {
 };
 
 const registerReaderResources = (server: McpServer, uiDomain?: string) => {
-  for (const version of ["1.0.0", "1.0.1", "1.0.2", "1.0.3"]) {
+  for (const version of ["1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4"]) {
     const uri = `ui://stark-ai-focus/reader/${version}.html`;
     const readerHtmlUrl = new URL(`../dist/reader-${version}.html`, import.meta.url);
     registerAppResource(

@@ -33,7 +33,9 @@ export const readiness = async () => {
     readFile(new URL("../dist/provenance.json", import.meta.url), "utf-8").then(JSON.parse),
     access(new URL("../dist/reader-1.0.0.html", import.meta.url)),
     access(new URL("../dist/reader-1.0.1.html", import.meta.url)),
+    access(new URL("../dist/reader-1.0.2.html", import.meta.url)),
     access(new URL("../dist/reader-1.0.3.html", import.meta.url)),
+    access(new URL("../dist/reader-1.0.4.html", import.meta.url)),
     access(new URL("../dist/format-worker.js", import.meta.url)),
   ]);
 

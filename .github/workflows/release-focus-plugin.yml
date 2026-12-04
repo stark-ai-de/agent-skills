@@ -85,8 +85,23 @@ jobs:
               release-files/focus-mcp-signed.json release-files/focus-rollback-signed.json
           fi
           expected_assets=(focus-plugin.zip focus-release.json focus-mcp-signed.json focus-rollback-signed.json)
+          assets=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets)
           downloaded=$(mktemp -d)
+          trap 'rm -rf -- "$downloaded"' EXIT
+          missing=()
           for asset in "${expected_assets[@]}"; do
+            if ! jq -e --arg name "$asset" 'any(.assets[]; .name == $name)' <<< "$assets" > /dev/null; then
+              missing+=("release-files/$asset")
+              continue
+            fi
             gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$downloaded"
             cmp -- "release-files/$asset" "$downloaded/$asset"
           done
+          if (( ${#missing[@]} )); then
+            gh release upload "$TAG" "${missing[@]}" --repo "$GITHUB_REPOSITORY"
+            for file in "${missing[@]}"; do
+              asset=${file##*/}
+              gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$downloaded"
+              cmp -- "$file" "$downloaded/$asset"
+            done
+          fi

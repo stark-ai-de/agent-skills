@@ -63,17 +63,6 @@ textarea,
 button {
   font: inherit;
 }
-button {
-  min-height: 2.75rem;
-  padding: 0.5rem 0.85rem;
-  border: 1px solid ButtonBorder;
-  border-radius: 0.5rem;
-  background: ButtonFace;
-  color: ButtonText;
-}
-button:hover {
-  border-color: var(--accent);
-}
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;

@@ -6,7 +6,10 @@ import path from "node:path";
 const root = path.resolve(".vercel/output/functions/api");
 const service = path.resolve("packages/focus-mcp");
 const retained = JSON.parse(await readFile(path.join(service, "resources/retained.json"), "utf-8"));
-const filenames = Object.keys(retained).map((uri) => `reader-${path.basename(new URL(uri).pathname)}`);
+
+const filenames = Object.keys(retained).map(
+  (uri) => `reader-${path.basename(new URL(uri).pathname)}`,
+);
 
 const verifyAsset = async (directory, asset) => {
   const source = path.join(service, "dist", asset);

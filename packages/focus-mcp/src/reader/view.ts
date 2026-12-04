@@ -1,15 +1,27 @@
 import { Slider } from "@openai/apps-sdk-ui/components/Slider";
-import type { SliderProps } from "@openai/apps-sdk-ui/components/Slider";
 import { SegmentedControl } from "@openai/apps-sdk-ui/components/SegmentedControl";
 import { localized } from "./localization.js";
-import { h, render } from "preact";
+import { createElement as h } from "react";
+import type { ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import type { Root } from "react-dom/client";
+import { flushSync } from "react-dom";
 import { Button } from "@openai/apps-sdk-ui/components/Button";
 
 import { Input } from "@openai/apps-sdk-ui/components/Input";
 import { Textarea } from "@openai/apps-sdk-ui/components/Textarea";
 import { inputElement, textAreaElement } from "./elements.js";
 
-const replaceField = (original: HTMLElement, field: ReturnType<typeof h>) => {
+const roots = new WeakMap<HTMLElement, Root>();
+
+const render = (element: ReactNode, host: HTMLElement) => {
+  const root = roots.get(host) ?? createRoot(host);
+  roots.set(host, root);
+  // The DOM controller binds and reads the SDK controls immediately after rendering.
+  flushSync(() => root.render(element));
+};
+
+const replaceField = (original: HTMLElement, field: ReactNode) => {
   const host = document.createElement("span");
   original.replaceWith(host);
   render(field, host);
@@ -54,16 +66,10 @@ export const mountReaderControls = () => {
         color: "primary",
         variant: original.id === "copy-formatted" || original.id === "retry" ? "solid" : "outline",
         hidden: original.hidden === true,
-        children: original.textContent,
+        children: h("span", { "data-i18n": original.dataset.i18n }, original.textContent),
       }),
       host,
     );
-    const button = host.querySelector("button");
-
-    if (button && original.dataset.i18n) {
-      button.dataset.i18n = original.dataset.i18n;
-    }
-
     original.remove();
   }
 };
@@ -86,14 +92,11 @@ export const renderReaderView = (
       disabled,
       pill: true,
       onChange: (value) => onChange(value === "formatted"),
-      // SAFETY: The browser build aliases React to preact/compat, so both options use the same runtime element contract.
-      children: choices as typeof choices & Parameters<typeof SegmentedControl>[0]["children"],
+      children: choices,
     }),
     host,
   );
 };
-
-const ReaderSlider: (props: SliderProps) => ReturnType<typeof Slider> = Slider;
 
 export const renderReaderRatio = (
   host: HTMLElement,
@@ -102,7 +105,7 @@ export const renderReaderRatio = (
   onChange: (ratio: number) => void,
 ) => {
   render(
-    h(ReaderSlider, {
+    h(Slider, {
       label: localized("ratio"),
       value: Math.round(ratio * 100),
       min: 10,
@@ -114,4 +117,12 @@ export const renderReaderRatio = (
     }),
     host,
   );
+
+  host.querySelector('[role="slider"]')?.setAttribute("aria-label", localized("ratio"));
+  const value = host.querySelector<HTMLInputElement>("input");
+
+  if (value) {
+    // Keep the SDK value display out of its independent, uncancellable text-edit debounce.
+    value.readOnly = true;
+  }
 };

@@ -9,7 +9,7 @@ import { renderSafeMarkdown } from "./render.js";
 import { permanentFailure, parseBridgeInput, parseBridgeResult } from "./validation.js";
 
 const app = new App(
-  { name: "stark AI Focus Reader", version: "1.0.3" },
+  { name: "stark AI Focus Reader", version: "1.0.4" },
   { tools: {} },
   { strict: true },
 );
@@ -149,7 +149,11 @@ const changeView = (enabled: boolean) => {
   refreshView();
 };
 
-ratio.addEventListener("pointerdown", () => {
+ratio.addEventListener("pointerdown", (event) => {
+  if (!(event.target instanceof Element) || !event.target.hasPointerCapture(event.pointerId)) {
+    return;
+  }
+
   pointerRatio = true;
   clearTimeout(keyboardTimer);
 });
@@ -204,14 +208,20 @@ reset.addEventListener("click", () => {
   refreshView();
 });
 
+const preferredTheme = window.matchMedia("(prefers-color-scheme: dark)");
+
 const applyHostContext = () => {
   const context = app.getHostContext();
+  const theme = context?.theme ?? (preferredTheme.matches ? "dark" : "light");
   setLanguage(context?.locale ?? navigator.language);
-  document.documentElement.style.colorScheme = context?.theme ?? "light dark";
+  document.documentElement.style.colorScheme = theme;
+  document.documentElement.dataset.theme = theme;
   render();
 };
 
 app.addEventListener("hostcontextchanged", applyHostContext);
+
+preferredTheme.addEventListener("change", applyHostContext);
 
 applyHostContext();
 

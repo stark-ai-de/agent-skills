@@ -68,6 +68,17 @@ export const planPiPackage = async (
 
   const desired = request.workflow === "uninstall" ? null : `npm:${PI_PACKAGE}@${RUNTIME_VERSION}`;
 
+  if (desired !== null && String(current).startsWith("npm:@stark-ai/bionic-reading@")) {
+    return {
+      conflict: {
+        code: "package-declaration-conflict",
+        target,
+        message:
+          "Uninstall this Pi profile's former @stark-ai/bionic-reading package, then run setup with @stark-ai-de/bionic-reading. Keep the same --config-root.",
+      },
+    };
+  }
+
   if (desired === current) {
     return {};
   }

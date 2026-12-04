@@ -11,7 +11,9 @@ const input = (control: HTMLInputElement, value: string, event: string) => {
 };
 
 const increaseRatio = (reader: Reader) => {
-  reader.ratio.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+  reader
+    .element('[role="slider"]')
+    .dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
 };
 
 const originalView = async (reader: Reader) => {
@@ -52,7 +54,13 @@ const originalView = async (reader: Reader) => {
   );
 };
 
+const selectRatioDisplay = (reader: Reader) => {
+  reader.ratio.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 7 }));
+  reader.doc.body.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 7 }));
+};
+
 const queuedRefresh = async (reader: Reader) => {
+  selectRatioDisplay(reader);
   increaseRatio(reader);
   await until(() => reader.ratio.value === "70", "SDK slider did not update");
   const initialDebounce = Promise.withResolvers<boolean>();
