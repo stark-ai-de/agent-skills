@@ -48,7 +48,8 @@
       "format": "date-time"
     },
     "resourceUri": {
-      "const": "ui://stark-ai-focus/reader/1.0.2.html"
+      "type": "string",
+      "pattern": "^ui://stark-ai-focus/reader/[0-9]+\\.[0-9]+\\.[0-9]+\\.html$"
     },
     "tools": {
       "type": "array",
@@ -67,7 +68,7 @@
     },
     "deploymentUrl": {
       "type": "string",
-      "pattern": "^https://stark-ai-focus-mcp-[a-z0-9-]+\\.vercel\\.app$"
+      "pattern": "^https://stark-ai-focus-(?:mcp-)?[a-z0-9][a-z0-9-]*\\.vercel\\.app$"
     },
     "deploymentId": {
       "type": "string",

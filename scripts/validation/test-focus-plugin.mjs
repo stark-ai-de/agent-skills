@@ -93,6 +93,8 @@ test("reject non-deployable endpoint and channel inputs", async () => {
   await assert.rejects(packageFocus({ evidence: "absent-qualification-receipt.json" }), /ENOENT/u);
 });
 
+const retiredReaderDigest = "679394b610c6aeef46b95ec3fc4698b3de088caf591d24038142367da7e03d22";
+
 const qualification = {
   kind: "deployment",
   deploymentId: "dpl_testCandidate",
@@ -105,7 +107,7 @@ const qualification = {
   protocolVersion: "2025-06-18",
   toolSchemaVersion: 1,
   serviceDigest: `sha256:${"a".repeat(64)}`,
-  resourceDigest: `sha256:${"b".repeat(64)}`,
+  resourceDigest: `sha256:${retiredReaderDigest}`,
   observedAt: "2026-12-02T12:00:00.000Z",
   endpoint: "https://focus.stark-ai.de/mcp",
   resourceUri: "ui://stark-ai-focus/reader/1.0.2.html",
@@ -118,10 +120,24 @@ test("accept exact typed Reader qualification contract", () => {
   });
 });
 
+test("accept the current Reader and immutable Vercel deployment suffix", () => {
+  const endpoint = "https://focus-mcp.stark-ai.de/mcp";
+  const record = {
+    ...qualification,
+    endpoint,
+    deploymentUrl: "https://stark-ai-focus-je47hfqw8-servrox-solutions.vercel.app",
+    resourceUri: "ui://stark-ai-focus/reader/1.0.4.html",
+    resourceDigest: "sha256:1b1bbc61cc87df194472d20fb0fa14d27feba7c52b30b02ea4190b2aa0613824",
+  };
+  assert.deepEqual(validateQualificationRecord(record), { endpoint });
+});
+
 test("reject drifted Reader URI and non-exact tool membership", () => {
   for (const patch of [
     { resourceUri: "ui://stark-ai-focus/reader/2.0.0.html" },
     { resourceUri: "ui://other/reader/1.0.0.html" },
+    { resourceDigest: `sha256:${"b".repeat(64)}` },
+    { deploymentUrl: "https://other-project.vercel.app" },
     { tools: ["format_text"] },
     { tools: ["format_text", "open_reader", "set_preference"] },
     { tools: ["format_text", "format_text"] },
