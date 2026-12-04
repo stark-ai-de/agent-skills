@@ -4,6 +4,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
+import retainedReaders from "../../packages/focus-mcp/resources/retained.json" with { type: "json" };
 import { readAttestedReceipt } from "../../packages/focus-mcp/scripts/component-receipt.mjs";
 import qualificationSchema from "../../plugins/stark-ai-focus.qualification.schema.json" with { type: "json" };
 import schema from "../../plugins/stark-ai-focus.source.schema.json" with { type: "json" };
@@ -61,7 +62,10 @@ export const qualifiedUrl = (value) => {
 };
 
 export const validateQualificationRecord = (record) => {
-  if (!checkQualification(record)) {
+  if (
+    !checkQualification(record) ||
+    record.resourceDigest !== `sha256:${retainedReaders[record.resourceUri]}`
+  ) {
     throw new Error("Missing Reader deployment qualification evidence");
   }
 
