@@ -14,6 +14,13 @@ phases: ["phase-1", "phase-2"]
 
 # <title>
 
+## Review at a glance
+
+- Outcome: <what changes and for whom>.
+- Review first: <material decisions or open points, with links to their owning sections>.
+- Principal risk: <risk and mitigation, if relevant>. See [risk and rollback](#risks).
+- Evidence: [validation](#validation) for the behaviors the reviewer should verify.
+
 ## Goal
 
 <full objective, business or engineering motivation, and definition of success>

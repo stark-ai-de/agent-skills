@@ -6,7 +6,7 @@ compatibility: Targets Claude Code evidence and execution prompts across Agent S
 metadata:
   author: stark-ai-de
   category: claude-operations
-  version: "0.3.1"
+  version: "0.3.2"
 ---
 
 # Claude Spec Interviewer
@@ -48,7 +48,7 @@ This is one end-to-end workflow. A clear request selects it; do not invent revie
 
 ## Workflow
 
-Follow [workflow-details.md](references/workflow-details.md) for the shared interview, approval and delivery lifecycle. Use [host-adapters.md](references/host-adapters.md) only when a host control or transition matters.
+Follow [workflow-details.md](references/workflow-details.md) for the shared interview, [review presentation and optional Focus](references/workflow-details.md#review-presentation), approval and delivery lifecycle. Use [host-adapters.md](references/host-adapters.md) only when a host control or transition matters.
 
 1. Inspect execution-host capabilities and permissions separately; respect active or requested Plan mode. Recommend Plan for substantial open work without blocking permissible discovery or questions on a manual switch.
 2. Inspect relevant repository context and prior answers. Select `compact`, `standard`, or `deep`; resolve delivery intent and destinations from the request and repository convention.
