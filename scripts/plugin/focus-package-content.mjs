@@ -156,7 +156,9 @@ export const metadataEntries = ({ root, source, url, json, schemaRoot }) => {
     { path: "LICENSE", data: sourceFile(root, "LICENSE") },
     {
       path: "README.md",
-      data: Buffer.from(`# ${source.displayName}\n\n${source.description}\n\n${source.website}\n\n${source.listing}\n`),
+      data: Buffer.from(
+        `# ${source.displayName}\n\n${source.description}\n\n${source.website}\n\n${source.listing}\n`,
+      ),
     },
   ];
 };
