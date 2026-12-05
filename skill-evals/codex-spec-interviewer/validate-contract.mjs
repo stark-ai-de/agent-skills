@@ -7,19 +7,61 @@ const hosts = ["codex", "claude", "cursor"];
 const targetNames = hosts.map((host) => `${host}-spec-interviewer`);
 const hostOnlyKeys = ["context", "agent", "model", "disable-model-invocation", "user-invocable"];
 
-export function inspectTemplateRecords(text, compact = false) {
-  const errors = [];
+const requiredScenarioIds = [
+  "known-save",
+  "prior-answers",
+  "native-checkpoint",
+  "manual-exit",
+  "approved-still-plan",
+  "approved-after-exit",
+  "prior-overwrite",
+  "ambiguous-destination",
+  "proposed-adr",
+  "accepted-adr",
+  "bounded-revision",
+  "new-ambiguity",
+  "chat-only",
+  "outer-authority",
+  "target-drift",
+  "lost-context",
+  "permission-denial",
+  "async-pending",
+  "older-host",
+  "unknown-host",
+  "declined-plan",
+  "partial-save",
+  "review-without-focus",
+  "review-with-focus-presentation",
+  "review-selected-reader-passage",
+];
+
+const inspectVerificationRecords = (text, compact, errors) => {
   const verification = [...text.matchAll(/^## (?:User verification|Verification checkpoint)$/gm)];
   if (verification.length !== (compact ? 0 : 1)) {
     errors.push("template must have one verification record, or none for compact output");
   }
+
   const approval = text.split(/^## User verification\n/m)[1]?.split(/^## /m)[0] ?? "";
   if (/^[-*] (?:Spec saved|Spec persistence|ADR persistence):/m.test(approval)) {
     errors.push("actual persistence belongs outside the approval record");
   }
+};
+
+export function inspectTemplateRecords(text, compact = false) {
+  const errors = [];
+  inspectVerificationRecords(text, compact, errors);
+
   const sections = [...text.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
-  if (new Set(sections).size !== sections.length)
+  const opening = compact ? "Goal" : "Review at a glance";
+  if (sections[0] !== opening) {
+    errors.push(`template must open with ${opening}`);
+  }
+  if (compact && sections.includes("Review at a glance")) {
+    errors.push("compact template uses Goal as its only review opening");
+  }
+  if (new Set(sections).size !== sections.length) {
     errors.push("duplicate top-level template section");
+  }
   return errors;
 }
 
@@ -120,30 +162,7 @@ export function validateInterviewerContracts(root) {
         }
       }
     }
-    for (const id of [
-      "known-save",
-      "prior-answers",
-      "native-checkpoint",
-      "manual-exit",
-      "approved-still-plan",
-      "approved-after-exit",
-      "prior-overwrite",
-      "ambiguous-destination",
-      "proposed-adr",
-      "accepted-adr",
-      "bounded-revision",
-      "new-ambiguity",
-      "chat-only",
-      "outer-authority",
-      "target-drift",
-      "lost-context",
-      "permission-denial",
-      "async-pending",
-      "older-host",
-      "unknown-host",
-      "declined-plan",
-      "partial-save",
-    ]) {
+    for (const id of requiredScenarioIds) {
       if (!ids.has(id)) errors.push(`interviewer scenario inventory missing ${id}`);
     }
   } catch (error) {
@@ -162,9 +181,12 @@ export function testInterviewerContractChecks() {
     [],
   );
   const valid =
-    "## User verification\n\n- Reviewed revision:\n\n## Artifact plan\n\n- Spec persistence: pending\n";
+    "## Review at a glance\n\n## User verification\n\n- Reviewed revision:\n\n## Artifact plan\n\n- Spec persistence: pending\n";
   assert.deepEqual(inspectTemplateRecords(valid), []);
+  assert.notDeepEqual(inspectTemplateRecords(valid.replace("## Review at a glance\n\n", "")), []);
+  assert.notDeepEqual(inspectTemplateRecords(`## Goal\n\n${valid}`), []);
   assert.deepEqual(inspectTemplateRecords("## Goal\n\nA small task.\n", true), []);
+  assert.notDeepEqual(inspectTemplateRecords("## Goal\n\n## Review at a glance\n", true), []);
   assert.notDeepEqual(
     inspectTemplateRecords(`${valid}\n## Verification checkpoint\n\n- Spec saved: yes\n`),
     [],
