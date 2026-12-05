@@ -6,6 +6,7 @@ import { load } from "js-yaml";
 const hosts = ["codex", "claude", "cursor"];
 const targetNames = hosts.map((host) => `${host}-spec-interviewer`);
 const hostOnlyKeys = ["context", "agent", "model", "disable-model-invocation", "user-invocable"];
+
 const requiredScenarioIds = [
   "known-save",
   "prior-answers",
@@ -34,7 +35,7 @@ const requiredScenarioIds = [
   "review-selected-reader-passage",
 ];
 
-function inspectVerificationRecords(text, compact, errors) {
+const inspectVerificationRecords = (text, compact, errors) => {
   const verification = [...text.matchAll(/^## (?:User verification|Verification checkpoint)$/gm)];
   if (verification.length !== (compact ? 0 : 1)) {
     errors.push("template must have one verification record, or none for compact output");
@@ -44,7 +45,7 @@ function inspectVerificationRecords(text, compact, errors) {
   if (/^[-*] (?:Spec saved|Spec persistence|ADR persistence):/m.test(approval)) {
     errors.push("actual persistence belongs outside the approval record");
   }
-}
+};
 
 export function inspectTemplateRecords(text, compact = false) {
   const errors = [];
