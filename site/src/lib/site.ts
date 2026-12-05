@@ -86,7 +86,7 @@ export function absoluteSiteUrl(pathname = "/") {
 }
 
 export function withStarkAi(text: string) {
-  return text.replace(/\bstark[ \u00a0\u2009\u200a\u202f]+ai\b/giu, STARK_AI_MARK);
+  return text.replaceAll(/\bstark[ \u00A0\u2009\u200A\u202F]+ai\b/giu, STARK_AI_MARK);
 }
 
 export function toSeoDescription(value: string) {
