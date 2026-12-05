@@ -15,7 +15,7 @@ function sitemapPriority(pathname) {
 
   if (
     pathname === `${SITE_BASE_PATH}/skills/` ||
-    pathname === `${SITE_BASE_PATH}/plugins/stark-ai-developer/`
+    pathname.startsWith(`${SITE_BASE_PATH}/plugins/`)
   ) {
     return 0.9;
   }

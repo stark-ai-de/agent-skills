@@ -1,0 +1,130 @@
+---
+import ChatGptLink from "../../../components/ChatGptLink.astro";
+import StarkAi from "../../../components/StarkAi.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { breadcrumbStructuredData, webPageStructuredData } from "../../../lib/seo";
+import { absoluteSiteUrl, FOCUS_PLUGIN_PATH, withBase } from "../../../lib/site";
+import focus from "../../../../../plugins/stark-ai-focus.source.json";
+import logo from "../../../../../plugins/assets/stark-ai-focus/logo.png";
+import logoDark from "../../../../../plugins/assets/stark-ai-focus/logo-dark.png";
+
+const listing: typeof focus & { chatgptPlugin?: string } = focus;
+const { chatgptPlugin, description, displayName, repository, starters } = listing;
+const canonicalUrl = absoluteSiteUrl(FOCUS_PLUGIN_PATH);
+
+const policyLinks = [
+  ["Support", "/support/#focus"],
+  ["Privacy", "/privacy/#focus"],
+  ["Terms", "/terms/#focus"],
+];
+
+const capabilities = [
+  {
+    title: "Focus on the reply",
+    text: "Enable Auto for the conversation or choose a presentation profile yourself. The mode indicator shows which profile shaped the reply.",
+  },
+  {
+    title: "Bionic Reading",
+    text: "Turn on prefix emphasis independently. It applies to eligible prose while preserving code, links and exact output.",
+  },
+  {
+    title: "Reader for selected text",
+    text: "Open a passage in Reader, compare the original and formatted text, adjust emphasis, reset the settings and copy Markdown.",
+  },
+];
+---
+
+<BaseLayout
+  title={displayName}
+  description="Adaptive replies, independent Bionic Reading, and an interactive Reader for selected text in ChatGPT."
+  canonicalPath={FOCUS_PLUGIN_PATH}
+  structuredData={[
+    webPageStructuredData({ canonicalUrl, description, title: displayName }),
+    breadcrumbStructuredData([
+      { name: "Catalog", url: absoluteSiteUrl("/") },
+      { name: displayName, url: canonicalUrl },
+    ]),
+  ]}
+>
+  <section class="hero-section focus-hero">
+    <div class="hero-copy" data-reveal>
+      <p class="eyebrow">Productivity plugin for ChatGPT</p>
+      <h1><StarkAi text={displayName} /></h1>
+      <p class="hero-copy__lead">{description}</p>
+      <div class="hero-actions">
+        {chatgptPlugin && (
+          <ChatGptLink class="button button--primary button--signal" href={chatgptPlugin} on="cta" />
+        )}
+        <a class:list={["button", chatgptPlugin ? "button--secondary" : "button--primary button--signal"]} href="#focus-prompts">
+          See example prompts
+        </a>
+        <a class="button button--secondary" href={repository}>View source</a>
+      </div>
+      {!chatgptPlugin && <p class="section-note">The public ChatGPT release is in preparation.</p>}
+    </div>
+    <div class="hero-brand" data-reveal aria-hidden="true">
+      <div class="hero-brand__motion">
+        <img class="hero-brand__logo focus-logo--light" src={logo.src} width={logo.width} height={logo.height} alt="" />
+        <img class="hero-brand__logo focus-logo--dark" src={logoDark.src} width={logoDark.width} height={logoDark.height} alt="" />
+      </div>
+    </div>
+  </section>
+
+  <section class="catalog-band catalog-band--muted" aria-labelledby="focus-capabilities">
+    <header class="section-heading">
+      <h2 id="focus-capabilities">What you can do with Focus</h2>
+    </header>
+    <div class="skill-grid">
+      {capabilities.map(({ title, text }) => (
+        <article class="skill-card skill-card--compact skill-card--text" data-reveal>
+          <h3>{title}</h3>
+          <p>{text}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="catalog-band" aria-labelledby="focus-prompts">
+    <header class="section-heading">
+      <h2 id="focus-prompts">Example prompts</h2>
+    </header>
+    <div class="skill-grid">
+      {starters.map((prompt) => (
+        <article class="skill-card skill-card--compact skill-card--text" data-reveal>
+          <p>“{prompt}”</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="catalog-band catalog-band--muted" aria-labelledby="focus-help">
+    <header class="section-heading">
+      <h2 id="focus-help">Support and policies</h2>
+      <div class="section-heading__links">
+        {policyLinks.map(([label, url]) => <a href={withBase(url)}>{label}</a>)}
+      </div>
+    </header>
+    <p class="section-note">The Reader sends the selected passage and formatting options to the publisher’s service. Conversation presentation runs within the chat.</p>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero-brand__logo { height: auto; max-width: 24rem; }
+  .focus-logo--dark { display: none; }
+  :global(:root[data-theme="dark"]) .focus-logo--light { display: none; }
+  :global(:root[data-theme="dark"]) .focus-logo--dark { display: block; }
+
+  @media (min-width: 960px) {
+    .focus-hero {
+      grid-template-areas: "copy brand";
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      align-items: center;
+      min-height: 31rem;
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .focus-logo--light { display: none; }
+    :global(:root:not([data-theme="light"])) .focus-logo--dark { display: block; }
+  }
+</style>
