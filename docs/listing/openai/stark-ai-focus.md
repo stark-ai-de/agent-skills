@@ -1,14 +1,14 @@
 # stark AI Focus
 
-Enable adaptive presentation for a conversation or select a profile yourself. Human replies and subagent reports have independent defaults. Choose Bionic emphasis separately. Opening the Reader displays only the selected passage and lets you adjust emphasis or copy Markdown. The coding strategy Ponytail requires its own opt-in.
+Enable adaptive presentation for a conversation or select a profile yourself. Each eligible reply shows the active mode, for example **Focus · Auto → Caveman**. Human replies and subagent reports have independent defaults. Choose Bionic emphasis separately. Opening the Reader displays only the selected passage and lets you adjust emphasis or copy Markdown. The coding strategy Ponytail requires its own opt-in.
 
 ## Privacy
 
-The Reader sends the selected text and formatting options to the configured HTTPS service. It requires no account. The application processes content in memory, does not fetch links embedded in the passage and does not store text or log payloads. The host can retain tool inputs, outputs and conversations under its own policy. Operating the service requires a deployment with request-body and upstream logging disabled. Conversational presentation alone makes no Reader request.
+servrox solutions UG operates stark AI Focus. The Reader sends the selected text and formatting options to the configured HTTPS service on Vercel. The rate-limit store receives operational counters and does not receive selected text. It requires no account. The application processes content in memory, does not fetch links embedded in the passage and does not store text or log payloads. The host can retain tool inputs, outputs and conversations under its own policy. Operating the service requires a deployment with request-body and upstream logging disabled. Conversational presentation alone makes no Reader request.
 
 ## Support
 
-Report reproducible issues through the [project issue tracker](https://github.com/stark-ai-de/agent-skills/issues). Include the plugin version, host and steps and use a synthetic passage when reporting text-related behavior.
+Report reproducible issues through the [project issue tracker](https://github.com/stark-ai-de/agent-skills/issues). Include the plugin version, host and steps and use a synthetic passage when reporting text-related behavior. Use the [publisher’s private support contact](https://stark-ai-de.github.io/agent-skills/support/) for privacy or personal-data questions.
 
 ## Terms
 
@@ -26,6 +26,8 @@ See the [Focus specification](../../specs/focus-plugin-spec.md) for all acceptan
 
 Use the GitHub component release and its verified `focus-plugin.zip`. Its single connection must be `https://focus-mcp.stark-ai.de/mcp` with no authentication. Record the Git tag, SHA-256, deployment qualification and signed rollback beside the verified archive. The GitHub workflow prepares a draft release. After the maintainer publishes it, download the public asset and confirm its SHA-256 again.
 
-1. In the OpenAI portal, create a **With MCP** draft and upload the verified ZIP. Complete the domain challenge and scan `format_text` and `open_reader`.
-2. Provide five positive scenarios covering adaptive focus, exact-output preservation, Bionic Reading, opening selected text and changing Reader controls. Provide three negative scenarios covering invalid input, unrelated content and an unavailable backend. Use synthetic text in the walkthrough.
-3. Record upload, scan, review and publication separately. Verify a fresh installation from the directory in ChatGPT after approval.
+1. Qualify the exact candidate privately in Chat and Work. Record the version, archive digest and service and Reader identities. Verify the mode indicator, appearance during progress, exact output, independent Bionic Reading and Reader controls.
+2. Record the walkthrough using the exact candidate in ChatGPT, with synthetic text. Show Auto and manual selection, simple formatting, opening the Reader, adjusting emphasis, resetting and copying, and a request without a selected passage. Host the MP4, English captions and transcript at a versioned Focus path on the existing review site. Check playback anonymously before setting `review.demo_recording_url` in the Focus source.
+3. Build the public ZIP after skill admission and validate the metadata it imports. Select the verified **servrox solutions UG** identity and an eligible OpenAI project. Create or resume the **With MCP** draft and upload the exact ZIP.
+4. Use the exact portal challenge for `focus-mcp.stark-ai.de`. Configure `OPENAI_APPS_CHALLENGE` in Vercel Production and deploy through the protected service workflow. Check direct HTTPS, HTTP 200 and exact plain-text bytes at `/.well-known/openai-apps-challenge` without printing the challenge. Confirm **Verified** in the OpenAI portal. Rescan and verify `format_text`, `open_reader`, their read-only annotations and the Reader UI resource.
+5. Check the imported five positive and three negative review cases, hosted demo, release notes, available countries and German translation. Record upload, domain verification, scan, review and publication separately. Verify a fresh installation from the directory after publication.

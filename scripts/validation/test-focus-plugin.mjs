@@ -29,6 +29,20 @@ const assertDescriptors = (files, endpoint) => {
   assert.equal(validator.validate(mcpSchema, mcp), true, JSON.stringify(validator.errors));
   assert.equal(plugin.name, "stark-ai-focus");
   assert.equal(plugin.extensions["com.openai"].onboardingSkill, "./skills/focus-mode/SKILL.md");
+  const openai = plugin.extensions["com.openai"];
+  assert.equal(openai.interface.displayName, "stark AI Focus");
+  assert.ok(openai.interface.shortDescription.length <= 30);
+  assert.equal(openai.review.commerce, false);
+  assert.equal(openai.review.test_cases.positive.length, 5);
+  assert.equal(openai.review.test_cases.negative.length, 3);
+  if (openai.review.demo_recording_url) {
+    assert.match(
+      openai.review.demo_recording_url,
+      /^https:\/\/stark-ai-developer-review\.vercel\.app\/focus\//u,
+    );
+  }
+  assert.deepEqual(openai.publication.countries, []);
+  assert.ok(openai.publication.translations["de-DE"].description.includes("stark AI Focus"));
   assert.deepEqual(Object.keys(mcp.mcpServers), ["focus"]);
   assert.deepEqual(mcp.mcpServers.focus, {
     type: "streamable-http",

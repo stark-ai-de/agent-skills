@@ -156,6 +156,10 @@ test("router encodes explicit activation and protected fallbacks", async () => {
   const skill = entries.find(({ path: entry }) => entry === "SKILL.md").data.toString("utf-8");
 
   assert.match(skill, /activate it only from a direct user request/iu);
+  assert.ok(skill.includes("**Focus · Auto → Caveman**"));
+  assert.ok(skill.includes("**Focus · Ultracave**"));
+  assert.ok(skill.includes("**Focus · Aus**"));
+  assert.match(skill, /exact-output-only.*no status line/iu);
   assert.match(skill, /Megacave.*explicit-only/iu);
   assert.match(skill, /Safety-sensitive.*normal clear prose/iu);
   assert.match(skill, /child cannot change parent or sibling state/iu);

@@ -1,12 +1,12 @@
 ---
 name: focus-mode
-description: Use when the user explicitly requests Focus presentation, profile controls, a scoped Ponytail coding preference, or reading or formatting a selected passage with the Focus Reader.
+description: Use when the user explicitly requests stark AI Focus presentation, profile controls, a scoped Ponytail coding preference, or reading or formatting a selected passage with the Focus Reader.
 metadata:
   internal: true
   version: "0.1.1"
 ---
 
-# Focus mode
+# stark AI Focus Mode
 
 ## Goal
 
@@ -53,6 +53,14 @@ When active in `auto`, choose exactly one presentation reference:
 - Artifact or schema: the requested destination contract. Apply a profile only to a separate covering message.
 
 Load at most one presentation reference for an output. [Megacave](references/profiles/megacave.md) is explicit-only; Chinese text, compression requests, quotations, and inheritance never select it.
+
+### Show the active presentation
+
+Start each visible reply controlled by Focus with one bold Markdown line. In auto, include the setting and effective selection, for example **Focus · Auto → Caveman**, **Focus · Auto → I Have ADHD**, or **Focus · Auto → Normal**. For a manual choice, show only the selected profile, for example **Focus · Ultracave**. Resolve the profile before the first visible message for a request and use the same label in each progress message and the final reply. A one-answer override covers that reply and its progress messages, then expires.
+
+Show **Focus · Aus** once when disabling Focus and omit the line from subsequent ordinary replies while inactive. For reset, show the inherited mode and its effective profile, or the inactive state. For explicit status with unavailable state, report **Focus · Zustand unbekannt**. Localize the state labels to the reply language, keeping the profile names and separators unchanged.
+
+For exact-output-only responses, use no status line. If a separate visible covering message is requested, place the line there and preserve the artifact. Keep it out of tool calls and results, machine-readable handoffs and selected Reader text, including copied Markdown. Apply Bionic emphasis only to eligible reply prose after the status line.
 
 ## Controls and scope
 

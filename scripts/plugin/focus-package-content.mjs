@@ -114,16 +114,18 @@ const pluginManifest = (source, schemaRoot) => ({
   extensions: {
     "com.openai": {
       onboardingSkill: "./skills/focus-mode/SKILL.md",
+      review: source.review,
+      publication: source.publication,
       interface: {
         displayName: source.displayName,
-        shortDescription: "Adaptive replies and selected-text Reader",
+        shortDescription: source.shortDescription,
         longDescription: source.description,
         developerName: source.publisher,
         category: "Productivity",
         capabilities: ["Read"],
         defaultPrompt: source.starters,
-        websiteURL: source.website,
-        supportURL: `${source.website}/issues`,
+        websiteURL: source.listing,
+        supportURL: `${source.listing}#support`,
         privacyPolicyURL: `${source.listing}#privacy`,
         termsOfServiceURL: `${source.listing}#terms`,
         logo: "./assets/logo.png",

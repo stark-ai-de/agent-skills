@@ -96,6 +96,10 @@ export const buildFocusEntries = async ({
     throw new Error(`Invalid Focus descriptor: ${JSON.stringify(checkDescriptor.errors)}`);
   }
 
+  if (channel === "public" && !source.review.demo_recording_url) {
+    throw new Error("Focus public packaging requires a reviewer-accessible demo recording");
+  }
+
   const entries = metadataEntries({ root, source, url, json, schemaRoot });
 
   for (const name of source.skills) {
