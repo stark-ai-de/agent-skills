@@ -2013,10 +2013,10 @@
       "sha256": "7751f4fe095618cd1ffed693325b4a04095fc7e18346e6699ff108c0d4cefcd3"
     },
     {
-      "byteLength": 8870,
+      "byteLength": 9110,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/SKILL.md",
-      "sha256": "6003fbbc0f3efe99345ddc9fa64cfc0b4f00ee4edf8c77915865cace8ee4ee19"
+      "sha256": "d6b6038ad88fdb86693da63f96c25e4ee97945b46bb04fd63132115d75810f7e"
     },
     {
       "byteLength": 470,
@@ -2025,10 +2025,10 @@
       "sha256": "7075a18e6012ff78eed81f24b225a8befa667d8ff9a054c5e73c43c9130318b4"
     },
     {
-      "byteLength": 6239,
+      "byteLength": 6448,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/assets/codex-execution-prompt.md",
-      "sha256": "dbcdad2723d347700eec2529edf98b8894d72f85438aca438fea9226adf4235a"
+      "sha256": "b4f2f2bc4d8c125756e18244feab3492fb3d269068c5e8f6f4f8ff69fba6fec3"
     },
     {
       "byteLength": 10195,
@@ -2061,40 +2061,40 @@
       "sha256": "b270455efe63540c2ebe96bd5fb2c395cde970a39a7864b32c2a9e75071f2300"
     },
     {
-      "byteLength": 4035,
+      "byteLength": 4054,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/assets/spec-template.deep.md",
-      "sha256": "1764e0f62e462ee0db13e25261925cd636cfb87dd0bd8f93fdce2a5eb878e78e"
+      "sha256": "0b64240a601b5e41ab9d71089052fb8d5d4b0aaeb7bf11a381c9d044d9bd9ea3"
     },
     {
-      "byteLength": 3384,
+      "byteLength": 3403,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/assets/spec-template.standard.md",
-      "sha256": "5397c2f40d84b062cf8cdad585bd2d46af8945e022d12ddd41a43bd0711d0f13"
+      "sha256": "2beec00bfba910f5394b2c62ff28cdb45b4a2bc4ecd28893c697a4bda6ec4a0f"
     },
     {
-      "byteLength": 2776,
+      "byteLength": 2775,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/adr-gate.md",
-      "sha256": "4ee1c127452f04e96a6150bbfa3d590c1069923ad4a1f0cdf0402350c2b6499f"
+      "sha256": "4b1465aa96ba747d6f6a283b900f0875465bf097a7bb41ff77df2a81240899d9"
     },
     {
-      "byteLength": 3034,
+      "byteLength": 3027,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/artifact-destinations.md",
-      "sha256": "7d4729da14da88949a1708ac30856df3bab3ac1e98689c1e4a00e185e5703688"
+      "sha256": "ba5bf465e7089fb9768de12ec64b2451dd45047f31852fabbc02e3aaada91223"
     },
     {
-      "byteLength": 8929,
+      "byteLength": 9767,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/host-adapters.md",
-      "sha256": "0c1f37385c7d95d6e61ad7e41f4d1853fca1e5f7dea11b8869af178879c52754"
+      "sha256": "9c012483a9ab4d62cf30df815c7b9d332a37d8f4f8b974f2c928b0f9db1a88ae"
     },
     {
-      "byteLength": 2225,
+      "byteLength": 2279,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/product-planning-handoffs.md",
-      "sha256": "b6971da63263ff43e9f8ff9925b8decf036bac32347d378e498149899995e428"
+      "sha256": "3edeadcd15ac405f676384d078b5e99e691a1d11740cc1dab3faeff95bb10d3c"
     },
     {
       "byteLength": 4929,
@@ -2115,16 +2115,16 @@
       "sha256": "bfbd16d875df5fbee2aac47ddf5b2f11b7c3c6cf4b298f063eb5d5f1c8ac774b"
     },
     {
-      "byteLength": 6676,
+      "byteLength": 6721,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/spec-rubric.md",
-      "sha256": "04d92a577f3ee708f7372dbac2be1853908e1528cff8067fd5f7d34d2918457b"
+      "sha256": "40752e663e2da319fb3f4cecb6282134e881c6dbaf7065e32ef838afcee06e21"
     },
     {
-      "byteLength": 9213,
+      "byteLength": 9951,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/workflow-details.md",
-      "sha256": "fd824eda3cbe916b53ca8c746ec743b4effeb0e33564368de17275d4cd3ddbdf"
+      "sha256": "72d5c932714f418e13235f0c0d39b2e2c065bbbf480bee742cad8eaa6207683e"
     },
     {
       "byteLength": 13948,
@@ -3045,5 +3045,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "30c165b4c0866544f90080b785f340a575f09cce2754627b55144cc48fa0580d"
+  "treeHash": "959976aab5793cd67b2de8976328370989d2c4eef61874d36c2d18956d5e984f"
 }

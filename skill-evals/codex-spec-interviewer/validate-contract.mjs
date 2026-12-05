@@ -68,7 +68,11 @@ export function validateInterviewerContracts(root) {
       const adapter = fs.readFileSync(path.join(dir, "references/host-adapters.md"), "utf8");
       errors.push(...inspectCodexVisualContract(skill, adapter).map((e) => `${rel}: ${e}`));
     }
-    lifecycles.push(fs.readFileSync(path.join(dir, "references/workflow-details.md"), "utf8"));
+    const lifecycle = fs.readFileSync(path.join(dir, "references/workflow-details.md"), "utf8");
+    lifecycles.push(lifecycle);
+    if (!/^### Save and implement$/m.test(lifecycle) || !/^### Save only$/m.test(lifecycle)) {
+      errors.push(`${rel}: missing distinct implementation and save-only completion paths`);
+    }
     for (const file of filesUnder(dir).filter((file) => file.endsWith(".md"))) {
       const text = fs.readFileSync(file, "utf8");
       const fileRel = path.relative(root, file);
@@ -124,6 +128,10 @@ export function validateInterviewerContracts(root) {
       "known-save",
       "prior-answers",
       "native-checkpoint",
+      "native-implement",
+      "native-implement-fresh-context",
+      "mode-toggle-only",
+      "implementation-with-proposed-adr",
       "manual-exit",
       "approved-still-plan",
       "approved-after-exit",

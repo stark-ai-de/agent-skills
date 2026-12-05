@@ -53,7 +53,7 @@ Use this before finalizing the implementation spec.
 - Are content approval and actual persistence recorded separately, once each?
 - Did requested persistence succeed and get read back, or did explicit chat-only delivery complete?
 - Are required ADR acceptance gates visible and minimal required index writes included?
-- Did the interviewer finish save-only work without implementing features or unrelated docs, preserving any separately authorized outer workflow?
+- Did the continuation match the authorized action: finish save-only after readback, or perform the first permitted implementation step in the same continuation and validate the scoped work?
 
 ## Executable assignment readiness
 

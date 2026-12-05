@@ -15,7 +15,7 @@ metadata:
 
 Produce a user-verified implementation spec with bounded scope, testable acceptance criteria, source-backed decisions, validation, and any required ADRs. Deliver it to the agreed repository path, or in chat when explicitly requested. One approval covers the unchanged result and its concrete authorized writes.
 
-This is one end-to-end workflow. A clear request selects it; do not invent review/save variants or add a workflow-selection checkpoint. For a bare invocation, ask for the task to specify.
+Use one interview workflow. Preserve any explicit completion action and resolve open intent at the final checkpoint. For a bare invocation, ask for the task to specify.
 
 ## When to use
 
@@ -53,9 +53,9 @@ Follow [workflow-details.md](references/workflow-details.md) for the shared inte
 1. Inspect execution-host capabilities and permissions separately; respect active or requested Plan mode. Recommend Plan for substantial open work without blocking permissible discovery or questions on a manual switch.
 2. Inspect relevant repository context and prior answers. Select `compact`, `standard`, or `deep`; resolve delivery intent and destinations from the request and repository convention.
 3. Interview only unresolved material decisions, challenge important assumptions against sources, and run the ADR gate.
-4. Prepare the complete reviewable spec and any required ADR/index content. Present one positive checkpoint for that revision and its concrete writes, reusing existing authority. A native plan approval can serve as this checkpoint.
-5. Preserve approval across any required Plan exit. Save only approved artifacts when the host permits writes, then read back and report actual persistence. Explicit chat-only delivery completes without a save.
-6. Emit the Claude Code execution prompt and run the rubric. The interviewer never implements the feature; a separately authorized outer workflow may resume after the handoff.
+4. Present the complete spec, required ADR content, concrete writes and completion action in one reviewable plan. When the current host exposes a native implementation action, that action can approve the shown scope and start the authorized continuation.
+5. After confirmed Plan exit and known write permissions, save and read back the approved artifacts. Use explicit ADR decision acceptance and repository status conventions. Deliver explicit chat-only output in chat.
+6. For save and implement, apply the Claude Code execution prompt and begin the first permitted implementation step in the same continuation. For save only, report the saved artifacts and emit the prompt. Run the rubric for the requested outcome.
 
 ## Safety rules
 
@@ -71,7 +71,7 @@ Follow [workflow-details.md](references/workflow-details.md) for the shared inte
 
 Read only the reference needed for the current step:
 
-- [workflow-details.md](references/workflow-details.md): interview, single checkpoint, save-only handoff and completion.
+- [workflow-details.md](references/workflow-details.md): interview, single checkpoint and approved continuation.
 - [host-adapters.md](references/host-adapters.md): execution-host controls and capability evidence.
 - [question-bank.md](references/question-bank.md), [spec-rubric.md](references/spec-rubric.md), and [source-challenge.md](references/source-challenge.md): unresolved questions, depth, final self-check and source challenge.
 - [artifact-destinations.md](references/artifact-destinations.md), [adr-gate.md](references/adr-gate.md), and [rollout-checklist.md](references/rollout-checklist.md): destinations, durable decisions and risky delivery.
@@ -83,11 +83,11 @@ No bundled scripts.
 
 ## Output format
 
-Lead with saved paths, explicit chat-only delivery, or pending/blocked persistence. Include the verification result, material assumptions, source challenge, ADR status, validation, risks, and the Claude Code execution prompt. Report `Persistence status: pending Plan-mode exit` when exit is still needed; do not claim a save. Full artifacts are shown before approval and for chat delivery or blocked persistence, not repeated after a successful save by default.
+Lead with saved paths, explicit chat-only delivery, or pending/blocked persistence. Include the verification result, material assumptions, source challenge, ADR status, validation and risks. Provide the Claude Code execution prompt for save-only or chat-only delivery. For an implementation continuation, report the implementation results and checks. Report `Persistence status: pending Plan-mode exit` when exit is still needed; do not claim a save. Full artifacts are shown before approval and for chat delivery or blocked persistence, not repeated after a successful save by default.
 
 ## Completion criteria
 
-The concrete spec covers scope, acceptance criteria, validation and done-when conditions. The user approved its current content and required writes once. Requested artifacts were saved and read back, or explicit chat-only delivery was fulfilled. Required ADRs follow repository conventions; any acceptance gate is visible. Verification and persistence are separate records. Save-only finalization never implements the feature.
+The concrete spec covers scope, acceptance criteria, validation and done-when conditions. The user approved its current content and required writes once. Requested artifacts were saved and read back, or explicit chat-only delivery was fulfilled. Required ADRs follow repository conventions; any acceptance gate is visible. Verification and persistence are separate records. Save and implement also requires actual execution within the approved scope and its validation.
 
 ## Failure modes
 
