@@ -18,7 +18,7 @@ phases: ["phase-1", "phase-2"]
 
 - Outcome: <what changes and for whom>.
 - Review first: <material decisions or open points, with links to their owning sections>.
-- Principal risk: <risk and mitigation, if relevant>. See [risk and rollback](#risks).
+- Principal risk: <risk and mitigation, if relevant>. See [risks](#risks) and [rollback](#rollout-and-rollback).
 - Evidence: [validation](#validation) for the behaviors the reviewer should verify.
 
 ## Goal

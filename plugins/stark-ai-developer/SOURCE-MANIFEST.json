@@ -2061,10 +2061,10 @@
       "sha256": "78d4beba17affacd9a7d07982e7aa5b1b44ee35670ed7a53e3281b9f318378cf"
     },
     {
-      "byteLength": 4360,
+      "byteLength": 4386,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/assets/spec-template.deep.md",
-      "sha256": "6c65669bc9d75726f547169560372d5989e645cce8bfde73b5fcb4d1f6702829"
+      "sha256": "53908dc7a7ed66b49f3b2e3684d641a3e3a2b0e72d49d55e7db9aadf9df88b50"
     },
     {
       "byteLength": 3721,
@@ -3045,5 +3045,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "e4c89f6494e03451b005969972f0a57316e735b815daa8e23e1dc396fbb3d134"
+  "treeHash": "d0e7c0fd93ccb46d165345091084623c113d0c7cca730d7b47e3df3c2c4acb4e"
 }
