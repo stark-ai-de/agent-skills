@@ -1,6 +1,5 @@
 export const SITE_ORIGIN = "https://stark-ai-de.github.io";
 export const PRODUCTION_BASE_PATH = "/agent-skills";
-export const FOCUS_PLUGIN_PATH = "/plugins/stark-ai-focus/";
 
 export function resolveSiteBuild(env = process.env) {
   const pr = env.AGENT_SKILLS_PREVIEW_PR;

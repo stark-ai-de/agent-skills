@@ -11,11 +11,13 @@ import logoDark from "../../../../../plugins/assets/stark-ai-focus/logo-dark.png
 const listing: typeof focus & { chatgptPlugin?: string } = focus;
 const { chatgptPlugin, description, displayName, repository, starters } = listing;
 const canonicalUrl = absoluteSiteUrl(FOCUS_PLUGIN_PATH);
+
 const policyLinks = [
   ["Support", "/support/#focus"],
   ["Privacy", "/privacy/#focus"],
   ["Terms", "/terms/#focus"],
 ];
+
 const capabilities = [
   {
     title: "Focus on the reply",

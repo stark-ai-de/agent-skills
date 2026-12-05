@@ -19,6 +19,7 @@ import {
   validateQualificationRecord,
 } from "../plugin/package-focus-plugin.mjs";
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
+import { assertFocusListing } from "./focus-listing-assertions.mjs";
 
 const assertDescriptors = (files, endpoint) => {
   const parse = (name) => JSON.parse(files.get(name));
@@ -30,17 +31,8 @@ const assertDescriptors = (files, endpoint) => {
   assert.equal(plugin.name, "stark-ai-focus");
   assert.equal(plugin.extensions["com.openai"].onboardingSkill, "./skills/focus-mode/SKILL.md");
   const openai = plugin.extensions["com.openai"];
-  assert.equal(openai.interface.displayName, "stark AI Focus");
+  assertFocusListing(plugin, files.get("README.md"));
   assert.ok(openai.interface.shortDescription.length <= 30);
-  const site = "https://stark-ai-de.github.io/agent-skills";
-  const website = `${site}/plugins/stark-ai-focus/`;
-  assert.equal(plugin.homepage, website);
-  assert.equal(plugin.repository, "https://github.com/stark-ai-de/agent-skills");
-  assert.equal(openai.interface.websiteURL, website);
-  assert.equal(openai.interface.supportURL, `${site}/support/#focus`);
-  assert.equal(openai.interface.privacyPolicyURL, `${site}/privacy/#focus`);
-  assert.equal(openai.interface.termsOfServiceURL, `${site}/terms/#focus`);
-  assert.ok(files.get("README.md").toString().includes(website));
   assert.equal(openai.review.commerce, false);
   assert.equal(openai.review.test_cases.positive.length, 5);
   assert.equal(openai.review.test_cases.negative.length, 3);
