@@ -2,8 +2,8 @@
 name: bionic-reading
 metadata:
   internal: true
-  version: "0.1.2"
-description: Enable, update, diagnose, or remove Bionic Reading prefix emphasis. Use when the user requests this reading preference for a supported coding agent or the current ChatGPT conversation.
+  version: "0.1.3"
+description: Enable, update, diagnose, or remove Bionic Reading prefix emphasis. Use when the user requests this reading preference for a supported coding agent or the current ChatGPT conversation through stark AI Focus.
 ---
 
 # Bionic Reading

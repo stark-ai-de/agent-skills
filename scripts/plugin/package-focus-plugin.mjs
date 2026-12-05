@@ -78,6 +78,12 @@ export const validateQualificationRecord = (record) => {
   return { endpoint };
 };
 
+const assertPublicDemo = (channel, demo) => {
+  if (channel === "public" && !demo) {
+    throw new Error("Focus public packaging requires a reviewer-accessible demo recording");
+  }
+};
+
 export const buildFocusEntries = async ({
   root = process.cwd(),
   channel = "candidate",
@@ -95,6 +101,8 @@ export const buildFocusEntries = async ({
   if (!checkDescriptor(source)) {
     throw new Error(`Invalid Focus descriptor: ${JSON.stringify(checkDescriptor.errors)}`);
   }
+
+  assertPublicDemo(channel, source.review.demo_recording_url);
 
   const entries = metadataEntries({ root, source, url, json, schemaRoot });
 

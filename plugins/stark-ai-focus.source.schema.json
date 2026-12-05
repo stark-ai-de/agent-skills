@@ -14,7 +14,10 @@
     "publisher",
     "website",
     "listing",
-    "starters"
+    "starters",
+    "shortDescription",
+    "review",
+    "publication"
   ],
   "properties": {
     "$schema": {
@@ -39,12 +42,12 @@
       }
     },
     "displayName": {
-      "type": "string",
-      "minLength": 1
+      "const": "stark AI Focus"
     },
     "description": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "maxLength": 4000
     },
     "publisher": {
       "type": "string",
@@ -63,6 +66,126 @@
         "type": "string",
         "minLength": 1
       }
+    },
+    "shortDescription": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "commerce": {
+          "const": false
+        },
+        "test_cases": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "positive": {
+              "type": "array",
+              "minItems": 5,
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  },
+                  "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  },
+                  "tools_triggered": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "expected_behavior": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                },
+                "required": ["description", "prompt", "tools_triggered", "expected_behavior"]
+              }
+            },
+            "negative": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  },
+                  "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                },
+                "required": ["description", "prompt"]
+              }
+            }
+          },
+          "required": ["positive", "negative"]
+        },
+        "demo_recording_url": {
+          "type": "string",
+          "pattern": "^https://stark-ai-developer-review\\.vercel\\.app/focus/[^/?#]+/[^/?#]+\\.mp4$",
+          "maxLength": 1024
+        }
+      },
+      "required": ["commerce", "test_cases"]
+    },
+    "publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "release_notes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "countries": {
+          "const": []
+        },
+        "translations": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "de-DE": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "subtitle": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 30
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": ["subtitle", "description"]
+            }
+          },
+          "required": ["de-DE"]
+        }
+      },
+      "required": ["release_notes", "countries", "translations"]
     }
   }
 }

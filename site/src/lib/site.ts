@@ -5,8 +5,7 @@ export { SITE_ORIGIN };
 export { SITE_BASE_PATH };
 export { SITE_BUILD };
 export const STARK_AI_MARK = "stark AI";
-export const STARK_AI_HAIR_SPACE = "\u200A";
-export const STARK_AI_NAME = `stark${STARK_AI_HAIR_SPACE}AI`;
+export const STARK_AI_NAME = STARK_AI_MARK;
 export const SITE_TITLE = "Agent Skills by stark AI";
 export const SITE_DESCRIPTION =
   "Browse and install Agent Skills and the harness-first stark AI Developer toolkit for Codex, Claude Code, Cursor, diagrams, and repository workflows.";
@@ -87,7 +86,7 @@ export function absoluteSiteUrl(pathname = "/") {
 }
 
 export function withStarkAi(text: string) {
-  return text.replaceAll(STARK_AI_MARK, STARK_AI_NAME);
+  return text.replaceAll(/\bstark[ \u00A0\u2009\u200A\u202F]+ai\b/giu, STARK_AI_MARK);
 }
 
 export function toSeoDescription(value: string) {
