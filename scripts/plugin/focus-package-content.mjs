@@ -109,7 +109,7 @@ const pluginManifest = (source, schemaRoot) => ({
   description: source.description,
   author: { name: source.publisher },
   homepage: source.website,
-  repository: source.website,
+  repository: source.repository,
   license: "Apache-2.0",
   extensions: {
     "com.openai": {
@@ -124,10 +124,10 @@ const pluginManifest = (source, schemaRoot) => ({
         category: "Productivity",
         capabilities: ["Read"],
         defaultPrompt: source.starters,
-        websiteURL: source.listing,
-        supportURL: `${source.listing}#support`,
-        privacyPolicyURL: `${source.listing}#privacy`,
-        termsOfServiceURL: `${source.listing}#terms`,
+        websiteURL: source.website,
+        supportURL: source.support,
+        privacyPolicyURL: source.privacyPolicy,
+        termsOfServiceURL: source.termsOfService,
         logo: "./assets/logo.png",
         logoDark: "./assets/logo-dark.png",
         composerIcon: "./assets/composer-icon.png",
@@ -156,7 +156,7 @@ export const metadataEntries = ({ root, source, url, json, schemaRoot }) => {
     { path: "LICENSE", data: sourceFile(root, "LICENSE") },
     {
       path: "README.md",
-      data: Buffer.from(`# ${source.displayName}\n\n${source.description}\n\n${source.listing}\n`),
+      data: Buffer.from(`# ${source.displayName}\n\n${source.description}\n\n${source.website}\n\n${source.listing}\n`),
     },
   ];
 };

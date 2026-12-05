@@ -1,7 +1,7 @@
 {
   "$schema": "./stark-ai-focus.source.schema.json",
   "name": "stark-ai-focus",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "skills": ["bionic-reading", "focus-mode"],
   "connection": {
     "name": "focus",
@@ -11,7 +11,11 @@
   "displayName": "stark AI Focus",
   "description": "stark AI Focus adapts the presentation of replies when you enable it. See which Focus mode is active, enable Bionic Reading independently, or open a Reader for selected text with adjustable emphasis and Markdown copy.",
   "publisher": "servrox solutions UG",
-  "website": "https://github.com/stark-ai-de/agent-skills",
+  "website": "https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/",
+  "repository": "https://github.com/stark-ai-de/agent-skills",
+  "support": "https://stark-ai-de.github.io/agent-skills/support/#focus",
+  "privacyPolicy": "https://stark-ai-de.github.io/agent-skills/privacy/#focus",
+  "termsOfService": "https://stark-ai-de.github.io/agent-skills/terms/#focus",
   "listing": "https://github.com/stark-ai-de/agent-skills/blob/main/docs/listing/openai/stark-ai-focus.md",
   "starters": [
     "Enable adaptive replies in this chat.",

@@ -2,6 +2,7 @@ import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
 import { readFile, writeFile } from "node:fs/promises";
 import {
+  FOCUS_PLUGIN_PATH,
   SITE_ORIGIN,
   SITE_BASE_PATH,
   SITE_BUILD,
@@ -15,7 +16,8 @@ function sitemapPriority(pathname) {
 
   if (
     pathname === `${SITE_BASE_PATH}/skills/` ||
-    pathname === `${SITE_BASE_PATH}/plugins/stark-ai-developer/`
+    pathname === `${SITE_BASE_PATH}/plugins/stark-ai-developer/` ||
+    pathname === `${SITE_BASE_PATH}${FOCUS_PLUGIN_PATH}`
   ) {
     return 0.9;
   }

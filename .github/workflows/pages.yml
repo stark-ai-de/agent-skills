@@ -16,6 +16,8 @@ on:
       - incubator/**
       - skill-evals/**
       - site/**
+      - plugins/stark-ai-focus.source.json
+      - plugins/assets/stark-ai-focus/**
       - skills/**
 
 permissions:

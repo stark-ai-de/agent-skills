@@ -1,6 +1,7 @@
 import { pluginMarketplaceSource } from "./plugin-listing";
 import { SITE_ORIGIN, SITE_BASE_PATH, SITE_BUILD } from "./site-build.mjs";
 
+export { FOCUS_PLUGIN_PATH } from "./site-build.mjs";
 export { SITE_ORIGIN };
 export { SITE_BASE_PATH };
 export { SITE_BUILD };

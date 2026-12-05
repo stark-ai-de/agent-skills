@@ -13,6 +13,10 @@
     "description",
     "publisher",
     "website",
+    "repository",
+    "support",
+    "privacyPolicy",
+    "termsOfService",
     "listing",
     "starters",
     "shortDescription",
@@ -54,7 +58,23 @@
       "minLength": 1
     },
     "website": {
+      "const": "https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/"
+    },
+    "repository": {
       "const": "https://github.com/stark-ai-de/agent-skills"
+    },
+    "support": {
+      "const": "https://stark-ai-de.github.io/agent-skills/support/#focus"
+    },
+    "privacyPolicy": {
+      "const": "https://stark-ai-de.github.io/agent-skills/privacy/#focus"
+    },
+    "termsOfService": {
+      "const": "https://stark-ai-de.github.io/agent-skills/terms/#focus"
+    },
+    "chatgptPlugin": {
+      "type": "string",
+      "pattern": "^https://chatgpt[.]com/plugins/[A-Za-z0-9_-]+/?$"
     },
     "listing": {
       "const": "https://github.com/stark-ai-de/agent-skills/blob/main/docs/listing/openai/stark-ai-focus.md"
