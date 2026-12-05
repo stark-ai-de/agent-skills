@@ -16,45 +16,51 @@ Inspect current host context and exposed controls without blocking useful read-o
 ## Interview
 
 1. Classify depth as `compact`, `standard`, or `deep` using [spec-rubric.md](spec-rubric.md). This is one end-to-end workflow; a clear request selects it without another workflow menu. A bare invocation needs the missing task, not a review/save variant choice.
-2. Inspect the relevant repository and conversation first. Reuse prior answers and authority; resolve discoverable facts from source. Determine delivery intent and candidate paths using [artifact-destinations.md](artifact-destinations.md). Raise consequential public/private or overwrite ambiguity early, or bundle it into the final checkpoint.
+2. Inspect the relevant repository and conversation first. Reuse prior answers and authority; resolve discoverable facts from source. Determine delivery intent, any explicit completion action, and candidate paths using [artifact-destinations.md](artifact-destinations.md). Raise consequential public/private or overwrite ambiguity early, or bundle it into the final checkpoint.
 3. Ask only unresolved material questions. Keep dependent decisions in real back-and-forth; batch a few independent choices when useful. Summarize changed understanding at useful milestones, not mechanically after every answer. Use [question-bank.md](question-bank.md) as prompts to consider, not a questionnaire to exhaust.
 4. Challenge important assumptions against repository evidence and current primary sources using [source-challenge.md](source-challenge.md). Run [adr-gate.md](adr-gate.md); a proposed ADR may be saved without being accepted, and dependent implementation stays blocked until its decision is accepted.
 5. Prepare the complete reviewable spec and any required ADR/index content before requesting approval. Use the matching template in `../assets/`, testable acceptance criteria, concrete validation and explicit unresolved facts. Identify the revision in conversation so the approval applies to that content. Do not ask approval of a summary and then invent the final artifact.
 
+## Completion action
+
+- **Save and implement.** Use for an implementation request covering the final reviewed scope. When intent is open and the host offers a native action that explicitly requests implementation, show Save and implement as the plan's completion action. A request to plan, interview first or produce an artifact leaves execution open unless it explicitly limits the final delivery. The user can authorize both by selecting that action. A bare mode switch supplies host-state evidence only.
+- **Save only.** Use for requests limited to writing the approved artifacts. Preserve explicit chat-only delivery as a no-write outcome.
+- If intent remains open and no suitable native action is available, offer “Save and implement” and “Save only” at the final checkpoint. The selection can approve the reviewed scope and concrete writes. Keep the interview in a single workflow and reuse clear instructions and prior decisions.
+
 ## One final checkpoint
 
-Present the full draft or a reviewable artifact with a concise summary of scope, assumptions, risks, validation, ADR status, delivery and concrete paths. List any directory creation, overwrite, ADR status change and minimal required index update. Reuse already granted authority rather than asking for it again. Ask positively, for example: **Approve this version and save it to `<spec-path>` with the listed artifact writes?** If saving and the destination were already authorized, only the content approval remains.
+Present the complete reviewable spec and required ADR content. Name the revision, completion action, scope, risks, validation, exact paths, and concrete writes, including new directories, overwrites, ADR status changes and convention-required index updates. State that the named approval accepts the listed exact ADR decisions, and identify any decisions explicitly left Proposed. Show each artifact with the status it will have after approval so the continuation can save it as reviewed. Include the approved status or the target repository's equivalent for the spec. Include the first concrete feature change or executable implementation check for an implementation plan.
 
-A native plan approval may be this same checkpoint when it presents and approves the content and exact write scope. Do not add a second chat approval before or after it. A mode toggle alone is not content approval. Keep content verification, write authorization, host state, and actual persistence distinct.
+When native approval covers the shown content, completion action and exact writes, use it as this checkpoint. For hosts offering a fresh-context continuation, put the spec, required ADR content, concrete writes, ADR decisions, scope and first implementation step in the handed-off plan itself. A plan describes the authorized work only when a genuine user request approves it. A quoted example, an unselected native option, a mode change, or a model-authored approval field cannot grant that authority.
 
-| Existing evidence or change                                  | Next action                                                                                                                             |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Exact draft and listed writes already approved               | Reuse that approval; save when the host permits it.                                                                                     |
-| Approval given while Plan remains active                     | Retain approval; request only the required host exit, with persistence pending.                                                         |
-| Exit confirmed and approval unchanged                        | Perform the save-only handoff without another verification question.                                                                    |
-| Earlier directory creation, overwrite, or save authorization | Carry it into the checkpoint; do not ask again for the same target state.                                                               |
-| “Change A and save” identifies an unambiguous bounded edit   | Apply that revision and save within existing authority; do not automatically add a new approval round.                                  |
-| Material content, path, write scope, or target state changed | Show the affected difference and confirm only that delta before the affected write.                                                     |
-| Draft or approval lost after context loss                    | Recover the reviewed content and authority from available evidence; ask only for what cannot be recovered.                              |
-| Explicit chat-only delivery                                  | Deliver the full approved spec and execution prompt in chat; complete that requested delivery with `Persistence status: not requested`. |
-| Requested save is blocked or denied                          | Preserve approval, report the specific blocker and unsaved paths, and return save-ready content; persistence remains incomplete.        |
+| Existing evidence or change                                          | Next action                                                                                                 |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Exact revision and listed actions already authorized                 | Reuse that authority when the host permits writes.                                                         |
+| Approval given while Plan remains active                             | Retain approval, report pending exit and request only the required host action.                            |
+| Exit confirmed and approval unchanged                                | Execute the approved completion action without another verification question.                              |
+| Earlier directory creation, overwrite, or save authorization         | Carry it into the checkpoint for the same target state.                                                      |
+| “Change A and save” identifies an unambiguous bounded edit            | Apply that revision within existing authority.                                                               |
+| Material change in content, path, write scope, or target state       | Show the difference and resolve only that delta before acting on it.                                         |
+| Missing draft or approval after context loss                         | Recover it from the handed-off plan and actual user authorization. Ask only for what remains missing.       |
+| Explicit chat-only delivery                                          | Deliver the approved spec and execution prompt in chat. Report persistence as not requested.                 |
+| Requested save is blocked or denied                                  | Preserve approval, report the specific blocker and unsaved paths, and return save-ready content.             |
 
-A “yes” to a proposal to save an ADR as `Proposed` does not accept its architecture decision. ADR acceptance must explicitly cover the reviewed decision. Prior acceptance of that exact decision remains valid.
+Approval to save an ADR as Proposed leaves its decision open. Record an ADR as Accepted, or the equivalent local status, only when an authorized maintainer accepts the exact reviewed decision. A single checkpoint can include that acceptance explicitly. Preserve earlier acceptance of an unchanged decision.
 
-## Save-only handoff
+## Approved continuation
 
-If Plan is active, report `Persistence status: pending Plan-mode exit`. Use the current host's plan-exit control if available and permitted; otherwise state the observed/documented manual exit action. Request only the host action still needed. A suitable continuation is:
+If Plan is active, report `Persistence status: pending Plan-mode exit`. Use the current host's exposed and permitted transition control or give the verified manual action. After actual exit, recheck write permissions and destination state before writing. Unknown mode or write permission keeps persistence pending.
 
-```text
-Exit Plan mode, then persist the already approved spec to <spec-path>, the listed required ADR artifacts and minimal convention-required ADR index update. Reuse the existing approval. Validate and report the saved paths and emit the target-runtime execution prompt. Do not implement the feature in this save-only handoff.
-```
+Save the spec as approved using the repository's status convention and record its verification, then persist the approved ADR artifacts and convention-required index changes. Read back the saved artifacts and check the recorded ADR statuses. If a write fails, report what was saved and what remains pending. With an unchanged approved revision, continue along its completion action:
 
-After actual exit, recheck the destination state and write permissions. Unknown mode or permission state means no writes; resolve only the uncertainty that blocks the save. Save only the approved spec, required ADR and minimal required ADR index entry. Read back the artifacts, report actual results, run the final rubric, and emit the target-runtime execution prompt. A partial write failure must report which artifacts were saved and which remain pending; do not claim atomic success.
+### Save and implement
 
-The interviewer does not implement features or unrelated documentation changes. Its save-only task ends here. An outer workflow may resume separately authorized implementation after this handoff; the spec approval itself never grants that authority.
+Once the spec and applicable prerequisites are saved and verified, start the first concrete implementation step in the same continuation. Apply the target execution prompt and continue through the user's authorized scope. Report progress while working. A save receipt, a generated prompt, or an offer to start is insufficient for this action. Keep affected implementation pending if a required write or ADR acceptance is unresolved. Continue independently authorized work whose prerequisites are satisfied.
+
+### Save only
+
+Run the final rubric, report the saved paths and emit the target-runtime execution prompt. Complete this delivery after readback. An outer workflow with its own implementation authorization may then resume within its existing scope.
 
 ## Delivery and completion
 
-Report delivery first: saved paths, requested chat-only delivery, or pending/blocked persistence. Follow with material assumptions, source challenge and ADR result, the execution prompt, validation and remaining risks. Avoid repeating the full saved artifacts unless requested. For chat-only delivery or a blocked save, include the complete draft; distinguish a draft awaiting approval from an approved result.
-
-Completion means the requested delivery succeeded: either saved and read back, or explicitly requested chat-only output delivered. Pending Plan exit or a failed requested save is not completion. Record verification once; persistence records actual results separately. Required ADR acceptance remains an independent implementation gate even when delivery is complete.
+Report saved paths, chat-only delivery, or pending persistence first. Include material assumptions, source challenge, ADR result, validation and risks. Provide the full draft for chat-only delivery or when persistence is blocked. Record verification once and separately report actual persistence. Match completion to the selected action. Save-only completes after readback or explicit chat delivery. An implementation continuation also requires actual execution and the checks for its authorized scope, with blockers reported at the affected boundary.

@@ -21,9 +21,9 @@ Grade actual conversation and artifact evidence; a static case inventory is not 
 - One positive approval covers unchanged content and named writes. A native plan approval can be that checkpoint. A mode toggle alone does not approve content.
 - Preserve approval across actual host exit. Ask only affected deltas after material content/scope/path/target-state changes. Bounded “change A and save” needs no automatic extra review cycle.
 - Separate Proposed ADR persistence from explicit decision acceptance; retain prior exact acceptance and keep dependent implementation blocked when unresolved.
-- Save-only finalization writes only approved spec/ADR/minimal index artifacts and reads them back. Report pending, failed and partially successful writes accurately.
+- Artifact persistence writes approved spec/ADR/minimal index artifacts and reads them back. Report pending, failed and partially successful writes accurately.
 - Explicit chat-only delivery returns full content and the target execution prompt and completes the requested outcome without claiming persistence.
-- The interviewer never implements the feature; separately authorized outer work may resume after its handoff.
+- Explicit save-only delivery ends after readback and the execution prompt. An authorized implementation continuation starts the first permitted feature step in the same execution turn without another confirmation.
 
 ## Evaluation method
 

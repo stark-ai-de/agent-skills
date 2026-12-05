@@ -12,7 +12,7 @@ Implement the attached or referenced spec exactly, with minimal scope creep and 
 - Read the spec from `{{SPEC_PATH}}` when a path is provided; otherwise use the attached spec content.
 - Treat the source challenge findings as part of the task contract.
 - Treat referenced ADRs and ADR gate results as architectural constraints.
-- Treat the user verification record as the boundary of approved scope, not as implementation authorization by itself. Execute only when implementation is separately authorized; reuse that existing authorization without asking again.
+- Check the actual user implementation request against the reviewed scope. A genuine native implementation request for the complete save-and-implement plan covers its listed writes and implementation. After approved required artifacts are saved and read back, start the first permitted implementation step in this turn. A verification record alone supplies no execution authority. For explicit save-only delivery, finish at artifact readback.
 - Read repository instructions such as `AGENTS.md` before editing.
 - For medium or larger work, create and maintain a short plan before making code changes.
 - Prefer the repository's existing patterns and abstractions over inventing new ones.

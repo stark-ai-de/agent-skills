@@ -7,13 +7,14 @@ const hosts = ["codex", "claude", "cursor"];
 const targetNames = hosts.map((host) => `${host}-spec-interviewer`);
 const hostOnlyKeys = ["context", "agent", "model", "disable-model-invocation", "user-invocable"];
 
-export function inspectTemplateRecords(text, compact = false) {
+export const inspectTemplateRecords = (text, compact = false) => {
   const errors = [];
-  const verification = [...text.matchAll(/^## (?:User verification|Verification checkpoint)$/gm)];
+  const verification = [...text.matchAll(/^## (?:User verification|Verification checkpoint)$/gmu)];
+
   if (verification.length !== (compact ? 0 : 1)) {
     errors.push("template must have one verification record, or none for compact output");
   }
-  const approval = text.split(/^## User verification\n/m)[1]?.split(/^## /m)[0] ?? "";
+  const approval = text.split(/^## User verification\n/mu)[1]?.split(/^## /m)[0] ?? "";
   if (/^[-*] (?:Spec saved|Spec persistence|ADR persistence):/m.test(approval)) {
     errors.push("actual persistence belongs outside the approval record");
   }
@@ -21,7 +22,7 @@ export function inspectTemplateRecords(text, compact = false) {
   if (new Set(sections).size !== sections.length)
     errors.push("duplicate top-level template section");
   return errors;
-}
+};
 
 export function inspectPortableMetadata(data) {
   return hostOnlyKeys
@@ -51,9 +52,30 @@ export function inspectCodexVisualContract(skill, adapter) {
   return errors;
 }
 
-export function validateInterviewerContracts(root) {
+function inspectLifecycleContracts(root) {
   const errors = [];
-  const lifecycles = [];
+  const lifecycles = hosts.map((host) => {
+    const dir = path.join(root, "skills", `${host}-operations`, `${host}-spec-interviewer`);
+    return fs.readFileSync(path.join(dir, "references/workflow-details.md"), "utf8");
+  });
+
+  if (new Set(lifecycles).size !== 1) {
+    errors.push("interviewer shared lifecycle copies have drifted");
+  }
+
+  for (const [index, lifecycle] of lifecycles.entries()) {
+    if (!/^### Save and implement$/mu.test(lifecycle) || !/^### Save only$/mu.test(lifecycle)) {
+      errors.push(
+        `${targetNames[index]}: missing distinct implementation and save-only completion paths`,
+      );
+    }
+  }
+
+  return errors;
+}
+
+export function validateInterviewerContracts(root) {
+  const errors = inspectLifecycleContracts(root);
   for (const host of hosts) {
     const dir = path.join(root, "skills", `${host}-operations`, `${host}-spec-interviewer`);
     const rel = path.relative(root, dir);
@@ -68,7 +90,6 @@ export function validateInterviewerContracts(root) {
       const adapter = fs.readFileSync(path.join(dir, "references/host-adapters.md"), "utf8");
       errors.push(...inspectCodexVisualContract(skill, adapter).map((e) => `${rel}: ${e}`));
     }
-    lifecycles.push(fs.readFileSync(path.join(dir, "references/workflow-details.md"), "utf8"));
     for (const file of filesUnder(dir).filter((file) => file.endsWith(".md"))) {
       const text = fs.readFileSync(file, "utf8");
       const fileRel = path.relative(root, file);
@@ -88,8 +109,6 @@ export function validateInterviewerContracts(root) {
       }
     }
   }
-  if (new Set(lifecycles).size !== 1)
-    errors.push("interviewer shared lifecycle copies have drifted");
   const matrixPath = path.join(root, "skill-evals/codex-spec-interviewer/approval-scenarios.json");
   try {
     const matrix = JSON.parse(fs.readFileSync(matrixPath, "utf8"));
@@ -124,6 +143,10 @@ export function validateInterviewerContracts(root) {
       "known-save",
       "prior-answers",
       "native-checkpoint",
+      "native-implement",
+      "native-implement-fresh-context",
+      "mode-toggle-only",
+      "implementation-with-proposed-adr",
       "manual-exit",
       "approved-still-plan",
       "approved-after-exit",

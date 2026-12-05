@@ -102,7 +102,7 @@ phases: ["phase-1", "phase-2"]
 - Reviewed revision and approval evidence:
 - Approved scope, assumptions, risks and validation:
 - Accepted non-blocking questions:
-- Approved delivery, paths and concrete write actions:
+- Approved delivery, completion action, paths and concrete write actions:
 - ADR decision acceptance, distinct from draft persistence:
 
 ## File and module plan
