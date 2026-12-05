@@ -116,7 +116,7 @@ const pluginManifest = (source, schemaRoot) => ({
       onboardingSkill: "./skills/focus-mode/SKILL.md",
       interface: {
         displayName: source.displayName,
-        shortDescription: "Adaptive replies and selected-text Reader",
+        shortDescription: "Adaptive replies and Reader",
         longDescription: source.description,
         developerName: source.publisher,
         category: "Productivity",
