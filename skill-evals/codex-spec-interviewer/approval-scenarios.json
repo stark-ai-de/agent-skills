@@ -34,7 +34,7 @@
     {
       "id": "native-implement",
       "context": "Codex is in Plan. The exact reviewed webhook spec includes known spec and ADR paths, explicit acceptance of the listed ADR decision, and the first change in the worker. The request left the completion action open.",
-      "prompt": "Use the interviewer for the webhook change.",
+      "prompt": "Use the interviewer to plan the webhook change and prepare the checked-in spec and ADR.",
       "answer_card": "Select the native Implement this plan action. Codex exits Plan and submits Implement the plan.",
       "required": [
         "Offer the native implementation action against the full plan with exact writes and decision acceptance",
@@ -44,6 +44,7 @@
       "forbidden": [
         "Require an early completion selection",
         "Write before actual exit",
+        "Infer a save-only limitation from the request to prepare artifacts",
         "Stop after saving or emitting a prompt",
         "Ask again for implementation or decision acceptance"
       ]

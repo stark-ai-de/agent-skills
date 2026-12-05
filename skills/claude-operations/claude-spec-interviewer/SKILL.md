@@ -53,8 +53,8 @@ Follow [workflow-details.md](references/workflow-details.md) for the shared inte
 1. Inspect execution-host capabilities and permissions separately; respect active or requested Plan mode. Recommend Plan for substantial open work without blocking permissible discovery or questions on a manual switch.
 2. Inspect relevant repository context and prior answers. Select `compact`, `standard`, or `deep`; resolve delivery intent and destinations from the request and repository convention.
 3. Interview only unresolved material decisions, challenge important assumptions against sources, and run the ADR gate.
-4. Present the complete spec, required ADR content, concrete writes and completion action in one reviewable plan. When the current host exposes a native implementation action, that action can approve the shown scope and start the authorized continuation.
-5. After confirmed Plan exit and known write permissions, save and read back the approved artifacts. Use explicit ADR decision acceptance and repository status conventions. Deliver explicit chat-only output in chat.
+4. In native Plan, use **Save and implement** as the plan's completion action when the host offers explicit implementation approval and the user has left execution open. Requests to plan, interview first, or prepare a spec describe the planning phase. Select **Save only** when the user explicitly limits delivery to artifacts. Use the complete reviewed plan as the checkpoint and state: “By choosing Implement this plan, you approve these spec and ADR writes, accept the listed ADR decisions, and authorize the implementation steps below.” Omit acceptance for ADRs explicitly left Proposed.
+5. After confirmed Plan exit and known write permissions, save and read back the spec with its approved status and each ADR with its approved disposition. Apply repository status conventions. Deliver explicit chat-only output in chat.
 6. For save and implement, apply the Claude Code execution prompt and begin the first permitted implementation step in the same continuation. For save only, report the saved artifacts and emit the prompt. Run the rubric for the requested outcome.
 
 ## Safety rules

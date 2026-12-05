@@ -2013,10 +2013,10 @@
       "sha256": "7751f4fe095618cd1ffed693325b4a04095fc7e18346e6699ff108c0d4cefcd3"
     },
     {
-      "byteLength": 9110,
+      "byteLength": 9470,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/SKILL.md",
-      "sha256": "d6b6038ad88fdb86693da63f96c25e4ee97945b46bb04fd63132115d75810f7e"
+      "sha256": "347fff799c54f69d1eb46f1cf397720e48f896bba52cfb10471a7b626544f61f"
     },
     {
       "byteLength": 470,
@@ -2121,10 +2121,10 @@
       "sha256": "40752e663e2da319fb3f4cecb6282134e881c6dbaf7065e32ef838afcee06e21"
     },
     {
-      "byteLength": 9951,
+      "byteLength": 10331,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/workflow-details.md",
-      "sha256": "72d5c932714f418e13235f0c0d39b2e2c065bbbf480bee742cad8eaa6207683e"
+      "sha256": "68ed4e629f7a0a79d9e5c501ff5bb242eedb3c024a78fd87694ceb1842a16c14"
     },
     {
       "byteLength": 13948,
@@ -3045,5 +3045,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "959976aab5793cd67b2de8976328370989d2c4eef61874d36c2d18956d5e984f"
+  "treeHash": "96f546962356276dcc900d6dca9ee44797f43fe23bd872d79edb851fc411e044"
 }

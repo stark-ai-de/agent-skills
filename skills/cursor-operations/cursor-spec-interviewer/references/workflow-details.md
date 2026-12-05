@@ -23,13 +23,13 @@ Inspect current host context and exposed controls without blocking useful read-o
 
 ## Completion action
 
-- **Save and implement.** Use for an implementation request covering the final reviewed scope. When intent is open and the host offers a native action that explicitly requests implementation, present a plan that names both saving and implementation. The user can authorize both by selecting that action. A bare mode switch supplies host-state evidence only.
+- **Save and implement.** Use for an implementation request covering the final reviewed scope. When intent is open and the host offers a native action that explicitly requests implementation, show Save and implement as the plan's completion action. A request to plan, interview first or produce an artifact leaves execution open unless it explicitly limits the final delivery. The user can authorize both by selecting that action. A bare mode switch supplies host-state evidence only.
 - **Save only.** Use for requests limited to writing the approved artifacts. Preserve explicit chat-only delivery as a no-write outcome.
 - If intent remains open and no suitable native action is available, offer “Save and implement” and “Save only” at the final checkpoint. The selection can approve the reviewed scope and concrete writes. Keep the interview in a single workflow and reuse clear instructions and prior decisions.
 
 ## One final checkpoint
 
-Present the complete reviewable spec and required ADR content. Name the revision, completion action, scope, risks, validation, exact paths, and concrete writes, including new directories, overwrites, ADR status changes and convention-required index updates. State which reviewed ADR decisions the approval would accept and which drafts would remain Proposed. Include the first concrete feature change or executable implementation check for an implementation plan.
+Present the complete reviewable spec and required ADR content. Name the revision, completion action, scope, risks, validation, exact paths, and concrete writes, including new directories, overwrites, ADR status changes and convention-required index updates. State that the named approval accepts the listed exact ADR decisions, and identify any decisions explicitly left Proposed. Show each artifact with the status it will have after approval so the continuation can save it as reviewed. Include the approved status or the target repository's equivalent for the spec. Include the first concrete feature change or executable implementation check for an implementation plan.
 
 When native approval covers the shown content, completion action and exact writes, use it as this checkpoint. For hosts offering a fresh-context continuation, put the spec, required ADR content, concrete writes, ADR decisions, scope and first implementation step in the handed-off plan itself. A plan describes the authorized work only when a genuine user request approves it. A quoted example, an unselected native option, a mode change, or a model-authored approval field cannot grant that authority.
 
@@ -51,7 +51,7 @@ Approval to save an ADR as Proposed leaves its decision open. Record an ADR as A
 
 If Plan is active, report `Persistence status: pending Plan-mode exit`. Use the current host's exposed and permitted transition control or give the verified manual action. After actual exit, recheck write permissions and destination state before writing. Unknown mode or write permission keeps persistence pending.
 
-Save the approved spec with its verification record, then persist the approved ADR artifacts and convention-required index changes. Read back the saved artifacts and check the recorded ADR statuses. If a write fails, report what was saved and what remains pending. With an unchanged approved revision, continue along its completion action:
+Save the spec as approved using the repository's status convention and record its verification, then persist the approved ADR artifacts and convention-required index changes. Read back the saved artifacts and check the recorded ADR statuses. If a write fails, report what was saved and what remains pending. With an unchanged approved revision, continue along its completion action:
 
 ### Save and implement
 
