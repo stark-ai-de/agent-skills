@@ -130,6 +130,7 @@ export const prepareFocusRelease = async (options) => {
   const result = await packageFocus({
     root,
     channel: "public",
+    target: "openai",
     evidence: componentFile,
     output,
     expectedDigest,

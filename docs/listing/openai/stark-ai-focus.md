@@ -20,7 +20,7 @@ Source and runtime components use the repository license and the third-party not
 
 Build the service, qualify its HTTPS endpoint and collect compatibility evidence before packaging. Use the With MCP submission path. Record the archive SHA-256, immutable service and formatter builds, versioned Reader resource, host/protocol versions and observations on Chat and Work. Verify off/reset, headless fallback, outage handling and rollback against the previous UI resource.
 
-Focus uses an anonymous HTTPS endpoint. Its server entry contains only the transport type and URL. The Windows client rejected a per-server authentication extension while building the server list. Validate the shipped descriptor directly and record portal import and tool discovery on the exact artifact before public submission.
+Focus uses one anonymous HTTPS endpoint. The portable ZIP declares its transport and URL in root `mcp.json`. To build the OpenAI upload, pass `--target openai` to `pnpm run package:focus-plugin` with the signed deployment evidence. The OpenAI ZIP uses `.codex-plugin/plugin.json` and one `.mcp.json` with `extensions.com.openai.auth.type` set to `none`. The component release uses this target. Verify the uploaded archive and both Reader tools in each supported host.
 
 See the [Focus specification](../../specs/focus-plugin-spec.md) for all acceptance fixtures. Candidate creation, domain verification, portal review and publication have distinct evidence requirements.
 

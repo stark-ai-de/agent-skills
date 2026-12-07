@@ -84,15 +84,23 @@ const assertPublicDemo = (channel, demo) => {
   }
 };
 
-export const buildFocusEntries = async ({
-  root = process.cwd(),
-  channel = "candidate",
-  endpoint,
-}) => {
+const validatePackageOptions = (channel, target) => {
   if (!["candidate", "public"].includes(channel)) {
     throw new Error("Unknown Focus channel");
   }
 
+  if (!["portable", "openai"].includes(target)) {
+    throw new Error("Unknown Focus package target");
+  }
+};
+
+export const buildFocusEntries = async ({
+  root = process.cwd(),
+  channel = "candidate",
+  target = "portable",
+  endpoint,
+}) => {
+  validatePackageOptions(channel, target);
   const url = qualifiedUrl(endpoint);
   const descriptor = "plugins/stark-ai-focus.source.json";
   listTrackedSourceFiles(root, path.join(root, descriptor), descriptor);
@@ -104,7 +112,7 @@ export const buildFocusEntries = async ({
 
   assertPublicDemo(channel, source.review.demo_recording_url);
 
-  const entries = metadataEntries({ root, source, url, json, schemaRoot });
+  const entries = metadataEntries({ root, source, url, json, schemaRoot, target });
 
   for (const name of source.skills) {
     entries.push(...canonicalSkill(root, channel, name));
@@ -143,6 +151,7 @@ export const buildFocusEntries = async ({
 export const packageFocus = async ({
   root = process.cwd(),
   channel = "candidate",
+  target = "portable",
   evidence,
   output,
   expectedDigest,
@@ -150,15 +159,18 @@ export const packageFocus = async ({
   const record = readAttestedReceipt(evidence, "deployment");
   const source = JSON.parse(sourceFile(root, "plugins/stark-ai-focus.source.json"));
   const { endpoint } = validateQualificationRecord(record);
-  const entries = await buildFocusEntries({ root, channel, endpoint });
+  const entries = await buildFocusEntries({ root, channel, target, endpoint });
 
   if (expectedDigest && digest(encodeZipStoreV1(entries)) !== expectedDigest) {
     throw new Error("Focus release digest differs from approved ZIP");
   }
 
+  const suffix = target === "openai" ? "-openai" : "";
+
   return writeZipStoreV1({
     entries,
-    output: output ?? path.join(root, "dist/openai", `${source.name}-${source.version}.zip`),
+    output:
+      output ?? path.join(root, "dist/openai", `${source.name}-${source.version}${suffix}.zip`),
   });
 };
 
@@ -166,6 +178,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   const { values } = parseArgs({
     options: {
       channel: { type: "string" },
+      target: { type: "string" },
       output: { type: "string" },
       evidence: { type: "string" },
     },
