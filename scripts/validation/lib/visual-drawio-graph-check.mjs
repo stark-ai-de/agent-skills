@@ -203,21 +203,8 @@ const selectPages = (pages, assertion, rel) => {
 };
 
 export const evaluateDrawioGraph = function evaluateDrawioGraph({ assertion, matches }) {
-  const {
-    expectedIds,
-    expectedComponentIds,
-    expectedComponentLabels,
-    expectedGroupIds,
-    expectedGroupLabels,
-    expectedGroupMemberships,
-    expectedNativeIds,
-    expectedEdges,
-    expectedEdgeBindings,
-    forbiddenEdges,
-    expectedEdgeRoles,
-    expectedProfileStyles,
-    expectedLinks,
-  } = expectedGraph(assertion);
+  const expected = expectedGraph(assertion);
+  const { expectedNativeIds, expectedProfileStyles, expectedLinks } = expected;
 
   const assertGraph = ({ file, rel }) => {
     const report = assertDrawioValid(file);
@@ -235,28 +222,13 @@ export const evaluateDrawioGraph = function evaluateDrawioGraph({ assertion, mat
 
     const linkHashes = new Set(graphs.flatMap((page) => page.link_sha256s || []));
 
-    checkComponents(
-      graphs,
-      { expectedIds, expectedComponentIds, expectedComponentLabels },
-      assertion,
-      rel,
-    );
+    checkComponents(graphs, expected, assertion, rel);
 
-    checkGroups(
-      graphs,
-      { expectedGroupIds, expectedGroupLabels, expectedGroupMemberships },
-      assertion,
-      rel,
-    );
+    checkGroups(graphs, expected, assertion, rel);
 
     checkNativeIds(graphs, expectedNativeIds, assertion, rel);
 
-    checkEdges(
-      graphs,
-      { expectedEdges, expectedEdgeBindings, forbiddenEdges, expectedEdgeRoles },
-      assertion,
-      rel,
-    );
+    checkEdges(graphs, expected, assertion, rel);
 
     if (!profileStylesSatisfied) {
       throw new Error(`${assertion.raw}: ${rel} lacks one or more required profile styles`);

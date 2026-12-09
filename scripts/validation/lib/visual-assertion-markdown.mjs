@@ -26,14 +26,18 @@ export const bullets = function bullets(text) {
   const items = [];
   let current = null;
 
+  const finish = () => {
+    if (current) {
+      items.push(current);
+      current = null;
+    }
+  };
+
   for (const line of text.split(/\r?\n/u)) {
     const bullet = line.match(/^\s*[-*]\s+(?<text>.+)$/u);
 
     if (bullet) {
-      if (current) {
-        items.push(current);
-      }
-
+      finish();
       current = bullet.groups.text.trim();
       continue;
     }
@@ -43,15 +47,10 @@ export const bullets = function bullets(text) {
       continue;
     }
 
-    if (current) {
-      items.push(current);
-      current = null;
-    }
+    finish();
   }
 
-  if (current) {
-    items.push(current);
-  }
+  finish();
 
   return items;
 };
