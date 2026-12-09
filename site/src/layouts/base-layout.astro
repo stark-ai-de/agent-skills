@@ -441,42 +441,10 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
           }
         };
 
-        document.addEventListener("click", async (event) => {
-          const {target} = event;
-
-          if (!(target instanceof Element)) {
-            return;
-          }
-
-          const button = target.closest("[data-copy-command]");
-
-          if (!(button instanceof HTMLButtonElement)) {
-            return;
-          }
-
-          const command = button.dataset.copyCommand;
-
-          if (!command) {
-            return;
-          }
-
+        const showCopyFeedback = (button, copied) => {
           const block = button.closest("[data-command-block]");
           const status = block?.querySelector("[data-copy-status]");
           const buttonLabel = button.querySelector("[data-copy-button-label]");
-          clearTimeout(resetTimers.get(button));
-          delete button.dataset.copyFailed;
-
-          let copied = false;
-
-          try {
-            await copyWithFallback(command);
-            button.dataset.copied = "true";
-            copied = true;
-          } catch {
-            delete button.dataset.copied;
-            button.dataset.copyFailed = "true";
-          }
-
           if (status) {
             status.textContent = copied
               ? "Copied to clipboard."
@@ -502,6 +470,42 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
               }
             }, 1800)
           );
+        };
+
+        document.addEventListener("click", async (event) => {
+          const {target} = event;
+
+          if (!(target instanceof Element)) {
+            return;
+          }
+
+          const button = target.closest("[data-copy-command]");
+
+          if (!(button instanceof HTMLButtonElement)) {
+            return;
+          }
+
+          const command = button.dataset.copyCommand;
+
+          if (!command) {
+            return;
+          }
+
+          clearTimeout(resetTimers.get(button));
+          delete button.dataset.copyFailed;
+
+          let copied = false;
+
+          try {
+            await copyWithFallback(command);
+            button.dataset.copied = "true";
+            copied = true;
+          } catch {
+            delete button.dataset.copied;
+            button.dataset.copyFailed = "true";
+          }
+
+          showCopyFeedback(button, copied);
         });
 
         const handleTipExit = (event) => {
