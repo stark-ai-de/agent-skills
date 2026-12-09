@@ -1,3 +1,5 @@
+import { sourceEvidence } from "./source-evidence.mjs";
+import { fields, projectMembership } from "./managed-provenance.mjs";
 import path from "node:path";
 import { now } from "./content-identity.mjs";
 import { readJson, writeJson } from "./state.mjs";
@@ -39,4 +41,41 @@ export const loadReceipt = async function loadReceipt({
 
     return receipt;
   }
+};
+
+export const saveAppliedItem = async (
+  item,
+  { current, owned, previous, op },
+  { api, data, freshSources, policy: p, receipt, receiptFile, saveStore, store },
+) => {
+  const evidence = await sourceEvidence(api, item, current, path.dirname(data.inspectionFile));
+
+  if (evidence?.status === "verified") {
+    freshSources.set(item.key, evidence.contentHash);
+  }
+
+  const contentHash = evidence?.status === "verified" ? evidence.contentHash : item.contentHash;
+
+  store.entries[item.key] = {
+    id: current.id,
+    owned,
+    kind: item.kind,
+    ...projectMembership(previous, p),
+    fields: owned ? fields(current) : null,
+    meta: item.meta,
+    fingerprint: item.fingerprint,
+    contentHash,
+    inputs: item.inputs,
+    evidence,
+    uncertain: false,
+    operation: data.operation,
+  };
+  receipt.results[item.key] = {
+    status: evidence && evidence.status !== "verified" ? "needs_agent" : "verified",
+    id: current.id,
+    action: op.status,
+    evidence,
+  };
+  await saveStore(p, store);
+  await writeJson(receiptFile, receipt);
 };

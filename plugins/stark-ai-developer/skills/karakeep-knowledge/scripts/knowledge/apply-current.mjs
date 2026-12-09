@@ -1,11 +1,10 @@
 import { readBookmarkInventory } from "./bookmark-reads.mjs";
 import { attach } from "./bookmark-memberships.mjs";
-import path from "node:path";
 import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
 import { writeJson } from "./state.mjs";
 import { verifyCodeRecord } from "./code-records.mjs";
 import { delta, fields, projectMembership, section, splitNote } from "./managed-provenance.mjs";
-import { sourceEvidence } from "./source-evidence.mjs";
+import { saveAppliedItem } from "./apply-receipt.mjs";
 import { verifyDependencies } from "./apply-dependencies.mjs";
 import {
   pendingRecovery,
@@ -62,6 +61,8 @@ const requireWrite = function requireWrite(p, kind) {
     "The policy has no qualified bookmark write capability.",
   );
 };
+
+const existingAttempt = (record) => (record?.owned ? "update" : "reuse");
 
 export const applyItem = async function applyItem(item, context) {
   const {
@@ -162,11 +163,7 @@ export const applyItem = async function applyItem(item, context) {
   const previous = record;
   validateRemoteState(item, op, record, { current, receipt });
 
-  let attempt = "create";
-
-  if (current) {
-    attempt = record?.owned ? "update" : "reuse";
-  }
+  const attempt = current ? existingAttempt(record) : "create";
 
   receipt.results[item.key] = { status: "attempting", id: current?.id ?? null };
   store.entries[item.key] = {
@@ -263,36 +260,7 @@ export const applyItem = async function applyItem(item, context) {
     );
     phase = "source_read";
 
-    const evidence = await sourceEvidence(api, item, current, path.dirname(data.inspectionFile));
-
-    if (evidence?.status === "verified") {
-      freshSources.set(item.key, evidence.contentHash);
-    }
-
-    const contentHash = evidence?.status === "verified" ? evidence.contentHash : item.contentHash;
-
-    store.entries[item.key] = {
-      id: current.id,
-      owned,
-      kind: item.kind,
-      ...projectMembership(previous, p),
-      fields: owned ? fields(current) : null,
-      meta: item.meta,
-      fingerprint: item.fingerprint,
-      contentHash,
-      inputs: item.inputs,
-      evidence,
-      uncertain: false,
-      operation: data.operation,
-    };
-    receipt.results[item.key] = {
-      status: evidence && evidence.status !== "verified" ? "needs_agent" : "verified",
-      id: current.id,
-      action: op.status,
-      evidence,
-    };
-    await saveStore(p, store);
-    await writeJson(receiptFile, receipt);
+    await saveAppliedItem(item, { current, owned, previous, op }, context);
   } catch (error) {
     const code = error instanceof KnowledgeError ? error.code : "transport";
 
