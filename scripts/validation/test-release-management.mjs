@@ -61,11 +61,15 @@ function prepareGeneratedRelease(root, version = "0.21.0", options = {}) {
   const rootPackage = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf-8"));
   rootPackage.version = version;
 
-  if (options.packageExtra) rootPackage.scripts = { unexpected: "true" };
+  if (options.packageExtra) {
+    rootPackage.scripts = { unexpected: "true" };
+  }
   writeJson(root, "package.json", rootPackage);
   const manifest = { ".": version };
 
-  if (options.manifestExtra) manifest.unexpected = version;
+  if (options.manifestExtra) {
+    manifest.unexpected = version;
+  }
   writeJson(root, ".release-please-manifest.json", manifest);
   fs.writeFileSync(path.join(root, "CHANGELOG.md"), releaseChangelog(version, options));
 }

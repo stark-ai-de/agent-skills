@@ -179,8 +179,7 @@ function validateMcpSubmission(root, submission, errors) {
     return;
   }
 
-  const review = submission.review;
-  const publication = submission.publication;
+  const { review, publication } = submission;
 
   if (!isMapping(review) || !isMapping(review.test_cases)) {
     errors.push("listing.mcpSubmission.review.test_cases must be a mapping");
@@ -196,8 +195,9 @@ function validateMcpSubmission(root, submission, errors) {
       typeof review.commerce !== "boolean" ||
       typeof review.commerce_description !== "string" ||
       !review.commerce_description.trim()
-    )
+    ) {
       errors.push("listing.mcpSubmission.review commerce fields are invalid");
+    }
     validateUrl(
       review.demo_recording_url,
       "listing.mcpSubmission.review.demo_recording_url",
@@ -211,8 +211,9 @@ function validateMcpSubmission(root, submission, errors) {
     return;
   }
 
-  if (typeof publication.release_notes !== "string" || !publication.release_notes.trim())
+  if (typeof publication.release_notes !== "string" || !publication.release_notes.trim()) {
     errors.push("listing.mcpSubmission.publication.release_notes is required");
+  }
 
   if (
     "countries" in publication &&
@@ -220,8 +221,9 @@ function validateMcpSubmission(root, submission, errors) {
       publication.countries.some(
         (country) => typeof country !== "string" || !ISO_3166_ALPHA_2.has(country),
       ))
-  )
+  ) {
     errors.push("listing.mcpSubmission.publication.countries must contain ISO country codes");
+  }
 
   if (
     !isMapping(publication.translations) ||
@@ -232,8 +234,9 @@ function validateMcpSubmission(root, submission, errors) {
     typeof publication.translations["de-DE"].description !== "string" ||
     !publication.translations["de-DE"].description.trim() ||
     publication.translations["de-DE"].description.length > 4000
-  )
+  ) {
     errors.push("listing.mcpSubmission.publication.translations.de-DE is invalid");
+  }
 }
 
 export function validateOpenAiListing(root) {
@@ -248,7 +251,7 @@ export function validateOpenAiListing(root) {
   }
 
   validateMcpSubmission(root, listing.mcpSubmission, errors);
-  const plugin = listing.plugin;
+  const { plugin } = listing;
 
   if (!isMapping(plugin)) {
     errors.push("listing.plugin must be a mapping");
@@ -386,7 +389,9 @@ export function validateOpenAiListing(root) {
   for (const [index, entry] of bundle.skills.entries()) {
     const listed = listing.skills?.[index];
 
-    if (!listed || listed.name !== entry.name) continue;
+    if (!listed || listed.name !== entry.name) {
+      continue;
+    }
 
     if (
       !Array.isArray(listed.products) ||
@@ -421,8 +426,9 @@ export function validateOpenAiListing(root) {
 
     const identity = `${bundle.distributions.openaiPlugin}:${entry.name}`;
 
-    if (identity.length > 64)
+    if (identity.length > 64) {
       errors.push(`combined OpenAI identity exceeds 64 characters: ${identity}`);
+    }
   }
 
   const portalGlyphs = Array.isArray(listing.skills)
