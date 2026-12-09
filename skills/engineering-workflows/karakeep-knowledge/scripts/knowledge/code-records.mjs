@@ -228,23 +228,7 @@ export const normalizeCodeRecord = async function normalizeCodeRecord(input, p, 
   );
   await codeRecordValidation.tests(r, p, source);
 
-  const assessmentChanged =
-    r.assessmentSourceHash !== undefined && r.assessmentSourceHash !== source.fileHash;
-
-  if (r.assessmentSourceHash !== undefined) {
-    requireThat(
-      /^[a-f0-9]{64}$/u.test(r.assessmentSourceHash),
-      "code_record",
-      "Invalid assessment fingerprint.",
-    );
-  }
-
-  requireThat(
-    !assessmentChanged || (r.status === "candidate" && r.tests.length === 0),
-    "code_record",
-    "Changed assessed sources must clear technical qualification and test claims.",
-  );
-
+  const assessmentChanged = codeRecordValidation.assessment(r, source);
   const reviewState = codeRecordReviewState(source, r.status, assessmentChanged);
   const text = renderCodeRecordNote({ title: input.title, r, source, reviewState });
 
