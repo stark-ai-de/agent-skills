@@ -20,34 +20,27 @@ export const loadHtmlRuntime = async function loadHtmlRuntime(here) {
     stateModule,
     markdownModule,
   ] = await Promise.all([
-    readFile(path.join(here, "../assets/report-runtime.css"), "utf-8"),
-    readFile(path.join(here, "../assets/report-runtime.js"), "utf-8"),
-    readFile(path.join(here, "../assets/report-topic-navigation.mjs"), "utf-8"),
-    readFile(path.join(here, "../assets/report-snapshot-controls.mjs"), "utf-8"),
-    readFile(path.join(here, "../assets/report-table-interactions.mjs"), "utf-8"),
-    readFile(path.join(here, "../assets/report-presentation.mjs"), "utf-8"),
-    readFile(path.join(here, "../assets/report-editors.mjs"), "utf-8"),
-    readFile(path.join(here, "../assets/report-browser-exports.mjs"), "utf-8"),
-    readFile(path.join(here, "../assets/report-preview-bridge.mjs"), "utf-8"),
-    readFile(path.join(here, "./lib/report-state-values.mjs"), "utf-8"),
-    readFile(path.join(here, "./lib/report-state-edits.mjs"), "utf-8"),
-    readFile(path.join(here, "./lib/report-state.mjs"), "utf-8"),
-    readFile(path.join(here, "./lib/report-markdown.mjs"), "utf-8"),
-  ]);
+    "../assets/report-runtime.css",
+    "../assets/report-runtime.js",
+    "../assets/report-topic-navigation.mjs",
+    "../assets/report-snapshot-controls.mjs",
+    "../assets/report-table-interactions.mjs",
+    "../assets/report-presentation.mjs",
+    "../assets/report-editors.mjs",
+    "../assets/report-browser-exports.mjs",
+    "../assets/report-preview-bridge.mjs",
+    "./lib/report-state-values.mjs",
+    "./lib/report-state-edits.mjs",
+    "./lib/report-state.mjs",
+    "./lib/report-markdown.mjs",
+  ].map((asset) => readFile(path.join(here, asset), "utf-8")));
 
   const modules = [stateValues, stateEdits, stateModule, markdownModule]
     .map((source) => source.replaceAll(/^import \{[^\n]*\} from "[^"\n]+";\n|^export /gmu, ""))
     .join("\n");
 
-  const enhancements = [
-    topicNavigation,
-    snapshotControls,
-    tableInteractions,
-    presentation,
-    editors,
-    exportControls,
-    previewBridge,
-  ]
+  const enhancements = [topicNavigation, snapshotControls, tableInteractions, presentation,
+    editors, exportControls, previewBridge]
     .map((source) => source.replaceAll(/^export /gmu, ""))
     .join("\n");
 

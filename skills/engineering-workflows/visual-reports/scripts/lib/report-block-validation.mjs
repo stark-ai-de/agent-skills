@@ -1,4 +1,4 @@
-import { validateRasterDataUrl } from "./report-image-validation.mjs";
+import { visualBlockValidators } from "./report-extra-validation.mjs";
 
 const isText = (value) => Object.getPrototypeOf(value ?? false) === String.prototype;
 
@@ -202,59 +202,7 @@ const validators = new Map([
       }
     },
   ],
-  [
-    "figure",
-    (d, { assert, text }) => {
-      text(d.alt, "alt");
-      text(d.caption, "caption");
-      assert(
-        isText(d.src) && d.src.length <= 2_800_000,
-        "Only reviewed embedded raster images are accepted; use graph for generated SVG",
-      );
-      validateRasterDataUrl(d.src, "figure.src");
-    },
-  ],
-  [
-    "variants",
-    (d, { assert, list, number, text }) => {
-      list(d.items, "variants");
-
-      for (const v of d.items) {
-        text(v.label, "variant.label");
-        text(v.text, "variant.text");
-        text(v.status, "variant.status");
-        assert(["neutral", "mint", "gold"].includes(v.tone), "Invalid tone");
-        number(v.progress, "progress", 0, 100);
-      }
-    },
-  ],
-  [
-    "motion",
-    (d, { assert, number }) => {
-      number(d.distance, "distance", 0, 250);
-      number(d.duration, "duration", 100, 5000);
-      assert(
-        ["linear", "ease", "ease-in", "ease-out", "ease-in-out"].includes(d.easing),
-        "Invalid easing",
-      );
-    },
-  ],
-  [
-    "prototype",
-    (d, { assert, list, strings, text }) => {
-      strings(d.states, "states");
-      assert(
-        new Set(d.states).size === d.states.length && d.states.includes(d.initial),
-        "Invalid state list/initial state",
-      );
-      list(d.transitions, "transitions");
-
-      for (const t of d.transitions) {
-        assert(d.states.includes(t.from) && d.states.includes(t.to), "Unknown transition state");
-        text(t.label, "transition.label");
-      }
-    },
-  ],
+  ...visualBlockValidators,
   [
     "slides",
     (d, { ids, list, strings, text }) => {
