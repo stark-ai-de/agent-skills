@@ -34,13 +34,34 @@ const createDirectory = (name) => {
   }
 };
 
+const checkDirectorySegment = (name, label) => {
+  if (!name || [".", ".."].includes(name) || name.includes(path.sep)) {
+    throw new Error(`${label} has an unsafe directory segment: ${name}`);
+  }
+};
+
+const verifyEnteredDirectory = ({ childPath, before, parentBefore }, { label, name }) => {
+  const current = fs.statSync(".", { bigint: true });
+  const after = fs.lstatSync(childPath, { bigint: true });
+  const parentAfter = fs.statSync("..", { bigint: true });
+
+  if (
+    !current.isDirectory() ||
+    !sameIdentity(before, current) ||
+    !sameIdentity(after, current) ||
+    !sameIdentity(parentBefore, parentAfter)
+  ) {
+    throw new Error(`${label} directory identity changed while entering: ${name}`);
+  }
+
+  return { path: childPath, stat: current };
+};
+
 export const enterDirectory = function enterDirectory(
   name,
   { checkpoint = null, create = false, label },
 ) {
-  if (!name || [".", ".."].includes(name) || name.includes(path.sep)) {
-    throw new Error(`${label} has an unsafe directory segment: ${name}`);
-  }
+  checkDirectorySegment(name, label);
 
   const parentBefore = fs.statSync(".", { bigint: true });
   const childPath = path.resolve(name);
@@ -62,20 +83,7 @@ export const enterDirectory = function enterDirectory(
       testCheckpoint(checkpoint);
     }
 
-    const current = fs.statSync(".", { bigint: true });
-    const after = fs.lstatSync(childPath, { bigint: true });
-    const parentAfter = fs.statSync("..", { bigint: true });
-
-    if (
-      !current.isDirectory() ||
-      !sameIdentity(before, current) ||
-      !sameIdentity(after, current) ||
-      !sameIdentity(parentBefore, parentAfter)
-    ) {
-      throw new Error(`${label} directory identity changed while entering: ${name}`);
-    }
-
-    return { path: childPath, stat: current };
+    return verifyEnteredDirectory({ childPath, before, parentBefore }, { label, name });
   } catch (error) {
     unwindDirectory(error, parentBefore, { label, name });
     throw error;
