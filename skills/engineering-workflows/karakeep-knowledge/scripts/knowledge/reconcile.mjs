@@ -258,21 +258,23 @@ export const apply = async function apply({
     const freshSources = new Map();
     const codeDeadline = p.codeRecords ? Date.now() + p.codeRecords.maxSeconds * 1000 : Infinity;
 
-    for (const item of [...data.items].toSorted((a, b) => applyOrder(a) - applyOrder(b))) {
-      await applyItem(item, {
-        data,
-        inspection,
-        store,
-        api,
-        freshSources,
-        policy: p,
-        receipt,
-        receiptFile,
-        resuming,
-        codeDeadline,
-        saveStore,
-      });
-    }
+    const orderedItems = data.items.toSorted((a, b) => applyOrder(a) - applyOrder(b));
+
+    const applyContext = {
+      data,
+      inspection,
+      store,
+      api,
+      freshSources,
+      policy: p,
+      receipt,
+      receiptFile,
+      resuming,
+      codeDeadline,
+      saveStore,
+    };
+
+    await Array.fromAsync(orderedItems, (item) => applyItem(item, applyContext));
 
     const complete = Object.values(receipt.results).every(
       (r) => r.status === "verified" || r.status === "proposal",
