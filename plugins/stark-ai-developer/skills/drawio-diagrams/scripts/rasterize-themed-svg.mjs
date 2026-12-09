@@ -224,15 +224,7 @@ const prepareRasterization = (args) => {
     throw new Error(`refusing to replace existing output: ${output}`);
   }
 
-  const browser = findBrowser(args.browser || process.env.SVG_RASTER_BROWSER);
-
-  if (!browser) {
-    throw new Error(
-      "the pinned browser must be an absolute executable path to Chrome, Chromium, or Edge",
-    );
-  }
-
-  return { source, inspection, outputParent, output, browser };
+  return { source, inspection, outputParent, output };
 };
 
 const main = function main() {
@@ -268,7 +260,16 @@ const main = function main() {
   let browserProfile = null;
 
   try {
-    const { source, inspection, outputParent, output, browser } = prepareRasterization(args);
+    const { source, inspection, outputParent, output } = prepareRasterization(args);
+
+    const browser = findBrowser(args.browser || process.env.SVG_RASTER_BROWSER);
+
+    if (!browser) {
+      throw new Error(
+        "the pinned browser must be an absolute executable path to Chrome, Chromium, or Edge",
+      );
+    }
+
     stagingDirectory = fs.mkdtempSync(path.join(outputParent, ".themed-svg-raster-"));
     const stagedSvg = path.join(stagingDirectory, "input.svg");
     const stagedPng = path.join(stagingDirectory, "output.png");
