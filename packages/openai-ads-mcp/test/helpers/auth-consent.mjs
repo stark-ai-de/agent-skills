@@ -78,3 +78,14 @@ export const unlockManagement = async (auth) => {
 
   return { cookie, next: fields(unlockedHtml) };
 };
+
+export const assertApprovalCallback = (approved) => {
+  assert.equal(approved.status, 303);
+  assert.equal(approved.headers.get("referrer-policy"), "no-referrer");
+  const callback = new URL(approved.headers.get("location"));
+  assert.equal(callback.origin, "https://chatgpt.com");
+  assert.equal(callback.searchParams.get("state"), "client-state");
+  assert.equal(callback.searchParams.get("iss"), origin);
+
+  return callback.searchParams.get("code");
+};

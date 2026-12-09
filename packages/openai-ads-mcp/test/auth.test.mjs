@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { authConfiguration, fixture } from "./helpers/auth.mjs";
 import { request, fields, start, formActionSources, assertConsentPages } from "./helpers/auth-browser.mjs";
-import { consent, approve, exchange, unlockManagement } from "./helpers/auth-consent.mjs";
+import { consent, approve, exchange, unlockManagement, assertApprovalCallback } from "./helpers/auth-consent.mjs";
 
 const { origin, resource, redirectUri, key, authParams } = authConfiguration;
 
@@ -12,13 +12,8 @@ test("complete authorization requires explicit account consent and returns only 
   const step = await consent(auth, first);
   assertConsentPages(first, step);
   const approved = await approve(auth, step);
-  assert.equal(approved.status, 303);
-  assert.equal(approved.headers.get("referrer-policy"), "no-referrer");
-  const callback = new URL(approved.headers.get("location"));
-  assert.equal(callback.origin, "https://chatgpt.com");
-  assert.equal(callback.searchParams.get("state"), "client-state");
-  assert.equal(callback.searchParams.get("iss"), origin);
-  const { response, data } = await exchange(auth, callback.searchParams.get("code"));
+  const code = assertApprovalCallback(approved);
+  const { response, data } = await exchange(auth, code);
   assert.equal(response.status, 200);
   assert.equal(JSON.stringify(data).includes(key), false);
   assert.equal(data.scope, "ads:read ads:write offline_access");
