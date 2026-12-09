@@ -15,7 +15,7 @@ import { normalizeItem } from "./intent-item.mjs";
 import { preparePlanDependencies } from "./plan-dependencies.mjs";
 import { applyOrder } from "./apply-dependencies.mjs";
 import { planItem } from "./plan-item.mjs";
-import { planRetirement, retirementItem } from "./plan-retirement.mjs";
+import { appendRetirements } from "./plan-retirement.mjs";
 import { readReviewedPlan, validateApplyPlan } from "./apply-plan-validation.mjs";
 import { loadReceipt } from "./apply-receipt.mjs";
 import { applyItem } from "./apply-current.mjs";
@@ -166,22 +166,7 @@ export const plan = async function plan({
   const planContext = { store, api, inventory, url, runDir };
   const operations = await Array.fromAsync(items, (item) => planItem(item, planContext));
 
-  // A partial selection does not retire other selected knowledge. Only verified disappearance does.
-  if (p.scope === "project" && inspection.source.verified) {
-    const retirements = await Array.fromAsync(Object.entries(store.entries), ([key, record]) => {
-      const item = retirementItem(key, record, { policy: p, items, inspection });
-
-      if (!item) {
-        return null;
-      }
-
-      items.push(item);
-
-      return planRetirement(item, record, api);
-    });
-
-    operations.push(...retirements.filter(Boolean));
-  }
+  await appendRetirements({ policy: p, inspection, store, items, operations, api });
 
   preparePlanDependencies({ items, store, operations, inspection });
 

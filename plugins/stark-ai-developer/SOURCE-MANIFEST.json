@@ -3531,10 +3531,10 @@
       "sha256": "90f6703151b44c7074b12e54da20393cf2cc1246f35901e96a8a702eb51a8cd2"
     },
     {
-      "byteLength": 2106,
+      "byteLength": 2744,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/plan-retirement.mjs",
-      "sha256": "8a51f739082d0a7cd7046489c89279530ac675506d7c44a286f50024843d6268"
+      "sha256": "e9f5281d365153ee1334bdcc2817bb3d7331184e3bed37ebc95a993816c4a83d"
     },
     {
       "byteLength": 5225,
@@ -3543,10 +3543,10 @@
       "sha256": "e4ca2e94fd33108b5c3d33d2707a34994649b9429251c720c8d2ee840b6572f5"
     },
     {
-      "byteLength": 12226,
+      "byteLength": 11767,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/reconcile.mjs",
-      "sha256": "579e46580a7a3e4776088213edbc2d1480fd8af1a9017eb960073846facffe06"
+      "sha256": "742b71cfd6593a5416ad38d33f88160f068528b6862bba36c93e354fef20d4a4"
     },
     {
       "byteLength": 1486,
@@ -4275,5 +4275,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "b47b3598a46493a58dd97a99bb52bf4315bde9d3f5172723f3a6b325c15899eb"
+  "treeHash": "c4e0300019c2b59d8f652482c1541e7216f998152e517a8db55179a1e97c2250"
 }

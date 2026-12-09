@@ -79,3 +79,22 @@ export const planRetirement = async function planRetirement(item, record, api) {
     return { key: item.key, status: "conflict", reason: error.message };
   }
 };
+
+export const appendRetirements = async ({ policy: p, inspection, store, items, operations, api }) => {
+  // A partial selection does not retire other selected knowledge. Only verified disappearance does.
+  if (p.scope === "project" && inspection.source.verified) {
+    const retirements = await Array.fromAsync(Object.entries(store.entries), ([key, record]) => {
+      const item = retirementItem(key, record, { policy: p, items, inspection });
+
+      if (!item) {
+        return null;
+      }
+
+      items.push(item);
+
+      return planRetirement(item, record, api);
+    });
+
+    operations.push(...retirements.filter(Boolean));
+  }
+};
