@@ -39,8 +39,8 @@ import {
   literal,
   origin,
   credentials,
-  Karakeep,
-} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/karakeep.mjs";
+} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/connection-credentials.mjs";
+import { Karakeep } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/karakeep.mjs";
 import {
   snapshot,
   git,
