@@ -73,7 +73,7 @@ const smokeDrawioCandidate = function smokeDrawioCandidate(command, { env = proc
     const input = path.join(temporaryDirectory, "probe.drawio");
     fs.writeFileSync(input, SMOKE_DRAWIO_SOURCE, "utf-8");
 
-    for (const format of ["png", "svg"]) {
+    const passed = ["png", "svg"].every((format) => {
       const output = path.join(temporaryDirectory, `probe.${format}`);
 
       const args = [
@@ -100,7 +100,8 @@ const smokeDrawioCandidate = function smokeDrawioCandidate(command, { env = proc
         result.status = "rejected";
         result.formats[format] = false;
         result.diagnostics.push(...smokeFailureDiagnostics(format, smoke));
-        break;
+
+        return false;
       }
 
       try {
@@ -109,13 +110,16 @@ const smokeDrawioCandidate = function smokeDrawioCandidate(command, { env = proc
         result.status = "rejected";
         result.formats[format] = false;
         result.diagnostics.push(`${format} smoke artifact rejected`, error.message);
-        break;
+
+        return false;
       }
 
       result.formats[format] = true;
-    }
 
-    if (result.formats.png === true && result.formats.svg === true) {
+      return true;
+    });
+
+    if (passed) {
       result.available = true;
       result.status = "available";
       result.diagnostics = [];
