@@ -132,27 +132,21 @@ const codeProvenance = async function codeProvenance(root, file) {
   }
   // The closest conventional license file is evidence, not a legal conclusion.
 
-  let directory = path.dirname(file);
+  const names = ["LICENSE", "LICENSE.md", "LICENSE.txt", "LICENCE", "COPYING"];
 
-  while (true) {
-    for (const name of ["LICENSE", "LICENSE.md", "LICENSE.txt", "LICENCE", "COPYING"]) {
-      const candidate = path.join(directory, name);
-
-      const evidence = await readLicenseEvidence(root, candidate);
-
-      if (evidence) {
-        return { branch, remote, licenseEvidence: [evidence] };
-      }
+  const findLicense = async (directory, index = 0) => {
+    if (index === names.length) {
+      return directory === root ? null : findLicense(path.dirname(directory));
     }
 
-    if (directory === root) {
-      break;
-    }
+    const evidence = await readLicenseEvidence(root, path.join(directory, names[index]));
 
-    directory = path.dirname(directory);
-  }
+    return evidence ?? findLicense(directory, index + 1);
+  };
 
-  return { branch, remote, licenseEvidence: [] };
+  const evidence = await findLicense(path.dirname(file));
+
+  return { branch, remote, licenseEvidence: evidence ? [evidence] : [] };
 };
 
 export const captureCodeSource = async function captureCodeSource(p, selection) {
