@@ -48,6 +48,8 @@ For conversational setup, use the requested ratio and minimum length, defaulting
 
 For Pi, Codex CLI, Claude Code, or OpenCode on the connected local machine, consult [supported agents](references/supported-agents.md) and follow [the workflows](references/workflows.md). If the requested machine is not connected, or the host is unknown, provide the prompt and a precise manual handoff; report `manual-required` and do not claim settings changed.
 
+Keep reusable documents, including handoffs drafted in chat, in ordinary Markdown. For a requested Bionic Reading version, retain the source and save a separate reading copy only if the user asks for a formatted file.
+
 Preserve unrelated reading preferences. Exact/plain-output requests take precedence per response.
 
 ## Safety rules
