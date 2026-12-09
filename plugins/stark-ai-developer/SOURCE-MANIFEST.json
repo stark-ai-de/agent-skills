@@ -3309,10 +3309,10 @@
       "sha256": "1e94a4e6a9d7a537703bbaebd05af7367d0d3dabf6b90a0a2235e113884ba31b"
     },
     {
-      "byteLength": 2540,
+      "byteLength": 2541,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/bookmark-reads.mjs",
-      "sha256": "f7d4d49461b0b78313b38612dfc1ef72d0b3fd5cf73e23bc9886b83e1867313e"
+      "sha256": "7b63d3283636da3c1bc357c01356e3ae19141c6b47a9a9bddd3717b0b752f707"
     },
     {
       "byteLength": 13210,
@@ -4161,5 +4161,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "cf8099bb41e2c3a650ea3d450f92d685f36b1c5202eceea65ed907e1811afcef"
+  "treeHash": "e68b7d125c1ef6dcfb35db3d9916fda5f4fb1d318cb555fcef8dabd8458c3fb8"
 }

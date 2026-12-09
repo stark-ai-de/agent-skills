@@ -22,6 +22,7 @@ export const readBookmarkInventory = async (api) => {
     const page = await api.request(
       `/api/v1/bookmarks?limit=100&includeContent=false${cursorQuery(cursor)}`,
     );
+
     requireThat(
       Array.isArray(page.bookmarks) && Object.hasOwn(page, "nextCursor"),
       "api",
