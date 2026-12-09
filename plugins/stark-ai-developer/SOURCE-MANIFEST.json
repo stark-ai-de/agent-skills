@@ -2379,10 +2379,10 @@
       "sha256": "6af80ca682b3a75a50462c597dabe17e55b07445187d9d66545a1d66b086b0a2"
     },
     {
-      "byteLength": 27131,
+      "byteLength": 24576,
       "mode": "0644",
       "path": "skills/codex-memory-curator/scripts/backup-memories.mjs",
-      "sha256": "d3f2b1bd99f89b2efa11e56ee0c5c289019ee12d25cd98925abfe8effd68c609"
+      "sha256": "d7ccf36a16b2bbd67bbb3bf4ac43878d3320c73f1592921991c48f87d050460b"
     },
     {
       "byteLength": 3819,
@@ -2395,6 +2395,12 @@
       "mode": "0644",
       "path": "skills/codex-memory-curator/scripts/backup-plan.mjs",
       "sha256": "87a886c3d1e2a81ea1e90d3699157a5eb8ed4b43619dce75cd9f1834155f5b55"
+    },
+    {
+      "byteLength": 2894,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/backup-source-paths.mjs",
+      "sha256": "0712134b1cc9c76da8ff4bf80ebd5fad900bf101b1dd2665ab7f148b6b4bb0f3"
     },
     {
       "byteLength": 2626,
@@ -4167,5 +4173,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "0dc1455b7e20f3d36aff0011434a1461607296afcc23abac2c13e9d0acc46cfa"
+  "treeHash": "d675d65c15f8a80b941b05af7e37f3727c739f11c08f97a2317b647eee5a792f"
 }
