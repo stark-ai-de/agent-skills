@@ -288,6 +288,8 @@ const executeRanking = async function executeRanking(packet, options = {}) {
     for (let retry = 0; retry < 3 && result.usage.attempts < maxRequests; retry += 1) {
       result.usage.attempts += 1;
 
+      let outcome;
+
       try {
         const response = await transport(ENDPOINT, {
           method: "POST",
@@ -297,22 +299,19 @@ const executeRanking = async function executeRanking(packet, options = {}) {
           signal: AbortSignal.timeout(timeoutMs),
         });
 
-        const outcome = await handleRankingResponse(response, request, result, {
+        outcome = await handleRankingResponse(response, request, result, {
           retry,
           maxRequests,
           sleep,
         });
-
-        if (outcome === "retry") {
-          continue;
-        }
-
-        succeeded = outcome === "succeeded";
-        break;
       } catch {
         // Never echo provider bodies, authorization headers or exception messages.
         result.errors.push({ reason: "transport-or-response-error" });
         result.usage.costComplete = false;
+        break;
+      }
+      if (outcome !== "retry") {
+        succeeded = outcome === "succeeded";
         break;
       }
     }
