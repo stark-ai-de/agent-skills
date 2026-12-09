@@ -12,7 +12,7 @@ import { usage, summarize, printJson, categoriesFor } from "./scan-reporting.mjs
 
 // Preserve legacy ASCII boundaries and UTF-16 spans in redaction. These unchanged
 // helpers retain their existing migration allowance at this entrypoint.
-function redact(line) {
+const redact = function redact(line) {
   return line
     .replaceAll(/(?<prefix>https?:\/\/)[^/\s:@]+:[^/\s@]+@/gi, "$<prefix>[REDACTED]@")
     .replaceAll(
@@ -32,9 +32,9 @@ function redact(line) {
     .replaceAll(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[REDACTED_EMAIL]")
     .replaceAll(/(?<prefix>\/home\/)[^\s`'"]+/gi, "$<prefix>[REDACTED_PATH]")
     .replaceAll(/(?<prefix>\/Users\/)[^\s`'"]+/gi, "$<prefix>[REDACTED_PATH]");
-}
+};
 
-function trimLine(line) {
+const trimLine = function trimLine(line) {
   const normalized = line.trim();
 
   if (normalized.length <= 360) {
@@ -42,7 +42,7 @@ function trimLine(line) {
   }
 
   return `${normalized.slice(0, 360)} ... [truncated]`;
-}
+};
 
 const fail = function fail(message) {
   console.error(`Error: ${message}`);

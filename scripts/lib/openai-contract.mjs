@@ -35,11 +35,11 @@ const ISO_3166_ALPHA_2 = new Set(
   ),
 );
 
-function isMapping(value) {
+const isMapping = function isMapping(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
-}
+};
 
-export function allowedCategories(root) {
+export const allowedCategories = function allowedCategories(root) {
   const facts = loadActiveSnapshotFacts(root, "openaiSubmission");
 
   if (!Array.isArray(facts.allowedCategories) || facts.allowedCategories.length === 0) {
@@ -47,30 +47,30 @@ export function allowedCategories(root) {
   }
 
   return new Set(facts.allowedCategories);
-}
+};
 
-function parseHex(value) {
+const parseHex = function parseHex(value) {
   return [
     Number.parseInt(value.slice(1, 3), 16) / 255,
     Number.parseInt(value.slice(3, 5), 16) / 255,
     Number.parseInt(value.slice(5, 7), 16) / 255,
   ].map((channel) => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
-}
+};
 
-function luminance(value) {
+const luminance = function luminance(value) {
   const [red, green, blue] = parseHex(value);
 
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
+};
 
-function contrastRatio(first, second) {
+const contrastRatio = function contrastRatio(first, second) {
   const lighter = Math.max(luminance(first), luminance(second));
   const darker = Math.min(luminance(first), luminance(second));
 
   return (lighter + 0.05) / (darker + 0.05);
-}
+};
 
-export function validateOpenAiYaml(root, entry, { requireProducts = true } = {}) {
+export const validateOpenAiYaml = function validateOpenAiYaml(root, entry, { requireProducts = true } = {}) {
   const errors = [];
   const metadataPath = path.join(root, entry.source, "agents", "openai.yaml");
   let metadata;
@@ -166,9 +166,9 @@ export function validateOpenAiYaml(root, entry, { requireProducts = true } = {})
   }
 
   return errors;
-}
+};
 
-function validateMcpSubmission(root, submission, errors) {
+const validateMcpSubmission = function validateMcpSubmission(root, submission, errors) {
   if (submission === undefined) {
     return;
   }
@@ -237,9 +237,9 @@ function validateMcpSubmission(root, submission, errors) {
   ) {
     errors.push("listing.mcpSubmission.publication.translations.de-DE is invalid");
   }
-}
+};
 
-export function validateOpenAiListing(root) {
+export const validateOpenAiListing = function validateOpenAiListing(root) {
   const errors = [];
   const bundle = loadValidatedBundle(root);
   let listing;
@@ -450,6 +450,6 @@ export function validateOpenAiListing(root) {
   }
 
   return { bundle, listing, errors: [...new Set(errors)] };
-}
+};
 
 export { contrastRatio };

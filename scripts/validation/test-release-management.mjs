@@ -49,15 +49,15 @@ const triggerClassifier = path.join(
   "scripts/release/classify-release-please-trigger.mjs",
 );
 
-function read(relative) {
+const read = function read(relative) {
   return fs.readFileSync(path.join(repositoryRoot, relative), "utf-8");
-}
+};
 
-function occurrences(text, pattern) {
+const occurrences = function occurrences(text, pattern) {
   return [...text.matchAll(pattern)].length;
-}
+};
 
-function prepareGeneratedRelease(root, version = "0.21.0", options = {}) {
+const prepareGeneratedRelease = function prepareGeneratedRelease(root, version = "0.21.0", options = {}) {
   const rootPackage = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf-8"));
   rootPackage.version = version;
 
@@ -72,7 +72,7 @@ function prepareGeneratedRelease(root, version = "0.21.0", options = {}) {
   }
   writeJson(root, ".release-please-manifest.json", manifest);
   fs.writeFileSync(path.join(root, "CHANGELOG.md"), releaseChangelog(version, options));
-}
+};
 
 const config = JSON.parse(read("release-please-config.json"));
 const bootstrapConfig = JSON.parse(read("release-please-config.v0.21.0.json"));
