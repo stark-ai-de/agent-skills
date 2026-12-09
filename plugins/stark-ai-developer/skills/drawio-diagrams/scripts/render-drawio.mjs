@@ -218,53 +218,42 @@ export const findDrawio = function findDrawio(options = {}) {
 };
 
 const renderStagedArtifacts = ({ drawio, pageArgs, childInput, childStagedPng, childStagedSvg, stagedPng, stagedSvg, inheritedDirectories, verifyBindings }) => {
-  let pngIdentity;
-  let svgIdentity;
+  const render = ({ format, options, output, staged, validate }) => {
+    const result = runDrawio(
+      drawio,
+      ["-x", "-f", format, ...options, "-b", "10", ...pageArgs, "-o", output, childInput],
+      inheritedDirectories,
+    );
 
-  const pngResult = runDrawio(
-    drawio,
-    ["-x", "-f", "png", "-s", "2", "-b", "10", ...pageArgs, "-o", childStagedPng, childInput],
-    inheritedDirectories,
-  );
+    verifyBindings();
 
-  verifyBindings();
+    let identity;
 
-  try {
-    pngIdentity = validatePng(stagedPng);
-  } catch (error) {
-    throw withCommandOutput(error, pngResult);
-  }
+    try {
+      identity = validate(staged);
+    } catch (error) {
+      throw withCommandOutput(error, result);
+    }
 
-  verifyBindings();
+    verifyBindings();
 
-  const svgResult = runDrawio(
-    drawio,
-    [
-      "-x",
-      "-f",
-      "svg",
-      "--svg-theme",
-      "dark",
-      "-e",
-      "-b",
-      "10",
-      ...pageArgs,
-      "-o",
-      childStagedSvg,
-      childInput,
-    ],
-    inheritedDirectories,
-  );
+    return identity;
+  };
 
-  verifyBindings();
-
-  try {
-    svgIdentity = validateSvg(stagedSvg);
-  } catch (error) {
-    throw withCommandOutput(error, svgResult);
-  }
-
-  verifyBindings();
+  const pngIdentity = render({
+    format: "png",
+    options: ["-s", "2"],
+    output: childStagedPng,
+    staged: stagedPng,
+    validate: validatePng,
+  });
+  const svgIdentity = render({
+    format: "svg",
+    options: ["--svg-theme", "dark", "-e"],
+    output: childStagedSvg,
+    staged: stagedSvg,
+    validate: validateSvg,
+  });
 
   return { pngIdentity, svgIdentity };
 };
