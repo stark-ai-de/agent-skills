@@ -253,11 +253,7 @@ const main = function main() {
 
     const browser = findBrowser(args.browser || process.env.SVG_RASTER_BROWSER);
 
-    if (!browser) {
-      throw new Error(
-        "the pinned browser must be an absolute executable path to Chrome, Chromium, or Edge",
-      );
-    }
+    ok(browser, "the pinned browser must be an absolute executable path to Chrome, Chromium, or Edge");
 
     stagingDirectory = fs.mkdtempSync(path.join(outputParent, ".themed-svg-raster-"));
     const stagedSvg = path.join(stagingDirectory, "input.svg");
@@ -273,11 +269,10 @@ const main = function main() {
     });
     const png = validatePng(stagedPng, { includeDimensions: true });
 
-    if (png.width !== inspection.width || png.height !== inspection.height) {
-      throw new Error(
-        `browser PNG dimensions ${png.width}x${png.height} do not match SVG ${inspection.width}x${inspection.height}`,
-      );
-    }
+    ok(
+      png.width === inspection.width && png.height === inspection.height,
+      `browser PNG dimensions ${png.width}x${png.height} do not match SVG ${inspection.width}x${inspection.height}`,
+    );
 
     publishNoClobber(stagedPng, output);
     console.log(`fixed theme: ${inspection.theme}`);
