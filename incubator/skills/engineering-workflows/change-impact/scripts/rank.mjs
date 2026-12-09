@@ -170,51 +170,56 @@ const executeRanking = async function executeRanking(packet, options = {}) {
   const sleep = options.sleep ?? delay;
   const started = performance.now();
 
-  for (const request of requests) {
+  const attempt = async (request, retry = 0) => {
+    if (retry >= 3 || result.usage.attempts >= maxRequests) {
+      return false;
+    }
+
+    result.usage.attempts += 1;
+    let outcome;
+
+    try {
+      const response = await sendRankingRequest(transport, request, { apiKey, timeoutMs });
+      outcome = await handleRankingResponse(response, request, result, {
+        retry,
+        maxRequests,
+        sleep,
+        validateResponse,
+      });
+    } catch {
+      // Never echo provider bodies, authorization headers or exception messages.
+      result.errors.push({ reason: "transport-or-response-error" });
+      result.usage.costComplete = false;
+
+      return false;
+    }
+
+    return outcome === "retry" ? attempt(request, retry + 1) : outcome === "succeeded";
+  };
+
+  const rankRequests = async (index = 0) => {
+    const request = requests[index];
+
+    if (!request) {
+      return;
+    }
+
     if (sensitive(JSON.stringify(request.body))) {
       result.errors.push({ reason: "sensitive-payload" });
-      break;
+
+      return;
     }
 
-    let succeeded = false;
-
-    for (let retry = 0; retry < 3 && result.usage.attempts < maxRequests; retry += 1) {
-      result.usage.attempts += 1;
-
-      let outcome;
-
-      try {
-        const response = await sendRankingRequest(transport, request, { apiKey, timeoutMs });
-
-        outcome = await handleRankingResponse(response, request, result, {
-          retry,
-          maxRequests,
-          sleep,
-          validateResponse,
-        });
-      } catch {
-        // Never echo provider bodies, authorization headers or exception messages.
-        result.errors.push({ reason: "transport-or-response-error" });
-        result.usage.costComplete = false;
-        break;
-      }
-
-      if (outcome !== "retry") {
-        succeeded = outcome === "succeeded";
-        break;
-      }
-    }
-
-    if (succeeded) {
-      continue;
+    if (await attempt(request)) {
+      return rankRequests(index + 1);
     }
 
     if (result.usage.attempts >= maxRequests) {
       result.errors.push({ reason: "request-budget" });
     }
+  };
 
-    break;
-  }
+  await rankRequests();
 
   return finalizeRanking(result, started);
 };
