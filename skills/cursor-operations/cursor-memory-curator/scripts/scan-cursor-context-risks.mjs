@@ -14,24 +14,24 @@ import { usage, summarize, printJson, categoriesFor } from "./scan-reporting.mjs
 // helpers retain their existing migration allowance at this entrypoint.
 function redact(line) {
   return line
-    .replace(/(https?:\/\/)[^/\s:@]+:[^/\s@]+@/gi, "$1[REDACTED]@")
-    .replace(
+    .replaceAll(/(https?:\/\/)[^/\s:@]+:[^/\s@]+@/gi, "$1[REDACTED]@")
+    .replaceAll(
       /\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b(\s*[:=]\s*)(["']?)[^"',\s]+(["']?)/gi,
       "$1$2$3[REDACTED]$4",
     )
-    .replace(
+    .replaceAll(
       /(\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b[^`'":=]{0,80}\b(?:is|was)\s+)([`'"]?)[^`'"\s.,;]+([`'"]?)/gi,
       "$1$2[REDACTED]$3",
     )
-    .replace(
+    .replaceAll(
       /(\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential|private key)\b[^`'"]{0,60}[`'"])[^`'"]+([`'"])/gi,
       "$1[REDACTED]$2",
     )
-    .replace(/-----BEGIN [^-]*PRIVATE KEY-----/gi, "[REDACTED_PRIVATE_KEY_BEGIN]")
-    .replace(/-----END [^-]*PRIVATE KEY-----/gi, "[REDACTED_PRIVATE_KEY_END]")
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[REDACTED_EMAIL]")
-    .replace(/(\/home\/)[^\s`'"]+/gi, "$1[REDACTED_PATH]")
-    .replace(/(\/Users\/)[^\s`'"]+/gi, "$1[REDACTED_PATH]");
+    .replaceAll(/-----BEGIN [^-]*PRIVATE KEY-----/gi, "[REDACTED_PRIVATE_KEY_BEGIN]")
+    .replaceAll(/-----END [^-]*PRIVATE KEY-----/gi, "[REDACTED_PRIVATE_KEY_END]")
+    .replaceAll(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[REDACTED_EMAIL]")
+    .replaceAll(/(\/home\/)[^\s`'"]+/gi, "$1[REDACTED_PATH]")
+    .replaceAll(/(\/Users\/)[^\s`'"]+/gi, "$1[REDACTED_PATH]");
 }
 
 function trimLine(line) {
