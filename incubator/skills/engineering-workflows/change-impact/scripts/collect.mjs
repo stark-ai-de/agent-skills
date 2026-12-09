@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 
 import { integer, relative, requireValue, text } from "./input-contract.mjs";
 
-export const hash = (value) => createHash("sha256").update(value).digest("hex");
+const hash = (value) => createHash("sha256").update(value).digest("hex");
 export const digest = (value) => hash(JSON.stringify(value));
 
 const inheritedGitLocations = new Set([

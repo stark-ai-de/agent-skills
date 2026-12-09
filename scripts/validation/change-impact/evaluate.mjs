@@ -1,3 +1,4 @@
+import { loadCases, loadExpected, loadOperationalCases } from "./evaluation-datasets.mjs";
 import { parseFlags, runCommand } from "./evaluate-cli.mjs";
 import { captureBudget } from "./capture-budget.mjs";
 import { summarizeCaptures } from "./capture-summary.mjs";
@@ -15,20 +16,6 @@ import {
   relative,
   requireValue,
 } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/input-contract.mjs";
-
-const evidenceRoot = path.resolve(import.meta.dirname, "../../../skill-evals/change-impact");
-
-export const loadCases = () =>
-  JSON.parse(fs.readFileSync(path.join(evidenceRoot, "cases.json"), "utf-8"));
-
-export const loadOperationalCases = () =>
-  JSON.parse(fs.readFileSync(path.join(evidenceRoot, "operational-cases.json"), "utf-8"));
-
-export const loadOperationalExpected = () =>
-  JSON.parse(fs.readFileSync(path.join(evidenceRoot, "operational-expected.json"), "utf-8"));
-
-export const loadExpected = () =>
-  JSON.parse(fs.readFileSync(path.join(evidenceRoot, "expected.json"), "utf-8"));
 
 export const createFixture = function createFixture(testCase, output) {
   requireValue(!fs.existsSync(output), "Refusing to overwrite an existing evaluation directory");

@@ -21,9 +21,8 @@ import {
   compareCaptures,
   createFixture,
   gradeCapture,
-  loadCases,
-  loadExpected,
 } from "./evaluate.mjs";
+import { loadCases, loadExpected } from "./evaluation-datasets.mjs";
 
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "change-impact-validation-"));
 const cases = loadCases();

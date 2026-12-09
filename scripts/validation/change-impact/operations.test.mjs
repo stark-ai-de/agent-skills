@@ -13,10 +13,8 @@ import {
 import { MODEL } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/rank.mjs";
 import {
   createFixture,
-  loadCases,
-  loadOperationalCases,
-  loadOperationalExpected,
 } from "./evaluate.mjs";
+import { loadCases, loadOperationalCases, loadOperationalExpected } from "./evaluation-datasets.mjs";
 
 const cli = fileURLToPath(
   new URL(
@@ -363,7 +361,8 @@ export const runOperationsChecks = async function runOperationsChecks() {
       const moduleUrl = new URL("evaluate.mjs", import.meta.url).href;
 
       const script = [
-        `import { createFixture, loadCases } from ${JSON.stringify(moduleUrl)};`,
+        `import { createFixture } from ${JSON.stringify(moduleUrl)};
+import { loadCases } from ${JSON.stringify(new URL("./evaluation-datasets.mjs", import.meta.url).href)};`,
         `createFixture(loadCases().cases[0], ${JSON.stringify(output)});`,
       ].join("\n");
 
