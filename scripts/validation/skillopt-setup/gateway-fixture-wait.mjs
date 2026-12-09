@@ -101,9 +101,7 @@ export const stopFixtureDescendants = (workspace) => {
     try {
       process.kill(pid, "SIGKILL");
     } catch (error) {
-      if (error?.code !== "ESRCH" && cleanupError === null) {
-        cleanupError = error;
-      }
+      cleanupError ??= error?.code === "ESRCH" ? null : error;
     }
   }
 
