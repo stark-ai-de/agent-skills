@@ -61,7 +61,7 @@ export const buildAdsPluginEntries = function buildAdsPluginEntries({
     ...Object.values(source.assets),
     "LICENSE",
   ]);
-  const entries = [];
+  const skillEntries = [];
 
   for (const file of listTrackedSourceFiles(
     root,
@@ -69,14 +69,14 @@ export const buildAdsPluginEntries = function buildAdsPluginEntries({
     source.skill.source,
   )) {
     const relative = `${source.skill.source}/${file.relative}`;
-    entries.push({
+    skillEntries.push({
       path: `skills/${source.skill.name}/${file.relative}`,
       data: regularFile(root, relative),
       mode: file.mode,
     });
   }
 
-  entries.push(...adsPluginMetadataEntries(root, source, deployment, json));
+  const entries = [...skillEntries, ...adsPluginMetadataEntries(root, source, deployment, json)];
 
   entries.push(
     adsSourceManifestEntry(entries, source, deployment, {

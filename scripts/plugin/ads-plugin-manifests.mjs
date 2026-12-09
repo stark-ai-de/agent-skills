@@ -106,7 +106,7 @@ export const adsSourceManifestEntry = (
       plugin: source.name,
       version: source.version,
       archiveProfile: "zip-store-v1",
-      sourceSha256: sourceSha256,
+      sourceSha256,
       serverUrl: deployment.serverUrl,
       oauthClientId: deployment.clientId,
       deploymentVerified: false,
