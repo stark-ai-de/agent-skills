@@ -3303,16 +3303,22 @@
       "sha256": "ac0e125e9c3e3fcf88a589587201e648b40e04ba87eba5949d069a4e614649ae"
     },
     {
-      "byteLength": 404,
+      "byteLength": 384,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/content-identity.mjs",
-      "sha256": "0c1acaa8a2637d5e1a0a04f243d7b402e3f557397ae60cf54f572021a2a1bae9"
+      "sha256": "933c45e90b0a6a3129adce05025a37e013aa587648c5f86c29c15ab167bd6603"
     },
     {
       "byteLength": 7121,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/git.mjs",
       "sha256": "f39c28bb7dc6c4eaf9f6d119d3faefb66ca55399681245b1dc1898d9942653d8"
+    },
+    {
+      "byteLength": 87,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/input-shape.mjs",
+      "sha256": "902e99ce111fe79a3860ed6b6e76f483800326cd7771c24e270429c88fe2bc94"
     },
     {
       "byteLength": 3721,
@@ -3333,10 +3339,10 @@
       "sha256": "789d45eba2aa5932220af4e0dbef1a49353d24794a567023e8061f42d50ee821"
     },
     {
-      "byteLength": 4979,
+      "byteLength": 5015,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/intent-validation.mjs",
-      "sha256": "4e03c6d2e3649f9b1b5e0bb1c4c69576e288cf9283e385832cf99ea5bf537c17"
+      "sha256": "37fe70f9170965241b898155ea0df4238dfce579fd3681ce05d970820015e1e0"
     },
     {
       "byteLength": 11543,
@@ -3345,10 +3351,10 @@
       "sha256": "85b6706db2511b196fe49ed5d389fa39b9aec153050d524fdb88c85355babe69"
     },
     {
-      "byteLength": 1474,
+      "byteLength": 1479,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/knowledge-input.mjs",
-      "sha256": "641943c7db8066a6a12177d689e8f83f93616e375d4d2481fa1b55ee13c78130"
+      "sha256": "465376708a91dc73c5e7c8b91dfb92fdd0071deb128cdf9d03b3889dbcfb561f"
     },
     {
       "byteLength": 2522,
@@ -3375,10 +3381,10 @@
       "sha256": "8a51f739082d0a7cd7046489c89279530ac675506d7c44a286f50024843d6268"
     },
     {
-      "byteLength": 5242,
+      "byteLength": 5225,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/policy-constraints.mjs",
-      "sha256": "f477ecba89971e5478bc8080a7e34b9cab95f4c0431cc1087b5c9c2befc9fd29"
+      "sha256": "e4ca2e94fd33108b5c3d33d2707a34994649b9429251c720c8d2ee840b6572f5"
     },
     {
       "byteLength": 16466,
@@ -4113,5 +4119,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "4d92f066961f4570517a495509ce7c12617d8276ed1f50702de281a57656f125"
+  "treeHash": "f4f186eefebbb8eaffab8e0a5ddc3759c3af459e1aea8fd0c4f33bc06765f13e"
 }

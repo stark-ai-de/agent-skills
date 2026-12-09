@@ -1,3 +1,4 @@
+import { isString } from "./input-shape.mjs";
 import path from "node:path";
 
 const validateIdentityAndConnection = function validateIdentityAndConnection(
@@ -70,7 +71,7 @@ const validateContentScope = function validateContentScope(p, { object, requireT
 
   for (const values of [p.listIds, p.connection.scopes]) {
     requireThat(
-      Array.isArray(values) && values.every((v) => typeof v === "string" && v.length),
+      Array.isArray(values) && values.every((v) => isString(v) && v.length),
       "policy",
       "Invalid policy identifiers.",
     );
@@ -80,8 +81,7 @@ const validateContentScope = function validateContentScope(p, { object, requireT
 
   for (const values of Object.values(p.tags)) {
     requireThat(
-      Array.isArray(values) &&
-        values.every((v) => typeof v === "string" && /^[a-z0-9][a-z0-9-]*$/u.test(v)),
+      Array.isArray(values) && values.every((v) => isString(v) && /^[a-z0-9][a-z0-9-]*$/u.test(v)),
       "policy",
       "Use explicit normalized role tag names.",
     );
@@ -140,9 +140,7 @@ const validateRepositoryScope = function validateRepositoryScope(
     for (const globs of [p.repo.include, p.repo.exclude]) {
       requireThat(
         Array.isArray(globs) &&
-          globs.every(
-            (v) => typeof v === "string" && !path.isAbsolute(v) && !v.split("/").includes(".."),
-          ),
+          globs.every((v) => isString(v) && !path.isAbsolute(v) && !v.split("/").includes("..")),
         "policy",
         "Invalid relative knowledge paths.",
       );

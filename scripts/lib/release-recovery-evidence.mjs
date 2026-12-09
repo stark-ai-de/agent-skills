@@ -1,5 +1,8 @@
 import { GENERATED_RELEASE_FILES } from "./release-please.mjs";
-import { successfulPullRequestValidateRun } from "./release-validation-runs.mjs";
+import {
+  isReleaseEvidenceString,
+  successfulPullRequestValidateRun,
+} from "./release-validation-runs.mjs";
 
 const COMMIT_SHA = /^[0-9a-f]{40}$/u;
 
@@ -11,7 +14,7 @@ const checkOriginIdentity = (releasePullRequest, releaseOriginSha, errors) => {
     base?.ref === "main",
     merged,
     COMMIT_SHA.test(head?.sha),
-    typeof head?.ref === "string",
+    isReleaseEvidenceString(head?.ref),
   ].every(Boolean);
 
   if (!identityMatches) {
@@ -28,7 +31,7 @@ const checkOriginFiles = (releasePullRequestFiles, errors) => {
     !originFiles ||
     JSON.stringify(originFiles) !== JSON.stringify([...GENERATED_RELEASE_FILES].toSorted()) ||
     releasePullRequestFiles.some(
-      (file) => file?.status !== "modified" || typeof file?.previous_filename === "string",
+      (file) => file?.status !== "modified" || isReleaseEvidenceString(file?.previous_filename),
     )
   ) {
     errors.push("release origin pull request did not change exactly the generated release files");

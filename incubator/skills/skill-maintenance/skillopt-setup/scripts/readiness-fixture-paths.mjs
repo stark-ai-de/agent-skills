@@ -34,7 +34,9 @@ export const canonicalFixturePath = (value) => {
 
   const normalized = path.posix.normalize(value);
 
-  return normalized === "." || normalized === ".." || normalized.startsWith("../") ? null : normalized;
+  return normalized === "." || normalized === ".." || normalized.startsWith("../")
+    ? null
+    : normalized;
 };
 
 const sortedUniquePaths = (fixtures) => [...new Set(fixtures)].toSorted();
@@ -64,3 +66,9 @@ export const validSplitFamily = (value) => {
 
   return value.startsWith("fixture:") && validFixtureFamily(value);
 };
+
+export const isManifestRecord = (value) =>
+  value !== null &&
+  Object(value) === value &&
+  !Array.isArray(value) &&
+  !Object.prototype.isPrototypeOf.call(Function.prototype, value);

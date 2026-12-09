@@ -1,3 +1,16 @@
+import { approvalRunErrors, mainCandidateContainmentErrors } from "../lib/release-approval.mjs";
+import {
+  missingReleasePleaseLifecycleLabels,
+  RELEASE_PLEASE_LIFECYCLE_LABELS,
+  successfulMainValidateRun,
+  successfulPullRequestValidateRun,
+} from "../lib/release-validation-runs.mjs";
+import { releaseRecoverySubjectErrors } from "../lib/release-recovery-subjects.mjs";
+import {
+  automatedReleaseVersionSupported,
+  FIRST_AUTOMATED_RELEASE_VERSION,
+} from "../lib/release-please-version.mjs";
+import { releasePleasePullRequestOwnershipErrors } from "../lib/release-please-ownership.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
@@ -14,18 +27,11 @@ import {
   splitChangelogSections,
 } from "../lib/release-changelog.mjs";
 import {
-  approvalRunErrors,
-  mainCandidateContainmentErrors,
-  missingReleasePleaseLifecycleLabels,
   PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS,
   PRE_PUBLICATION_RECOVERY_MAX_COMMITS,
   PRE_PUBLICATION_RECOVERY_PATHS,
   prePublicationRecoveryErrors,
   releaseRecoveryComparisonErrors,
-  releaseRecoverySubjectErrors,
-  RELEASE_PLEASE_LIFECYCLE_LABELS,
-  successfulMainValidateRun,
-  successfulPullRequestValidateRun,
 } from "../lib/release-management.mjs";
 import {
   evidenceRunCoversRelease,
@@ -33,12 +39,9 @@ import {
   selectPostReleaseEvidenceRun,
 } from "../lib/post-release-evidence.mjs";
 import {
-  automatedReleaseVersionSupported,
-  FIRST_AUTOMATED_RELEASE_VERSION,
   GENERATED_RELEASE_FILES,
   generatedReleasePullRequestForCommit,
   isGeneratedReleaseMerge,
-  releasePleasePullRequestOwnershipErrors,
 } from "../lib/release-please.mjs";
 import { runCli as verifyReleaseRecoverySubjects } from "../release/verify-release-recovery-subjects.mjs";
 import { recoverySubjectSetForVersion } from "../release/verify-prepublication-release-recovery.mjs";
@@ -2042,7 +2045,6 @@ assert.match(
 );
 
 const managerScript = read("scripts/release/manage-release.mjs");
-const completionVerifier = read("scripts/release/verify-release-completion.mjs");
 assert.match(managerScript, /tagName,isLatest,isDraft,publishedAt/);
 assert.doesNotMatch(managerScript, /tagName,isLatest,isDraft,publishedAt,url/);
 assert.match(managerScript, /repos\/\$\{repository\}\/releases\/latest/);
@@ -2063,10 +2065,13 @@ assert.match(managerScript, /repos\/\$\{repository\}\/labels\?per_page=100/);
 assert.match(managerScript, /Release Please lifecycle labels are missing/);
 assert.match(managerScript, /RELEASE_PLEASE_APP_CLIENT_ID", "token creation"/);
 assert.match(managerScript, /RELEASE_PLEASE_APP_ID", "release provenance"/);
-assert.match(completionVerifier, /"--method", "GET"/);
-assert.doesNotMatch(completionVerifier, /"--method", "(?:POST|PATCH|PUT|DELETE)"/);
+assert.match(read("scripts/release/release-completion-github.mjs"), /"--method", "GET"/);
+assert.doesNotMatch(
+  read("scripts/release/release-completion-github.mjs"),
+  /"--method", "(?:POST|PATCH|PUT|DELETE)"/,
+);
 assert.match(managerScript, /--recovery-release-sha/);
-assert.match(managerScript, /Publish Release · recovery/);
+assert.match(read("scripts/lib/release-approval.mjs"), /Publish Release · recovery/u);
 assert.match(managerScript, /verify-prepublication-release-recovery\.mjs/);
 for (const command of [
   "status",

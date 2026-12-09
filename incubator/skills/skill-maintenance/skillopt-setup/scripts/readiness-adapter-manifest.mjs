@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { isPrimitiveString } from "./readiness-fixture-paths.mjs";
+import { isManifestRecord, isPrimitiveString } from "./readiness-fixture-paths.mjs";
 
 const refresh = "production setup must refresh it before training.";
 
@@ -15,7 +15,7 @@ export const parseTemplateSpec = function parseTemplateSpec(spec) {
     return { source: spec, replacements: {} };
   }
 
-  if (!spec || typeof spec !== "object" || Array.isArray(spec)) {
+  if (!isManifestRecord(spec)) {
     return { source: null, replacements: {} };
   }
 
@@ -57,7 +57,7 @@ const installedTemplateWarning = function installedTemplateWarning(root, relativ
 const templateHashWarnings = function templateHashWarnings(root, manifest) {
   const sources = manifest.template_sources || manifest.templateSources;
 
-  if (!sources || typeof sources !== "object" || Array.isArray(sources)) {
+  if (!isManifestRecord(sources)) {
     return [`Adapter manifest predates current-template freshness tracking; ${refresh}`];
   }
 
@@ -81,7 +81,11 @@ const identityWarnings = function identityWarnings(manifest, actual, expected) {
     warnings.push(`Adapter manifest is legacy/global rather than target-specific; ${refresh}`);
   }
 
-  for (const [key, label] of [["target", "target"], ["mode", "mode"], ["runProfile", "run profile"]]) {
+  for (const [key, label] of [
+    ["target", "target"],
+    ["mode", "mode"],
+    ["runProfile", "run profile"],
+  ]) {
     if (!actual[key]) {
       warnings.push(`Adapter manifest is missing ${label} identity; ${refresh}`);
       continue;
@@ -162,7 +166,8 @@ export const adapterManifestCompatibility = function adapterManifestCompatibilit
   }
 
   const actual = {
-    target: [manifest.target_skill, manifest.proof_target, manifest.proofTarget].find(Boolean) ?? null,
+    target:
+      [manifest.target_skill, manifest.proof_target, manifest.proofTarget].find(Boolean) ?? null,
     mode: [manifest.mode, manifest.selected_mode].find(Boolean) ?? null,
     runProfile: [manifest.runProfile, manifest.run_profile].find(Boolean) ?? null,
   };

@@ -1,3 +1,6 @@
+export const isReleaseEvidenceString = (value) =>
+  Object(value) !== value && String(value) === value;
+
 export const RELEASE_PLEASE_LIFECYCLE_LABELS = Object.freeze([
   "autorelease: pending",
   "autorelease: tagged",
@@ -46,7 +49,11 @@ export const successfulPullRequestValidateRun = function successfulPullRequestVa
   headSha,
   headBranch,
 ) {
-  if (!COMMIT_SHA.test(headSha ?? "") || typeof headBranch !== "string" || !Array.isArray(runs)) {
+  if (
+    !COMMIT_SHA.test(headSha ?? "") ||
+    !isReleaseEvidenceString(headBranch) ||
+    !Array.isArray(runs)
+  ) {
     return null;
   }
 

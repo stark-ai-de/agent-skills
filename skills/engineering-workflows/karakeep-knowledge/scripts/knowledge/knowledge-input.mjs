@@ -1,3 +1,4 @@
+import { isString } from "./input-shape.mjs";
 import path from "node:path";
 
 export class KnowledgeError extends Error {
@@ -35,8 +36,7 @@ export const object = function object(value, keys, required = keys) {
 
 export const string = function string(value) {
   requireThat(
-    Object(value) !== value &&
-      String(value) === value &&
+    isString(value) &&
       value.length > 0 &&
       ![...value].some((character) => character.codePointAt(0) < 32),
     "invalid_input",

@@ -1,3 +1,4 @@
+import { isString } from "./input-shape.mjs";
 import { hash } from "./content-identity.mjs";
 import { inside, object, requireThat, string } from "./knowledge-input.mjs";
 import { readPrivate } from "./state.mjs";
@@ -135,7 +136,7 @@ const validateCodeRecordInput = function validateCodeRecordInput(input) {
   requireThat(
     Array.isArray(r.dependencies) &&
       r.dependencies.length <= 30 &&
-      r.dependencies.every((d) => typeof d === "string" && d.length <= 500),
+      r.dependencies.every((d) => isString(d) && d.length <= 500),
     "code_record",
     "Dependencies must be a bounded factual list.",
   );
