@@ -16,6 +16,52 @@ const argument = function argument(argv, name, fallback = null) {
   return value && !value.startsWith("--") ? value : null;
 };
 
+const checkEnvironmentProtection = (environment, errors) => {
+  const requiredReviewers = environment?.protection_rules?.find(
+    (rule) => rule?.type === "required_reviewers",
+  )?.reviewers;
+
+  if (!Array.isArray(requiredReviewers) || requiredReviewers.length === 0) {
+    errors.push("environment must have at least one required reviewer");
+  }
+
+  if (environment?.can_admins_bypass !== false) {
+    errors.push("environment administrator bypass must be disabled");
+  }
+};
+
+const checkDeploymentPolicy = (environment, errors) => {
+  const branchPolicy = environment?.deployment_branch_policy;
+
+  if (
+    branchPolicy?.protected_branches !== false || branchPolicy?.custom_branch_policies !== true
+  ) {
+    errors.push(
+      "environment must use custom branch policies and disable all-protected-branches mode",
+    );
+  }
+};
+
+const matchesBranchPolicy = (branchPolicies, branchName) => {
+  const { total_count: totalCount, branch_policies: policies } = branchPolicies ?? {};
+
+  if (totalCount !== 1 || !Array.isArray(policies) || policies.length !== 1) {
+    return false;
+  }
+
+  const { name, type = "branch" } = policies[0] ?? {};
+
+  return name === branchName && type === "branch";
+};
+
+const checkProtectedBranch = (branch, branchName, errors) => {
+  const { name, protected: protectedBranch } = branch ?? {};
+
+  if (name !== branchName || protectedBranch !== true) {
+    errors.push(`${branchName} must exist and be protected`);
+  }
+};
+
 export const validateReleaseEnvironment = function validateReleaseEnvironment(
   environment,
   branch,
@@ -30,40 +76,12 @@ export const validateReleaseEnvironment = function validateReleaseEnvironment(
     errors.push(`environment name must be ${environmentName}`);
   }
 
-  const requiredReviewers = environment?.protection_rules?.find(
-    (rule) => rule?.type === "required_reviewers",
-  )?.reviewers;
+  checkEnvironmentProtection(environment, errors);
+  checkDeploymentPolicy(environment, errors);
 
-  if (!Array.isArray(requiredReviewers) || requiredReviewers.length === 0) {
-    errors.push("environment must have at least one required reviewer");
-  }
+  checkProtectedBranch(branch, branchName, errors);
 
-  if (environment?.can_admins_bypass !== false) {
-    errors.push("environment administrator bypass must be disabled");
-  }
-
-  if (
-    environment?.deployment_branch_policy?.protected_branches !== false ||
-    environment?.deployment_branch_policy?.custom_branch_policies !== true
-  ) {
-    errors.push(
-      "environment must use custom branch policies and disable all-protected-branches mode",
-    );
-  }
-
-  if (branch?.name !== branchName || branch?.protected !== true) {
-    errors.push(`${branchName} must exist and be protected`);
-  }
-
-  const policies = branchPolicies?.branch_policies;
-
-  if (
-    branchPolicies?.total_count !== 1 ||
-    !Array.isArray(policies) ||
-    policies.length !== 1 ||
-    policies[0]?.name !== branchName ||
-    (policies[0]?.type !== undefined && policies[0].type !== "branch")
-  ) {
+  if (!matchesBranchPolicy(branchPolicies, branchName)) {
     errors.push(`environment must have exactly one custom branch policy named ${branchName}`);
   }
 
