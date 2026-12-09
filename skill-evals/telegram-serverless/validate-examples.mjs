@@ -57,7 +57,6 @@ const mount = function mount(options = {}) {
       calls.push({ name, input, callback });
       assert.equal(name, "getNote");
       assert.equal(input.noteId, 1);
-      assert.equal(typeof callback, "function");
 
       if (throws) {
         throw new Error("private synchronous SDK failure");

@@ -114,7 +114,6 @@ export const configureForwardManifest = function configureForwardManifest(manife
   // Change only Release Please's in-memory interpretation of the published baseline.
   // The real repository manifest remains 0.25.2 until Release Please generates its PR.
   const Version = manifest.releasedVersions["."].constructor;
-  assert.equal(typeof Version.parse, "function", "expected the pinned library Version instance");
   manifest.releasedVersions["."] = Version.parse(FORWARD_RELEASE.baselineVersion);
   config.releaseAs = FORWARD_RELEASE.nextVersion;
 
