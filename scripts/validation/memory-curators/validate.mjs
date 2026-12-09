@@ -433,6 +433,14 @@ const runBackupContract = async function runBackupContract(curator) {
     );
   }
 
+  const checkPreservedSources = (fingerprints, caseName) => {
+    for (const [file, fingerprint] of fingerprints) {
+      if (!fs.existsSync(file) || sha256(file) !== fingerprint) {
+        fail(`${scriptRelative}: ${caseName} settings rejection mutated source ${file}`);
+      }
+    }
+  };
+
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), `${curator.runtime}-curator-backup-`));
 
   try {
@@ -1793,11 +1801,7 @@ const runBackupContract = async function runBackupContract(curator) {
         fail(`${scriptRelative}: malformed settings JSON must fail before backup-root creation`);
       }
 
-      for (const [file, fingerprint] of malformedFingerprints) {
-        if (!fs.existsSync(file) || sha256(file) !== fingerprint) {
-          fail(`${scriptRelative}: malformed settings rejection mutated source ${file}`);
-        }
-      }
+      checkPreservedSources(malformedFingerprints, "malformed");
 
       const nonStringSettingsFixture = makeFixture(temp, curator, "non-string-settings-value");
       const nonStringSources = createLegacySources(curator, nonStringSettingsFixture);
@@ -1827,11 +1831,7 @@ const runBackupContract = async function runBackupContract(curator) {
         fail(`${scriptRelative}: non-string auto-memory value must fail before root creation`);
       }
 
-      for (const [file, fingerprint] of nonStringFingerprints) {
-        if (!fs.existsSync(file) || sha256(file) !== fingerprint) {
-          fail(`${scriptRelative}: non-string settings rejection mutated source ${file}`);
-        }
-      }
+      checkPreservedSources(nonStringFingerprints, "non-string");
 
       const derivedSettingsFixture = makeFixture(temp, curator, "missing-auto-memory-key");
       const derivedSources = createLegacySources(curator, derivedSettingsFixture);
