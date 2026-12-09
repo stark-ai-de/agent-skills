@@ -1,6 +1,5 @@
-import { excluded, inScope, readBoundedFile, worktreePathExists } from "./worktree-file.mjs";
+import { excluded, inScope, readWorktreeFile } from "./worktree-file.mjs";
 import fs from "node:fs";
-import path from "node:path";
 import { collectionGit, validateCollectedEvidence } from "./collection-input.mjs";
 import { createHash } from "node:crypto";
 
@@ -160,45 +159,7 @@ export const collect = function collect(input) {
       return git(["cat-file", "blob", `${ref}:${file}`], null);
     }
 
-    const full = path.join(root, file);
-
-    if (!worktreePathExists(root, file)) {
-      return null;
-    }
-
-    const stat = fs.lstatSync(full);
-
-    if (!stat.isFile()) {
-      throw new Error("non-regular-file");
-    }
-
-    if (stat.size > limits.maxFileBytes) {
-      throw new Error("large-file");
-    }
-
-    const real = fs.realpathSync(full);
-
-    if (!real.startsWith(root + path.sep)) {
-      throw new Error("external-path");
-    }
-
-    const fd = fs.openSync(full, (fs.constants.O_NOFOLLOW ?? 0) + (fs.constants.O_NONBLOCK ?? 0));
-
-    try {
-      const opened = fs.fstatSync(fd);
-      requireValue(
-        opened.isFile() && opened.dev === stat.dev && opened.ino === stat.ino,
-        "File changed during collection",
-      );
-
-      if (opened.size > limits.maxFileBytes) {
-        throw new Error("large-file");
-      }
-
-      return readBoundedFile(fd, limits.maxFileBytes);
-    } finally {
-      fs.closeSync(fd);
-    }
+    return readWorktreeFile(root, file, limits.maxFileBytes);
   };
 
   let eligibleFiles = 0;

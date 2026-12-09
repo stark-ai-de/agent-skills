@@ -1,3 +1,4 @@
+import { requireValue } from "./input-contract.mjs";
 import path from "node:path";
 import fs from "node:fs";
 
@@ -83,4 +84,47 @@ export const excluded = function excluded(file) {
 
 export const inScope = function inScope(file, scopes) {
   return scopes.some((scope) => scope === "." || file === scope || file.startsWith(`${scope}/`));
+};
+
+export const readWorktreeFile = (root, file, maxFileBytes) => {
+  const full = path.join(root, file);
+
+  if (!worktreePathExists(root, file)) {
+    return null;
+  }
+
+  const stat = fs.lstatSync(full);
+
+  if (!stat.isFile()) {
+    throw new Error("non-regular-file");
+  }
+
+  if (stat.size > maxFileBytes) {
+    throw new Error("large-file");
+  }
+
+  const real = fs.realpathSync(full);
+
+  if (!real.startsWith(root + path.sep)) {
+    throw new Error("external-path");
+  }
+
+  const { O_NOFOLLOW = 0, O_NONBLOCK = 0 } = fs.constants;
+  const fd = fs.openSync(full, O_NOFOLLOW + O_NONBLOCK);
+
+  try {
+    const opened = fs.fstatSync(fd);
+    requireValue(
+      [opened.isFile(), opened.dev === stat.dev, opened.ino === stat.ino].every(Boolean),
+      "File changed during collection",
+    );
+
+    if (opened.size > maxFileBytes) {
+      throw new Error("large-file");
+    }
+
+    return readBoundedFile(fd, maxFileBytes);
+  } finally {
+    fs.closeSync(fd);
+  }
 };
