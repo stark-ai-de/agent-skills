@@ -11,29 +11,44 @@ h2{font-size:23px;margin:32px 0 12px}h3{font-size:19px;margin:0}p{margin:6px 0 0
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 article{background:white;border:1px solid #c5cfc7;border-radius:12px;padding:17px}
 .routes article{background:#193e35;color:white;border:0}
-.flow{display:flex;align-items:center;gap:12px;font-weight:650;margin:18px 0;color:#315d50}
-.flow::after{content:"";height:1px;background:#a7bab1;flex:1}
-.profiles{display:grid;grid-template-columns:1fr 2fr;gap:12px}
 .brand{height:56px;margin-bottom:12px}.brand img{display:block;max-height:54px;max-width:160px}
 ul{padding-left:19px;margin:8px 0 0}li+li{margin-top:5px}
 footer{font-size:13px;margin-top:22px;color:#42574f}a{color:inherit}
 @media(max-width:650px){.profiles,.grid{grid-template-columns:1fr}.brand{height:auto}.brand img{max-height:42px}}
+
+.root{background:#193e35;color:white;width:fit-content;padding:9px 16px;border-radius:8px;margin-bottom:0}
+.tree{margin:0 0 0 22px;padding:12px 0 0 26px;border-left:2px solid #678b79}
+.tree section{position:relative;background:white;border:1px solid #c5cfc7;border-radius:10px;padding:12px 16px;margin:6px 0 12px}
+.tree section::before{content:"";position:absolute;top:24px;left:-28px;width:27px;border-top:2px solid #678b79}
+.edge{display:grid;grid-template-columns:1fr 30px 1fr;align-items:baseline;gap:8px;margin-top:8px}
+.edge::before{content:"→";grid-column:2;grid-row:1;text-align:center;color:#34674e}
+.edge span{grid-row:1;grid-column:1}.edge b{grid-column:3;color:#184d35}.edge small{display:block;color:#34473f;font-weight:400}
+.credits{display:flex;align-items:center;gap:20px;font-size:14px}.credits .brand{height:auto;margin:0}.credits img{height:40px}
+@media(max-width:650px){.edge{grid-template-columns:1fr 16px 1fr;gap:3px}.tree{margin-left:8px;padding-left:13px}.tree section::before{left:-15px;width:14px}.tree section{padding:10px}.credits{gap:8px;flex-wrap:wrap}}
 </style>
 <main>
 <header><img src="../../plugins/assets/stark-ai-focus/logo.png" alt=""><h1>stark AI Focus</h1></header>
-<h2>Wie soll die Antwort aussehen?</h2>
+<h2>Welcher Modus gilt für diese Antwort?</h2>
+<p>Eine ausdrückliche Vorgabe für diese Antwort hat Vorrang vor der Einstellung für den Chat.</p>
 <div class="grid routes">
-<article><h3>Auto</h3><p>Focus wählt die Darstellung für die jeweilige Antwort.</p></article>
-<article><h3>Manuell</h3><p>Ein Profil gezielt wählen, auf Wunsch nur für eine Antwort.</p></article>
-<article><h3>Normal / Aus</h3><p>Gewöhnliche Prosa. Die unabhängigen Optionen unten bleiben erhalten.</p></article>
+<article><h3>Auto ↓</h3><p>Die Art der Ausgabe entscheidet. Folge dem passenden Zweig unten.</p></article>
+<article><h3>Manuell → gewähltes Profil</h3><p>I Have ADHD, Caveman, Ultracave oder Megacave. Megacave ist nur manuell wählbar.</p></article>
+<article><h3>Aus → normale Prosa</h3><p>Ohne Focus-Darstellung antworten. Ein gefordertes Zielformat gilt in jedem Modus.</p></article>
 </div>
-<p class="flow">↓ Profilauswahl bei Auto oder Manuell</p>
-<div class="profiles">
-<article><a class="brand" href="https://github.com/ayghri/i-have-adhd"><img src="https://raw.githubusercontent.com/ayghri/i-have-adhd/08ef2113990e2578f5f3097763211f0d53dc0f87/logo.png" alt="Logo von I Have ADHD"></a><h3>I Have ADHD</h3><p>Gliedert Antworten in überschaubare Abschnitte. Auto nutzt das Profil für gewöhnliche Anfragen und ausführliche Erklärungen.</p></article>
-<article><a class="brand" href="https://github.com/JuliusBrussee/caveman"><img src="https://raw.githubusercontent.com/JuliusBrussee/caveman/41d4d9afb04a62a4ced3285326998b44895493b1/docs/assets/caveman-logo-banner.png" alt="Logo des Caveman-Projekts"></a>
-<h3>Caveman-Familie</h3><ul><li><b>Caveman</b> · Knappe Antworten auf kurze technische Fragen.</li><li><b>Ultracave</b> · Stärker verdichtet. Auto kann es für komplexe Berichte von Unteragenten wählen, wenn die Belege erhalten bleiben.</li><li><b>Megacave</b> · Klassisches Chinesisch. Nur ausdrücklich wählbar.</li></ul></article>
+<h2 class="root">Auto · Welche Ausgabe ist gefragt?</h2>
+<div class="tree">
+<section><h3>Dokument oder exaktes Format</h3>
+<div class="edge"><span>Datei, Schema oder exakt vorgegebene Ausgabe</span><b>Vorgegebenes Zielformat</b></div></section>
+<section><h3>Antwort an einen Menschen</h3>
+<div class="edge"><span>Sicherheitskritisch, unklar oder Zielgruppe unbekannt</span><b>Normale, klare Prosa</b></div>
+<div class="edge"><span>Kurze technische Frage</span><b>Caveman</b></div>
+<div class="edge"><span>Komplexe Erklärung</span><b>I Have ADHD · mit allen Details</b></div>
+<div class="edge"><span>Gewöhnliche Anfrage</span><b>I Have ADHD</b></div></section>
+<section><h3>Bericht eines Unteragenten</h3>
+<div class="edge"><span>Einfacher Test- oder Statusbericht</span><b>Strukturierte Übergabe</b></div>
+<div class="edge"><span>Komplexer Bericht mit umfangreichen Belegen</span><b>Strukturierte Übergabe <small>Optional mit Ultracave, wenn die Aussage eindeutig bleibt und alle Belege erhalten bleiben.</small></b></div></section>
 </div>
-<p>Bei Unklarheit oder sicherheitskritischen Fragen verwendet Auto normale Prosa. Für einfache Statusberichte genügt die strukturierte Übergabe. Dokumente folgen ihrem Zielformat.</p>
+<div class="credits">Profilquellen <a class="brand" href="https://github.com/ayghri/i-have-adhd"><img src="https://raw.githubusercontent.com/ayghri/i-have-adhd/08ef2113990e2578f5f3097763211f0d53dc0f87/logo.png" alt="Logo von I Have ADHD"></a><a class="brand" href="https://github.com/JuliusBrussee/caveman"><img src="https://raw.githubusercontent.com/JuliusBrussee/caveman/41d4d9afb04a62a4ced3285326998b44895493b1/docs/assets/caveman-logo-banner.png" alt="Logo des Caveman-Projekts"></a></div>
 <h2>Unabhängig von der Darstellung</h2>
 <div class="grid">
 <article><a class="brand" href="https://github.com/DietrichGebert/ponytail"><img src="https://raw.githubusercontent.com/DietrichGebert/ponytail/ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10/assets/logo.png" alt="Logo von Ponytail"></a><h3>Ponytail</h3><p>Programmierstil für eine ausdrücklich gewählte Aufgabe. Standardmäßig aus.</p><p><b>lite · full · ultra</b></p></article>
