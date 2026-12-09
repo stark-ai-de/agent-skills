@@ -1,3 +1,8 @@
+import {
+  evidenceRunCoversRelease,
+  POST_RELEASE_EVIDENCE_WORKFLOW,
+  selectPostReleaseEvidenceRun,
+} from "../lib/post-release-evidence.mjs";
 import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import { isMultiProfileReleaseTag } from "../lib/release-assets.mjs";
@@ -120,4 +125,31 @@ export const verifyHandoffRelease = ({
       `${tag} is not an annotated, revision-bound latest release with its exact direct assets`,
     );
   }
+};
+
+export const readHandoffEvidence = (repository, tag, stateChangedAt, ghJson) => {
+  const evidenceRuns = ghJson([
+    "run",
+    "list",
+    "--repo",
+    repository,
+    "--workflow",
+    POST_RELEASE_EVIDENCE_WORKFLOW,
+    "--event",
+    "workflow_dispatch",
+    "--limit",
+    "100",
+    "--json",
+    "displayTitle,status,conclusion,headBranch,event,createdAt,url",
+  ]);
+
+  const evidence = selectPostReleaseEvidenceRun(evidenceRuns, tag, { requireSuccess: true });
+
+  if (!evidenceRunCoversRelease(evidence, stateChangedAt, { requireSuccess: true })) {
+    throw new Error(
+      `${tag} requires a successful exact-tag Post-release Evidence run after the latest release update`,
+    );
+  }
+
+  return evidence;
 };

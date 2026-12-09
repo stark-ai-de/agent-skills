@@ -6,7 +6,11 @@ import {
   validateTag,
 } from "../lib/release-cli-arguments.mjs";
 import { spawnSync } from "node:child_process";
-import { handoffArchiveLines, verifyHandoffRelease } from "./release-handoff-archives.mjs";
+import {
+  handoffArchiveLines,
+  readHandoffEvidence,
+  verifyHandoffRelease,
+} from "./release-handoff-archives.mjs";
 import fs from "node:fs";
 import { readApprovalRun, resolveApprovalProvenance } from "./release-approval-provenance.mjs";
 import { showReleaseStatus } from "./release-status.mjs";
@@ -14,13 +18,7 @@ import { setupCheck } from "./release-setup-check.mjs";
 import path from "node:path";
 import process from "node:process";
 
-import {
-  evidenceRunCoversRelease,
-  POST_RELEASE_EVIDENCE_WORKFLOW,
-  postReleaseEvidenceTitle,
-  releaseStateChangedAt,
-  selectPostReleaseEvidenceRun,
-} from "../lib/post-release-evidence.mjs";
+import { postReleaseEvidenceTitle, releaseStateChangedAt } from "../lib/post-release-evidence.mjs";
 import { resolveTagCommit } from "../lib/github-release-reconciliation.mjs";
 import { releaseSubjectAsset } from "../lib/release-asset-observation.mjs";
 import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
@@ -211,29 +209,7 @@ const openAiHandoff = function openAiHandoff(repository, tag) {
     subject,
   });
 
-  const evidenceRuns = ghJson([
-    "run",
-    "list",
-    "--repo",
-    repository,
-    "--workflow",
-    POST_RELEASE_EVIDENCE_WORKFLOW,
-    "--event",
-    "workflow_dispatch",
-    "--limit",
-    "100",
-    "--json",
-    "displayTitle,status,conclusion,headBranch,event,createdAt,url",
-  ]);
-
-  const evidence = selectPostReleaseEvidenceRun(evidenceRuns, tag, { requireSuccess: true });
-
-  if (!evidenceRunCoversRelease(evidence, stateChangedAt, { requireSuccess: true })) {
-    throw new Error(
-      `${tag} requires a successful exact-tag Post-release Evidence run after the latest release update`,
-    );
-  }
-
+  const evidence = readHandoffEvidence(repository, tag, stateChangedAt, ghJson);
   const handoffLines = handoffArchiveLines({ repository, tag, subject, releaseAssets, root });
 
   console.log(

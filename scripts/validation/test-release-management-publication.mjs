@@ -156,14 +156,14 @@ assert.match(managerScript, /repos\/\$\{repository\}\/releases\/latest/u);
 
 assert.doesNotMatch(managerScript, /"assets,isLatest,isDraft,url"/u);
 
-assert.match(managerScript, /displayTitle,status,conclusion,headBranch,event,createdAt,url/u);
+assert.match(read("scripts/release/release-handoff-archives.mjs"), /displayTitle,status,conclusion,headBranch,event,createdAt,url/u);
 
 assert.match(managerScript, /postReleaseEvidenceTitle\(tag\)/u);
 
-assert.match(managerScript, /evidenceRunCoversRelease\(evidence, stateChangedAt/u);
+assert.match(read("scripts/release/release-handoff-archives.mjs"), /evidenceRunCoversRelease\(evidence, stateChangedAt/u);
 
 assert.match(
-  managerScript,
+  read("scripts/release/release-handoff-archives.mjs"),
   /selectPostReleaseEvidenceRun\(evidenceRuns, tag, \{ requireSuccess: true \}\)/u,
 );
 

@@ -2061,11 +2061,11 @@ assert.match(read("scripts/release/release-status.mjs"), /tagName,isLatest,isDra
 assert.doesNotMatch(read("scripts/release/release-status.mjs"), /tagName,isLatest,isDraft,publishedAt,url/);
 assert.match(managerScript, /repos\/\$\{repository\}\/releases\/latest/);
 assert.doesNotMatch(managerScript, /"assets,isLatest,isDraft,url"/);
-assert.match(managerScript, /displayTitle,status,conclusion,headBranch,event,createdAt,url/);
+assert.match(read("scripts/release/release-handoff-archives.mjs"), /displayTitle,status,conclusion,headBranch,event,createdAt,url/);
 assert.match(managerScript, /postReleaseEvidenceTitle\(tag\)/);
-assert.match(managerScript, /evidenceRunCoversRelease\(evidence, stateChangedAt/);
+assert.match(read("scripts/release/release-handoff-archives.mjs"), /evidenceRunCoversRelease\(evidence, stateChangedAt/);
 assert.match(
-  managerScript,
+  read("scripts/release/release-handoff-archives.mjs"),
   /selectPostReleaseEvidenceRun\(evidenceRuns, tag, \{ requireSuccess: true \}\)/,
 );
 assert.match(read("scripts/release/release-handoff-archives.mjs"), /JSON\.stringify\(assetNames\) !== JSON\.stringify\(required\)/);
