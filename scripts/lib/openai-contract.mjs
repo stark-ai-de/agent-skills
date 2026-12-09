@@ -1,4 +1,3 @@
-import { asString } from "./openai-directory-skill-records.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -7,7 +6,7 @@ import { load as parseYaml } from "js-yaml";
 import { loadValidatedBundle } from "./bundle-contract.mjs";
 import { loadActiveSnapshotFacts } from "./contract-snapshots.mjs";
 import { validateMcpSubmission } from "./openai-listing-submission.mjs";
-import { checkListingAssets, checkListingTextLengths } from "./openai-listing-presentation.mjs";
+import { checkListingAssets, checkListingPromptsAndCapabilities, checkListingTextLengths } from "./openai-listing-presentation.mjs";
 import { readOpenAiListing } from "./openai-listing.mjs";
 import { checkListingSkills } from "./openai-listing-skills.mjs";
 import { checkListingIdentity, checkPublisher } from "./openai-listing-validation.mjs";
@@ -15,7 +14,7 @@ import { checkYamlSections } from "./openai-listing-yaml.mjs";
 
 
 const isMapping = function isMapping(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
+  return Object(value) === value && !Array.isArray(value);
 };
 
 export const allowedCategories = function allowedCategories(root) {
@@ -110,39 +109,7 @@ export const validateOpenAiListing = function validateOpenAiListing(root) {
     errors.push(error.message);
   }
 
-  if (
-    !Array.isArray(plugin.capabilities) ||
-    plugin.capabilities.length > 20 ||
-    plugin.capabilities.some(
-      (capability) => asString(capability) === undefined || capability.length > 120,
-    )
-  ) {
-    errors.push(
-      "listing.plugin.capabilities must contain at most 20 strings of at most 120 characters",
-    );
-  }
-
-  if (
-    !Array.isArray(plugin.starterPrompts) ||
-    plugin.starterPrompts.length > 3 ||
-    new Set(plugin.starterPrompts).size !== plugin.starterPrompts.length ||
-    plugin.starterPrompts.some(
-      (prompt) =>
-        asString(prompt) === undefined ||
-        prompt.length > 128 ||
-        prompt.includes("\n") ||
-        prompt.includes("@"),
-    )
-  ) {
-    errors.push(
-      "listing.plugin.starterPrompts must contain at most three unique one-line prompts of at most 128 characters",
-    );
-  }
-
-  if (asString(plugin.longDescription) !== undefined && plugin.longDescription.length > 1024) {
-    errors.push("listing.plugin.longDescription exceeds the top-level description limit");
-  }
-
+  checkListingPromptsAndCapabilities(plugin, errors);
   checkListingAssets(root, plugin, { isMapping, contrastRatio }, errors);
 
   checkPublisher(root, listing, isMapping, errors);

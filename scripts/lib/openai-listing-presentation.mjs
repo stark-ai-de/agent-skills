@@ -1,3 +1,4 @@
+import { asString } from "./openai-directory-skill-records.mjs";
 import { validatePngAsset } from "./openai-listing-assets.mjs";
 import { validateUrl } from "./openai-listing-url.mjs";
 
@@ -85,5 +86,44 @@ export const checkGermanTranslation = (translations, isMapping, errors) => {
     )
   ) {
     errors.push("listing.mcpSubmission.publication.translations.de-DE is invalid");
+  }
+};
+
+const checkStarterPrompts = (plugin, errors) => {
+  if (
+    !Array.isArray(plugin.starterPrompts) ||
+    plugin.starterPrompts.length > 3 ||
+    new Set(plugin.starterPrompts).size !== plugin.starterPrompts.length ||
+    plugin.starterPrompts.some(
+      (prompt) =>
+        asString(prompt) === undefined ||
+        prompt.length > 128 ||
+        prompt.includes("\n") ||
+        prompt.includes("@"),
+    )
+  ) {
+    errors.push(
+      "listing.plugin.starterPrompts must contain at most three unique one-line prompts of at most 128 characters",
+    );
+  }
+};
+
+export const checkListingPromptsAndCapabilities = (plugin, errors) => {
+  if (
+    !Array.isArray(plugin.capabilities) ||
+    plugin.capabilities.length > 20 ||
+    plugin.capabilities.some(
+      (capability) => asString(capability) === undefined || capability.length > 120,
+    )
+  ) {
+    errors.push(
+      "listing.plugin.capabilities must contain at most 20 strings of at most 120 characters",
+    );
+  }
+
+  checkStarterPrompts(plugin, errors);
+
+  if (asString(plugin.longDescription) !== undefined && plugin.longDescription.length > 1024) {
+    errors.push("listing.plugin.longDescription exceeds the top-level description limit");
   }
 };
