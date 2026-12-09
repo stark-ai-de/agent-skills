@@ -21,16 +21,20 @@ const guideName =
 const recipeName = "assets/shared-quality-adoption-recipes.md";
 const node = execFileSync("node", ["--print", "process.execPath"], { encoding: "utf-8" }).trim();
 
-const assertDocumentedDependencies = (guide, manifest) => {
+const assertDocumentedDependencies = (guide, manifest, pin) => {
   const manifests = [...guide.matchAll(/```json\n(?<code>[\s\S]*?)\n```/gu)];
 
   assert.equal(manifests.length, 1, "Document the exact provider and peer manifest entries");
 
-  const names = ["@servrox/code-quality", "ultracite", "oxlint", "oxfmt"];
+  const names = ["ultracite", "oxlint", "oxfmt"];
   const expected = Object.fromEntries(names.map((name) => [name, manifest.devDependencies[name]]));
   const documented = JSON.parse(manifests[0].groups.code).devDependencies;
 
-  assert.deepEqual(documented, expected, "Keep documented peers pinned to the qualified versions");
+  assert.deepEqual(
+    documented,
+    { "@servrox/code-quality": pin, ...expected },
+    "Keep the immutable example pin and qualify its shared configuration with the installed peers",
+  );
 };
 
 const examples = () => {
@@ -57,12 +61,7 @@ const examples = () => {
     readFileSync(new URL("../../package.json", import.meta.url), "utf-8"),
   );
 
-  assert.equal(
-    pin,
-    manifest.devDependencies["@servrox/code-quality"],
-    "Qualify the documented pin against the installed consumer dependency",
-  );
-  assertDocumentedDependencies(guide, manifest);
+  assertDocumentedDependencies(guide, manifest, pin);
 
   return { configs, wrapper: wrappers[0].groups.code, lintArgs, pin };
 };

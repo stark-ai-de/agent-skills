@@ -3,16 +3,30 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { performance } from "node:perf_hooks";
 import { parseMarkdown } from "./lib/markdown-input.mjs";
 import { renderReport } from "./render-report.mjs";
 import { publishRevision } from "./lib/report-store.mjs";
-const here = path.dirname(fileURLToPath(import.meta.url));
+
+const p95 = (values) =>
+  Number(values.toSorted((a, b) => a - b)[Math.ceil(values.length * 0.95) - 1].toFixed(2));
+
+const repeatSequentially = async (count, sample) => {
+  let pending = Promise.resolve();
+
+  for (let index = 0; index < count; index += 1) {
+    pending = pending.then(sample);
+  }
+
+  await pending;
+};
+
+const here = import.meta.dirname;
 const example = path.join(here, "../assets/completion-example.md");
 const directory = await mkdtemp(path.join(tmpdir(), "report-benchmark-"));
+
 try {
-  let t = performance.now();
+  const coldStart = performance.now();
   execFileSync(process.execPath, [
     path.join(here, "render-report.mjs"),
     "--input",
@@ -20,24 +34,29 @@ try {
     "--output",
     path.join(directory, "cold"),
   ]);
-  const coldMs = performance.now() - t;
-  const report = parseMarkdown(await readFile(example, "utf8")),
-    render = [],
-    update = [];
-  for (let i = 0; i < 5; i++) await renderReport(report);
-  let current = await publishRevision(report, path.join(directory, "store"));
-  for (let i = 0; i < 50; i++) {
-    t = performance.now();
+  const coldMs = performance.now() - coldStart;
+
+  const report = parseMarkdown(await readFile(example, "utf-8"));
+  const render = [];
+  const update = [];
+
+  await repeatSequentially(5, () => renderReport(report));
+
+  const store = path.join(directory, "store");
+  let current = await publishRevision(report, store);
+
+  await repeatSequentially(50, async () => {
+    const renderStart = performance.now();
+
     await renderReport(report);
-    render.push(performance.now() - t);
-    t = performance.now();
-    current = await publishRevision(report, path.join(directory, "store"), {
-      expected: current.revision,
-    });
-    update.push(performance.now() - t);
-  }
-  const p95 = (values) =>
-    Number(values.sort((a, b) => a - b)[Math.ceil(values.length * 0.95) - 1].toFixed(2));
+    render.push(performance.now() - renderStart);
+
+    const updateStart = performance.now();
+
+    current = await publishRevision(report, store, { expected: current.revision });
+    update.push(performance.now() - updateStart);
+  });
+
   const result = {
     fixture: "completion-example.md (7 mixed sections, automatic diagram layout)",
     samples: 50,
@@ -48,8 +67,12 @@ try {
     runtime: process.version,
     platform: process.platform,
   };
+
   console.log(JSON.stringify(result, null, 2));
-  if (result.warmRenderP95Ms >= 1000 || result.warmUpdateP95Ms >= 1000) process.exitCode = 1;
+
+  if (result.warmRenderP95Ms >= 1000 || result.warmUpdateP95Ms >= 1000) {
+    process.exitCode = 1;
+  }
 } finally {
   await rm(directory, { recursive: true, force: true });
 }

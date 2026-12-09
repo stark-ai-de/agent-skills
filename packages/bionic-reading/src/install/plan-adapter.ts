@@ -34,12 +34,22 @@ export const adapter = (
   return planPi(request, state);
 };
 
-export const stateConflict = (error: Error) => ({
+interface StateConflict {
+  code: string;
+  message: string;
+}
+
+interface OwnershipRead {
+  existing: InstallationState | null;
+  error: StateConflict | null;
+}
+
+export const stateConflict = (error: Error): StateConflict => ({
   code: error instanceof UnsupportedStateSchemaError ? "unsupported-state-schema" : "corrupt-state",
   message: error.message,
 });
 
-export const readOwnership = async (target: Target) => {
+export const readOwnership = async (target: Target): Promise<OwnershipRead> => {
   try {
     return { existing: await readState(target), error: null };
   } catch (error) {

@@ -22,7 +22,12 @@ export const lineEnding = (value: string): string => (value.includes("\r\n") ? "
 const start = "<!-- stark-ai:bionic-reading:start schema=1 -->";
 const end = "<!-- stark-ai:bionic-reading:end -->";
 
-export const inspectBlock = (source: string) => {
+interface BlockInspection {
+  malformed: boolean;
+  block: string | null;
+}
+
+export const inspectBlock = (source: string): BlockInspection => {
   const starts = source.split(start).length - 1;
   const ends = source.split(end).length - 1;
   const from = source.indexOf(start);

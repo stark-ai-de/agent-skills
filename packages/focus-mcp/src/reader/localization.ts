@@ -61,7 +61,7 @@ const labels = {
 
 let language: "de" | "en" = "en";
 
-export const readerLanguage = () => language;
+export const readerLanguage = (): "de" | "en" => language;
 
 export const localized = (key: string | undefined): string => {
   if (!key || !(key in labels.en)) {
@@ -74,7 +74,7 @@ export const localized = (key: string | undefined): string => {
   return labels[language][known];
 };
 
-export const setLanguage = (locale: string) => {
+export const setLanguage = (locale: string): void => {
   language = locale.toLowerCase().startsWith("de") ? "de" : "en";
   document.documentElement.lang = language;
 

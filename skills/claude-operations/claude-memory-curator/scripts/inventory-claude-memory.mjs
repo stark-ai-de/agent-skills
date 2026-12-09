@@ -1,9 +1,22 @@
+import { expandHome, fail, parseArgs } from "./scan-cli-options.mjs";
+import {
+  collectMemoryFiles,
+  collectUserFiles,
+  derivedMemoryCandidate,
+  managedPolicyFiles,
+} from "./scan-context-discovery.mjs";
+import { relativeToBase, surfaceFor } from "./scan-context-surface.mjs";
+import { formatBytes, parseFrontmatter } from "./inventory-file-metadata.mjs";
+import { isString } from "./backup-memory-location.mjs";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import { collectProjectFiles, isDirectory, isFile, walk } from "./memory-source-discovery.mjs";
+import { collectProjectFiles, isDirectory, isFile } from "./memory-source-discovery.mjs";
 
-function usage() {
+const booleanSettings = new Set([true, false]);
+const ruleSurfaces = new Set(["claude-project-rule", "claude-user-rule"]);
+const managedSurfaces = new Set(["claude-managed-policy", "claude-managed-settings"]);
+
+const usage = function usage() {
   console.log(`Usage: inventory-claude-memory.mjs [--repo PATH] [--claude-home PATH] [--memory-dir PATH] [--json]
 
 List Claude Code memory and instruction files with size, modification metadata,
@@ -17,209 +30,67 @@ Options:
   -h, --help          Show this help.
 
 This script is read-only. It does not print context file contents.`);
-}
+};
 
-function fail(message) {
-  console.error(`Error: ${message}`);
-  process.exit(2);
-}
-
-function parseArgs() {
-  let repo = process.cwd();
-  let claudeHome = path.join(os.homedir(), ".claude");
-  let explicitMemoryDir = null;
-  let format = "text";
-  const args = process.argv.slice(2);
-
-  for (let i = 0; i < args.length; i += 1) {
-    const arg = args[i];
-
-    if (arg === "-h" || arg === "--help") {
-      usage();
-      process.exit(0);
-    }
-
-    if (arg === "--repo") {
-      const value = args[i + 1];
-      if (!value) fail("--repo requires a path.");
-      repo = value;
-      i += 1;
-      continue;
-    }
-
-    if (arg === "--claude-home") {
-      const value = args[i + 1];
-      if (!value) fail("--claude-home requires a path.");
-      claudeHome = value;
-      i += 1;
-      continue;
-    }
-
-    if (arg === "--memory-dir") {
-      const value = args[i + 1];
-      if (!value) fail("--memory-dir requires a path.");
-      explicitMemoryDir = value;
-      i += 1;
-      continue;
-    }
-
-    if (arg === "--json") {
-      format = "json";
-      continue;
-    }
-
-    fail(`unknown argument: ${arg}`);
-  }
-
-  return {
-    claudeHome: expandHome(claudeHome),
-    explicitMemoryDir: explicitMemoryDir ? expandHome(explicitMemoryDir) : null,
-    format,
-    repo: path.resolve(repo),
-  };
-}
-
-function expandHome(value) {
-  if (value === "~") return os.homedir();
-  if (value.startsWith("~/")) return path.join(os.homedir(), value.slice(2));
-  return path.resolve(value);
-}
-
-function formatBytes(bytes) {
-  const units = ["B", "KB", "MB", "GB"];
-  let value = bytes;
-  let unitIndex = 0;
-
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024;
-    unitIndex += 1;
-  }
-
-  return `${unitIndex === 0 ? value : value.toFixed(1)}${units[unitIndex]}`;
-}
-
-function relativeToBase(base, file) {
-  const relative = path.relative(base, file);
-  if (relative === "") return ".";
-  if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
-    return file;
-  }
-  return relative;
-}
-
-function relativeInside(base, file) {
-  const relative = path.relative(base, file);
-  if (relative === "") return ".";
-  if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
-    return null;
-  }
-  return relative;
-}
-
-function parseFrontmatter(file) {
-  let text;
+const readJson = function readJson(file) {
   try {
-    text = fs.readFileSync(file, "utf8");
+    return JSON.parse(fs.readFileSync(file, "utf-8"));
   } catch {
     return null;
   }
+};
 
-  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!match) return null;
-
-  const data = {};
-  for (const line of match[1].split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const separatorIndex = trimmed.indexOf(":");
-    if (separatorIndex === -1) continue;
-    const key = trimmed.slice(0, separatorIndex).trim();
-    const value = trimmed
-      .slice(separatorIndex + 1)
-      .trim()
-      .replace(/^["']|["']$/g, "");
-    data[key] = value;
-  }
-
-  return {
-    paths: data.paths ?? null,
-  };
-}
-
-function readJson(file) {
-  try {
-    return JSON.parse(fs.readFileSync(file, "utf8"));
-  } catch {
-    return null;
-  }
-}
-
-function settingsSignals(file) {
+const settingsSignals = function settingsSignals(file) {
   const data = readJson(file);
-  if (!data || typeof data !== "object") return null;
+
+  if (!data || typeof data !== "object") {
+    return null;
+  }
 
   const mode = data.pluginConfigs?.["agents-md@builtin"]?.options?.instructionFiles;
+  const agentsMdPluginEnabled = data.enabledPlugins?.["agents-md@builtin"];
+
   const knownModes = [
     "claude-md-or-agents-md",
     "claude-md-and-agents-md",
     "claude-md",
     "managed-only",
   ];
+
+  const booleanSignals = Object.fromEntries(
+    ["disableAllHooks", "allowManagedHooksOnly"].map((name) => [
+      name,
+      booleanSettings.has(data[name]) ? data[name] : null,
+    ]),
+  );
+
+  const objectCounts = Object.fromEntries(
+    ["hooks", "permissions"].map((name) => [
+      name,
+      data[name] && typeof data[name] === "object" ? Object.keys(data[name]).length : null,
+    ]),
+  );
+
   return {
     instructionFiles: knownModes.includes(mode) ? mode : null,
-    disableAllHooks: typeof data.disableAllHooks === "boolean" ? data.disableAllHooks : null,
-    allowManagedHooksOnly:
-      typeof data.allowManagedHooksOnly === "boolean" ? data.allowManagedHooksOnly : null,
-    agentsMdPluginEnabled:
-      typeof data.enabledPlugins?.["agents-md@builtin"] === "boolean"
-        ? data.enabledPlugins["agents-md@builtin"]
-        : null,
+    ...booleanSignals,
+    agentsMdPluginEnabled: booleanSettings.has(agentsMdPluginEnabled)
+      ? agentsMdPluginEnabled
+      : null,
     autoMemoryEnabled: Object.hasOwn(data, "autoMemoryEnabled")
       ? Boolean(data.autoMemoryEnabled)
       : null,
-    autoMemoryDirectory:
-      typeof data.autoMemoryDirectory === "string" ? data.autoMemoryDirectory : null,
+    autoMemoryDirectory: isString(data.autoMemoryDirectory) ? data.autoMemoryDirectory : null,
     claudeMdExcludes: Array.isArray(data.claudeMdExcludes) ? data.claudeMdExcludes.length : null,
-    hooks: data.hooks && typeof data.hooks === "object" ? Object.keys(data.hooks).length : null,
-    permissions:
-      data.permissions && typeof data.permissions === "object"
-        ? Object.keys(data.permissions).length
-        : null,
+    ...objectCounts,
   };
-}
+};
 
-function managedPolicyFiles() {
-  const baseDirs = [
-    "/etc/claude-code",
-    "/Library/Application Support/ClaudeCode",
-    "C:\\Program Files\\ClaudeCode",
-  ];
-  const files = [];
+const expandConfiguredPath = function expandConfiguredPath(value) {
+  return !value || !isString(value) ? null : expandHome(value);
+};
 
-  for (const dir of baseDirs) {
-    files.push(path.join(dir, "CLAUDE.md"));
-    files.push(path.join(dir, "managed-settings.json"));
-    const dropIns = path.join(dir, "managed-settings.d");
-    files.push(...walk(dropIns, (file) => file.endsWith(".json")));
-  }
-
-  return files.filter((file) => isFile(file));
-}
-
-function collectUserFiles(claudeHome) {
-  return [
-    path.join(claudeHome, "CLAUDE.md"),
-    path.join(claudeHome, "settings.json"),
-    ...walk(path.join(claudeHome, "rules"), (file) => file.endsWith(".md")),
-  ];
-}
-
-function expandConfiguredPath(value) {
-  if (!value || typeof value !== "string") return null;
-  return expandHome(value);
-}
-
-function visibleSettingsFiles(repo, claudeHome) {
+const visibleSettingsFiles = function visibleSettingsFiles(repo, claudeHome) {
   return [
     { path: path.join(claudeHome, "settings.json"), precedence: 1, source: "user" },
     { path: path.join(repo, ".claude", "settings.json"), precedence: 2, source: "project" },
@@ -228,71 +99,26 @@ function visibleSettingsFiles(repo, claudeHome) {
       .filter((file) => path.basename(file) !== "CLAUDE.md")
       .map((file) => ({ path: file, precedence: 4, source: "managed-policy" })),
   ].filter((entry) => isFile(entry.path));
-}
+};
 
-function configuredAutoMemory(repo, claudeHome) {
-  const settings = visibleSettingsFiles(repo, claudeHome)
+const configuredAutoMemory = function configuredAutoMemory(repo, claudeHome) {
+  const [settings] = visibleSettingsFiles(repo, claudeHome)
     .map((entry) => ({ ...entry, signals: settingsSignals(entry.path) }))
     .filter((entry) => entry.signals?.autoMemoryDirectory)
-    .sort((a, b) => b.precedence - a.precedence)[0];
+    .toSorted((a, b) => b.precedence - a.precedence);
 
-  if (!settings) return null;
-
-  return {
-    dir: expandConfiguredPath(settings.signals.autoMemoryDirectory),
-    source: settings.path,
-    source_scope: settings.source,
-  };
-}
-
-function derivedMemoryCandidate(repo, claudeHome) {
-  const slug = repo.replace(/^[\\/]+/, "").replace(/[:\\/]+/g, "-");
-  return path.join(claudeHome, "projects", slug, "memory");
-}
-
-function collectMemoryFiles(memoryDir) {
-  if (!memoryDir || !isDirectory(memoryDir)) return [];
-  return walk(memoryDir, (file) => file.endsWith(".md"));
-}
-
-function surfaceFor(repo, claudeHome, memoryDir, file) {
-  const repoRelative = relativeInside(repo, file)?.replaceAll("\\", "/") ?? null;
-  const homeRelative = relativeInside(claudeHome, file)?.replaceAll("\\", "/") ?? null;
-  const memoryRelative = memoryDir
-    ? (relativeInside(memoryDir, file)?.replaceAll("\\", "/") ?? null)
+  return settings
+    ? {
+        dir: expandConfiguredPath(settings.signals.autoMemoryDirectory),
+        source: settings.path,
+        source_scope: settings.source,
+      }
     : null;
+};
 
-  if (memoryDir && memoryRelative !== null) {
-    return memoryRelative.toLowerCase() === "memory.md"
-      ? "claude-auto-memory-entrypoint"
-      : "claude-auto-memory-topic";
-  }
-  if (managedPolicyFiles().includes(file)) {
-    return path.basename(file) === "CLAUDE.md"
-      ? "claude-managed-policy"
-      : "claude-managed-settings";
-  }
-  if (homeRelative !== null) {
-    if (homeRelative === "CLAUDE.md") return "claude-user-md";
-    if (homeRelative === "settings.json") return "claude-user-settings";
-    if (homeRelative.startsWith("rules/")) return "claude-user-rule";
-  }
-  if (repoRelative !== null) {
-    if (/(^|\/)\.claude\/rules\//.test(repoRelative)) return "claude-project-rule";
-    if (path.basename(file) === "AGENTS.md") return "claude-agents-md-candidate";
-    if (repoRelative === "CLAUDE.md" || repoRelative === ".claude/CLAUDE.md") {
-      return "claude-project-md";
-    }
-    if (repoRelative.endsWith("CLAUDE.local.md")) return "claude-local-md";
-    if (repoRelative === ".claude/settings.json") return "claude-project-settings";
-    if (repoRelative === ".claude/settings.local.json") return "claude-local-settings";
-  }
-  if (path.basename(file) === "AGENTS.md") return "claude-agents-md-candidate";
-  return "unknown";
-}
-
-function recordFor(repo, claudeHome, memoryDir, file) {
+const recordFor = function recordFor(repo, claudeHome, memoryDir, file) {
   let stats;
+
   try {
     stats = fs.statSync(file);
   } catch {
@@ -300,6 +126,16 @@ function recordFor(repo, claudeHome, memoryDir, file) {
   }
 
   const surface = surfaceFor(repo, claudeHome, memoryDir, file);
+  let instructionFilesSettingScope = null;
+
+  if (surface.includes("settings")) {
+    instructionFilesSettingScope = ["claude-user-settings", "claude-managed-settings"].includes(
+      surface,
+    )
+      ? "eligible"
+      : "ignored";
+  }
+
   return {
     path: file,
     relative_path: relativeToBase(repo, file),
@@ -307,29 +143,18 @@ function recordFor(repo, claudeHome, memoryDir, file) {
     size_bytes: stats.size,
     size: formatBytes(stats.size),
     modified_at: stats.mtime.toISOString(),
-    frontmatter:
-      surface === "claude-project-rule" || surface === "claude-user-rule"
-        ? parseFrontmatter(file)
-        : null,
-    settings:
-      surface.includes("settings") || surface === "claude-managed-settings"
-        ? settingsSignals(file)
-        : null,
+    frontmatter: ruleSurfaces.has(surface) ? parseFrontmatter(file) : null,
+    settings: surface.includes("settings") ? settingsSignals(file) : null,
     loading: surface === "claude-agents-md-candidate" ? "unverified" : null,
-    instruction_files_setting_scope: surface.includes("settings")
-      ? ["claude-user-settings", "claude-managed-settings"].includes(surface)
-        ? "eligible"
-        : "ignored"
-      : null,
-    read_only: surface === "claude-managed-policy" || surface === "claude-managed-settings",
+    instruction_files_setting_scope: instructionFilesSettingScope,
+    read_only: managedSurfaces.has(surface),
   };
-}
+};
 
-function printJson(payload) {
-  console.log(JSON.stringify(payload, null, 2));
-}
-
-const { claudeHome, explicitMemoryDir, format, repo } = parseArgs();
+const { claudeHome, explicitMemoryDir, format, repo } = parseArgs({
+  showUsage: usage,
+  allowMaxFindings: false,
+});
 
 if (!isDirectory(repo)) {
   fail(`repo path is not a directory: ${repo}`);
@@ -347,21 +172,27 @@ const candidateFiles = [
 ].filter((file) => isFile(file));
 
 const records = [...new Set(candidateFiles)]
-  .sort()
+  .toSorted()
+  .values()
   .map((file) => recordFor(repo, claudeHome, memoryDir, file))
-  .filter(Boolean);
+  .filter(Boolean)
+  .toArray();
+
+let memorySource = null;
+
+if (explicitMemoryDir) {
+  memorySource = "explicit --memory-dir";
+} else if (configured) {
+  memorySource = `${configured.source_scope}: ${configured.source}`;
+} else if (isDirectory(derived)) {
+  memorySource = "derived candidate";
+}
 
 const payload = {
   repo,
   claude_home: claudeHome,
   auto_memory_dir: memoryDir,
-  auto_memory_source: explicitMemoryDir
-    ? "explicit --memory-dir"
-    : configured
-      ? `${configured.source_scope}: ${configured.source}`
-      : isDirectory(derived)
-        ? "derived candidate"
-        : null,
+  auto_memory_source: memorySource,
   auto_memory_note: memoryDir
     ? null
     : "No auto memory directory found. Use /memory or pass --memory-dir when Claude Code uses a project-derived path that cannot be proven statically.",
@@ -376,13 +207,20 @@ const payload = {
 };
 
 if (format === "json") {
-  printJson(payload);
+  console.log(JSON.stringify(payload, null, 2));
 } else {
   console.log(`Repo: ${repo}`);
   console.log(`Claude home: ${claudeHome}`);
   console.log(payload.agents_md_note);
-  if (payload.auto_memory_dir) console.log(`Auto memory: ${payload.auto_memory_dir}`);
-  if (payload.auto_memory_note) console.log(payload.auto_memory_note);
+
+  if (payload.auto_memory_dir) {
+    console.log(`Auto memory: ${payload.auto_memory_dir}`);
+  }
+
+  if (payload.auto_memory_note) {
+    console.log(payload.auto_memory_note);
+  }
+
   if (records.length === 0) {
     console.log(payload.message);
   } else {
@@ -390,9 +228,11 @@ if (format === "json") {
       const frontmatter = record.frontmatter?.paths
         ? ` paths=${JSON.stringify(record.frontmatter.paths)}`
         : "";
+
       const settings = record.settings
         ? ` settings=${JSON.stringify(Object.fromEntries(Object.entries(record.settings).filter(([, value]) => value !== null)))}`
         : "";
+
       const readOnly = record.read_only ? " read-only" : "";
       console.log(
         `${record.size} ${record.modified_at} ${record.surface}${readOnly} ${record.relative_path}${frontmatter}${settings}`,

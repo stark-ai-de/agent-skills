@@ -1,0 +1,75 @@
+import { hash, requireThat } from "./state.mjs";
+import { eligible } from "./git.mjs";
+
+const validateNormalized = function validateNormalized(item, check) {
+  requireThat(
+    hash({
+      ...check,
+      meta: {
+        ...check.meta,
+        asOf: item.meta.asOf,
+        creationOperation: item.meta.creationOperation,
+      },
+    }) === hash(item),
+    "needs_replan",
+    "Planned content differs from the validated intent.",
+  );
+};
+
+const validateRetirementSource = function validateRetirementSource(item, previous, inspection) {
+  const canonical = inspection.source.documents.find(
+    (document) => document.channel === "canonical" && document.path === previous.meta.source.path,
+  );
+
+  requireThat(
+    item.meta.lifecycle === "retired"
+      ? !canonical && previous.meta.channel === "canonical"
+      : canonical?.contentHash === previous.contentHash && previous.meta.channel === "draft",
+    "plan",
+    "Retirement is not supported by the source tree.",
+  );
+  requireThat(
+    item.text === previous.fields.text &&
+      item.title === previous.fields.title &&
+      item.contentHash === previous.contentHash &&
+      hash({ ...item.meta, lifecycle: previous.meta.lifecycle, asOf: previous.meta.asOf }) ===
+        hash(previous.meta),
+    "plan",
+    "Retirement may only change provenance lifecycle.",
+  );
+};
+
+const validateRetirement = function validateRetirement(item, { store, inspection, policy }) {
+  const previous = store.entries[item.key];
+  requireThat(
+    policy.scope === "project" &&
+      inspection.source.verified &&
+      previous?.owned &&
+      previous.project === policy.repo.id &&
+      eligible(policy, previous.meta.source.path) &&
+      ["retired", "superseded"].includes(item.meta.lifecycle),
+    "plan",
+    "Unrecognized planned retirement.",
+  );
+  validateRetirementSource(item, previous, inspection);
+};
+
+export const validateApplyPlan = function validateApplyPlan(data, normalized, context) {
+  requireThat(
+    normalized.every((entry) => data.items.some((item) => item.key === entry.key)) &&
+      new Set(data.items.map((item) => item.key)).size === data.items.length &&
+      new Set(data.operations.map((operation) => operation.key)).size === data.operations.length,
+    "plan",
+    "Plan item coverage is invalid.",
+  );
+
+  for (const item of data.items) {
+    const check = normalized.find((entry) => entry.key === item.key);
+
+    if (check) {
+      validateNormalized(item, check);
+    } else {
+      validateRetirement(item, context);
+    }
+  }
+};

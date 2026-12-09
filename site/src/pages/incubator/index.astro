@@ -1,19 +1,20 @@
 ---
-import CategoryNav from "../../components/CategoryNav.astro";
-import CategorySection from "../../components/CategorySection.astro";
-import BaseLayout from "../../layouts/BaseLayout.astro";
-import {
-  breadcrumbStructuredData,
-  skillListStructuredData,
-  webPageStructuredData
-} from "../../lib/seo";
+import CategoryNav from "../../components/category-nav.astro";
+import CategorySection from "../../components/category-section.astro";
+import BaseLayout from "../../layouts/base-layout.astro";
+import { breadcrumbStructuredData, webPageStructuredData } from "../../lib/seo";
+import { skillListStructuredData } from "../../lib/seo-skills";
 import { getIncubatorSkills, groupByCategory } from "../../lib/skills";
-import { absoluteSiteUrl, INCUBATOR_SKILLS_DESCRIPTION } from "../../lib/site";
+import { absoluteSiteUrl } from "../../lib/site";
+import { siteContent } from "../../lib/site-content";
+
+const { INCUBATOR_SKILLS_DESCRIPTION } = siteContent;
 
 const skills = await getIncubatorSkills();
 const groups = groupByCategory(skills);
 const description = INCUBATOR_SKILLS_DESCRIPTION;
 const canonicalUrl = absoluteSiteUrl("/incubator/");
+
 const structuredData = [
   webPageStructuredData({
     canonicalUrl,

@@ -310,6 +310,28 @@
       "revisit": "Revisit only through a successor to the historical release-evidence contract."
     },
     {
+      "id": "release-standalone-node-fixtures",
+      "surfaces": ["internal:release-standalone:node"],
+      "candidates": [
+        {
+          "id": "node",
+          "signals": {
+            "localStandaloneFixtures": "pass",
+            "hostedLinux": "unknown",
+            "crossPlatformHosts": "unknown"
+          }
+        }
+      ],
+      "winner": "node",
+      "evidenceRefs": [
+        "scripts/validation/post-release-contract-cases.mjs",
+        "scripts/validation/test-release-management.mjs"
+      ],
+      "rationale": "These release fixtures execute copied standalone release scripts with Node, including without an installed dependency tree. Bun continues to orchestrate the parent validation commands.",
+      "fallbackOrder": ["node"],
+      "revisit": "Requalify when the standalone release script contract or its runtime changes."
+    },
+    {
       "id": "transient-skills-cli",
       "surfaces": ["transient:skills-cli:pnpm-dlx"],
       "candidates": [

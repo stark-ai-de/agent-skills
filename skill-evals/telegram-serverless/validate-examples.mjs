@@ -8,28 +8,36 @@ const referenceUrl = new URL(
   "../../skills/engineering-workflows/telegram-serverless/references/mini-apps.md",
   import.meta.url,
 );
-const reference = fs.readFileSync(referenceUrl, "utf8");
-const html = reference.match(/```html\r?\n([\s\S]*?)\r?\n```/)?.[1];
+
+const reference = fs.readFileSync(referenceUrl, "utf-8");
+const html = reference.match(/```html\r?\n(?<html>[\s\S]*?)\r?\n```/u)?.[1];
+
 assert.ok(html, "the canonical Mini App HTML example must exist");
-const inlineScripts = [...html.matchAll(/<script>\s*([\s\S]*?)<\/script>/g)];
+
+const inlineScripts = [...html.matchAll(/<script>\s*(?<script>[\s\S]*?)<\/script>/gu)];
+
 assert.equal(inlineScripts.length, 1, "exercise the complete inline browser example");
+
 const script = new vm.Script(inlineScripts[0][1], { filename: "mini-apps-example.js" });
-const buttonTag = html.match(/<button\b[^>]*id="load-note"[^>]*>/)?.[0];
+const buttonTag = html.match(/<button\b[^>]*id="load-note"[^>]*>/u)?.[0];
+
 assert.ok(buttonTag, "the example must contain its load button");
 
-function mount(options = {}) {
+const mount = function mount(options = {}) {
   const { sdk = true, callable = true, throws = false } = options;
   const initData = Object.hasOwn(options, "initData") ? options.initData : "synthetic-init-data";
   const listeners = new Map();
   const calls = [];
+
   const button = {
-    disabled: /\bdisabled(?:\s|=|>)/.test(buttonTag),
+    disabled: /\bdisabled(?:\s|=|>)/u.test(buttonTag),
     addEventListener(event, listener) {
       assert.equal(event, "click");
       assert.equal(listeners.has(event), false, "register each handler only once");
       listeners.set(event, listener);
     },
   };
+
   const result = { textContent: "" };
   Object.defineProperty(result, "innerHTML", {
     set() {
@@ -37,42 +45,53 @@ function mount(options = {}) {
     },
   });
   const webApp = { initData, Serverless: {} };
+
   if (callable) {
     webApp.Serverless.call = (name, input, callback) => {
       calls.push({ name, input, callback });
       assert.equal(name, "getNote");
       assert.equal(input.noteId, 1);
       assert.equal(typeof callback, "function");
-      if (throws) throw new Error("private synchronous SDK failure");
+
+      if (throws) {
+        throw new Error("private synchronous SDK failure");
+      }
     };
   }
+
   const context = vm.createContext({
     window: sdk ? { Telegram: { WebApp: webApp } } : {},
     document: {
       getElementById(id) {
         assert.ok(id === "load-note" || id === "result", "only known DOM elements are used");
+
         return id === "load-note" ? button : result;
       },
     },
   });
+
   script.runInContext(context, { timeout: 1000 });
+
   return {
     button,
     result,
     calls,
     click() {
       // Like a browser, disabled controls do not dispatch user clicks.
-      if (!button.disabled) listeners.get("click")?.();
+      if (!button.disabled) {
+        listeners.get("click")?.();
+      }
     },
   };
-}
+};
 
 let passed = 0;
-function check(name, run) {
+
+const check = function check(name, run) {
   run();
   passed += 1;
   console.log(`PASS ${name}`);
-}
+};
 
 for (const [name, options] of [
   ["missing SDK", { sdk: false }],
@@ -84,17 +103,19 @@ for (const [name, options] of [
   check(name, () => {
     const app = mount(options);
     assert.equal(app.button.disabled, true);
-    assert.match(app.result.textContent, /open.*Telegram/i);
+    assert.match(app.result.textContent, /open.*Telegram/iu);
+
     if (name.includes("init data")) {
-      assert.match(app.result.textContent, /launch.*init data/i);
+      assert.match(app.result.textContent, /launch.*init data/iu);
     }
+
     app.click();
     assert.equal(app.calls.length, 0);
   });
 }
 
 check("disabled before the SDK script loads", () => {
-  assert.match(buttonTag, /\bdisabled(?:\s|=|>)/);
+  assert.match(buttonTag, /\bdisabled(?:\s|=|>)/u);
 });
 
 check("pending request and safe success rendering", () => {
@@ -102,7 +123,7 @@ check("pending request and safe success rendering", () => {
   assert.equal(app.button.disabled, false);
   app.click();
   assert.equal(app.button.disabled, true);
-  assert.match(app.result.textContent, /Loading/);
+  assert.match(app.result.textContent, /Loading/u);
   app.click();
   assert.equal(app.calls.length, 1, "a pending request cannot be submitted again");
   const text = '<img src="x" onerror="alert(1)">';

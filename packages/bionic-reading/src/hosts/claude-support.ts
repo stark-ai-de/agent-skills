@@ -1,3 +1,4 @@
+import type { Conflict } from "../install/plan-types.js";
 import type { WriteFileOperation } from "../install/operation-types.js";
 import type { OwnedEffect } from "../install/state-types.js";
 import { digest } from "../install/edits.js";
@@ -20,7 +21,7 @@ export const valueDigest = (value: JsonValue | undefined): string => {
   return result;
 };
 
-export const conflictingStyle = (value: JsonValue | undefined, managedStyle: string) => {
+export const conflictingStyle = (value: JsonValue | undefined, managedStyle: string): boolean => {
   const selected =
     Object.prototype.toString.call(value) === "[object String]" ? String(value) : null;
 
@@ -37,7 +38,7 @@ export const claudeOwnershipConflict = (
   setting: OwnedEffect | undefined,
   style: OwnedEffect | undefined,
   managedStyle: string,
-) => {
+): Pick<Conflict, "target" | "message"> | undefined => {
   if (digest(context.styleBefore) !== (style?.afterDigest ?? null)) {
     return {
       target: context.stylePath,
@@ -57,7 +58,7 @@ export const claudeOwnershipConflict = (
   }
 };
 
-export const claudePreview = (operation: WriteFileOperation, stylePath: string) => {
+export const claudePreview = (operation: WriteFileOperation, stylePath: string): string => {
   if (operation.path === stylePath) {
     return operation.after?.toString("utf-8") ?? "Remove the owned Claude output style";
   }

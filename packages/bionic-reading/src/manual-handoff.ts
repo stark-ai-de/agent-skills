@@ -33,7 +33,19 @@ const manualActions = (parsed: Parsed, agent: string) => {
   return [`Apply the following instruction in ${surface}:`, prompt];
 };
 
-export const manualHandoff = (parsed: Parsed, agent: string) => ({
+interface ManualHandoff {
+  schemaVersion: number;
+  operation: string | null;
+  target: null;
+  requestedAgent: string;
+  status: string;
+  strategy: string;
+  changedPaths: never[];
+  conflicts: never[];
+  nextActions: string[];
+}
+
+export const manualHandoff = (parsed: Parsed, agent: string): ManualHandoff => ({
   schemaVersion: 1,
   operation: parsed.command,
   target: null,

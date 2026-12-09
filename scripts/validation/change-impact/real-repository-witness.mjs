@@ -8,7 +8,8 @@ const repo = path.resolve(process.argv[2] ?? ".");
 const base = "7b7962a912b5f4b086c0ad0c889f40395c51518a";
 const head = "c08079fe29df7c9ced3d86f1f7d8df3dcd67c586";
 const sourcePath = "scripts/lib/release-management.mjs";
-async function load(revision) {
+
+const load = async function load(revision) {
   const source = execFileSync(
     "git",
     [
@@ -22,20 +23,24 @@ async function load(revision) {
       `${revision}:${sourcePath}`,
     ],
     {
-      encoding: "utf8",
+      encoding: "utf-8",
       stdio: ["ignore", "pipe", "pipe"],
-      timeout: 10000,
-      maxBuffer: 262144,
+      timeout: 10_000,
+      maxBuffer: 262_144,
       env: { ...process.env, GIT_NO_LAZY_FETCH: "1", GIT_OPTIONAL_LOCKS: "0" },
     },
   );
+
   return import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
-}
-const before = await load(base),
-  after = await load(head);
-const candidateSha = "a".repeat(40),
-  mainSha = "b".repeat(40),
-  unrelatedSha = "c".repeat(40);
+};
+
+const before = await load(base);
+const after = await load(head);
+
+const candidateSha = "a".repeat(40);
+const mainSha = "b".repeat(40);
+const unrelatedSha = "c".repeat(40);
+
 const identical = {
   candidateSha,
   branch: { protected: true, commit: { sha: candidateSha } },
@@ -49,6 +54,7 @@ const identical = {
     commits: [],
   },
 };
+
 const advanced = {
   candidateSha,
   branch: { protected: true, commit: { sha: mainSha } },
@@ -62,11 +68,17 @@ const advanced = {
     commits: [{ sha: mainSha }],
   },
 };
+
 const headError = "comparison head is not the observed main revision";
+
 assert.deepEqual(before.mainCandidateContainmentErrors(identical), [headError]);
+
 assert.deepEqual(before.mainCandidateContainmentErrors(advanced), [headError]);
+
 assert.deepEqual(after.mainCandidateContainmentErrors(identical), []);
+
 assert.deepEqual(after.mainCandidateContainmentErrors(advanced), []);
+
 assert.ok(
   after
     .mainCandidateContainmentErrors({
@@ -75,6 +87,7 @@ assert.ok(
     })
     .includes(headError),
 );
+
 assert.ok(
   after
     .mainCandidateContainmentErrors({
@@ -83,6 +96,7 @@ assert.ok(
     })
     .includes("comparison merge base is not the release candidate"),
 );
+
 assert.ok(
   after
     .mainCandidateContainmentErrors({
@@ -91,6 +105,7 @@ assert.ok(
     })
     .includes("comparison distance is inconsistent with an advanced main revision"),
 );
+
 assert.ok(
   after
     .mainCandidateContainmentErrors({
@@ -99,6 +114,7 @@ assert.ok(
     })
     .includes("comparison distance is inconsistent with identical revisions"),
 );
+
 console.log(
   JSON.stringify(
     {

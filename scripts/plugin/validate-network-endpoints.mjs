@@ -5,38 +5,46 @@ import process from "node:process";
 import { scanNetworkSource } from "../lib/network-endpoint-policy.mjs";
 
 import { loadValidatedBundle } from "../lib/bundle-contract.mjs";
-import {
-  enumerateTree,
-  isGeneratedCachePath,
-  listTrackedSourceFiles,
-} from "../lib/plugin-projections.mjs";
+import { enumerateTree, isGeneratedCachePath } from "../lib/projection-tree.mjs";
+import { listTrackedSourceFiles } from "../lib/git-source-files.mjs";
 import { pluginIdentity } from "../lib/release-descriptor.mjs";
 
-const CODE_EXTENSIONS = new Set([".cjs", ".js", ".mjs", ".py", ".sh", ".ts"]);
-function scanFile(absolute, relative, errors) {
-  if (!CODE_EXTENSIONS.has(path.extname(relative))) return;
-  errors.push(...scanNetworkSource(fs.readFileSync(absolute, "utf8"), relative));
-}
+const scanFile = function scanFile(absolute, relative, errors) {
+  if (!CODE_EXTENSIONS.has(path.extname(relative))) {
+    return;
+  }
 
-function scanTrackedSkill(root, entry, label, errors) {
+  errors.push(...scanNetworkSource(fs.readFileSync(absolute, "utf-8"), relative));
+};
+
+const scanTrackedSkill = function scanTrackedSkill(root, entry, label, errors) {
   for (const file of listTrackedSourceFiles(root, path.join(root, entry.source), entry.source)) {
-    if (isGeneratedCachePath(file.relative)) continue;
+    if (isGeneratedCachePath(file.relative)) {
+      continue;
+    }
+
     scanFile(file.absolute, `${label}/${file.relative}`, errors);
   }
-}
+};
 
-function scanGeneratedTree(root, label, errors) {
-  if (!fs.existsSync(root)) return;
+const scanGeneratedTree = function scanGeneratedTree(root, label, errors) {
+  if (!fs.existsSync(root)) {
+    return;
+  }
+
   for (const file of enumerateTree(root, "", { excludeGeneratedCaches: true })) {
     scanFile(file.absolute, `${label}/${file.relative}`, errors);
   }
-}
+};
+
+const CODE_EXTENSIONS = new Set([".cjs", ".js", ".mjs", ".py", ".sh", ".ts"]);
 
 try {
   const root = process.cwd();
   const bundle = loadValidatedBundle(root);
   const portableTarget = pluginIdentity(root).portableProjection;
   const errors = [];
+
   for (const entry of bundle.skills) {
     scanTrackedSkill(root, entry, `canonical/${entry.name}`, errors);
     scanGeneratedTree(
@@ -48,7 +56,11 @@ try {
 
   if (errors.length > 0) {
     console.error("Undeclared network endpoint validation errors:");
-    for (const error of [...new Set(errors)]) console.error(`- ${error}`);
+
+    for (const error of new Set(errors)) {
+      console.error(`- ${error}`);
+    }
+
     process.exitCode = 1;
   } else {
     console.log("Validated declared network endpoints and offline runtime boundaries.");

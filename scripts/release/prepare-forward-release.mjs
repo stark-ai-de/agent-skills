@@ -18,23 +18,30 @@ export const FORWARD_RELEASE = Object.freeze({
   libraryVersion: "17.11.2",
 });
 
-export function githubReader(token, fetchImpl = fetch) {
+export const githubReader = function githubReader(token, fetchImpl = fetch) {
   assert.ok(token, "GH_TOKEN is required");
+
   return async (endpoint, allowAbsent = false) => {
     assert.ok(endpoint.startsWith(`repos/${FORWARD_RELEASE.repository}/`));
+
     const response = await fetchImpl(`https://api.github.com/${endpoint}`, {
       method: "GET",
       headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
       redirect: "error",
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(30_000),
     });
-    if (response.status === 404 && allowAbsent) return null;
+
+    if (response.status === 404 && allowAbsent) {
+      return null;
+    }
+
     assert.ok(response.ok, `GitHub GET ${endpoint}: HTTP ${response.status}`);
+
     return response.json();
   };
-}
+};
 
-export async function verifyForwardState({
+export const verifyForwardState = async function verifyForwardState({
   read,
   candidateSha,
   rootPackage,
@@ -42,7 +49,7 @@ export async function verifyForwardState({
   allowPending = false,
 }) {
   const config = FORWARD_RELEASE;
-  assert.match(candidateSha ?? "", /^[0-9a-f]{40}$/);
+  assert.match(candidateSha ?? "", /^[0-9a-f]{40}$/u);
   assert.equal(
     rootPackage.version,
     config.abandonedVersion,
@@ -60,39 +67,43 @@ export async function verifyForwardState({
   assert.equal(previous.draft, false);
   assert.equal(previous.prerelease, false);
   const ref = await read(`${prefix}/git/ref/tags/v${config.baselineVersion}`);
-  const object =
-    ref.object.type === "tag"
-      ? (await read(`${prefix}/git/tags/${ref.object.sha}`)).object
-      : ref.object;
+
+  const { object } =
+    ref.object.type === "tag" ? await read(`${prefix}/git/tags/${ref.object.sha}`) : ref;
+
   assert.equal(object.type, "commit");
   assert.equal(object.sha, config.baselineSha, "published baseline changed");
-  for (const version of [config.abandonedVersion, config.nextVersion]) {
-    assert.equal(
-      await read(`${prefix}/git/ref/tags/v${version}`, true),
-      null,
-      `v${version} tag exists`,
-    );
-    assert.equal(
-      await read(`${prefix}/releases/tags/v${version}`, true),
-      null,
-      `v${version} release exists`,
-    );
-  }
+
+  await Promise.all(
+    [config.abandonedVersion, config.nextVersion].map(async (version) => {
+      assert.equal(
+        await read(`${prefix}/git/ref/tags/v${version}`, true),
+        null,
+        `v${version} tag exists`,
+      );
+      assert.equal(
+        await read(`${prefix}/releases/tags/v${version}`, true),
+        null,
+        `v${version} release exists`,
+      );
+    }),
+  );
+
   const pull = await read(`${prefix}/pulls/${config.abandonedPullRequest}`);
   assert.equal(pull.state, "closed");
   assert.ok(pull.merged_at);
   assert.equal(pull.merge_commit_sha, config.abandonedSha);
   assert.equal(pull.base.ref, "main");
   assert.equal(pull.title, `chore(release): release ${config.abandonedVersion}`);
-  const labels = pull.labels.map((label) => label.name);
-  assert.ok(!labels.includes("autorelease: tagged"), "unpublished PR must not be marked tagged");
+  const labels = new Set(pull.labels.map((label) => label.name));
+  assert.ok(!labels.has("autorelease: tagged"), "unpublished PR must not be marked tagged");
   assert.ok(
-    allowPending || !labels.includes("autorelease: pending"),
+    allowPending || !labels.has("autorelease: pending"),
     "Record the authorized abandonment on PR #118 and remove only autorelease: pending first",
   );
-}
+};
 
-export function configureForwardManifest(manifest, library) {
+export const configureForwardManifest = function configureForwardManifest(manifest, library) {
   assert.equal(library.VERSION, FORWARD_RELEASE.libraryVersion);
   assert.deepEqual(Object.keys(manifest.repositoryConfig), ["."]);
   assert.equal(manifest.releasedVersions["."].toString(), FORWARD_RELEASE.abandonedVersion);
@@ -106,11 +117,18 @@ export function configureForwardManifest(manifest, library) {
   assert.equal(typeof Version.parse, "function", "expected the pinned library Version instance");
   manifest.releasedVersions["."] = Version.parse(FORWARD_RELEASE.baselineVersion);
   config.releaseAs = FORWARD_RELEASE.nextVersion;
-  return manifest;
-}
 
-export async function prepareForwardRelease({ library, github, verify, apply = false }) {
+  return manifest;
+};
+
+export const prepareForwardRelease = async function prepareForwardRelease({
+  library,
+  github,
+  verify,
+  apply = false,
+}) {
   await verify();
+
   const manifest = configureForwardManifest(
     await library.Manifest.fromManifest(
       github,
@@ -120,25 +138,32 @@ export async function prepareForwardRelease({ library, github, verify, apply = f
     ),
     library,
   );
+
   const candidates = await manifest.buildPullRequests();
   assert.equal(candidates.length, 1, "expected exactly one generated release PR");
-  const pull = candidates[0];
+  const [pull] = candidates;
   assert.equal(pull.title.toString(), `chore(release): release ${FORWARD_RELEASE.nextVersion}`);
   assert.equal(pull.version.toString(), FORWARD_RELEASE.nextVersion);
   assert.equal(pull.draft, true, "the generated release must remain a draft");
   assert.equal(pull.headRefName, "release-please--branches--main--components--agent-skills");
   await verify();
-  if (!apply) return { mode: "plan", version: FORWARD_RELEASE.nextVersion };
-  // Use the upstream producer; never hand-author its commit or call createReleases().
-  const created = (await manifest.createPullRequests()).filter(Boolean);
-  assert.equal(created.length, 1, "inspect remote PR state before retrying an uncertain write");
-  return { mode: "applied", version: FORWARD_RELEASE.nextVersion, number: created[0].number };
-}
 
-export async function runCli(argv = process.argv.slice(2)) {
+  if (!apply) {
+    return { mode: "plan", version: FORWARD_RELEASE.nextVersion };
+  }
+
+  // Use the upstream producer; never hand-author its commit or call createReleases().
+  const createdResult = await manifest.createPullRequests();
+  const created = createdResult.filter(Boolean);
+  assert.equal(created.length, 1, "inspect remote PR state before retrying an uncertain write");
+
+  return { mode: "applied", version: FORWARD_RELEASE.nextVersion, number: created[0].number };
+};
+
+export const runCli = async function runCli(argv = process.argv.slice(2)) {
   assert.ok(argv.every((value) => ["--preflight", "--plan", "--apply"].includes(value)));
   assert.ok(argv.length === 1, "Use exactly one of --preflight, --plan, or --apply");
-  const env = process.env;
+  const { env } = process;
   const config = FORWARD_RELEASE;
   assert.equal(env.GITHUB_ACTIONS, "true", "run through the trusted Release Please workflow");
   assert.equal(env.GITHUB_REPOSITORY, config.repository);
@@ -148,18 +173,20 @@ export async function runCli(argv = process.argv.slice(2)) {
     `${config.repository}/.github/workflows/release-please.yml@refs/heads/main`,
   );
   assert.equal(env.WORKFLOW_SHA, env.GITHUB_SHA);
-  const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf-8" }).trim();
   assert.equal(head, env.GITHUB_SHA);
-  assert.match(env.EXPECTED_APP_ID ?? "", /^\d+$/);
+  assert.match(env.EXPECTED_APP_ID ?? "", /^\d+$/u);
   const read = githubReader(env.GH_TOKEN);
+
   const verify = () =>
     verifyForwardState({
       read,
       candidateSha: head,
-      rootPackage: JSON.parse(fs.readFileSync("package.json", "utf8")),
-      manifest: JSON.parse(fs.readFileSync(".release-please-manifest.json", "utf8")),
+      rootPackage: JSON.parse(fs.readFileSync("package.json", "utf-8")),
+      manifest: JSON.parse(fs.readFileSync(".release-please-manifest.json", "utf-8")),
       allowPending: argv[0] !== "--apply",
     });
+
   await verify();
   execFileSync(
     process.execPath,
@@ -174,11 +201,15 @@ export async function runCli(argv = process.argv.slice(2)) {
     ],
     { stdio: "inherit" },
   );
+
   if (argv[0] === "--preflight") {
     console.log("Forward preparation preflight passed; no release or PR was created.");
+
     return;
   }
+
   assert.ok(env.RUNNER_TEMP);
+
   const require = createRequire(
     path.join(
       env.RUNNER_TEMP,
@@ -186,25 +217,31 @@ export async function runCli(argv = process.argv.slice(2)) {
       "scripts/release/forward-release-tool/package.json",
     ),
   );
+
   const library = require("release-please");
+
   const github = await library.GitHub.create({
     owner: "stark-ai-de",
     repo: "agent-skills",
     token: env.GH_TOKEN,
     defaultBranch: "main",
   });
+
   const result = await prepareForwardRelease({
     library,
     github,
     verify,
     apply: argv[0] === "--apply",
   });
+
   console.log(JSON.stringify(result));
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  runCli().catch((error) => {
+  try {
+    await runCli();
+  } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
-  });
+  }
 }

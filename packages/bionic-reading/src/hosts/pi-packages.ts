@@ -14,7 +14,7 @@ const entry = z.union([
 
 const settings = z.object({ packages: z.array(entry).default([]) });
 
-export const selectedPiSource = async (directory: string) => {
+export const selectedPiSource = async (directory: string): Promise<string | null> => {
   const bytes = await readOptional(piSettingsPath(directory));
 
   if (!bytes) {

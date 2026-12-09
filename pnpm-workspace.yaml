@@ -24,6 +24,7 @@ minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
 trustPolicy: no-downgrade
 allowBuilds:
+  "@servrox/code-quality@https://codeload.github.com/servrox/code-quality/tar.gz/69304a2b86a1d80bce74f69306c522051cf0eb28": true
   esbuild: true
   # Its postinstall only warns about dependent version syntax.
   protobufjs: false

@@ -89,3 +89,57 @@ export const nodeAutomationOwners = new Map([
     },
   ],
 ]);
+
+export const internalNodeOwners = new Map([
+  ["scripts/quality/oxlint.mjs", "internal:shared-quality:node-cli"],
+  ["scripts/quality/changed.mjs", "internal:shared-quality:node-cli"],
+  ["scripts/quality/contract.test.mjs", "internal:shared-quality:node-cli"],
+  ["scripts/quality/usability-fixture.mjs", "internal:shared-quality:node-cli"],
+  ["scripts/quality/adoption-fixture.mjs", "internal:shared-quality:node-cli"],
+  [
+    "scripts/validation/architecture-compass/portless-guide.test.mjs",
+    "internal:portless-guide:node-fixtures",
+  ],
+  [
+    "scripts/validation/architecture-compass/qualify-portless-guide.mjs",
+    "internal:portless-guide:node-fixtures",
+  ],
+  ["scripts/validation/post-release-contract-cases.mjs", "internal:release-standalone:node"],
+  ["scripts/validation/test-release-management.mjs", "internal:release-standalone:node"],
+  ["scripts/repo/validate-scripts.mjs", "internal:validate-scripts:syntax-check"],
+  [
+    "scripts/validation/drawio-diagrams/validate-fixtures.mjs",
+    "internal:validate-drawio:node-children",
+  ],
+]);
+
+export const internalPythonOwners = new Map([
+  ["scripts/validation/lib/visual-svg-inspection-result.mjs", "internal:visual-validators:python"],
+  ["scripts/validation/lib/visual-drawio-validation.mjs", "internal:visual-validators:python"],
+  [
+    "scripts/validation/skillopt-setup/validate-setup.mjs",
+    "internal:skillopt-qualification:python",
+  ],
+  [
+    "scripts/validation/skillopt-setup/provider-rollout-assertions.mjs",
+    "internal:skillopt-qualification:python",
+  ],
+  ["scripts/validation/jev-capability-advisor/validate.mjs", "internal:validate-jev:python"],
+  ["scripts/validation/drawio-diagrams/validate-fixtures.mjs", "internal:visual-validators:python"],
+  [
+    "scripts/validation/animated-readme-logo/svg-encoding-and-size.mjs",
+    "internal:visual-validators:python",
+  ],
+  [
+    "scripts/validation/animated-readme-logo/svg-finding-limits.mjs",
+    "internal:visual-validators:python",
+  ],
+  [
+    "scripts/validation/animated-readme-logo/svg-valid-input.mjs",
+    "internal:visual-validators:python",
+  ],
+  [
+    "scripts/validation/lib/visual-assertion-drawio-reports.mjs",
+    "internal:visual-validators:python",
+  ],
+]);

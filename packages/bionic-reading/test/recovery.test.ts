@@ -19,7 +19,8 @@ import path from "node:path";
 import test from "node:test";
 import { planInstallation } from "./fixtures/qualified-planner.js";
 
-import { applyInstallation, inspectInstallation } from "../src/install/installer.js";
+import { applyInstallation } from "../src/install/apply.js";
+import { inspectInstallation } from "../src/install/installer.js";
 import { checkFiles, writePlannedFile } from "../src/install/preconditions.js";
 import { recordRecovery } from "../src/install/recovery-journal.js";
 import { journalPath, lockPath, recoveryPath } from "../src/install/state-paths.js";

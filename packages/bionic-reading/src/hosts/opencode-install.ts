@@ -75,7 +75,7 @@ export const planOpenCodeInstall = (
     document: OpenCodeDocument;
     source: string;
   },
-) => {
+): void => {
   addPrompt(prepared, input.request, input.context);
   addConfig(prepared, input.context, input.document, input.source);
 };

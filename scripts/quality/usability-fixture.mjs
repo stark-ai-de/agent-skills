@@ -44,7 +44,7 @@ export const createFixture = (context, sources) => {
     writeFixture(
       directory,
       `${name}.config.mjs`,
-      `export { default } from ${JSON.stringify(target)};\n`,
+      `import config from ${JSON.stringify(target)};\n\nexport default { ...config };\n`,
     );
   }
 

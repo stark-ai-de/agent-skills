@@ -73,7 +73,7 @@ const insideRepository = async (directory: string, personalHome: string): Promis
   return insideRepository(parent, personalHome);
 };
 
-export const isProjectProfile = async (target: Target, cwd = process.cwd()) => {
+export const isProjectProfile = async (target: Target, cwd = process.cwd()): Promise<boolean> => {
   const [profile, working, personalHome] = await Promise.all([
     canonicalRoot(target.configRoot),
     canonicalRoot(cwd),

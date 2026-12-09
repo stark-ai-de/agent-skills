@@ -3,7 +3,14 @@ import type { TestContext } from "node:test";
 
 let id = 0;
 
-export const rpc = (method: string, params = {}) => {
+interface RpcMessage {
+  jsonrpc: string;
+  id: number;
+  method: string;
+  params: object;
+}
+
+export const rpc = (method: string, params = {}): RpcMessage => {
   id += 1;
 
   return { jsonrpc: "2.0", id, method, params };
@@ -14,11 +21,18 @@ export const selected = { markdown: "synthetic-selected-passage" };
 export const tool = (
   name: string,
   args: { markdown: string | number; options?: Record<string, string> } = selected,
-) => rpc("tools/call", { name, arguments: args });
+): RpcMessage => rpc("tools/call", { name, arguments: args });
 
 type Rpc = ReturnType<typeof rpc>;
 
-export const post = async (server: string, message: Rpc | Rpc[]) => {
+export const post = async (
+  server: string,
+  message: Rpc | Rpc[],
+): Promise<{
+  status: number;
+  headers: Headers;
+  body: Awaited<ReturnType<Response["json"]>>;
+}> => {
   const response = await fetch(new URL("/mcp", server), {
     method: "POST",
     headers: {
@@ -52,7 +66,7 @@ const checkSchemaDiagnostic = async (server: string, name: string, nested: boole
   }
 };
 
-export const checkSchemaDiagnostics = async (t: TestContext, server: string) => {
+export const checkSchemaDiagnostics = async (t: TestContext, server: string): Promise<void> => {
   const cases = ["format_text", "open_reader"].flatMap((name) =>
     [false, true].map((nested) => ({ name, nested })),
   );

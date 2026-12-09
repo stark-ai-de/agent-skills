@@ -1,3 +1,8 @@
+import Ajv2020 from "ajv/dist/2020.js";
+import { validateNonblankText } from "./openai-review-cases.mjs";
+
+const validatePublisherObject = new Ajv2020().compile({ type: "object" });
+
 const reviewSteps = (profile, repository, releaseSha) =>
   ({
     http: [
@@ -11,34 +16,39 @@ const reviewSteps = (profile, repository, releaseSha) =>
     ],
   })[profile?.transport ?? "none"];
 
-function publicPublisher(listing) {
+const publicPublisher = function publicPublisher(listing) {
   const publisher = listing?.publisher;
-  if (!publisher || typeof publisher !== "object" || Array.isArray(publisher)) {
+
+  if (!validatePublisherObject(publisher)) {
     throw new Error("public OpenAI listing requires a publisher object");
   }
+
   const privateKeys = Object.keys(publisher).filter((key) => key !== "legalName");
+
   if (privateKeys.length > 0) {
     throw new Error(
       `public OpenAI listing contains private publisher fields: ${privateKeys.join(", ")}`,
     );
   }
-  if (typeof publisher.legalName !== "string" || !publisher.legalName.trim()) {
+
+  if (!validateNonblankText(publisher.legalName)) {
     throw new Error("public OpenAI listing requires publisher.legalName");
   }
+
   return publisher;
-}
+};
 
-function inline(value) {
+const inline = function inline(value) {
   return String(value ?? "")
-    .replace(/\r?\n/g, " ")
+    .replaceAll(/\r?\n/gu, " ")
     .trim();
-}
+};
 
-export function openAiIssueMarker(pluginName, pluginVersion) {
+export const openAiIssueMarker = function openAiIssueMarker(pluginName, pluginVersion) {
   return `<!-- openai-plugin-release:${pluginName}@${pluginVersion} -->`;
-}
+};
 
-export function renderOpenAiSubmissionChecklist(
+export const renderOpenAiSubmissionChecklist = function renderOpenAiSubmissionChecklist(
   listing,
   {
     repository = "stark-ai-de/agent-skills",
@@ -53,6 +63,7 @@ export function renderOpenAiSubmissionChecklist(
 ) {
   const { plugin, publisher, releaseNotes, skills } = listing;
   publicPublisher(listing);
+
   const lines = [
     openAiIssueMarker(plugin.name, plugin.version),
     `# Release OpenAI Plugin: ${plugin.displayName}`,
@@ -83,12 +94,12 @@ export function renderOpenAiSubmissionChecklist(
     `- Security: ${plugin.urls.security}`,
     ...(listing.submissionProfile?.listingUrl
       ? [`- ChatGPT plugin: ${listing.submissionProfile.listingUrl}`]
-      : listing.submissionProfile?.profile &&
+      : [
+          listing.submissionProfile?.profile &&
           ["new-remote", "desktop-local"].includes(listing.submissionProfile.profile)
-        ? [
-            "- ChatGPT plugin: pending verified publication; retain the existing listing separately.",
-          ]
-        : [`- ChatGPT plugin: ${plugin.urls.chatgptPlugin}`]),
+            ? "- ChatGPT plugin: pending verified publication; retain the existing listing separately."
+            : `- ChatGPT plugin: ${plugin.urls.chatgptPlugin}`,
+        ]),
     `- Release notes: ${inline(releaseNotes)}`,
     "",
     "## Capabilities",
@@ -122,13 +133,9 @@ export function renderOpenAiSubmissionChecklist(
     `- Selected profile: ${listing.submissionProfile?.profile ?? "existing-skills-only"}`,
     `- Transport: ${listing.submissionProfile?.transport ?? "none"}`,
     ...(listing.submissionProfile?.url ? [`- MCP endpoint: ${listing.submissionProfile.url}`] : []),
-    ...(listing.submissionProfile?.listingUrl
-      ? [
-          "- Update this existing listing using the specified profile and archive; do not create or migrate another listing.",
-        ]
-      : [
-          "- Check A0 existing skills-only update first; use A1 only with confirmed migration permission, then B new remote, C allowlisted desktop, D direct-install bridge.",
-        ]),
+    listing.submissionProfile?.listingUrl
+      ? "- Update this existing listing using the specified profile and archive; do not create or migrate another listing."
+      : "- Check A0 existing skills-only update first; use A1 only with confirmed migration permission, then B new remote, C allowlisted desktop, D direct-install bridge.",
     "- An in-progress review or repairable package, permission, DNS or service error does not trigger fallback. Resolve product review findings on the same route.",
     "- Keep private eligibility and portal observations in the maintainer workflow. Do not wait for support before an otherwise permitted new submission.",
     ...reviewSteps(listing.submissionProfile, repository, releaseSha),
@@ -145,5 +152,6 @@ export function renderOpenAiSubmissionChecklist(
     "keep them in the private portal workflow.",
     "",
   ];
+
   return lines.join("\n");
-}
+};

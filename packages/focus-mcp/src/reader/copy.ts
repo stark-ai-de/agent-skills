@@ -30,7 +30,7 @@ const copySelection = (
   }
 };
 
-export const bindCopyActions = (reader: ReaderController) => {
+export const bindCopyActions = (reader: ReaderController): ((state: Snapshot) => void) => {
   const original = buttonElement("copy-original");
   const formatted = buttonElement("copy-formatted");
   const manual = $("manual-copy");

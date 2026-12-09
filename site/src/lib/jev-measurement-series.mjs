@@ -27,22 +27,40 @@ const series = [
   },
 ];
 
-export function measurementSeries(study) {
+const matchesSources = function matchesSources(recorded, sources) {
+  return (
+    recorded &&
+    Object.keys(recorded).length === Object.keys(sources).length &&
+    Object.entries(sources).every(([file, hash]) => recorded[file] === hash)
+  );
+};
+
+const isReviewedSeries = function isReviewedSeries(study, entry) {
+  if (!entry) {
+    return false;
+  }
+
+  const sources = { ...sharedSources, "jev_advisor.py": entry.advisor };
+  const recorded = study.provenance.source_sha256?.next_skill;
+
+  return (
+    study.provenance.binding_sha256 === entry.binding &&
+    study.window?.started_at?.slice(0, 10) === entry.date &&
+    matchesSources(recorded, sources)
+  );
+};
+
+export const measurementSeries = function measurementSeries(study) {
   const entry = series.find((item) => item.freeze === study?.provenance?.freeze_sha256);
-  const sources = { ...sharedSources, "jev_advisor.py": entry?.advisor };
-  const recorded = study?.provenance?.source_sha256?.next_skill;
-  if (
-    !entry ||
-    study.provenance.binding_sha256 !== entry.binding ||
-    study.window?.started_at?.slice(0, 10) !== entry.date ||
-    !recorded ||
-    Object.keys(recorded).length !== Object.keys(sources).length ||
-    !Object.entries(sources).every(([file, hash]) => recorded[file] === hash)
-  )
+
+  if (!isReviewedSeries(study, entry)) {
     throw new Error(
       "Jev next-skill comparison: unreviewed freeze, date, binding or runtime source",
     );
+  }
+
   const base = "skill-evals/jev-capability-advisor/benchmarks";
+
   return {
     date: entry.date,
     measuredRevision: entry.revision,
@@ -50,4 +68,4 @@ export function measurementSeries(study) {
     evidencePath: `${base}/next-skill-${entry.date}.json`,
     nativeEvidencePath: `${base}/native-next-skill-${entry.date}.json`,
   };
-}
+};

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { symlinkSync } from "node:fs";
+import { rmSync, symlinkSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
@@ -13,6 +13,24 @@ import {
 } from "./usability-fixture.mjs";
 
 const repairable = 'const candidate = "example";\nconsole.log(candidate);\n';
+
+test("an absent baseline enforces zero findings", (context) => {
+  const file = "scripts/clean.mjs";
+  const directory = createFixture(context, { [file]: "export const candidate = 1;\n" });
+  rmSync(path.join(directory, baselinePath));
+
+  const clean = runQuality(directory, "check");
+  assert.equal(clean.status, 0, clean.stderr);
+
+  const report = runQuality(directory, "inspect", ["report", "--json"]);
+  assert.equal(report.status, 0, report.stderr);
+  assert.equal(JSON.parse(report.stdout).summary.findings, 0);
+
+  writeFixture(directory, file, "debugger;\n");
+  const regressed = runQuality(directory, "check");
+  assert.notEqual(regressed.status, 0, regressed.stdout);
+  assert.match(regressed.stderr, /scripts\/clean\.mjs:\d+:\d+/u);
+});
 
 test("selected reports retain raw locations and numeric messages without rewriting files", (context) => {
   const file = "scripts/reported.mjs";

@@ -44,7 +44,10 @@ const checkDuplicates = (node: Node, prefix: string[]) => {
   }
 };
 
-export const parseObject = (source: string, allowComments: boolean) => {
+export const parseObject = (
+  source: string,
+  allowComments: boolean,
+): ReturnType<typeof getNodeValue> => {
   const errors: ParseError[] = [];
   const options = { allowTrailingComma: allowComments, disallowComments: !allowComments };
   const tree = parseTree(source, errors, options);

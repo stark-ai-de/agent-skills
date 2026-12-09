@@ -36,7 +36,7 @@ export const runProcess = async (
   operation: ProcessOperation,
   changedPaths: string[],
   compensate = false,
-) => {
+): Promise<void> => {
   const file = piSettingsPath(operation.cwd);
   const conflict = await checkDestination(file, operation.cwd);
 

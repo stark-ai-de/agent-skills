@@ -2,13 +2,17 @@ import { piSettingsPath } from "../hosts/pi-packages.js";
 import { writableDestination } from "./writable-destination.js";
 import { atomicWrite, fileDestination, insideProfile } from "./file-operations.js";
 import { digest, readOptional } from "./edits.js";
+import type { Conflict } from "./plan-types.js";
 import type {
   PreparedInstallation,
   PreparedOperation,
   WriteFileOperation,
 } from "./operation-types.js";
 
-export const checkDestination = async (file: string, root: string) => {
+export const checkDestination = async (
+  file: string,
+  root: string,
+): Promise<Conflict | undefined> => {
   if (!(await insideProfile(file, root))) {
     return {
       code: "path-outside-profile",
@@ -43,7 +47,7 @@ const checkFile = async (operation: PreparedOperation, root: string) => {
   }
 };
 
-export const checkFiles = async (prepared: PreparedInstallation) => {
+export const checkFiles = async (prepared: PreparedInstallation): Promise<Conflict | undefined> => {
   const results = await Promise.all(
     prepared.execution.map((operation) =>
       checkFile(operation, prepared.publicPlan.target.configRoot),
@@ -56,7 +60,7 @@ export const checkFiles = async (prepared: PreparedInstallation) => {
 export const writePlannedFile = async (
   operation: WriteFileOperation,
   prepared: PreparedInstallation,
-) => {
+): Promise<WriteFileOperation> => {
   const resolved = { ...operation, path: await fileDestination(operation.path) };
   const conflict = await checkFile(resolved, prepared.publicPlan.target.configRoot);
 

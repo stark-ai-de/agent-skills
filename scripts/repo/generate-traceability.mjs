@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { canonicalJson } from "../lib/bundle-contract.mjs";
+import { canonicalJson } from "../lib/canonical-json.mjs";
 
 const TRACEABILITY_PATH = "docs/listing/openai/requirement-traceability.json";
 
@@ -75,7 +75,7 @@ const REQUIREMENTS = [
 const rootIndex = process.argv.indexOf("--root");
 const check = process.argv.includes("--check");
 const root = path.resolve(rootIndex === -1 ? process.cwd() : process.argv[rootIndex + 1]);
-const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf-8"));
 const errors = [];
 
 for (const requirement of REQUIREMENTS) {
@@ -94,10 +94,11 @@ const document = {
 
 const outputPath = path.join(root, TRACEABILITY_PATH);
 const serialized = canonicalJson(document);
+
 if (check) {
   if (!fs.existsSync(outputPath)) {
     errors.push(`[FOUND-001] ${TRACEABILITY_PATH} is missing`);
-  } else if (fs.readFileSync(outputPath, "utf8") !== serialized) {
+  } else if (fs.readFileSync(outputPath, "utf-8") !== serialized) {
     errors.push(`[FOUND-001] ${TRACEABILITY_PATH} is stale; run pnpm run generate:traceability`);
   }
 } else {
@@ -107,7 +108,11 @@ if (check) {
 
 if (errors.length > 0) {
   console.error("Requirement traceability errors:");
-  for (const error of errors) console.error(`- ${error}`);
+
+  for (const error of errors) {
+    console.error(`- ${error}`);
+  }
+
   process.exitCode = 1;
 } else if (check) {
   console.log("Requirement traceability is current.");

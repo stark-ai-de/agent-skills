@@ -3,16 +3,24 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-import { createReleaseSubject, HISTORICAL_RELEASES, sha256File } from "../lib/release-subject.mjs";
+import { createReleaseSubject, HISTORICAL_RELEASES, isSha256 } from "../lib/release-subject.mjs";
+import { sha256File } from "../lib/release-subject-files.mjs";
 import { validateReleaseSubjectFile } from "../lib/release-subject-validation.mjs";
 
-const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const repositoryRoot = path.resolve(import.meta.dirname, "../..");
+
+assert.equal(isSha256("a".repeat(64)), true);
+
+assert.equal(isSha256("A".repeat(64)), false);
+
+assert.equal(isSha256(null), false);
+
 const schemaPath = path.join(
   repositoryRoot,
   "skill-evals/stark-ai-developer/evidence/release-subject.schema.json",
 );
+
 const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "release-subject-validation-"));
 
 try {
@@ -34,7 +42,9 @@ try {
     openai: { sha256: sha256File(openaiPath), bytes: fs.statSync(openaiPath).size },
     portable: { sha256: sha256File(portablePath), bytes: fs.statSync(portablePath).size },
   });
+
   const subjectPath = path.join(fixtureRoot, "release-subject.json");
+
   const writeDocument = (value) =>
     fs.writeFileSync(subjectPath, `${JSON.stringify(value, null, 2)}\n`);
 
@@ -91,7 +101,7 @@ try {
         subjectDirectory: fixtureRoot,
         expected: { sourceState: "clean" },
       }).errors.join("\n"),
-      /sourceRevision\.state must equal expected source state clean/,
+      /sourceRevision\.state must equal expected source state clean/u,
     );
   }
 
@@ -104,7 +114,7 @@ try {
       subjectDirectory: fixtureRoot,
       expected: { sourceTag: "v0.20.0" },
     }).errors.join("\n"),
-    /sourceRevision\.tag must equal expected source tag v0\.20\.0/,
+    /sourceRevision\.tag must equal expected source tag v0\.20\.0/u,
   );
 
   const swappedSubjects = structuredClone(document);
@@ -118,7 +128,7 @@ try {
       schemaPath,
       subjectDirectory: fixtureRoot,
     }).errors.join("\n"),
-    /must be equal to constant/,
+    /must be equal to constant/u,
   );
 
   const wrongDigest = structuredClone(document);
@@ -150,7 +160,7 @@ try {
       schemaPath,
       subjectDirectory: fixtureRoot,
     }).errors.join("\n"),
-    /must not contain differences/,
+    /must not contain differences/u,
   );
 
   writeDocument(document);
@@ -160,7 +170,7 @@ try {
       schemaPath,
       subjectDirectory: fixtureRoot,
     }).errors.join("\n"),
-    /IDENTITY is not part of the release subject contract/,
+    /IDENTITY is not part of the release subject contract/u,
   );
   fs.rmSync(path.join(fixtureRoot, "IDENTITY"));
 
@@ -182,7 +192,7 @@ try {
       schemaPath,
       subjectDirectory: fixtureRoot,
     }).errors.join("\n"),
-    /archive is missing/,
+    /archive is missing/u,
     "normal release-subject validation must still require the archive files",
   );
   assert.deepEqual(
@@ -208,6 +218,7 @@ try {
     assetNamesFile,
     `${JSON.stringify(["openai.zip", "portable.zip", "release-subject.json"])}\n`,
   );
+
   try {
     execFileSync(
       process.execPath,
@@ -230,7 +241,7 @@ try {
       ],
       { cwd: repositoryRoot, stdio: ["ignore", "pipe", "pipe"] },
     );
-    assert.match(fs.readFileSync(comparisonOutput, "utf8"), /^status=not_applicable$/m);
+    assert.match(fs.readFileSync(comparisonOutput, "utf-8"), /^status=not_applicable$/mu);
   } finally {
     fs.rmSync(publishedRoot, { recursive: true, force: true });
   }

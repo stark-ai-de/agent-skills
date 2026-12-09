@@ -3,7 +3,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { collect } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/collect.mjs";
 import {
   MODEL,
@@ -14,7 +13,7 @@ import {
 } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/rank.mjs";
 import { createFixture } from "./evaluate.mjs";
 
-function providerResponse(body) {
+const providerResponse = function providerResponse(body) {
   return {
     model: MODEL,
     usage: { input_tokens: 100, output_tokens: 0 },
@@ -35,19 +34,21 @@ function providerResponse(body) {
       ]),
     ),
   };
-}
+};
 
 const successfulTransport = async (_url, { body }) =>
-  new Response(JSON.stringify(providerResponse(JSON.parse(body))));
+  Response.json(providerResponse(JSON.parse(body)));
 
-export async function runHardeningChecks(log = console.log) {
+export const runHardeningChecks = async function runHardeningChecks(log = console.log) {
+  const check = async function check(name, fn) {
+    await fn();
+    checks += 1;
+    log(`ok hardening ${checks} - ${name}`);
+  };
+
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "change-impact-hardening-"));
   let checks = 0;
-  async function check(name, fn) {
-    await fn();
-    checks++;
-    log(`ok hardening ${checks} - ${name}`);
-  }
+
   try {
     const beforeFiles = {
       ".env": "placeholder only\n",
@@ -56,6 +57,7 @@ export async function runHardeningChecks(log = console.log) {
       "src/flag.mjs": "export const enabled = false;\n",
       "z-consumer.md": "The flag is disabled.\n",
     };
+
     const testCase = {
       id: "hardening",
       task: "Enable the flag.",
@@ -74,8 +76,9 @@ export async function runHardeningChecks(log = console.log) {
         },
       ],
     };
+
     const fixture = createFixture(testCase, path.join(temporary, "main"));
-    const packet = fixture.packet;
+    const { packet } = fixture;
     const options = { ...packet.options, head: "WORKTREE" };
 
     await check("excluded dependency/build/secret paths do not exhaust file budget", () => {
@@ -90,11 +93,13 @@ export async function runHardeningChecks(log = console.log) {
             (entry) => entry.path === "z-consumer.md" && entry.reason === "file-budget",
           ),
         );
-        for (const file of [".env", "build/output.txt", "node_modules/example/index.js"])
+
+        for (const file of [".env", "build/output.txt", "node_modules/example/index.js"]) {
           assert.notEqual(
             limited.coverage.omissions.find((entry) => entry.path === file)?.reason,
             "file-budget",
           );
+        }
       }
     });
 
@@ -108,17 +113,25 @@ export async function runHardeningChecks(log = console.log) {
       let consumed = 0;
       fs.fstatSync = (...args) => {
         const result = fstat(...args);
+
         if (result.ino === inode) {
-          targetFd = args[0];
+          [targetFd] = args;
           fs.appendFileSync(file, Buffer.alloc(1024 * 1024, "x"));
         }
+
         return result;
       };
+
       fs.readSync = (...args) => {
         const length = read(...args);
-        if (args[0] === targetFd) consumed += length;
+
+        if (args[0] === targetFd) {
+          consumed += length;
+        }
+
         return length;
       };
+
       try {
         const limited = collect({ ...options, limits: { maxFileBytes: 128 } });
         assert.equal(consumed, 129);
@@ -139,10 +152,12 @@ export async function runHardeningChecks(log = console.log) {
       const file = path.join(fixture.root, "z-consumer.md");
       const fifo = path.join(temporary, "source-fifo");
       execFileSync("mkfifo", [fifo]);
+
       const moduleUrl = new URL(
         "../../../incubator/skills/engineering-workflows/change-impact/scripts/collect.mjs",
         import.meta.url,
       ).href;
+
       const script = [
         'import fs from "node:fs"; import assert from "node:assert/strict";',
         `import { collect } from ${JSON.stringify(moduleUrl)};`,
@@ -157,11 +172,12 @@ export async function runHardeningChecks(log = console.log) {
         'assert.ok(packet.coverage.omissions.some(entry => entry.path === "z-consumer.md" && entry.reason === "unreadable-or-changing"));',
         'assert.ok(!packet.candidates.some(entry => entry.path === "z-consumer.md"));',
       ].join("\n");
+
       try {
         execFileSync(process.execPath, ["--input-type=module", "-e", script], {
-          encoding: "utf8",
+          encoding: "utf-8",
           stdio: "pipe",
-          timeout: 10000,
+          timeout: 10_000,
         });
       } finally {
         fs.unlinkSync(file);
@@ -171,13 +187,15 @@ export async function runHardeningChecks(log = console.log) {
 
     await check("missing promisor blobs stay offline and do not create a Git index", () => {
       const missing = createFixture(testCase, path.join(temporary, "promisor"));
+
       const git = (args) =>
         execFileSync("git", ["-C", missing.root, ...args], {
-          encoding: "utf8",
+          encoding: "utf-8",
           stdio: ["ignore", "pipe", "pipe"],
           timeout: 5000,
           env: { ...process.env, GIT_NO_LAZY_FETCH: "0" },
         }).trim();
+
       const blob = git(["rev-parse", `${missing.head}:z-consumer.md`]);
       const marker = path.join(temporary, "fetch-attempted");
       const trap = path.join(temporary, "fetch-trap.mjs");
@@ -207,6 +225,7 @@ export async function runHardeningChecks(log = console.log) {
     await check("oversized streamed responses cancel before draining the source", async () => {
       let chunks = 0;
       let cancelled = false;
+
       const result = await rank(packet, {
         apiKey: "fixture-only",
         transport: async () =>
@@ -214,8 +233,8 @@ export async function runHardeningChecks(log = console.log) {
             new ReadableStream(
               {
                 pull(controller) {
-                  chunks++;
-                  controller.enqueue(new Uint8Array(65536));
+                  chunks += 1;
+                  controller.enqueue(new Uint8Array(65_536));
                 },
                 cancel() {
                   cancelled = true;
@@ -225,6 +244,7 @@ export async function runHardeningChecks(log = console.log) {
             ),
           ),
       });
+
       assert.equal(cancelled, true);
       assert.equal(chunks, 17);
       assert.equal(result.status, "incomplete");
@@ -234,32 +254,36 @@ export async function runHardeningChecks(log = console.log) {
     });
 
     await check("oversized declared responses and HTTP errors cancel without reading", async () => {
-      for (const status of [200, 503]) {
-        let chunks = 0;
-        let cancelled = false;
-        const result = await rank(packet, {
-          apiKey: "fixture-only",
-          transport: async () =>
-            new Response(
-              new ReadableStream(
-                {
-                  pull(controller) {
-                    chunks++;
-                    controller.enqueue(new Uint8Array(16));
+      await Promise.all(
+        [200, 503].map(async (status) => {
+          let chunks = 0;
+          let cancelled = false;
+
+          const result = await rank(packet, {
+            apiKey: "fixture-only",
+            transport: async () =>
+              new Response(
+                new ReadableStream(
+                  {
+                    pull(controller) {
+                      chunks += 1;
+                      controller.enqueue(new Uint8Array(16));
+                    },
+                    cancel() {
+                      cancelled = true;
+                    },
                   },
-                  cancel() {
-                    cancelled = true;
-                  },
-                },
-                { highWaterMark: 0 },
+                  { highWaterMark: 0 },
+                ),
+                { status, headers: { "content-length": "1048577" } },
               ),
-              { status, headers: { "content-length": "1048577" } },
-            ),
-        });
-        assert.equal(cancelled, true);
-        assert.equal(chunks, 0);
-        assert.equal(result.status, "incomplete");
-      }
+          });
+
+          assert.equal(cancelled, true);
+          assert.equal(chunks, 0);
+          assert.equal(result.status, "incomplete");
+        }),
+      );
     });
 
     await check("Retry-After HTTP dates honor the five-second ceiling", async () => {
@@ -268,10 +292,11 @@ export async function runHardeningChecks(log = console.log) {
         transport: async () =>
           new Response("busy", {
             status: 429,
-            headers: { "retry-after": new Date(Date.now() + 60000).toUTCString() },
+            headers: { "retry-after": new Date(Date.now() + 60_000).toUTCString() },
           }),
         sleep: async () => assert.fail("A retry beyond the budget must not sleep"),
       });
+
       assert.equal(result.usage.attempts, 1);
       assert.ok(result.errors.some((error) => error.reason === "retry-window-exceeds-budget"));
     });
@@ -279,33 +304,36 @@ export async function runHardeningChecks(log = console.log) {
     await check(
       "short HTTP-date retries use the actual delay and cancel the busy body",
       async () => {
-        const now = Date.now;
+        const { now } = Date;
         const instant = Date.UTC(2026, 0, 1);
         Date.now = () => instant;
         let calls = 0;
         let cancelled = false;
         const delays = [];
+
         try {
           const result = await rank(packet, {
             apiKey: "fixture-only",
             sleep: async (ms) => delays.push(ms),
             transport: async (...args) => {
-              calls++;
-              if (calls === 1)
-                return new Response(
-                  new ReadableStream({
-                    cancel() {
-                      cancelled = true;
+              calls += 1;
+
+              return calls === 1
+                ? new Response(
+                    new ReadableStream({
+                      cancel() {
+                        cancelled = true;
+                      },
+                    }),
+                    {
+                      status: 529,
+                      headers: { "retry-after": new Date(instant + 3000).toUTCString() },
                     },
-                  }),
-                  {
-                    status: 529,
-                    headers: { "retry-after": new Date(instant + 3000).toUTCString() },
-                  },
-                );
-              return successfulTransport(...args);
+                  )
+                : successfulTransport(...args);
             },
           });
+
           assert.equal(cancelled, true);
           assert.deepEqual(delays, [3000]);
           assert.equal(result.status, "ranked");
@@ -335,9 +363,11 @@ export async function runHardeningChecks(log = console.log) {
           transport: async (_url, { body }) => {
             const response = providerResponse(JSON.parse(body));
             response.usage.input_tokens = Number.MAX_SAFE_INTEGER + 1;
-            return new Response(JSON.stringify(response));
+
+            return Response.json(response);
           },
         });
+
         assert.equal(result.status, "incomplete");
         assert.equal(result.usage.inputTokens, 0);
         assert.equal(result.usage.costComplete, false);
@@ -371,7 +401,7 @@ export async function runHardeningChecks(log = console.log) {
             value.records[0].probabilities.old_assumption = Infinity;
           },
           (value) => {
-            value.records[0].confidence = NaN;
+            value.records[0].confidence = Number.NaN;
           },
           (value) => {
             value.records[0].priority = Infinity;
@@ -395,10 +425,10 @@ export async function runHardeningChecks(log = console.log) {
       () => {
         for (const mutate of [
           (value) => {
-            value.coverage.plannedPairs++;
+            value.coverage.plannedPairs += 1;
           },
           (value) => {
-            value.coverage.evaluatedPairs--;
+            value.coverage.evaluatedPairs -= 1;
           },
           (value) => {
             value.coverage.pendingPairs = 1;
@@ -439,10 +469,11 @@ export async function runHardeningChecks(log = console.log) {
           mutate(altered);
           assert.throws(() => validateRanking(packet, altered));
         }
+
         const partial = structuredClone(valid);
         partial.records.pop();
-        partial.coverage.evaluatedPairs--;
-        partial.coverage.pendingPairs++;
+        partial.coverage.evaluatedPairs -= 1;
+        partial.coverage.pendingPairs += 1;
         partial.status = "incomplete";
         assert.equal(validateRanking(packet, partial), partial);
       },
@@ -452,18 +483,21 @@ export async function runHardeningChecks(log = console.log) {
       "synthetic provider probe shares validation and never includes repository excerpts",
       async () => {
         let calls = 0;
+
         const result = await probe({
           apiKey: "fixture-only",
-          transport: async (url, options) => {
-            calls++;
-            const body = JSON.parse(options.body);
+          transport: async (url, requestOptions) => {
+            calls += 1;
+            const body = JSON.parse(requestOptions.body);
             assert.equal(Object.keys(body.questions).length, 1);
-            assert.ok(!options.body.includes(fixture.root));
-            assert.ok(!options.body.includes("export const"));
-            assert.equal(options.redirect, "error");
-            return successfulTransport(url, options);
+            assert.ok(!requestOptions.body.includes(fixture.root));
+            assert.ok(!requestOptions.body.includes("export const"));
+            assert.equal(requestOptions.redirect, "error");
+
+            return successfulTransport(url, requestOptions);
           },
         });
+
         assert.equal(calls, 1);
         assert.equal(result.status, "ready");
         assert.equal(result.model, MODEL);
@@ -472,21 +506,24 @@ export async function runHardeningChecks(log = console.log) {
         const missing = await probe({ apiKey: "", transport: () => assert.fail("missing key") });
         assert.equal(missing.status, "incomplete");
         assert.equal(missing.usage.attempts, 0);
+
         const malformed = await probe({
           apiKey: "fixture-only",
           transport: async () => new Response("secret upstream text"),
         });
+
         assert.equal(malformed.status, "incomplete");
         assert.ok(!JSON.stringify(malformed).includes("secret upstream text"));
       },
     );
     assert.ok(buildRequests(packet).length > 0);
+
     return checks;
   } finally {
     fs.rmSync(temporary, { recursive: true, force: true });
   }
-}
+};
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   await runHardeningChecks();
 }

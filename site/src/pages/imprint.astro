@@ -1,26 +1,16 @@
 ---
-import PolicyPage from "../components/PolicyPage.astro";
-import BaseLayout from "../layouts/BaseLayout.astro";
+import PolicyPage from "../components/policy-page.astro";
+import BaseLayout from "../layouts/base-layout.astro";
 import { breadcrumbStructuredData, webPageStructuredData } from "../lib/seo";
-import {
-  absoluteSiteUrl,
-  PUBLISHER_CITY,
-  PUBLISHER_CONSUMER_ARBITRATION,
-  PUBLISHER_COUNTRY,
-  PUBLISHER_LEGAL_NAME_FULL,
-  PUBLISHER_REGISTER_COURT,
-  PUBLISHER_REGISTER_NUMBER,
-  PUBLISHER_REPRESENTATIVES,
-  PUBLISHER_STREET,
-  PUBLISHER_VAT_ID,
-  PUBLISHER_WEBSITE,
-  STARK_AI_URL,
-  SUPPORT_EMAIL,
-} from "../lib/site";
+import { absoluteSiteUrl } from "../lib/site";
+import { siteContent } from "../lib/site-content";
+
+const { PUBLISHER_CITY, PUBLISHER_CONSUMER_ARBITRATION, PUBLISHER_COUNTRY, PUBLISHER_LEGAL_NAME_FULL, PUBLISHER_REGISTER_COURT, PUBLISHER_REGISTER_NUMBER, PUBLISHER_REPRESENTATIVES, PUBLISHER_STREET, PUBLISHER_VAT_ID, PUBLISHER_WEBSITE, STARK_AI_URL, SUPPORT_EMAIL } = siteContent;
 
 const canonicalPath = "/imprint/";
 const canonicalUrl = absoluteSiteUrl(canonicalPath);
 const title = "Imprint";
+
 const description =
   "Provider identification for this catalog and the harness-first plugin: company, address, register, and contact.";
 ---

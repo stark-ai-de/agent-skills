@@ -18,5 +18,9 @@ const result = spawnSync(
   ],
   { cwd: process.cwd(), stdio: "inherit", env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } },
 );
-if (result.error) console.error(result.error.message);
+
+if (result.error) {
+  console.error(result.error.message);
+}
+
 process.exitCode = result.status ?? 1;

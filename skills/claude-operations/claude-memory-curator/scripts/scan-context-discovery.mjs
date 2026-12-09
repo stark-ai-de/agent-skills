@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { isString } from "./backup-memory-location.mjs";
 import { isDirectory, isFile, walk } from "./memory-source-discovery.mjs";
 import { expandHome } from "./scan-cli-options.mjs";
 
@@ -58,10 +59,7 @@ export const configuredAutoMemory = function configuredAutoMemory(repo, claudeHo
 
     const directory = data?.autoMemoryDirectory;
 
-    if (
-      Object.getPrototypeOf(directory ?? false) === String.prototype &&
-      directory === String(directory)
-    ) {
+    if (isString(directory)) {
       return expandHome(directory);
     }
   }

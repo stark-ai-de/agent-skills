@@ -5,22 +5,20 @@ import { createHash } from "node:crypto";
 import { Script } from "node:vm";
 import { exampleReport } from "../assets/report-recipes.mjs";
 import { extractReport, renderReport, validateReport } from "../scripts/render-report.mjs";
-import {
-  originalReport,
-  stateMarkdown,
-  validateRevision,
-  workingReport,
-} from "../scripts/lib/report-state.mjs";
+import { originalReport, validateRevision, workingReport } from "../scripts/lib/report-state.mjs";
 
-function typedSnapshot(markdown) {
+import { stateMarkdown } from "../scripts/lib/report-markdown.mjs";
+
+const typedSnapshot = function typedSnapshot(markdown) {
   const lines = markdown.split("\n");
-  const start = lines.findIndex((line) => /^`{3,}json$/.test(line));
+  const start = lines.findIndex((line) => /^`{3,}json$/u.test(line));
   assert.notEqual(start, -1, "Markdown includes the canonical typed JSON snapshot");
   const fence = lines[start].slice(0, -4);
   const end = lines.indexOf(fence, start + 1);
   assert.ok(end > start, "typed JSON fence stays intact");
+
   return JSON.parse(lines.slice(start + 1, end).join("\n"));
-}
+};
 
 test("working exports retain one immutable original and exact field-level user provenance", () => {
   const source = exampleReport("r18");
@@ -50,20 +48,20 @@ test("working exports retain one immutable original and exact field-level user p
     ],
   );
   const markdown = stateMarkdown(current);
-  assert.match(markdown, /user-edit/);
-  assert.match(markdown, /Original snapshot/);
-  assert.match(markdown, /Complete, unfiltered current field index/);
+  assert.match(markdown, /user-edit/u);
+  assert.match(markdown, /Original snapshot/u);
+  assert.match(markdown, /Complete, unfiltered current field index/u);
   assert.deepEqual(source, original);
 });
 
 test("reader Markdown retains chart diagrams and cannot relabel changed source evidence", () => {
   const source = exampleReport("r24");
   const markdown = stateMarkdown(source);
-  assert.match(markdown, /```text/);
-  assert.match(markdown, /## Quellen/);
+  assert.match(markdown, /```text/u);
+  assert.match(markdown, /## Quellen/u);
   const draft = structuredClone(source);
   draft.sections[1].sourceIds = [];
-  assert.throws(() => workingReport(source, draft), /cannot change sources/);
+  assert.throws(() => workingReport(source, draft), /cannot change sources/u);
   const revision = workingReport(source, structuredClone(source));
   assert.equal(revision.editing, undefined);
 });
@@ -100,8 +98,8 @@ for (const [id, edit] of [
     assert.deepEqual(extractReport(output.html), current);
     assert.deepEqual(JSON.parse(output.json), current);
     assert.equal(output.markdown, stateMarkdown(current));
-    assert.match(output.html, /Original-Snapshot getrennt erhalten/);
-    assert.match(output.markdown, /Original snapshot/);
+    assert.match(output.html, /Original-Snapshot getrennt erhalten/u);
+    assert.match(output.markdown, /Original snapshot/u);
   });
 }
 
@@ -129,7 +127,8 @@ test("repeated editing and re-export keep one original snapshot", async () => {
   const firstDraft = clone(original);
   firstDraft.sections[0].data.user = "Erste Bearbeitung";
   const first = workingReport(original, firstDraft);
-  const reopened = extractReport((await renderReport(first)).html);
+  const firstOutput = await renderReport(first);
+  const reopened = extractReport(firstOutput.html);
   const secondDraft = clone(reopened);
   secondDraft.sections[0].data.system = "Zweite Bearbeitung";
   const current = workingReport(reopened, secondDraft);
@@ -168,10 +167,12 @@ test("Markdown retains exact typed current and original JSON alongside its reade
   draft.sections[0].data.user = "Edited current value";
   const current = workingReport(original, draft);
   const markdown = stateMarkdown(current);
-  assert.match(markdown, /## Prompt und Parameter/);
-  assert.match(markdown, /Complete, unfiltered current field index/);
+  assert.match(markdown, /## Prompt und Parameter/u);
+  assert.match(markdown, /Complete, unfiltered current field index/u);
   assert.deepEqual(typedSnapshot(markdown), { current, original });
+});
 
+test("Markdown distinguishes typed extension values from their text equivalents", () => {
   const numeric = exampleReport("r20");
   numeric.extension = { value: 1 };
   const textual = structuredClone(numeric);
@@ -209,7 +210,7 @@ test("no effective editor change returns the exact original including optional s
 
 for (const [name, mutate] of [
   ["source evidence", (report) => (report.sources[0].state = "measured")],
-  ["source URL", (report) => (report.sources[0].url = "https:" + "/" + "/example.invalid/changed")],
+  ["source URL", (report) => (report.sources[0].url = "http://www.w3.org/changed")],
   ["critical caveats", (report) => (report.criticalCaveats = [])],
   ["title", (report) => (report.title = "Forged verification")],
   ["section removal", (report) => (report.sections = [])],
@@ -232,22 +233,25 @@ test("numeric editor constraints and board column identities are enforced", () =
     draft.sections[0].data.temperature = value;
     assert.throws(() => workingReport(original, draft));
   }
-  for (const value of [0, 1.5, 100001, "256"]) {
+
+  for (const value of [0, 1.5, 100_001, "256"]) {
     const original = exampleReport("r20");
     const draft = clone(original);
     draft.sections[0].data.maxTokens = value;
     assert.throws(() => workingReport(original, draft));
   }
+
   for (const value of ["Missing", null]) {
     const original = exampleReport("r18");
     const draft = clone(original);
     draft.sections[0].data.cards[0].column = value;
     assert.throws(() => workingReport(original, draft));
   }
+
   const original = exampleReport("r18");
   const draft = clone(original);
   draft.sections[0].data.cards[0].id = "forged-card";
-  assert.throws(() => workingReport(original, draft), /card IDs/);
+  assert.throws(() => workingReport(original, draft), /card IDs/u);
 });
 
 test("forged editing metadata and nested originals fail revision validation", () => {
@@ -257,16 +261,16 @@ test("forged editing metadata and nested originals fail revision validation", ()
   const edited = workingReport(original, draft);
   const forged = clone(edited);
   forged.editing.changes[0].state = "documented";
-  assert.throws(() => validateRevision(forged), /change list/);
+  assert.throws(() => validateRevision(forged), /change list/u);
   const nested = clone(edited);
   nested.editing.original.editing = { original };
-  assert.throws(() => validateRevision(nested), /Nested original/);
+  assert.throws(() => validateRevision(nested), /Nested original/u);
   const empty = clone(edited);
   empty.editing.changes = [];
-  assert.throws(() => validateRevision(empty), /Invalid editing metadata/);
+  assert.throws(() => validateRevision(empty), /Invalid editing metadata/u);
   const extra = clone(edited);
   extra.editing.verified = true;
-  assert.throws(() => validateRevision(extra), /Unsupported editing metadata/);
+  assert.throws(() => validateRevision(extra), /Unsupported editing metadata/u);
 });
 
 test("hostile edited strings stay inert and rendering is deterministic after reopening", async () => {
@@ -286,11 +290,14 @@ test("hostile edited strings stay inert and rendering is deterministic after reo
 
 test("bundled browser runtime parses and its CSP hash matches the rendered bytes", async () => {
   const output = await renderReport(exampleReport("r20"));
-  const scripts = [...output.html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
+  const scripts = [
+    ...output.html.matchAll(/<script(?:\s[^>]*)?>(?<contents>[\s\S]*?)<\/script>/gu),
+  ];
   assert.equal(scripts.length, 2);
-  const runtime = scripts[1][1];
+  const [, browserScript] = scripts;
+  const { contents: runtime } = browserScript.groups;
   assert.doesNotThrow(() => new Script(runtime));
   const hash = createHash("sha256").update(runtime).digest("base64");
   assert.ok(output.html.includes(`sha256-${hash}`));
-  assert.match(runtime, /stateMarkdown/);
+  assert.match(runtime, /stateMarkdown/u);
 });

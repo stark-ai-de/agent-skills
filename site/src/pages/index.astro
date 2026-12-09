@@ -1,48 +1,40 @@
 ---
 import BorderBeam from "../components/BorderBeam.astro";
-import CategoryNav from "../components/CategoryNav.astro";
-import ChatGptLink from "../components/ChatGptLink.astro";
-import CommandBlock from "../components/CommandBlock.astro";
-import ContextTooltip from "../components/ContextTooltip.astro";
-import FeaturedSkill from "../components/FeaturedSkill.astro";
-import JevBenchmarkLink from "../components/JevBenchmarkLink.astro";
-import HeroLogo from "../components/HeroLogo.astro";
-import ProductHuntBadge from "../components/ProductHuntBadge.astro";
-import SkillCard from "../components/SkillCard.astro";
-import StarkAi from "../components/StarkAi.astro";
-import BaseLayout from "../layouts/BaseLayout.astro";
+import CategoryNav from "../components/category-nav.astro";
+import ChatGptLink from "../components/chat-gpt-link.astro";
+import CommandBlock from "../components/command-block.astro";
+import ContextTooltip from "../components/context-tooltip.astro";
+import FeaturedSkill from "../components/featured-skill.astro";
+import JevBenchmarkLink from "../components/jev-benchmark-link.astro";
+import HeroLogo from "../components/hero-logo.astro";
+import ProductHuntBadge from "../components/product-hunt-badge.astro";
+import SkillCard from "../components/skill-card.astro";
+import StarkAi from "../components/stark-ai.astro";
+import BaseLayout from "../layouts/base-layout.astro";
 import { getStarkAiDeveloperListing } from "../lib/plugin-listing";
-import {
-  breadcrumbStructuredData,
-  skillListStructuredData,
-  webPageStructuredData,
-} from "../lib/seo";
-import {
-  absoluteSiteUrl,
-  FOCUS_PLUGIN_PATH,
-  GITHUB_REPO_URL,
-  LIST_PUBLIC_SKILLS_COMMAND,
-  LOOPLATCH_LOGO_PATH,
-  LOOPLATCH_URL,
-  PLUGIN_PATH,
-  SITE_DESCRIPTION,
-  withBase,
-} from "../lib/site";
+import { breadcrumbStructuredData, webPageStructuredData } from "../lib/seo";
+import { skillListStructuredData } from "../lib/seo-skills";
+import { absoluteSiteUrl, withBase } from "../lib/site";
 import {
   getIncubatorSkills,
   getPublicSkills,
   groupByCategory,
 } from "../lib/skills";
+import { siteContent } from "../lib/site-content";
+
+const { FOCUS_PLUGIN_PATH, GITHUB_REPO_URL, LIST_PUBLIC_SKILLS_COMMAND, LOOPLATCH_LOGO_PATH, LOOPLATCH_URL, PLUGIN_PATH, SITE_DESCRIPTION } = siteContent;
 
 const [publicSkills, incubatorSkills] = await Promise.all([
   getPublicSkills(),
   getIncubatorSkills(),
 ]);
+
 const pluginListing = getStarkAiDeveloperListing();
 const featuredSkill = publicSkills.find((skill) => skill.featured);
 const publicGroups = groupByCategory(publicSkills);
 const incubatorGroups = groupByCategory(incubatorSkills);
 const canonicalUrl = absoluteSiteUrl("/");
+
 const structuredData = [
   webPageStructuredData({
     canonicalUrl,

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-import { findRegressions } from "@servrox/code-quality/baseline";
+import { createBaseline, findRegressions } from "@servrox/code-quality/baseline";
 
 export const baselinePath = "tools/quality/lint-baseline.json";
 
@@ -39,17 +39,24 @@ export const checkBaselineHistory = (candidate, baseSha = process.env.QUALITY_BA
     maxBuffer: 64 * 1024 * 1024,
   });
 
-  if (result.error || result.signal) {
-    throw result.error ?? new Error("Could not inspect the PR base baseline");
+  if (result.error) {
+    throw result.error;
   }
+
+  assert.equal(result.signal, null, "Could not inspect the PR base baseline");
 
   if (result.status !== 0) {
     assert.equal(result.status, 128, result.stderr);
-    assert.equal(
-      previousManifest.devDependencies?.["@servrox/code-quality"],
-      undefined,
-      "An adopted repository must retain its baseline history",
-    );
+
+    const tracked = execFileSync("git", ["ls-tree", "-z", baseSha, "--", baselinePath], {
+      encoding: "utf-8",
+    });
+
+    assert.equal(tracked, "", "Could not read the PR base baseline");
+
+    if (previousManifest.devDependencies?.["@servrox/code-quality"] !== undefined) {
+      assertBaselineDoesNotGrow(candidate, createBaseline([]));
+    }
 
     return;
   }
@@ -58,7 +65,18 @@ export const checkBaselineHistory = (candidate, baseSha = process.env.QUALITY_BA
 };
 
 export const readBaseline = () => {
-  const baseline = JSON.parse(readFileSync(baselinePath, "utf-8"));
+  let baseline;
+
+  try {
+    baseline = JSON.parse(readFileSync(baselinePath, "utf-8"));
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      throw error;
+    }
+
+    baseline = createBaseline([]);
+  }
+
   findRegressions([], baseline);
 
   const infrastructureBudget = Object.keys(baseline.entries).filter((identity) => {

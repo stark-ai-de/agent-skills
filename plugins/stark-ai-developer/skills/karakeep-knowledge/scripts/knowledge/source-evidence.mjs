@@ -1,0 +1,48 @@
+import path from "node:path";
+
+import { writeJson } from "./state.mjs";
+
+const classifyCapture = (item, capture, file) => {
+  if (!capture.available) {
+    return { status: "missing", reason: "No readable source content.", file };
+  }
+
+  if (item.capture?.status === "verified" && item.capture.contentHash === capture.contentHash) {
+    return { status: "verified", contentHash: capture.contentHash, version: capture.version, file };
+  }
+
+  if (item.capture?.status === "missing") {
+    return { status: "missing", reason: item.capture.reason, file };
+  }
+
+  return {
+    status: "needs_agent",
+    reason: "Read the captured content and provide its assessed hash.",
+    contentHash: capture.contentHash,
+    file,
+  };
+};
+
+export const sourceEvidence = async (api, item, current, runDir) => {
+  if (item.kind !== "source") {
+    return null;
+  }
+
+  let capture;
+
+  try {
+    capture = await api.content(current.id);
+  } catch (error) {
+    if (["http_404", "http_400", "incomplete_content"].includes(error.code)) {
+      return { status: "pending", reason: error.code };
+    }
+
+    throw error;
+  }
+
+  const file = path.join(runDir, "captures", `${current.id}.json`);
+
+  await writeJson(file, capture);
+
+  return classifyCapture(item, capture, file);
+};

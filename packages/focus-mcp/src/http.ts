@@ -28,7 +28,21 @@ const allowedHosts = new Set(
   ].flatMap((value) => (value ? [value.trim().toLowerCase()] : [])),
 );
 
-export const readiness = async () => {
+interface ReadinessReport {
+  ready: boolean;
+  serviceVersion: string;
+  formatterVersion: string;
+  toolSchemaVersion: number;
+  sourceRevision: string;
+  deploymentId: string | undefined;
+  lockDigest: string;
+  sdk: { server: string; node: string; extApps: string };
+  resourceUri: string;
+  resourceDigest: string | undefined;
+  serviceDigest: string | undefined;
+}
+
+export const readiness = async (): Promise<ReadinessReport> => {
   const [provenance] = await Promise.all([
     readFile(new URL("../dist/provenance.json", import.meta.url), "utf-8").then(JSON.parse),
     access(new URL("../dist/reader-1.0.0.html", import.meta.url)),
@@ -183,7 +197,10 @@ const isPostRequest = (
 ): req is IncomingMessage & { method: "POST"; url: string } =>
   req.method === "POST" && typeof req.url === "string";
 
-export const handleMcpRequest = async (req: IncomingMessage, res: ServerResponse) => {
+export const handleMcpRequest = async (
+  req: IncomingMessage,
+  res: ServerResponse,
+): Promise<void> => {
   if (!isPostRequest(req)) {
     res.setHeader("allow", "POST");
     send(res, 405, { error: "Method not allowed." });

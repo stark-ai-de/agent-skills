@@ -11,7 +11,7 @@ export interface OpenCodeContext {
   promptBefore: Buffer | null;
 }
 
-export const changePreview = (workflow: Workflow, prompt: boolean, promptPath: string) => {
+export const changePreview = (workflow: Workflow, prompt: boolean, promptPath: string): string => {
   if (workflow === "uninstall") {
     return prompt
       ? "Remove unchanged owned OpenCode prompt"
@@ -60,7 +60,7 @@ export const resolveOpenCodeContext = async (input: {
   jsonc: string;
   strict: Buffer | null;
   commented: Buffer | null;
-}) => {
+}): Promise<OpenCodeContext> => {
   const recordedConfig = input.state?.effects.find(
     (effect) => effect.kind === "json-array-entry",
   )?.path;
@@ -84,7 +84,7 @@ export const resolveOpenCodeContext = async (input: {
   return { configPath, promptPath, before, promptBefore };
 };
 
-export const stringInstructions = (value: readonly unknown[] | undefined) =>
+export const stringInstructions = (value: readonly unknown[] | undefined): string[] =>
   Array.isArray(value)
     ? value.filter(
         (item): item is string => Object.prototype.toString.call(item) === "[object String]",
@@ -95,7 +95,7 @@ export const installationDrift = (
   context: OpenCodeContext,
   effects: OwnedEffect[],
   instructions: unknown[],
-) => {
+): string | null => {
   const prompt = effects.find(
     (effect) => effect.kind === "whole-file" && effect.path === context.promptPath,
   );

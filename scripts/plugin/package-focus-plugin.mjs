@@ -1,5 +1,4 @@
 import crypto from "node:crypto";
-import net from "node:net";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
@@ -8,7 +7,8 @@ import retainedReaders from "../../packages/focus-mcp/resources/retained.json" w
 import { readAttestedReceipt } from "../../packages/focus-mcp/scripts/component-receipt.mjs";
 import qualificationSchema from "../../plugins/stark-ai-focus.qualification.schema.json" with { type: "json" };
 import schema from "../../plugins/stark-ai-focus.source.schema.json" with { type: "json" };
-import { listTrackedSourceFiles } from "../lib/git-index.mjs";
+import { listTrackedSourceFiles } from "../lib/git-source-files.mjs";
+import { isPublicDnsHostname } from "../lib/openai-listing-url.mjs";
 import { encodeZipStoreV1, writeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 import { generateProfileEntries } from "../focus-profiles/generate.mjs";
 import {
@@ -39,22 +39,13 @@ const assets = ["logo.png", "logo-dark.png", "composer-icon.png", "composer-icon
 
 export const qualifiedUrl = (value) => {
   const url = new URL(value);
-  const hostname = url.hostname.replaceAll(/^\[|\]$/gu, "");
-
-  const reserved =
-    /(?:^|\.)(?:localhost|local|internal|invalid|test|example)\.?$/iu.test(hostname) ||
-    /(?:^|\.)example\.(?:com|org|net)\.?$/iu.test(hostname);
-
   const credentialsOrSuffix = [url.username, url.password, url.search, url.hash].some(Boolean);
 
-  const invalidHost = [
-    !hostname.includes("."),
-    net.isIP(hostname) !== 0,
-    reserved,
-    hostname.endsWith("."),
-  ].some(Boolean);
-
-  if ([url.protocol !== "https:", credentialsOrSuffix, invalidHost].some(Boolean)) {
+  if (
+    [url.protocol !== "https:", credentialsOrSuffix, !isPublicDnsHostname(url.hostname)].some(
+      Boolean,
+    )
+  ) {
     throw new Error("Focus requires a qualified public HTTPS endpoint");
   }
 

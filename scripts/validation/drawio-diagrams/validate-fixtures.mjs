@@ -18,14 +18,16 @@ import {
   removeRenderStagingDirectory,
   verifyCommittedRenderArtifacts,
 } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/lib/transactional-render-output.mjs";
+import { validateSvgXml } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/lib/render-svg-parser.mjs";
+import { validatePng } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/lib/render-png.mjs";
+import { validateSvg } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/lib/render-svg.mjs";
+import * as paths from "../../../skills/engineering-workflows/drawio-diagrams/scripts/lib/drawio-command-paths.mjs";
+import * as executables from "../../../skills/engineering-workflows/drawio-diagrams/scripts/lib/resolve-command-path.mjs";
 import {
   discoverDrawioCandidates,
   findDrawio,
   inspectDrawioExecutable,
-  pathCandidates,
-  resolveCommandPath,
   supportsDescriptorAnchoredChild,
-  validateSvgXml,
 } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/render-drawio.mjs";
 import {
   probeBrowser,
@@ -38,219 +40,166 @@ import {
   inspectThemedSvg,
 } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/rasterize-themed-svg.mjs";
 
+import {
+  compressedDrawio,
+  drawio,
+  edgeOnlyDrawio,
+  embeddedSvgDrawio,
+  graphModel,
+} from "./diagram-fixture-inputs.mjs";
+import { embeddedPng } from "./png-fixture-inputs.mjs";
+import {
+  fixedThemeSvg,
+  embeddedSvgUri,
+  nestedSvgDocument,
+  virtualStagingIdentity,
+  virtualFileInspection,
+} from "./renderer-fixture-helpers.mjs";
+
 const root = process.cwd();
+
 const validator = path.join(
   root,
   "skills/engineering-workflows/drawio-diagrams/scripts/validate_drawio.py",
 );
+
 const strictPreflight = path.join(
   root,
   "skills/engineering-workflows/drawio-diagrams/scripts/preflight-drawio-xml.mjs",
 );
+
 const diagramRules = path.join(
   root,
   "skills/engineering-workflows/drawio-diagrams/scripts/validate-drawio-diagram-rules.mjs",
 );
+
 const examples = path.join(
   root,
   "skills/engineering-workflows/drawio-diagrams/references/examples",
 );
+
 const urlOpener = path.join(
   root,
   "skills/engineering-workflows/drawio-diagrams/scripts/open-drawio-url.mjs",
 );
+
 const renderer = path.join(
   root,
   "skills/engineering-workflows/drawio-diagrams/scripts/render-drawio.mjs",
 );
+
 const themedSvgRasterizer = path.join(
   root,
   "skills/engineering-workflows/drawio-diagrams/scripts/rasterize-themed-svg.mjs",
 );
+
 const toolsetProbe = path.join(
   root,
   "skills/engineering-workflows/drawio-diagrams/scripts/probe-drawio-toolset.mjs",
 );
-const shapeSearch = path.join(
+
+const stencilSearch = path.join(
   root,
   "skills/engineering-workflows/drawio-diagrams/scripts/search-shapes.mjs",
 );
-const PNG_CRC32_TABLE = Array.from({ length: 256 }, (_, value) => {
-  let crc = value;
-  for (let bit = 0; bit < 8; bit += 1) crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
-  return crc >>> 0;
-});
 
-function run(file, extraArgs = []) {
+const run = function run(file, extraArgs = []) {
   return spawnSync("python3", [validator, file, ...extraArgs], {
     cwd: root,
-    encoding: "utf8",
+    encoding: "utf-8",
   });
-}
+};
 
-function runPreflight(file) {
+const runPreflight = function runPreflight(file) {
   return spawnSync("node", [strictPreflight, file], {
     cwd: root,
-    encoding: "utf8",
+    encoding: "utf-8",
   });
-}
+};
 
-function assertRun(name, file, expectedStatus, expectedOutput, extraArgs = [], unexpectedOutput) {
+const assertRun = function assertRun(name, file, expectedStatus, ...options) {
+  const [expectedOutput, extraArgs = [], unexpectedOutput] = options;
   const result = run(file, extraArgs);
   const output = `${result.stdout || ""}${result.stderr || ""}`;
-  if (result.error) throw result.error;
+
+  if (result.error) {
+    throw result.error;
+  }
+
   if (result.status !== expectedStatus) {
     throw new Error(`${name}: expected exit ${expectedStatus}, got ${result.status}\n${output}`);
   }
-  for (const expected of [expectedOutput].flat().filter(Boolean)) {
-    if (!output.includes(expected)) {
-      throw new Error(`${name}: expected output to include ${JSON.stringify(expected)}\n${output}`);
-    }
-  }
-  for (const unexpected of [unexpectedOutput].flat().filter(Boolean)) {
-    if (output.includes(unexpected)) {
-      throw new Error(
-        `${name}: expected output to exclude ${JSON.stringify(unexpected)}\n${output}`,
-      );
-    }
-  }
-}
 
-function assertPreflight(name, file, expectedStatus, expectedOutput) {
+  const missing = [expectedOutput]
+    .flat()
+    .filter(Boolean)
+    .find((expected) => !output.includes(expected));
+
+  if (missing) {
+    throw new Error(`${name}: expected output to include ${JSON.stringify(missing)}\n${output}`);
+  }
+
+  const unexpected = [unexpectedOutput]
+    .flat()
+    .filter(Boolean)
+    .find((value) => output.includes(value));
+
+  if (unexpected) {
+    throw new Error(`${name}: expected output to exclude ${JSON.stringify(unexpected)}\n${output}`);
+  }
+};
+
+const assertPreflight = function assertPreflight(name, file, expectedStatus, expectedOutput) {
   const result = runPreflight(file);
   const output = `${result.stdout || ""}${result.stderr || ""}`;
-  if (result.error) throw result.error;
+
+  if (result.error) {
+    throw result.error;
+  }
+
   if (result.status !== expectedStatus) {
     throw new Error(
       `${name}: expected preflight exit ${expectedStatus}, got ${result.status}\n${output}`,
     );
   }
+
   if (expectedOutput && !output.includes(expectedOutput)) {
     throw new Error(
       `${name}: expected preflight output to include ${JSON.stringify(expectedOutput)}\n${output}`,
     );
   }
-}
+};
 
-function assertNodeRun(name, args, expectedStatus, expectedOutput) {
+const assertNodeRun = function assertNodeRun(name, args, expectedStatus, expectedOutput) {
   const result = spawnSync("node", args, {
     cwd: root,
-    encoding: "utf8",
+    encoding: "utf-8",
   });
+
   const output = `${result.stdout || ""}${result.stderr || ""}`;
-  if (result.error) throw result.error;
+
+  if (result.error) {
+    throw result.error;
+  }
+
   if (result.status !== expectedStatus) {
     throw new Error(`${name}: expected exit ${expectedStatus}, got ${result.status}\n${output}`);
   }
+
   if (expectedOutput && !output.includes(expectedOutput)) {
     throw new Error(
       `${name}: expected output to include ${JSON.stringify(expectedOutput)}\n${output}`,
     );
   }
-}
+};
 
-function graphModel(cells) {
-  return `<mxGraphModel adaptiveColors="auto" dx="800" dy="600" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
-      <root>
-        <mxCell id="0"/>
-        <mxCell id="1" parent="0"/>
-${cells}
-      </root>
-    </mxGraphModel>`;
-}
-
-function drawio(cells) {
-  return `<mxfile host="app.diagrams.net">
-  <diagram name="Regression">
-    ${graphModel(cells)}
-  </diagram>
-</mxfile>
-`;
-}
-
-function xmlAttribute(value) {
+const xmlAttribute = function xmlAttribute(value) {
   return String(value)
     .replaceAll("&", "&amp;")
     .replaceAll('"', "&quot;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
-}
-
-function compressedDrawio(cells) {
-  const payload = zlib.deflateRawSync(encodeURIComponent(graphModel(cells))).toString("base64");
-  return `<mxfile host="app.diagrams.net">
-  <diagram name="Compressed Regression">${payload}</diagram>
-</mxfile>
-`;
-}
-
-function edgeOnlyDrawio(style) {
-  return drawio(`        <mxCell id="edge" value="" style="${style}" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="40" y="80" as="sourcePoint"/>
-            <mxPoint x="300" y="80" as="targetPoint"/>
-          </mxGeometry>
-        </mxCell>`);
-}
-
-function embeddedSvgDrawio(uri, { bareImage = false, fixedAspect = true } = {}) {
-  const imageStyle = bareImage ? "image" : "shape=image";
-  const aspectStyle = fixedAspect ? "aspect=fixed;" : "";
-  return drawio(`        <mxCell id="logo" value="Logo" style="${imageStyle};image=${uri};${aspectStyle}verticalLabelPosition=bottom;verticalAlign=top;html=1;dataRole=component;" vertex="1" parent="1">
-          <mxGeometry x="40" y="40" width="60" height="60" as="geometry"/>
-        </mxCell>`);
-}
-
-function pngCrc32(data) {
-  let crc = 0xffffffff;
-  for (const byte of data) crc = PNG_CRC32_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
-function pngChunk(type, data = Buffer.alloc(0)) {
-  const typeBytes = Buffer.from(type, "ascii");
-  const chunk = Buffer.alloc(data.length + 12);
-  chunk.writeUInt32BE(data.length, 0);
-  typeBytes.copy(chunk, 4);
-  data.copy(chunk, 8);
-  chunk.writeUInt32BE(pngCrc32(Buffer.concat([typeBytes, data])), data.length + 8);
-  return chunk;
-}
-
-function embeddedPng({
-  width = 1,
-  height = 1,
-  bitDepth = 8,
-  colorType = 6,
-  compression = 0,
-  filter = 0,
-  interlace = 0,
-  decoded = Buffer.from([0, 0, 0, 0, 255]),
-  zlibSuffix = Buffer.alloc(0),
-  extraChunks = [],
-  splitIdatAt = null,
-} = {}) {
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header[8] = bitDepth;
-  header[9] = colorType;
-  header[10] = compression;
-  header[11] = filter;
-  header[12] = interlace;
-  const compressed = Buffer.concat([zlib.deflateSync(decoded), zlibSuffix]);
-  const idat =
-    splitIdatAt === null
-      ? [compressed]
-      : [compressed.subarray(0, splitIdatAt), compressed.subarray(splitIdatAt)];
-  return Buffer.concat([
-    Buffer.from("89504e470d0a1a0a", "hex"),
-    pngChunk("IHDR", header),
-    ...extraChunks.map(([type, data]) => pngChunk(type, data)),
-    ...idat.map((data) => pngChunk("IDAT", data)),
-    pngChunk("IEND"),
-  ]);
-}
+};
 
 const temp = mkdtempSync(path.join(tmpdir(), "drawio-validator-"));
 
@@ -262,8 +211,10 @@ try {
   const nativeBin = path.join(temp, "native-bin");
   mkdirSync(nativeBin, { recursive: true });
   const nativeDrawio = path.join(nativeBin, "drawio");
+
   const smokePngBase64 =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+
   writeFileSync(
     nativeDrawio,
     `#!/usr/bin/env node
@@ -320,47 +271,48 @@ if (format === "png") {
   );
 } else process.exit(3);
 `,
-    "utf8",
+    "utf-8",
   );
   chmodSync(nativeDrawio, 0o755);
 
   const staleDrawio = path.join(temp, "stale-drawio");
   const nonExecutableDrawio = path.join(temp, "non-executable-drawio");
   const invalidVersionDrawio = path.join(temp, "invalid-version-drawio");
-  writeFileSync(nonExecutableDrawio, "#!/bin/sh\nexit 0\n", "utf8");
+  writeFileSync(nonExecutableDrawio, "#!/bin/sh\nexit 0\n", "utf-8");
   chmodSync(nonExecutableDrawio, 0o644);
   writeFileSync(
     invalidVersionDrawio,
     '#!/usr/bin/env node\nif (process.argv.includes("--version")) { console.error("not draw.io"); process.exit(7); }\nprocess.exit(2);\n',
-    "utf8",
+    "utf-8",
   );
   chmodSync(invalidVersionDrawio, 0o755);
   const windowsExe = path.join(temp, "mnt", "c", "Program Files", "draw.io", "drawio.exe");
   mkdirSync(path.dirname(windowsExe), { recursive: true });
-  writeFileSync(windowsExe, readFileSync(nativeDrawio), "utf8");
+  writeFileSync(windowsExe, readFileSync(nativeDrawio), "utf-8");
   chmodSync(windowsExe, 0o755);
   const shellWrapper = path.join(temp, "drawio-shell-wrapper");
   writeFileSync(
     shellWrapper,
     '#!/bin/sh\nif [ "$1" = "--version" ]; then printf "draw.io wrapper test 1.0.0\\n"; exit 0; fi\nexec \'/mnt/c/Program Files/draw.io/drawio.exe\' "$@"\n',
-    "utf8",
+    "utf-8",
   );
   chmodSync(shellWrapper, 0o755);
   const probeChromium = path.join(temp, "probe-chromium");
-  writeFileSync(probeChromium, '#!/bin/sh\nprintf "Chromium 123.0.0.0\\n"\n', "utf8");
+  writeFileSync(probeChromium, '#!/bin/sh\nprintf "Chromium 123.0.0.0\\n"\n', "utf-8");
   chmodSync(probeChromium, 0o755);
   const probeIndeterminateBrowser = path.join(temp, "probe-indeterminate-browser");
   writeFileSync(
     probeIndeterminateBrowser,
     '#!/bin/sh\nprintf "browser status unavailable\\n"\n',
-    "utf8",
+    "utf-8",
   );
   chmodSync(probeIndeterminateBrowser, 0o755);
   const probeFirefox = path.join(temp, "probe-firefox");
-  writeFileSync(probeFirefox, '#!/bin/sh\nprintf "Mozilla Firefox 128.0\\n"\n', "utf8");
+  writeFileSync(probeFirefox, '#!/bin/sh\nprintf "Mozilla Firefox 128.0\\n"\n', "utf-8");
   chmodSync(probeFirefox, 0o755);
 
   const nativeInspection = inspectDrawioExecutable(nativeDrawio, { pathValue: nativeBin });
+
   if (
     !nativeInspection.executable ||
     nativeInspection.stale ||
@@ -371,15 +323,20 @@ if (format === "png") {
       `native draw.io candidate was not accepted: ${JSON.stringify(nativeInspection)}`,
     );
   }
+
   const staleInspection = inspectDrawioExecutable(staleDrawio, { pathValue: nativeBin });
+
   const nonExecutableInspection = inspectDrawioExecutable(nonExecutableDrawio, {
     pathValue: nativeBin,
   });
+
   if (!staleInspection.stale || nonExecutableInspection.executable) {
     throw new Error("stale/non-executable DRAWIO_BIN candidates were accepted");
   }
+
   const windowsInspection = inspectDrawioExecutable(windowsExe, { pathValue: nativeBin });
   const shellInspection = inspectDrawioExecutable(shellWrapper, { pathValue: nativeBin });
+
   if (
     !windowsInspection.wrapper ||
     !windowsInspection.windows ||
@@ -389,35 +346,43 @@ if (format === "png") {
   ) {
     throw new Error("Windows executable or shell-wrapper candidate was treated as native");
   }
-  const candidatePaths = pathCandidates({ pathValue: nativeBin, platform: "linux" });
+
+  const candidatePaths = paths.pathCandidates({ pathValue: nativeBin, platform: "linux" });
+
   if (
     !candidatePaths.includes(path.join(nativeBin, "drawio")) ||
     !candidatePaths.includes("/mnt/c/Program Files/draw.io/draw.io.exe")
   ) {
     throw new Error("draw.io candidate list lost native or WSL Windows candidates");
   }
+
   const windowsResolverBin = path.join(temp, "windows-resolver-bin");
   mkdirSync(windowsResolverBin, { recursive: true });
-  writeFileSync(path.join(windowsResolverBin, "drawio.exe"), "windows exe fixture", "utf8");
-  writeFileSync(path.join(windowsResolverBin, "drawio.cmd"), "windows cmd fixture", "utf8");
-  const pathextResolved = resolveCommandPath("drawio", {
+  writeFileSync(path.join(windowsResolverBin, "drawio.exe"), "windows exe fixture", "utf-8");
+  writeFileSync(path.join(windowsResolverBin, "drawio.cmd"), "windows cmd fixture", "utf-8");
+
+  const pathextResolved = executables.resolveCommandPath("drawio", {
     platform: "win32",
     pathValue: `${windowsResolverBin};${path.join(temp, "missing")}`,
     pathext: ".COM;.EXE;.BAT;.CMD",
   });
+
   if (pathextResolved !== path.join(windowsResolverBin, "drawio.exe")) {
     throw new Error(`PATHEXT resolver did not select .exe candidate: ${pathextResolved}`);
   }
-  const cmdResolved = resolveCommandPath("drawio", {
+
+  const cmdResolved = executables.resolveCommandPath("drawio", {
     platform: "win32",
     pathValue: `${path.join(temp, "missing")};${windowsResolverBin}`,
     pathext: ".CMD",
   });
+
   if (cmdResolved !== path.join(windowsResolverBin, "drawio.cmd")) {
     throw new Error(`PATHEXT resolver did not select .cmd candidate: ${cmdResolved}`);
   }
 
   const windowsProfilesRoot = path.join(temp, "windows-users");
+
   for (const profile of ["alice", "bob"]) {
     const profileDrawio = path.join(
       windowsProfilesRoot,
@@ -427,17 +392,21 @@ if (format === "png") {
       "Programs",
       "draw.io",
     );
+
     mkdirSync(profileDrawio, { recursive: true });
-    writeFileSync(path.join(profileDrawio, "drawio.exe"), `${profile} drawio fixture`, "utf8");
+    writeFileSync(path.join(profileDrawio, "drawio.exe"), `${profile} drawio fixture`, "utf-8");
     chmodSync(path.join(profileDrawio, "drawio.exe"), 0o755);
   }
+
   const profileDiscovery = discoverDrawioCandidates({
     env: { DRAWIO_BIN: staleDrawio, USER: "linux-user", PATH: "" },
     pathValue: "",
     platform: "linux",
     windowsUsersRoot: windowsProfilesRoot,
   });
+
   const ambiguousProfiles = profileDiscovery.filter((candidate) => candidate.ambiguous);
+
   const profileSelection = findDrawio({
     env: { DRAWIO_BIN: staleDrawio, USER: "linux-user", PATH: "" },
     pathValue: "",
@@ -445,6 +414,7 @@ if (format === "png") {
     windowsUsersRoot: windowsProfilesRoot,
     details: true,
   });
+
   if (ambiguousProfiles.length !== 2 || profileSelection.selected?.profilePath) {
     throw new Error("WSL profile ambiguity was not recorded and excluded from selection");
   }
@@ -454,6 +424,7 @@ if (format === "png") {
     pathValue: nativeBin,
     platform: "linux",
   });
+
   if (
     !discoveredCandidates.some(
       (candidate) => candidate.terminalPath === nativeInspection.terminalPath,
@@ -465,27 +436,33 @@ if (format === "png") {
 
   const fallbackEnv = { ...process.env, DRAWIO_BIN: staleDrawio, PATH: nativeBin };
   const fallbackDiscovery = findDrawio({ env: fallbackEnv, pathValue: nativeBin, details: true });
+
   if (fallbackDiscovery.selected?.terminalPath !== nativeInspection.terminalPath) {
     throw new Error(
       `stale DRAWIO_BIN did not fall back to native PATH candidate: ${JSON.stringify(fallbackDiscovery)}`,
     );
   }
+
   const nonExecutableFallback = findDrawio({
     env: { ...process.env, DRAWIO_BIN: nonExecutableDrawio, PATH: nativeBin },
     pathValue: nativeBin,
     details: true,
   });
+
   if (nonExecutableFallback.selected?.terminalPath !== nativeInspection.terminalPath) {
     throw new Error("non-executable DRAWIO_BIN did not fall back to native PATH candidate");
   }
+
   const invalidVersionFallback = findDrawio({
     env: { ...process.env, DRAWIO_BIN: invalidVersionDrawio, PATH: nativeBin },
     pathValue: nativeBin,
     details: true,
   });
+
   const invalidVersionCandidate = invalidVersionFallback.candidates.find(
     (candidate) => candidate.input === invalidVersionDrawio,
   );
+
   if (
     invalidVersionFallback.selected?.terminalPath !== nativeInspection.terminalPath ||
     invalidVersionCandidate?.versionProbeStatus !== 7
@@ -494,18 +471,23 @@ if (format === "png") {
       `invalid-version DRAWIO_BIN did not fall back to native PATH candidate: ${JSON.stringify(invalidVersionFallback)}`,
     );
   }
+
   const invalidRuntime = probeRuntime(invalidVersionDrawio, { env: { ...process.env } });
+
   if (!invalidRuntime.available || invalidRuntime.status !== "indeterminate") {
     throw new Error(
       `failed runtime version probe was not classified as indeterminate: ${JSON.stringify(invalidRuntime)}`,
     );
   }
+
   const invalidToolsetProbe = probeDrawio({
     env: { ...process.env, DRAWIO_BIN: invalidVersionDrawio, PATH: "" },
   });
+
   const invalidToolsetCandidate = invalidToolsetProbe.candidates.find(
     (candidate) => candidate.command === path.basename(invalidVersionDrawio),
   );
+
   if (
     !invalidToolsetCandidate ||
     invalidToolsetCandidate.available ||
@@ -521,20 +503,25 @@ if (format === "png") {
       `failed draw.io version probe was advertised as usable: ${JSON.stringify(invalidToolsetProbe)}`,
     );
   }
+
   const windowsOnly = findDrawio({
     env: { ...process.env, DRAWIO_BIN: windowsExe, PATH: "" },
     pathValue: "",
     details: true,
   });
+
   if (!windowsOnly.selected || supportsDescriptorAnchoredChild(windowsOnly.selected)) {
     throw new Error("Windows-only candidate did not remain a raw/manual fallback");
   }
+
   const windowsToolsetProbe = probeDrawio({
     env: { ...process.env, DRAWIO_BIN: windowsExe, PATH: "" },
   });
+
   const windowsToolsetCandidate = windowsToolsetProbe.candidates.find(
     (candidate) => candidate.source === "configured",
   );
+
   if (
     !windowsToolsetCandidate?.available ||
     !windowsToolsetCandidate.capabilities.rawCli ||
@@ -556,12 +543,15 @@ if (format === "png") {
       `Windows raw candidate received a false smoke rejection: ${JSON.stringify(windowsToolsetProbe)}`,
     );
   }
+
   const wrapperToolsetProbe = probeDrawio({
     env: { ...process.env, DRAWIO_BIN: shellWrapper, PATH: "" },
   });
+
   const wrapperToolsetCandidate = wrapperToolsetProbe.candidates.find(
     (candidate) => candidate.source === "configured",
   );
+
   if (
     !wrapperToolsetCandidate?.available ||
     wrapperToolsetCandidate.versionProbeStatus !== 0 ||
@@ -586,10 +576,11 @@ if (format === "png") {
   }
 
   const smokeInput = path.join(temp, "native-smoke.drawio");
-  writeFileSync(smokeInput, readFileSync(path.join(examples, "example-clean.drawio")), "utf8");
+  writeFileSync(smokeInput, readFileSync(path.join(examples, "example-clean.drawio")), "utf-8");
+
   const smokeResult = spawnSync("node", [renderer, smokeInput], {
     cwd: root,
-    encoding: "utf8",
+    encoding: "utf-8",
     env: {
       ...process.env,
       DRAWIO_BIN: nativeDrawio,
@@ -597,7 +588,9 @@ if (format === "png") {
     },
     timeout: 10_000,
   });
+
   const smokeOutput = `${smokeResult.stdout || ""}${smokeResult.stderr || ""}`;
+
   if (
     smokeResult.error ||
     smokeResult.status !== 0 ||
@@ -608,26 +601,37 @@ if (format === "png") {
       `native PNG/SVG smoke export failed (status=${smokeResult.status}, error=${smokeResult.error?.message || "none"})\n${smokeOutput}`,
     );
   }
+
+  validatePng(`${smokeInput}.png`);
+  validateSvg(path.join(temp, "native-smoke.dark.svg"));
+
   if (!smokeOutput.includes("draw.io CLI") || !smokeOutput.includes("light PNG")) {
     throw new Error(`native smoke receipt omitted export status\n${smokeOutput}`);
   }
+
   if (smokeOutput.includes(temp) || smokeOutput.includes(nativeDrawio)) {
     throw new Error("native smoke receipt leaked a temporary or private executable path");
   }
-  const nodePath = resolveCommandPath("node", { pathValue: process.env.PATH || "" });
+
+  const nodePath = executables.resolveCommandPath("node", { pathValue: process.env.PATH || "" });
+
   if (!nodePath) {
     throw new Error(
       "draw.io fixtures require Node.js for the explicit shebang compatibility probe",
     );
   }
+
   const probePath = `${nativeBin}${path.delimiter}${path.dirname(nodePath)}`;
+
   const probeEnv = {
     ...process.env,
     DRAWIO_BIN: nativeDrawio,
     DRAWIO_PROBE_SMOKE_MODE: "assert-contract",
     PATH: probePath,
   };
+
   const drawioProbe = probeDrawio({ env: probeEnv });
+
   if (
     !drawioProbe.transactional.available ||
     drawioProbe.formats.png !== true ||
@@ -651,12 +655,16 @@ if (format === "png") {
     const report = probeDrawio({
       env: { ...probeEnv, DRAWIO_PROBE_SMOKE_MODE: mode },
     });
+
     const candidate = report.candidates.find((item) => item.source === "configured");
+
     if (!candidate) {
       throw new Error(`draw.io smoke fixture omitted configured candidate for ${mode}`);
     }
+
     return { report, candidate };
   };
+
   const rejectedSmokeFixtures = [
     {
       mode: "signature-only-png",
@@ -689,9 +697,11 @@ if (format === "png") {
       formats: { png: false, svg: null },
     },
   ];
+
   for (const fixture of rejectedSmokeFixtures) {
     const { report, candidate } = probeSmokeMode(fixture.mode);
     const diagnostic = candidate.smoke.diagnostics.join("\n");
+
     if (
       report.transactional.available ||
       candidate.smoke.available ||
@@ -713,6 +723,7 @@ if (format === "png") {
   const originalRmSync = fs.rmSync;
   let cleanupFailureIntercepted = false;
   let cleanupFailureReport;
+
   try {
     fs.rmSync = (target, options) => {
       if (
@@ -723,17 +734,21 @@ if (format === "png") {
         originalRmSync(target, options);
         throw new Error("synthetic smoke cleanup failure");
       }
+
       return originalRmSync(target, options);
     };
+
     cleanupFailureReport = probeDrawio({
       env: { ...probeEnv, DRAWIO_PROBE_SMOKE_MODE: "valid" },
     });
   } finally {
     fs.rmSync = originalRmSync;
   }
+
   const cleanupFailureCandidate = cleanupFailureReport.candidates.find(
     (item) => item.source === "configured",
   );
+
   if (
     !cleanupFailureIntercepted ||
     !cleanupFailureCandidate ||
@@ -752,7 +767,9 @@ if (format === "png") {
       `draw.io smoke cleanup failure was not reported as indeterminate: ${JSON.stringify(cleanupFailureReport)}`,
     );
   }
+
   const toolsetReport = probeDrawioToolset({ env: probeEnv });
+
   if (
     toolsetReport.drawio.transactional.available !== true ||
     toolsetReport.drawio.selected?.version !== "draw.io native test 1.0.0" ||
@@ -763,10 +780,13 @@ if (format === "png") {
       `toolset probe missed native/version/PNG/SVG capabilities: ${JSON.stringify(toolsetReport.drawio)}`,
     );
   }
+
   const serialisedToolsetReport = JSON.stringify(toolsetReport);
+
   if (serialisedToolsetReport.includes(temp) || serialisedToolsetReport.includes(nativeDrawio)) {
     throw new Error("toolset capability report leaked a temporary or private path");
   }
+
   const privateToolsetReport = probeDrawioToolset({
     env: {
       ...probeEnv,
@@ -775,13 +795,16 @@ if (format === "png") {
       WSL_DISTRO_NAME: "private-workstation",
     },
   });
+
   const serialisedPrivateToolsetReport = JSON.stringify(privateToolsetReport);
+
   if (
     serialisedPrivateToolsetReport.includes("private-host.example") ||
     serialisedPrivateToolsetReport.includes("private-workstation")
   ) {
     throw new Error("toolset capability report leaked a configured host or private distro");
   }
+
   const unavailableRuntimeReport = probeDrawioToolset({
     env: {
       ...process.env,
@@ -789,22 +812,27 @@ if (format === "png") {
       PATH: path.join(temp, "missing-runtime-bin"),
     },
   });
+
   if (
     unavailableRuntimeReport.runtime.python.available ||
     unavailableRuntimeReport.runtime.node.available
   ) {
     throw new Error("toolset probe reported missing Python/Node as available");
   }
+
   const browserPresentEnv = {
     ...process.env,
     AGENT_BROWSER_EXECUTABLE_PATH: "",
     PATH: path.join(temp, "missing-browser-bin"),
     SVG_RASTER_BROWSER: probeChromium,
   };
+
   const presentBrowser = probeBrowser({ env: browserPresentEnv });
+
   if (presentBrowser.status !== "present") {
     throw new Error(`toolset probe rejected present browser: ${JSON.stringify(presentBrowser)}`);
   }
+
   const missingBrowserReport = probeBrowser({
     env: {
       ...process.env,
@@ -813,11 +841,13 @@ if (format === "png") {
       SVG_RASTER_BROWSER: path.join(temp, "missing-chromium"),
     },
   });
+
   if (missingBrowserReport.status !== "missing") {
     throw new Error(
       `toolset probe did not classify missing browser: ${JSON.stringify(missingBrowserReport)}`,
     );
   }
+
   const indeterminateBrowserReport = probeBrowser({
     env: {
       ...process.env,
@@ -826,11 +856,13 @@ if (format === "png") {
       SVG_RASTER_BROWSER: probeIndeterminateBrowser,
     },
   });
+
   if (indeterminateBrowserReport.status !== "indeterminate") {
     throw new Error(
       `toolset probe did not classify indeterminate browser: ${JSON.stringify(indeterminateBrowserReport)}`,
     );
   }
+
   const firefoxBrowserReport = probeBrowser({
     env: {
       ...process.env,
@@ -839,6 +871,7 @@ if (format === "png") {
       SVG_RASTER_BROWSER: probeFirefox,
     },
   });
+
   if (
     firefoxBrowserReport.status !== "indeterminate" ||
     firefoxBrowserReport.selected !== null ||
@@ -848,17 +881,19 @@ if (format === "png") {
       `toolset probe advertised Firefox as a fixed-theme browser: ${JSON.stringify(firefoxBrowserReport)}`,
     );
   }
+
   const probeCli = spawnSync("node", [toolsetProbe, "--json"], {
     cwd: root,
-    encoding: "utf8",
+    encoding: "utf-8",
     env: probeEnv,
     timeout: 10_000,
   });
+
   if (probeCli.status !== 0 || !probeCli.stdout.includes('"schemaVersion": 1')) {
     throw new Error(`toolset probe CLI failed\n${probeCli.stdout}${probeCli.stderr}`);
   }
 
-  const localShapeIndex = [
+  const localStencilIndex = [
     {
       title: "Attribute",
       tags: "aws dynamodb database attribute",
@@ -908,67 +943,78 @@ if (format === "png") {
       type: "vertex",
     },
   ];
-  const shapeIndexJson = path.join(temp, "shape-index.json");
-  const shapeIndexGzip = path.join(temp, "shape-index.json.gz");
-  writeFileSync(shapeIndexJson, `${JSON.stringify(localShapeIndex)}\n`, "utf8");
-  writeFileSync(shapeIndexGzip, zlib.gzipSync(Buffer.from(JSON.stringify(localShapeIndex))));
 
-  const exactShapeSearch = spawnSync(
+  const stencilIndexJson = path.join(temp, "shape-index.json");
+  const stencilIndexGzip = path.join(temp, "shape-index.json.gz");
+  writeFileSync(stencilIndexJson, `${JSON.stringify(localStencilIndex)}\n`, "utf-8");
+  writeFileSync(stencilIndexGzip, zlib.gzipSync(Buffer.from(JSON.stringify(localStencilIndex))));
+
+  const exactStencilSearch = spawnSync(
     "node",
-    [shapeSearch, "dynamodb", "--index", shapeIndexJson, "--json"],
-    { cwd: root, encoding: "utf8" },
+    [stencilSearch, "dynamodb", "--index", stencilIndexJson, "--json"],
+    { cwd: root, encoding: "utf-8" },
   );
-  if (exactShapeSearch.status !== 0) {
-    throw new Error(`shape search JSON: ${exactShapeSearch.stderr}`);
+
+  if (exactStencilSearch.status !== 0) {
+    throw new Error(`shape search JSON: ${exactStencilSearch.stderr}`);
   }
-  const exactMatches = JSON.parse(exactShapeSearch.stdout);
+
+  const exactMatches = JSON.parse(exactStencilSearch.stdout);
+
   if (exactMatches[0]?.title !== "DynamoDB") {
-    throw new Error(`shape search title ranking: ${exactShapeSearch.stdout}`);
+    throw new Error(`shape search title ranking: ${exactStencilSearch.stdout}`);
   }
-  const tagOnlyShapeSearch = spawnSync(
+
+  const tagOnlyStencilSearch = spawnSync(
     "node",
-    [shapeSearch, "api", "--index", shapeIndexJson, "--json"],
-    { cwd: root, encoding: "utf8" },
+    [stencilSearch, "api", "--index", stencilIndexJson, "--json"],
+    { cwd: root, encoding: "utf-8" },
   );
-  const tagOnlyMatches = JSON.parse(tagOnlyShapeSearch.stdout || "[]");
+
+  const tagOnlyMatches = JSON.parse(tagOnlyStencilSearch.stdout || "[]");
+
   if (
-    tagOnlyShapeSearch.status !== 0 ||
+    tagOnlyStencilSearch.status !== 0 ||
     tagOnlyMatches.length !== 1 ||
     tagOnlyMatches[0]?.title !== "Gateway"
   ) {
     throw new Error(
-      `shape search must match tags, not title/style substrings: ${tagOnlyShapeSearch.stdout}`,
+      `shape search must match tags, not title/style substrings: ${tagOnlyStencilSearch.stdout}`,
     );
   }
+
   assertNodeRun(
     "shape search phonetic fallback",
-    [shapeSearch, "aws", "lmbda", "--index", shapeIndexJson],
+    [stencilSearch, "aws", "lmbda", "--index", stencilIndexJson],
     0,
     "Lambda [vertex]",
   );
-  const partialShapeSearch = spawnSync(
+
+  const partialStencilSearch = spawnSync(
     "node",
-    [shapeSearch, "aws", "lambda", "nonsense", "--index", shapeIndexJson],
-    { cwd: root, encoding: "utf8" },
+    [stencilSearch, "aws", "lambda", "nonsense", "--index", stencilIndexJson],
+    { cwd: root, encoding: "utf-8" },
   );
+
   if (
-    partialShapeSearch.status !== 0 ||
-    !partialShapeSearch.stdout.includes("Lambda [vertex]") ||
-    !partialShapeSearch.stderr.includes("showing ranked partial matches")
+    partialStencilSearch.status !== 0 ||
+    !partialStencilSearch.stdout.includes("Lambda [vertex]") ||
+    !partialStencilSearch.stderr.includes("showing ranked partial matches")
   ) {
     throw new Error(
-      `shape search partial fallback:\n${partialShapeSearch.stdout}${partialShapeSearch.stderr}`,
+      `shape search partial fallback:\n${partialStencilSearch.stdout}${partialStencilSearch.stderr}`,
     );
   }
+
   assertNodeRun(
     "shape search edge filter",
-    [shapeSearch, "lambda", "--type", "edge", "--index", shapeIndexJson],
+    [stencilSearch, "lambda", "--type", "edge", "--index", stencilIndexJson],
     0,
     "Lambda Edge [edge]",
   );
   assertNodeRun(
     "shape search gzip index",
-    [shapeSearch, "dynamodb", "--index", shapeIndexGzip, "--json"],
+    [stencilSearch, "dynamodb", "--index", stencilIndexGzip, "--json"],
     0,
     '"title": "DynamoDB"',
   );
@@ -976,20 +1022,27 @@ if (format === "png") {
   const cacheHome = path.join(temp, "cache-home");
   const cacheDir = path.join(cacheHome, ".cache", "drawio-diagrams");
   mkdirSync(cacheDir, { recursive: true });
-  writeFileSync(path.join(cacheDir, "search-index.json"), JSON.stringify(localShapeIndex), "utf8");
+  writeFileSync(
+    path.join(cacheDir, "search-index.json"),
+    JSON.stringify(localStencilIndex),
+    "utf-8",
+  );
   const cacheEnv = { ...process.env, HOME: cacheHome };
   delete cacheEnv.DRAWIO_SHAPE_INDEX;
-  const cachedShapeSearch = spawnSync("node", [shapeSearch, "dynamodb", "--json"], {
+
+  const cachedStencilSearch = spawnSync("node", [stencilSearch, "dynamodb", "--json"], {
     cwd: root,
-    encoding: "utf8",
+    encoding: "utf-8",
     env: cacheEnv,
   });
-  if (cachedShapeSearch.status !== 0 || !cachedShapeSearch.stdout.includes('"DynamoDB"')) {
-    throw new Error(`shape search standard cache: ${cachedShapeSearch.stderr}`);
+
+  if (cachedStencilSearch.status !== 0 || !cachedStencilSearch.stdout.includes('"DynamoDB"')) {
+    throw new Error(`shape search standard cache: ${cachedStencilSearch.stderr}`);
   }
+
   assertNodeRun(
     "shape search unknown option",
-    [shapeSearch, "lambda", "--unknown", "--index", shapeIndexJson],
+    [stencilSearch, "lambda", "--unknown", "--index", stencilIndexJson],
     2,
     "Unknown option: --unknown",
   );
@@ -997,16 +1050,18 @@ if (format === "png") {
   mkdirSync(emptyHome);
   const emptyCacheEnv = { ...process.env, HOME: emptyHome };
   delete emptyCacheEnv.DRAWIO_SHAPE_INDEX;
-  const missingShapeIndex = spawnSync("node", [shapeSearch, "lambda"], {
+
+  const missingStencilIndex = spawnSync("node", [stencilSearch, "lambda"], {
     cwd: root,
-    encoding: "utf8",
+    encoding: "utf-8",
     env: emptyCacheEnv,
   });
+
   if (
-    missingShapeIndex.status !== 2 ||
-    !missingShapeIndex.stderr.includes("Shape index not configured")
+    missingStencilIndex.status !== 2 ||
+    !missingStencilIndex.stderr.includes("Shape index not configured")
   ) {
-    throw new Error(`shape search missing index: ${missingShapeIndex.stderr}`);
+    throw new Error(`shape search missing index: ${missingStencilIndex.stderr}`);
   }
 
   assertRun("clean example", path.join(examples, "example-clean.drawio"), 0, undefined, [
@@ -1071,7 +1126,7 @@ if (format === "png") {
   writeFileSync(
     explicitlyDisabledAnimation,
     edgeOnlyDrawio("html=1;endArrow=block;dataRole=request;flowAnimation=0;"),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "flowAnimation zero accepted by opt-out policy",
@@ -1103,7 +1158,7 @@ if (format === "png") {
   writeFileSync(
     animatedStaticEdge,
     edgeOnlyDrawio("html=1;endArrow=open;dataRole=dependency;flowAnimation=1;"),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "animated static role warning",
@@ -1113,11 +1168,11 @@ if (format === "png") {
   );
 
   const undirectedEdge = path.join(temp, "undirected-animation-exemption.drawio");
-  writeFileSync(undirectedEdge, edgeOnlyDrawio("html=1;endArrow=none;"), "utf8");
+  writeFileSync(undirectedEdge, edgeOnlyDrawio("html=1;endArrow=none;"), "utf-8");
   assertRun("undirected animation exemption", undirectedEdge, 0, undefined, ["--animation", "on"]);
 
   const explicitFlowEdge = path.join(temp, "explicit-flow-animation.drawio");
-  writeFileSync(explicitFlowEdge, edgeOnlyDrawio("html=1;endArrow=none;dataRole=event;"), "utf8");
+  writeFileSync(explicitFlowEdge, edgeOnlyDrawio("html=1;endArrow=none;dataRole=event;"), "utf-8");
   assertRun(
     "explicit flow role overrides undirected exemption",
     explicitFlowEdge,
@@ -1130,7 +1185,7 @@ if (format === "png") {
   writeFileSync(
     motionOnlyDirection,
     edgeOnlyDrawio("html=1;endArrow=none;dataRole=request;flowAnimation=1;"),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "motion cannot carry direction alone",
@@ -1155,7 +1210,7 @@ if (format === "png") {
         <mxCell id="flow" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;dataRole=request;flowAnimation=1;" edge="1" parent="1" source="source" target="target">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "animated legend cannot rely on solid versus dashed",
@@ -1171,7 +1226,7 @@ if (format === "png") {
     drawio(`        <mxCell id="node" value="Node" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;fontColor=#1f2937;flowAnimation=1;" vertex="1" parent="1">
           <mxGeometry x="40" y="40" width="160" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "animation properties rejected on vertices",
@@ -1186,7 +1241,7 @@ if (format === "png") {
     edgeOnlyDrawio(
       "html=1;endArrow=block;flowAnimation=yes;flowAnimationDirection=forward;flowAnimationSpeed=quick;",
     ),
-    "utf8",
+    "utf-8",
   );
   assertRun("invalid native animation keys", invalidAnimationKeys, 1, [
     'unknown flow animation style key "flowAnimationSpeed"',
@@ -1236,7 +1291,7 @@ if (format === "png") {
   <diagram name="Compressed Forbidden">dY5BCsJADEVPk2VhmhxhbLvyECOJODBthjhKj2/abhTsKo88/k+A4rxOlurjqiwFMCROteW3RC1qT6ALIKZXUx9AA1A01XYQYN91Hrmr3TKzLM6+2N28RilbX+ajI2wFOJ7YfrehJpOl/Qk4fN8df56m4QM=</diagram>
 </mxfile>
 `,
-    "utf8",
+    "utf-8",
   );
   assertPreflight(
     "compressed comment strict parse example",
@@ -1269,7 +1324,7 @@ if (format === "png") {
     drawio(`        <mxCell id="component" value="API" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;fontColor=#1f2937;dataRole=component;" vertex="1" parent="1">
           <mxGeometry x="40" y="40" width="160" height="64" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "diagram rules iconless component warning",
@@ -1279,7 +1334,7 @@ if (format === "png") {
   );
 
   const garbageImageComponent = path.join(temp, "garbage-image-component.drawio");
-  writeFileSync(garbageImageComponent, embeddedSvgDrawio("garbage"), "utf8");
+  writeFileSync(garbageImageComponent, embeddedSvgDrawio("garbage"), "utf-8");
   assertNodeRun(
     "diagram rules garbage image is not an icon",
     [diagramRules, garbageImageComponent],
@@ -1288,9 +1343,11 @@ if (format === "png") {
   );
 
   const validPngComponent = path.join(temp, "valid-png-component.drawio");
+
   const validPng =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
-  writeFileSync(validPngComponent, embeddedSvgDrawio(`data:image/png,${validPng}`), "utf8");
+
+  writeFileSync(validPngComponent, embeddedSvgDrawio(`data:image/png,${validPng}`), "utf-8");
   assertNodeRun(
     "diagram rules valid PNG is an icon",
     [diagramRules, validPngComponent],
@@ -1302,11 +1359,12 @@ if (format === "png") {
   const percentEncodedPng = [...Buffer.from(validPng, "base64")]
     .map((byte) => `%${byte.toString(16).padStart(2, "0").toUpperCase()}`)
     .join("");
+
   const percentEncodedPngComponent = path.join(temp, "percent-encoded-png-component.drawio");
   writeFileSync(
     percentEncodedPngComponent,
     embeddedSvgDrawio(`data:image/png,${percentEncodedPng}`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "diagram rules percent-encoded PNG is an icon",
@@ -1328,7 +1386,7 @@ if (format === "png") {
     ["truncated-png", `data:image/png,${truncatedPngHeader.toString("base64")}`],
   ]) {
     const invalidPngComponent = path.join(temp, `${name}-component.drawio`);
-    writeFileSync(invalidPngComponent, embeddedSvgDrawio(source), "utf8");
+    writeFileSync(invalidPngComponent, embeddedSvgDrawio(source), "utf-8");
     assertNodeRun(
       `diagram rules ${name} is not an icon`,
       [diagramRules, invalidPngComponent],
@@ -1368,7 +1426,7 @@ if (format === "png") {
     writeFileSync(
       invalidPngComponent,
       embeddedSvgDrawio(`data:image/png,${png.toString("base64")}`),
-      "utf8",
+      "utf-8",
     );
     assertNodeRun(
       `diagram rules ${name} is not an icon`,
@@ -1383,10 +1441,11 @@ if (format === "png") {
     temp,
     "protocol-relative-image-component.drawio",
   );
+
   writeFileSync(
     protocolRelativeImageComponent,
     embeddedSvgDrawio("//cdn.example/logo.svg"),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "diagram rules protocol-relative image is not an icon",
@@ -1407,7 +1466,7 @@ if (format === "png") {
     drawio(`        <mxCell id="component" value="API" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#dae8fc;fontColor=#1f2937;dataRole=component;" vertex="1" parent="1">
           <mxGeometry x="40" y="40" width="160" height="64" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "diagram rules rectangle is not an icon",
@@ -1425,7 +1484,7 @@ if (format === "png") {
         <mxCell id="fake-icon" value="i" style="text;html=1;fillColor=none;strokeColor=none;dataRole=icon;" vertex="1" parent="component">
           <mxGeometry x="8" y="8" width="24" height="24" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "diagram rules text child is not an icon",
@@ -1440,7 +1499,7 @@ if (format === "png") {
     drawio(`        <mxCell id="component" value="Database" style="cylinder;whiteSpace=wrap;html=1;fillColor=#dae8fc;fontColor=#1f2937;dataRole=component;" vertex="1" parent="1">
           <mxGeometry x="40" y="40" width="100" height="72" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "diagram rules bare semantic symbol",
@@ -1465,7 +1524,7 @@ if (format === "png") {
       drawio(`        <mxCell id="component" value="Service" style="${style}" vertex="1" parent="1">
           <mxGeometry x="40" y="40" width="80" height="80" as="geometry"/>
         </mxCell>`),
-      "utf8",
+      "utf-8",
     );
     assertNodeRun(
       `diagram rules selectorless ${name}`,
@@ -1484,7 +1543,7 @@ if (format === "png") {
         <mxCell id="kubernetes" value="Pod" style="shape=mxgraph.kubernetes.icon2;prIcon=pod;dataRole=component;" vertex="1" parent="1">
           <mxGeometry x="160" y="40" width="80" height="80" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "diagram rules selected icon wrappers",
@@ -1505,7 +1564,7 @@ if (format === "png") {
         <mxCell id="component-title" value="Document API" style="text;html=1;fillColor=none;strokeColor=none;dataRole=title;" vertex="1" parent="component">
           <mxGeometry x="56" y="20" width="96" height="32" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "diagram rules component icon coverage",
@@ -1522,26 +1581,32 @@ if (format === "png") {
     root,
     "skill-evals/drawio-diagrams/fixtures/offline-icon-before.drawio",
   );
-  const offlinePeerSource = readFileSync(offlinePeerFixture, "utf8");
+
+  const offlinePeerSource = readFileSync(offlinePeerFixture, "utf-8");
+
   const postgresImageMatch = offlinePeerSource.match(
-    /image=(data:image\/svg\+xml,[^;]+);aspect=fixed/,
+    /image=(?<image>data:image\/svg\+xml,[^;]+);aspect=fixed/u,
   );
+
   if (!postgresImageMatch) {
     throw new Error("offline icon fixture lost its embedded PostgreSQL image payload");
   }
-  const postgresImageUri = postgresImageMatch[1];
+
+  const [, postgresImageUri] = postgresImageMatch;
   const postgresSvg = decodeURIComponent(postgresImageUri.slice("data:image/svg+xml,".length));
-  const postgresSvgDigest = createHash("sha256").update(postgresSvg, "utf8").digest("hex");
+  const postgresSvgDigest = createHash("sha256").update(postgresSvg, "utf-8").digest("hex");
+
   if (
     postgresSvgDigest !== "4d0abd8d1835c357829c0d0ea2e25f106f57d8735d861aa7ced10df825e3c55a" ||
     !postgresSvg.includes('fill="#3b82f6"') ||
     !postgresSvg.includes('fill="#dbeafe"') ||
-    /(?:<filter\b|\bfilter\s*=|\bstyle\s*=)/i.test(postgresSvg)
+    /(?:<filter\b|\bfilter\s*=|\bstyle\s*=)/iu.test(postgresSvg)
   ) {
     throw new Error(
       "offline PostgreSQL peer fixture changed its original colors, bytes, or paint behavior",
     );
   }
+
   const unresolvedPeerFallback = path.join(temp, "resolved-peer-with-unresolved-fallback.drawio");
   writeFileSync(
     unresolvedPeerFallback,
@@ -1551,7 +1616,7 @@ if (format === "png") {
         <mxCell id="acme-ledger" value="Acme Ledger" style="shape=process;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#64748b;fontColor=#0f172a;dataRole=component;" vertex="1" parent="1">
           <mxGeometry x="200" y="40" width="140" height="72" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "resolved logo plus unresolved semantic fallback",
@@ -1591,10 +1656,10 @@ if (format === "png") {
     2,
     "--page-index must be a positive 1-based integer",
   );
-  const fixedThemeSvg = (theme, body = '<rect width="2" height="2" fill="red"/>') =>
-    `<svg xmlns="http://www.w3.org/2000/svg" style="color-scheme: ${theme};" width="2px" height="2px" viewBox="0 0 2 2">${body}</svg>`;
+
   const lightInspection = inspectThemedSvg(fixedThemeSvg("light"));
   const darkInspection = inspectThemedSvg(fixedThemeSvg("dark"));
+
   if (
     lightInspection.theme !== "light" ||
     darkInspection.theme !== "dark" ||
@@ -1603,6 +1668,7 @@ if (format === "png") {
   ) {
     throw new Error("themed SVG rasterizer lost fixed theme or dimensions");
   }
+
   for (const [name, svg, expected] of [
     ["adaptive theme", fixedThemeSvg("light dark"), "fixed light or fixed dark"],
     [
@@ -1698,23 +1764,25 @@ if (format === "png") {
     ],
   ]) {
     let failure;
+
     try {
       inspectThemedSvg(svg);
     } catch (error) {
       failure = error;
     }
+
     if (!failure?.message.includes(expected)) {
       throw new Error(`${name} passed themed SVG inspection`);
     }
   }
-  const embeddedSvgUri = (svg) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
-  const nestedSvgDocument = (body) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2">${body}</svg>`;
+
   const safeEmbeddedSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><path d="M0 0h2v2H0z" fill="blue"/></svg>';
+
   const safeEmbeddedUri = embeddedSvgUri(safeEmbeddedSvg);
   inspectThemedSvg(fixedThemeSvg("light", `<image href="${safeEmbeddedUri}"/>`));
   let boundlessEmbeddedFailure;
+
   try {
     inspectThemedSvg(
       fixedThemeSvg(
@@ -1725,28 +1793,36 @@ if (format === "png") {
   } catch (error) {
     boundlessEmbeddedFailure = error;
   }
+
   if (!boundlessEmbeddedFailure?.message.includes("positive viewBox or width and height")) {
     throw new Error("themed SVG rasterizer accepted a boundless embedded SVG");
   }
+
   let boundedNestedSvg = nestedSvgDocument('<rect width="2" height="2" fill="blue"/>');
+
   for (let level = 0; level < 3; level += 1) {
     boundedNestedSvg = nestedSvgDocument(`<image href="${embeddedSvgUri(boundedNestedSvg)}"/>`);
   }
+
   inspectThemedSvg(fixedThemeSvg("light", `<image href="${embeddedSvgUri(boundedNestedSvg)}"/>`));
   let tooDeepNestedSvg = boundedNestedSvg;
   tooDeepNestedSvg = nestedSvgDocument(`<image href="${embeddedSvgUri(tooDeepNestedSvg)}"/>`);
   let depthFailure;
+
   try {
     inspectThemedSvg(fixedThemeSvg("light", `<image href="${embeddedSvgUri(tooDeepNestedSvg)}"/>`));
   } catch (error) {
     depthFailure = error;
   }
+
   if (!depthFailure?.message.includes("nesting exceeds 4 levels")) {
     throw new Error("themed SVG rasterizer accepted excessive embedded SVG nesting");
   }
+
   const aggregateSvg = nestedSvgDocument(`<!--${"x".repeat(900_000)}-->`);
   const aggregateUri = embeddedSvgUri(aggregateSvg);
   let aggregateFailure;
+
   try {
     inspectThemedSvg(
       fixedThemeSvg(
@@ -1757,9 +1833,11 @@ if (format === "png") {
   } catch (error) {
     aggregateFailure = error;
   }
+
   if (!aggregateFailure?.message.includes("aggregate size limit")) {
     throw new Error("themed SVG rasterizer accepted excessive embedded SVG bytes");
   }
+
   const nestedUnsafeCases = [
     [
       "nested SVG script",
@@ -1780,22 +1858,28 @@ if (format === "png") {
       "encoded",
     ],
   ];
+
   for (const [name, nested, expected, encoding] of nestedUnsafeCases) {
     const uri =
       encoding === "base64"
         ? `data:image/svg+xml;base64,${Buffer.from(nested).toString("base64")}`
         : embeddedSvgUri(nested);
+
     let failure;
+
     try {
       inspectThemedSvg(fixedThemeSvg("light", `<image href="${uri}"/>`));
     } catch (error) {
       failure = error;
     }
+
     if (!failure?.message.includes(expected)) {
       throw new Error(`${name} passed nested themed SVG inspection`);
     }
   }
+
   let doctypeFailure;
+
   try {
     inspectThemedSvg(
       '<?xml version="1.0"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg xmlns="http://www.w3.org/2000/svg" style="color-scheme: light;" width="2" height="2"><rect width="2" height="2"/></svg>',
@@ -1803,38 +1887,49 @@ if (format === "png") {
   } catch (error) {
     doctypeFailure = error;
   }
+
   if (!doctypeFailure?.message.includes("DOCTYPE")) {
     throw new Error("themed SVG rasterizer accepted an external DOCTYPE");
   }
+
   if (findBrowser("true") !== null) {
     throw new Error("themed SVG rasterizer accepted an unpinned PATH command as its browser");
   }
+
   const missingBrowser = path.join(temp, "missing-browser");
+
   if (findBrowser(missingBrowser) !== null) {
     throw new Error("themed SVG rasterizer accepted a missing browser path");
   }
+
   const nonBrowserExecutable = path.join(temp, "not-a-browser");
-  writeFileSync(nonBrowserExecutable, '#!/bin/sh\nprintf "not a browser 1.0\\n"\n', "utf8");
+  writeFileSync(nonBrowserExecutable, '#!/bin/sh\nprintf "not a browser 1.0\\n"\n', "utf-8");
   chmodSync(nonBrowserExecutable, 0o755);
+
   if (findBrowser(nonBrowserExecutable) !== null) {
     throw new Error("themed SVG rasterizer accepted a non-Chromium browser executable");
   }
+
   const indeterminateBrowser = path.join(temp, "indeterminate-browser");
   writeFileSync(
     indeterminateBrowser,
     '#!/bin/sh\nprintf "browser status unavailable\\n"\n',
-    "utf8",
+    "utf-8",
   );
   chmodSync(indeterminateBrowser, 0o755);
+
   if (findBrowser(indeterminateBrowser) !== null) {
     throw new Error("themed SVG rasterizer accepted an indeterminate browser version");
   }
+
   const fakeBrowser = path.join(temp, "fake-chromium");
+
   const fakeBrowserPng = embeddedPng({
     width: 2,
     height: 2,
     decoded: Buffer.alloc(18),
   });
+
   writeFileSync(
     fakeBrowser,
     `#!/usr/bin/env node
@@ -1850,24 +1945,28 @@ const profile = process.argv.find((arg) => arg.startsWith("--user-data-dir="))?.
 if (!profile || !profile.includes(".themed-svg-raster-")) process.exit(4);
 fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64"));
 `,
-    "utf8",
+    "utf-8",
   );
   chmodSync(fakeBrowser, 0o755);
+
   if (findBrowser(fakeBrowser) !== fakeBrowser) {
     throw new Error("themed SVG rasterizer rejected a valid Chromium-family browser");
   }
+
   const fixedSvgFile = path.join(temp, "fixed-light.svg");
   const fixedPngFile = path.join(temp, "fixed-light.png");
-  writeFileSync(fixedSvgFile, fixedThemeSvg("light"), "utf8");
+  writeFileSync(fixedSvgFile, fixedThemeSvg("light"), "utf-8");
+
   const rasterResult = spawnSync(
     "node",
     [themedSvgRasterizer, fixedSvgFile, fixedPngFile, "--browser", fakeBrowser],
     {
       cwd: root,
-      encoding: "utf8",
+      encoding: "utf-8",
       env: { ...process.env, FAKE_BROWSER_PNG: fakeBrowserPng.toString("base64") },
     },
   );
+
   if (
     rasterResult.error ||
     rasterResult.status !== 0 ||
@@ -1878,22 +1977,26 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       `themed SVG rasterizer did not publish a validated PNG\n${rasterResult.stdout}${rasterResult.stderr}`,
     );
   }
+
   const noClobberResult = spawnSync(
     "node",
     [themedSvgRasterizer, fixedSvgFile, fixedPngFile, "--browser", fakeBrowser],
     {
       cwd: root,
-      encoding: "utf8",
+      encoding: "utf-8",
       env: { ...process.env, FAKE_BROWSER_PNG: fakeBrowserPng.toString("base64") },
     },
   );
+
   if (
     noClobberResult.status !== 1 ||
     !noClobberResult.stderr.includes("refusing to replace existing output")
   ) {
     throw new Error("themed SVG rasterizer replaced or accepted an existing output");
   }
+
   let malformedSvgCommentFailure;
+
   try {
     validateSvgXml(
       '<svg xmlns="http://www.w3.org/2000/svg"><!--x---><rect width="1" height="1"/></svg>',
@@ -1901,70 +2004,9 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   } catch (error) {
     malformedSvgCommentFailure = error;
   }
+
   if (!malformedSvgCommentFailure?.message.includes("malformed XML comment")) {
     throw new Error("renderer XML parser accepted a comment body ending in a hyphen");
-  }
-
-  function virtualStagingIdentity(stagingDir, firstInode) {
-    return {
-      handle: firstInode,
-      descriptorPath: `/proc/self/fd/${firstInode}`,
-      lexicalPath: path.resolve(stagingDir),
-      directoryName: path.basename(stagingDir),
-      dev: 1,
-      ino: firstInode,
-    };
-  }
-
-  function virtualFileInspection(files, ...directoryIdentities) {
-    const directoriesByHandle = new Map(
-      directoryIdentities.filter(Boolean).map((identity) => [identity.handle, identity]),
-    );
-    function stat(file) {
-      const entry = files.get(file);
-      const directoryIdentity = directoriesByHandle.get(file);
-      if (!entry && directoryIdentity) {
-        return {
-          dev: directoryIdentity.dev,
-          ino: directoryIdentity.ino,
-          isDirectory: () => true,
-          isFile: () => false,
-          isSymbolicLink: () => false,
-        };
-      }
-      if (!entry) {
-        const error = new Error("missing file");
-        error.code = "ENOENT";
-        throw error;
-      }
-      return {
-        ...entry,
-        dev: entry.dev ?? 1,
-        ino: entry.ino ?? entry.inode,
-        size: entry.size ?? Buffer.byteLength(entry.content),
-        mtimeMs: entry.mtimeMs ?? 1,
-        ctimeMs: entry.ctimeMs ?? 1,
-        isDirectory: () => false,
-        isFile: () => entry.type !== "symlink",
-        isSymbolicLink: () => entry.type === "symlink",
-      };
-    }
-    return {
-      lstatSync: stat,
-      fstatSync: stat,
-      openSync(file) {
-        stat(file);
-        return file;
-      },
-      closeSync() {},
-      readSync(handle, buffer, offset, length, position) {
-        const source = Buffer.from(files.get(handle)?.content || "");
-        if (position >= source.length) return 0;
-        const bytesRead = Math.min(length, source.length - position);
-        source.copy(buffer, offset, position, position + bytesRead);
-        return bytesRead;
-      },
-    };
   }
 
   const commitStageLabel = path.join(temp, "commit-stage");
@@ -1974,12 +2016,14 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   const commitDarkStage = path.join(commitStage, "dark.svg");
   const commitLightOutput = path.join(temp, "commit-output", "light.png");
   const commitDarkOutput = path.join(temp, "commit-output", "dark.svg");
+
   const commitFiles = new Map([
     [commitLightStage, { content: "new-light", inode: 1 }],
     [commitDarkStage, { content: "new-dark", inode: 2 }],
     [commitLightOutput, { content: "old-light", inode: 3 }],
     [commitDarkOutput, { content: "old-dark", inode: 4 }],
   ]);
+
   const commitOperations = {
     ...virtualFileInspection(commitFiles, commitStagingIdentity),
     existsSync: (file) => commitFiles.has(file),
@@ -1995,18 +2039,22 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
         error.code = "EEXIST";
         throw error;
       }
+
       if (commitFiles.has(to)) {
         const error = new Error("destination exists");
         error.code = "EEXIST";
         throw error;
       }
+
       commitFiles.set(to, commitFiles.get(from));
     },
     rmSync(file) {
       commitFiles.delete(file);
     },
   };
+
   let interruptedCommit;
+
   try {
     commitRenderArtifacts(
       [
@@ -2019,6 +2067,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   } catch (error) {
     interruptedCommit = error;
   }
+
   if (
     interruptedCommit?.preserveStagingDirectory !== true ||
     commitFiles.get(commitLightOutput)?.content !== "concurrent-light" ||
@@ -2034,10 +2083,12 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   const backupRaceStage = backupRaceStagingIdentity.descriptorPath;
   const backupRaceStaged = path.join(backupRaceStage, "new.png");
   const backupRaceOutput = path.join(temp, "backup-race-output", "render.png");
+
   const backupRaceFiles = new Map([
     [backupRaceStaged, { content: "new-render", inode: 20 }],
     [backupRaceOutput, { content: "old-render", inode: 21 }],
   ]);
+
   const backupRaceOperations = {
     ...virtualFileInspection(backupRaceFiles, backupRaceStagingIdentity),
     existsSync: (file) => backupRaceFiles.has(file),
@@ -2046,6 +2097,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
         // A replacement lands after the pre-backup lstat but before rename.
         backupRaceFiles.set(from, { content: "concurrent-render", inode: 22 });
       }
+
       backupRaceFiles.set(to, backupRaceFiles.get(from));
       backupRaceFiles.delete(from);
     },
@@ -2055,13 +2107,16 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
         error.code = "EEXIST";
         throw error;
       }
+
       backupRaceFiles.set(to, backupRaceFiles.get(from));
     },
     rmSync(file) {
       backupRaceFiles.delete(file);
     },
   };
+
   let backupRaceFailure;
+
   try {
     commitRenderArtifacts(
       [{ staged: backupRaceStaged, destination: backupRaceOutput }],
@@ -2071,6 +2126,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   } catch (error) {
     backupRaceFailure = error;
   }
+
   if (
     backupRaceFailure?.preserveStagingDirectory !== true ||
     backupRaceFiles.get(backupRaceOutput)?.content !== "concurrent-render" ||
@@ -2086,10 +2142,12 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   const sameInodeRaceStaged = path.join(sameInodeRaceStage, "new.png");
   const sameInodeRaceOutput = path.join(temp, "same-inode-backup-race-output", "render.png");
   const sameInodeRaceBackup = path.join(sameInodeRaceStage, "backup-0");
+
   const sameInodeRaceFiles = new Map([
     [sameInodeRaceStaged, { content: "new-render", inode: 23 }],
     [sameInodeRaceOutput, { content: "old-render", inode: 24 }],
   ]);
+
   const sameInodeRaceOperations = {
     ...virtualFileInspection(sameInodeRaceFiles, sameInodeRaceStagingIdentity),
     existsSync: (file) => sameInodeRaceFiles.has(file),
@@ -2097,6 +2155,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       const moved = sameInodeRaceFiles.get(from);
       sameInodeRaceFiles.set(to, moved);
       sameInodeRaceFiles.delete(from);
+
       if (from === sameInodeRaceOutput) {
         // A process that opened the public file before rename writes through
         // the same inode after it has become the recovery backup. Keep size and
@@ -2115,13 +2174,16 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
         error.code = "EEXIST";
         throw error;
       }
+
       sameInodeRaceFiles.set(to, sameInodeRaceFiles.get(from));
     },
     rmSync(file) {
       sameInodeRaceFiles.delete(file);
     },
   };
+
   let sameInodeRaceFailure;
+
   try {
     commitRenderArtifacts(
       [{ staged: sameInodeRaceStaged, destination: sameInodeRaceOutput }],
@@ -2134,6 +2196,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   } catch (error) {
     sameInodeRaceFailure = error;
   }
+
   if (
     sameInodeRaceFailure?.preserveStagingDirectory !== true ||
     sameInodeRaceFiles.get(sameInodeRaceOutput)?.content !== "peer-write" ||
@@ -2148,25 +2211,31 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   const cleanupRaceStageLabel = path.join(temp, "backup-cleanup-race-stage");
   const cleanupRaceStagingIdentity = virtualStagingIdentity(cleanupRaceStageLabel, 1300);
   const cleanupRaceStage = cleanupRaceStagingIdentity.descriptorPath;
+
   const cleanupRaceStages = [
     path.join(cleanupRaceStage, "new-light.png"),
     path.join(cleanupRaceStage, "new-dark.svg"),
   ];
+
   const cleanupRaceOutputs = [
     path.join(temp, "backup-cleanup-race-output", "light.png"),
     path.join(temp, "backup-cleanup-race-output", "dark.svg"),
   ];
+
   const cleanupRaceBackups = [
     path.join(cleanupRaceStage, "backup-0"),
     path.join(cleanupRaceStage, "backup-1"),
   ];
+
   const cleanupRaceFiles = new Map([
     [cleanupRaceStages[0], { content: "new-light", inode: 25 }],
     [cleanupRaceStages[1], { content: "new-dark", inode: 26 }],
     [cleanupRaceOutputs[0], { content: "old-light", inode: 27 }],
     [cleanupRaceOutputs[1], { content: "old-dark", inode: 28 }],
   ]);
+
   const cleanupRaceRemoved = [];
+
   const cleanupRaceOperations = {
     ...virtualFileInspection(cleanupRaceFiles, cleanupRaceStagingIdentity),
     existsSync: (file) => cleanupRaceFiles.has(file),
@@ -2180,7 +2249,9 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
         error.code = "EEXIST";
         throw error;
       }
+
       cleanupRaceFiles.set(to, cleanupRaceFiles.get(from));
+
       if (from === cleanupRaceStages[1]) {
         const heldOpenBackup = cleanupRaceFiles.get(cleanupRaceBackups[1]);
         cleanupRaceFiles.set(cleanupRaceBackups[1], {
@@ -2196,7 +2267,9 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       cleanupRaceFiles.delete(file);
     },
   };
+
   let cleanupRaceFailure;
+
   try {
     commitRenderArtifacts(
       cleanupRaceStages.map((staged, index) => ({
@@ -2209,6 +2282,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   } catch (error) {
     cleanupRaceFailure = error;
   }
+
   if (
     cleanupRaceFailure?.preserveStagingDirectory !== true ||
     !cleanupRaceFailure?.cause?.message.includes("render backup changed") ||
@@ -2229,11 +2303,14 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   const retainedBackupStaged = path.join(retainedBackupStage, "new.png");
   const retainedBackupOutput = path.join(temp, "retained-backup-output", "render.png");
   const retainedBackupPath = path.join(retainedBackupStage, "backup-0");
+
   const retainedBackupFiles = new Map([
     [retainedBackupStaged, { content: "new-render", inode: 29 }],
     [retainedBackupOutput, { content: "old-render", inode: 30 }],
   ]);
+
   let backupRemoveAttempted = false;
+
   const retainedBackupOperations = {
     ...virtualFileInspection(retainedBackupFiles, retainedBackupStagingIdentity),
     existsSync: (file) => retainedBackupFiles.has(file),
@@ -2247,6 +2324,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
         error.code = "EEXIST";
         throw error;
       }
+
       retainedBackupFiles.set(to, retainedBackupFiles.get(from));
     },
     rmSync(file) {
@@ -2259,9 +2337,11 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
           mtimeMs: 1,
         });
       }
+
       retainedBackupFiles.delete(file);
     },
   };
+
   const retainedBackupResult = commitRenderArtifacts(
     [{ staged: retainedBackupStaged, destination: retainedBackupOutput }],
     retainedBackupStage,
@@ -2270,6 +2350,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       expectedStagingIdentity: retainedBackupStagingIdentity,
     },
   );
+
   if (
     backupRemoveAttempted ||
     retainedBackupResult.preserveStagingDirectory !== true ||
@@ -2285,17 +2366,21 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   const finalVerifyStageLabel = path.join(temp, "final-installed-verify-stage");
   const finalVerifyStagingIdentity = virtualStagingIdentity(finalVerifyStageLabel, 1450);
   const finalVerifyStage = finalVerifyStagingIdentity.descriptorPath;
+
   const finalVerifyStages = [
     path.join(finalVerifyStage, "first.png"),
     path.join(finalVerifyStage, "second.svg"),
   ];
+
   const finalVerifyOutputs = [
     path.join(temp, "final-installed-verify-output", "first.png"),
     path.join(temp, "final-installed-verify-output", "second.svg"),
   ];
+
   const firstValidatedContent = "first-good";
   const firstMutatedContent = "first-evil";
   const secondValidatedContent = "secondgood";
+
   const finalVerifyIdentities = [
     {
       dev: 1,
@@ -2314,6 +2399,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       digest: createHash("sha256").update(secondValidatedContent).digest("hex"),
     },
   ];
+
   const finalVerifyFiles = new Map([
     [
       finalVerifyStages[0],
@@ -2324,6 +2410,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       { ...finalVerifyIdentities[1], content: secondValidatedContent, type: "file" },
     ],
   ]);
+
   const finalVerifyOperations = {
     ...virtualFileInspection(finalVerifyFiles, finalVerifyStagingIdentity),
     existsSync: (file) => finalVerifyFiles.has(file),
@@ -2337,7 +2424,9 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
         error.code = "EEXIST";
         throw error;
       }
+
       finalVerifyFiles.set(to, finalVerifyFiles.get(from));
+
       if (from === finalVerifyStages[1]) {
         // The first public hard link already passed its immediate verification.
         // Mutate that inode while the second output is installed; only the full
@@ -2348,6 +2437,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
           ctimeMs: 2,
           mtimeMs: 1,
         };
+
         finalVerifyFiles.set(finalVerifyStages[0], changedFirst);
         finalVerifyFiles.set(finalVerifyOutputs[0], changedFirst);
       }
@@ -2356,7 +2446,9 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       finalVerifyFiles.delete(file);
     },
   };
+
   let finalVerifyFailure;
+
   try {
     commitRenderArtifacts(
       finalVerifyStages.map((staged, index) => ({
@@ -2373,6 +2465,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   } catch (error) {
     finalVerifyFailure = error;
   }
+
   if (
     finalVerifyFailure?.preserveStagingDirectory !== true ||
     !finalVerifyFailure?.cause?.message.includes("content fingerprint does not match") ||
@@ -2388,6 +2481,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   const backupReadRaceStage = virtualStagingIdentity(backupReadRaceLabel, 1460);
   const backupReadValidated = "new-render";
   const backupReadTampered = "bad-render";
+
   const backupReadIdentity = {
     dev: 1,
     ino: 40,
@@ -2396,9 +2490,11 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
     ctimeMs: 1,
     digest: createHash("sha256").update(backupReadValidated).digest("hex"),
   };
+
   const backupReadStaged = path.join(backupReadRaceStage.descriptorPath, "render.png");
   const backupReadOutput = path.join(temp, "backup-read-race-output", "render.png");
   const backupReadBackup = path.join(backupReadRaceStage.descriptorPath, "backup-0");
+
   const backupReadFiles = new Map([
     [backupReadStaged, { ...backupReadIdentity, content: backupReadValidated, type: "file" }],
     [
@@ -2414,8 +2510,10 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       },
     ],
   ]);
+
   const backupReadInspection = virtualFileInspection(backupReadFiles, backupReadRaceStage);
   let backupReadMutatedPublic = false;
+
   const backupReadOperations = {
     ...backupReadInspection,
     existsSync: (file) => backupReadFiles.has(file),
@@ -2426,30 +2524,39 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
     linkSync(from, to) {
       backupReadFiles.set(to, backupReadFiles.get(from));
     },
-    readSync(handle, buffer, offset, length, position) {
+    readSync(...args) {
+      const [handle, buffer, offset, length, position] = args;
+
       if (
         handle === backupReadBackup &&
         backupReadFiles.has(backupReadOutput) &&
         !backupReadMutatedPublic
       ) {
         backupReadMutatedPublic = true;
+
         const changed = {
           ...backupReadFiles.get(backupReadOutput),
           content: backupReadTampered,
           ctimeMs: 2,
           mtimeMs: 1,
         };
+
         backupReadFiles.set(backupReadOutput, changed);
         backupReadFiles.set(backupReadStaged, changed);
       }
+
       return backupReadInspection.readSync(handle, buffer, offset, length, position);
     },
     unlinkSync(file) {
       backupReadFiles.delete(file);
     },
-    rmdirSync() {},
+    rmdirSync() {
+      // This fixture models file entries without directory removal.
+    },
   };
+
   let backupReadFailure;
+
   try {
     commitRenderArtifacts(
       [
@@ -2468,6 +2575,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   } catch (error) {
     backupReadFailure = error;
   }
+
   if (
     !backupReadMutatedPublic ||
     backupReadFailure?.preserveStagingDirectory !== true ||
@@ -2482,28 +2590,35 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
     path.join(temp, "anchored-rename-output"),
     1474,
   );
+
   const anchoredRenameStage = virtualStagingIdentity(
     path.join(temp, "anchored-rename-stage"),
     1475,
   );
+
   const anchoredRenameStaged = path.join(anchoredRenameStage.descriptorPath, "new.png");
   const anchoredRenameOutput = path.join(anchoredRenameParent.descriptorPath, "render.png");
   const anchoredRenameBackup = path.join(anchoredRenameStage.descriptorPath, "backup-0");
   const renameOutsideSentinel = path.join(temp, "rename-outside", "render.png");
+
   const anchoredRenameFiles = new Map([
     [anchoredRenameStaged, { content: "new-render", inode: 33 }],
     [anchoredRenameOutput, { content: "old-render", inode: 34 }],
     [renameOutsideSentinel, { content: "outside-safe", inode: 35 }],
   ]);
+
   let renameAncestorSwapped = false;
+
   const anchoredRenameOperations = {
     ...virtualFileInspection(anchoredRenameFiles, anchoredRenameParent, anchoredRenameStage),
     existsSync: (file) => anchoredRenameFiles.has(file),
     renameSync(from, to) {
       renameAncestorSwapped = true;
+
       if (from !== anchoredRenameOutput || to !== anchoredRenameBackup) {
         throw new Error("renderer used a lexical path for replacement backup");
       }
+
       anchoredRenameFiles.set(to, anchoredRenameFiles.get(from));
       anchoredRenameFiles.delete(from);
     },
@@ -2513,8 +2628,11 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
     unlinkSync(file) {
       anchoredRenameFiles.delete(file);
     },
-    rmdirSync() {},
+    rmdirSync() {
+      // This fixture models file entries without directory removal.
+    },
   };
+
   const anchoredRenameResult = commitRenderArtifacts(
     [{ staged: anchoredRenameStaged, destination: anchoredRenameOutput }],
     anchoredRenameStage.descriptorPath,
@@ -2523,6 +2641,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       expectedStagingIdentity: anchoredRenameStage,
     },
   );
+
   if (
     !renameAncestorSwapped ||
     anchoredRenameResult.preserveStagingDirectory !== true ||
@@ -2537,12 +2656,15 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
     path.join(temp, "anchored-cleanup-output"),
     1476,
   );
+
   const anchoredCleanupStage = virtualStagingIdentity(
     path.join(temp, "anchored-cleanup-stage"),
     1477,
   );
+
   const cleanupEntries = ["light.png", "dark.svg"];
   const cleanupOutsideSentinel = path.join(temp, "cleanup-outside", "sentinel.txt");
+
   const anchoredCleanupFiles = new Map([
     [
       path.join(anchoredCleanupStage.descriptorPath, cleanupEntries[0]),
@@ -2554,9 +2676,11 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
     ],
     [cleanupOutsideSentinel, { content: "outside-safe", inode: 38 }],
   ]);
+
   const cleanupUnlinks = [];
   let cleanupAncestorSwapped = false;
   let removedAnchoredDirectory;
+
   const anchoredCleanupOperations = {
     ...virtualFileInspection(anchoredCleanupFiles, anchoredCleanupParent, anchoredCleanupStage),
     unlinkSync(file) {
@@ -2568,9 +2692,11 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       removedAnchoredDirectory = directory;
     },
   };
+
   removeRenderStagingDirectory(anchoredCleanupStage, anchoredCleanupParent, cleanupEntries, {
     operations: anchoredCleanupOperations,
   });
+
   if (
     !cleanupAncestorSwapped ||
     cleanupUnlinks.some(
@@ -2587,9 +2713,11 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
     path.join(temp, "cleanup-digest-output"),
     1480,
   );
+
   const cleanupDigestStage = virtualStagingIdentity(path.join(temp, "cleanup-digest-stage"), 1481);
   const cleanupDigestContent = "validated";
   const cleanupDigestMutated = "tampered!";
+
   const cleanupDigestIdentity = {
     dev: 1,
     ino: 39,
@@ -2598,8 +2726,10 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
     ctimeMs: 1,
     digest: createHash("sha256").update(cleanupDigestContent).digest("hex"),
   };
+
   const cleanupDigestStaged = path.join(cleanupDigestStage.descriptorPath, "render.png");
   const cleanupDigestOutput = path.join(cleanupDigestParent.descriptorPath, "render.png");
+
   const cleanupDigestFiles = new Map([
     [
       cleanupDigestStaged,
@@ -2610,6 +2740,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       { ...cleanupDigestIdentity, content: cleanupDigestContent, type: "file" },
     ],
   ]);
+
   const cleanupDigestOperations = {
     ...virtualFileInspection(cleanupDigestFiles, cleanupDigestParent, cleanupDigestStage),
     unlinkSync(file) {
@@ -2619,15 +2750,20 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
         ctimeMs: 2,
         mtimeMs: 1,
       };
+
       cleanupDigestFiles.set(cleanupDigestOutput, changedPublic);
       cleanupDigestFiles.delete(file);
     },
-    rmdirSync() {},
+    rmdirSync() {
+      // This fixture models file entries without directory removal.
+    },
   };
+
   removeRenderStagingDirectory(cleanupDigestStage, cleanupDigestParent, ["render.png"], {
     operations: cleanupDigestOperations,
   });
   let cleanupDigestFailure;
+
   try {
     verifyCommittedRenderArtifacts(
       [
@@ -2642,6 +2778,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   } catch (error) {
     cleanupDigestFailure = error;
   }
+
   if (
     !cleanupDigestFailure?.message.includes("content fingerprint does not match") ||
     cleanupDigestFiles.get(cleanupDigestOutput)?.content !== cleanupDigestMutated
@@ -2655,6 +2792,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   const stageSwapStaged = path.join(stageSwapDir, "new.png");
   const stageSwapOutput = path.join(temp, "stage-swap-output", "render.png");
   const stageSwapBackup = path.join(stageSwapDir, "backup-0");
+
   const stageIdentity = {
     dev: 1,
     ino: 30,
@@ -2663,6 +2801,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
     ctimeMs: 1,
     digest: createHash("sha256").update("new-render").digest("hex"),
   };
+
   const stageSwapFiles = new Map([
     [stageSwapStaged, { ...stageIdentity, content: "new-render", type: "file" }],
     [
@@ -2670,13 +2809,16 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       { dev: 1, ino: 31, size: 10, mtimeMs: 1, ctimeMs: 1, content: "old-render", type: "file" },
     ],
   ]);
+
   let stagedLinkAttempted = false;
+
   const stageSwapOperations = {
     ...virtualFileInspection(stageSwapFiles, stageSwapStagingIdentity),
     existsSync: (file) => stageSwapFiles.has(file),
     renameSync(from, to) {
       stageSwapFiles.set(to, stageSwapFiles.get(from));
       stageSwapFiles.delete(from);
+
       if (from === stageSwapOutput) {
         stageSwapFiles.set(stageSwapStaged, {
           dev: 1,
@@ -2690,19 +2832,25 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       }
     },
     linkSync(from, to) {
-      if (from === stageSwapStaged) stagedLinkAttempted = true;
+      if (from === stageSwapStaged) {
+        stagedLinkAttempted = true;
+      }
+
       if (stageSwapFiles.has(to)) {
         const error = new Error("destination exists");
         error.code = "EEXIST";
         throw error;
       }
+
       stageSwapFiles.set(to, stageSwapFiles.get(from));
     },
     rmSync(file) {
       stageSwapFiles.delete(file);
     },
   };
+
   let stageSwapFailure;
+
   try {
     commitRenderArtifacts(
       [
@@ -2718,6 +2866,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   } catch (error) {
     stageSwapFailure = error;
   }
+
   if (
     stagedLinkAttempted ||
     !stageSwapFailure?.cause?.message.includes("validated render artifact changed before commit") ||
@@ -2736,6 +2885,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   const linkSwapStaged = path.join(linkSwapDir, "new.png");
   const linkSwapOutput = path.join(temp, "link-swap-output", "render.png");
   const linkSwapBackup = path.join(linkSwapDir, "backup-0");
+
   const linkIdentity = {
     dev: 1,
     ino: 40,
@@ -2744,6 +2894,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
     ctimeMs: 1,
     digest: createHash("sha256").update("validated-render").digest("hex"),
   };
+
   const linkSwapFiles = new Map([
     [linkSwapStaged, { ...linkIdentity, content: "validated-render", type: "file" }],
     [
@@ -2751,6 +2902,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       { dev: 1, ino: 41, size: 10, mtimeMs: 1, ctimeMs: 1, content: "old-render", type: "file" },
     ],
   ]);
+
   const linkSwapOperations = {
     ...virtualFileInspection(linkSwapFiles, linkSwapStagingIdentity),
     existsSync: (file) => linkSwapFiles.has(file),
@@ -2772,18 +2924,22 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
           type: "symlink",
         });
       }
+
       if (linkSwapFiles.has(to)) {
         const error = new Error("destination exists");
         error.code = "EEXIST";
         throw error;
       }
+
       linkSwapFiles.set(to, linkSwapFiles.get(from));
     },
     rmSync(file) {
       linkSwapFiles.delete(file);
     },
   };
+
   let linkSwapFailure;
+
   try {
     commitRenderArtifacts(
       [
@@ -2799,6 +2955,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   } catch (error) {
     linkSwapFailure = error;
   }
+
   if (
     linkSwapFailure?.preserveStagingDirectory !== true ||
     !linkSwapFailure?.cause?.message.includes(
@@ -2822,6 +2979,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   const contentRaceBackup = path.join(contentRaceDir, "backup-0");
   const validatedContent = "validated";
   const tamperedContent = "tampered!";
+
   const contentRaceIdentity = {
     dev: 1,
     ino: 50,
@@ -2830,6 +2988,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
     ctimeMs: 1,
     digest: createHash("sha256").update(validatedContent).digest("hex"),
   };
+
   const contentRaceFiles = new Map([
     [contentRaceStaged, { ...contentRaceIdentity, content: validatedContent, type: "file" }],
     [
@@ -2837,6 +2996,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       { dev: 1, ino: 51, size: 10, mtimeMs: 1, ctimeMs: 1, content: "old-render", type: "file" },
     ],
   ]);
+
   const contentRaceOperations = {
     ...virtualFileInspection(contentRaceFiles, contentRaceStagingIdentity),
     existsSync: (file) => contentRaceFiles.has(file),
@@ -2855,18 +3015,22 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
           ctimeMs: 2,
         });
       }
+
       if (contentRaceFiles.has(to)) {
         const error = new Error("destination exists");
         error.code = "EEXIST";
         throw error;
       }
+
       contentRaceFiles.set(to, contentRaceFiles.get(from));
     },
     rmSync(file) {
       contentRaceFiles.delete(file);
     },
   };
+
   let contentRaceFailure;
+
   try {
     commitRenderArtifacts(
       [
@@ -2882,6 +3046,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   } catch (error) {
     contentRaceFailure = error;
   }
+
   if (
     contentRaceFailure?.preserveStagingDirectory !== true ||
     !contentRaceFailure?.cause?.message.includes("content fingerprint does not match") ||
@@ -2902,7 +3067,8 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
     const fakeDiagramsNet = path.join(fakeBin, "diagrams.net");
     const rendererInput = path.join(temp, "multi-page-render.drawio");
     const lightOutput = `${rendererInput}.png`;
-    const darkOutput = rendererInput.replace(/\.drawio$/i, ".dark.svg");
+    const darkOutput = rendererInput.replace(/\.drawio$/iu, ".dark.svg");
+
     const rendererPngCases = new Map([
       ["png-invalid-bit-depth", embeddedPng({ bitDepth: 4 })],
       ["png-invalid-compression", embeddedPng({ compression: 1 })],
@@ -2914,6 +3080,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       ["png-trailing-zlib", embeddedPng({ zlibSuffix: Buffer.from([0]) })],
       ["png-split-idat", embeddedPng({ splitIdatAt: 4 })],
     ]);
+
     writeFileSync(rendererInput, readFileSync(path.join(examples, "multi-page.drawio")));
     mkdirSync(fakeBin);
     writeFileSync(
@@ -2988,14 +3155,14 @@ if (format === "png") {
   process.exit(2);
 }
 `,
-      "utf8",
+      "utf-8",
     );
     chmodSync(fakeDiagramsNet, 0o755);
 
-    function runFakeRenderer(mode, extraArgs = []) {
+    const runFakeRenderer = function runFakeRenderer(mode, extraArgs = []) {
       return spawnSync(nodePath, [renderer, rendererInput, ...extraArgs], {
         cwd: root,
-        encoding: "utf8",
+        encoding: "utf-8",
         env: {
           ...process.env,
           DRAWIO_ARGS_LOG: rendererLog,
@@ -3005,47 +3172,70 @@ if (format === "png") {
           PATH: `${fakeBin}${path.delimiter}${path.dirname(nodePath)}`,
         },
       });
-    }
+    };
 
-    function assertRendererFailure(name, mode, expectedOutput, expectedFiles = null) {
+    const assertFailedOutputs = function assertFailedOutputs(name, expectedFiles) {
+      if (expectedFiles === null) {
+        if (existsSync(lightOutput) || existsSync(darkOutput)) {
+          throw new Error(`${name}: failed render published an output artifact`);
+        }
+
+        return;
+      }
+
+      if (
+        readFileSync(lightOutput, "utf-8") !== expectedFiles.light ||
+        readFileSync(darkOutput, "utf-8") !== expectedFiles.dark
+      ) {
+        throw new Error(`${name}: failed render replaced an existing output artifact`);
+      }
+    };
+
+    const assertRendererFailure = function assertRendererFailure(
+      name,
+      mode,
+      expectedOutput,
+      expectedFiles = null,
+    ) {
       const result = runFakeRenderer(mode);
       const output = `${result.stdout || ""}${result.stderr || ""}`;
-      if (result.error) throw result.error;
+
+      if (result.error) {
+        throw result.error;
+      }
+
       if (result.status !== 1 || !output.includes(expectedOutput)) {
         throw new Error(
           `${name}: expected exit 1 containing ${JSON.stringify(expectedOutput)}, got ${result.status}\n${output}`,
         );
       }
-      if (expectedFiles === null) {
-        if (existsSync(lightOutput) || existsSync(darkOutput)) {
-          throw new Error(`${name}: failed render published an output artifact`);
-        }
-        return;
-      }
-      if (
-        readFileSync(lightOutput, "utf8") !== expectedFiles.light ||
-        readFileSync(darkOutput, "utf8") !== expectedFiles.dark
-      ) {
-        throw new Error(`${name}: failed render replaced an existing output artifact`);
-      }
+
+      assertFailedOutputs(name, expectedFiles);
+    };
+
+    writeFileSync(rendererLog, "", "utf-8");
+    const renderResult = runFakeRenderer("success", ["--page-index", "2"]);
+
+    if (renderResult.error) {
+      throw renderResult.error;
     }
 
-    writeFileSync(rendererLog, "", "utf8");
-    const renderResult = runFakeRenderer("success", ["--page-index", "2"]);
-    if (renderResult.error) throw renderResult.error;
     if (renderResult.status !== 0) {
       throw new Error(
         `page-selective renderer: expected exit 0, got ${renderResult.status}\n${renderResult.stdout}${renderResult.stderr}`,
       );
     }
+
     if (!existsSync(lightOutput) || !existsSync(darkOutput)) {
       throw new Error("page-selective renderer did not publish both validated artifacts");
     }
-    const renderInvocations = readFileSync(rendererLog, "utf8")
+
+    const renderInvocations = readFileSync(rendererLog, "utf-8")
       .trim()
-      .split(/\r?\n/)
+      .split(/\r?\n/u)
       .map((line) => JSON.parse(line))
       .filter((args) => args.includes("-x"));
+
     if (
       renderInvocations.length !== 2 ||
       renderInvocations.some((args) => args[args.indexOf("--page-index") + 1] !== "2")
@@ -3059,8 +3249,11 @@ if (format === "png") {
     const replacedDarkBytes = readFileSync(darkOutput);
     const replacementResult = runFakeRenderer("success");
     const replacementOutput = `${replacementResult.stdout || ""}${replacementResult.stderr || ""}`;
-    const recoveryMatch = replacementOutput.match(/^replacement recovery directory: (.+)$/m);
+    const recoveryMatch = replacementOutput.match(
+      /^replacement recovery directory: (?<directory>.+)$/mu,
+    );
     const recoveryDirectory = recoveryMatch?.[1]?.trim();
+
     if (
       replacementResult.status !== 0 ||
       !recoveryDirectory ||
@@ -3083,6 +3276,7 @@ if (format === "png") {
       ["renderer accepts a standards-compliant XML declaration", "svg-valid-declaration"],
     ]) {
       const result = runFakeRenderer(mode);
+
       if (result.status !== 0) {
         throw new Error(`${name}: expected exit 0, got ${result.status}\n${result.stderr}`);
       }
@@ -3097,8 +3291,8 @@ if (format === "png") {
     );
 
     const staleFiles = { light: "stale png", dark: "stale svg" };
-    writeFileSync(lightOutput, staleFiles.light, "utf8");
-    writeFileSync(darkOutput, staleFiles.dark, "utf8");
+    writeFileSync(lightOutput, staleFiles.light, "utf-8");
+    writeFileSync(darkOutput, staleFiles.dark, "utf-8");
     assertRendererFailure(
       "renderer preserves stale destinations when SVG is missing",
       "missing-svg",
@@ -3147,6 +3341,7 @@ if (format === "png") {
       "IDAT chunk exceeds file bounds",
       staleFiles,
     );
+
     for (const [name, mode, expected] of [
       [
         "renderer rejects an illegal PNG bit-depth/color-type pair",
@@ -3187,6 +3382,7 @@ if (format === "png") {
     ]) {
       assertRendererFailure(name, mode, expected, staleFiles);
     }
+
     assertRendererFailure(
       "renderer rejects mismatched SVG XML tags",
       "svg-mismatched-tags",
@@ -3252,7 +3448,7 @@ if (format === "png") {
             <mxPoint x="300" y="80" as="targetPoint"/>
           </mxGeometry>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "floating semantic edge",
@@ -3270,7 +3466,7 @@ if (format === "png") {
             <mxPoint x="300" y="80" as="targetPoint"/>
           </mxGeometry>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "compressed floating semantic edge",
@@ -3280,13 +3476,15 @@ if (format === "png") {
   );
 
   const compressedLimitBomb = path.join(temp, "compressed-limit-bomb.drawio");
+
   const compressedLimitPayload = zlib
     .deflateRawSync(Buffer.alloc(64 * 1024 * 1024 + 1, 0x20))
     .toString("base64");
+
   writeFileSync(
     compressedLimitBomb,
     `<mxfile host="app.diagrams.net"><diagram name="Limit">${compressedLimitPayload}</diagram></mxfile>`,
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "compressed Python inflated-size limit",
@@ -3302,14 +3500,16 @@ if (format === "png") {
   );
 
   const trailingCompressedDiagram = path.join(temp, "trailing-compressed-diagram.drawio");
+
   const trailingCompressedPayload = Buffer.concat([
     zlib.deflateRawSync(encodeURIComponent(graphModel(""))),
     Buffer.from([0]),
   ]).toString("base64");
+
   writeFileSync(
     trailingCompressedDiagram,
     `<mxfile host="app.diagrams.net"><diagram name="Trailing">${trailingCompressedPayload}</diagram></mxfile>`,
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "compressed Python trailing-stream guard",
@@ -3344,7 +3544,7 @@ if (format === "png") {
   </diagram>
 </mxfile>
 `,
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "single-quoted floating semantic edge",
@@ -3362,7 +3562,7 @@ if (format === "png") {
             <mxPoint x="300" y="80" as="targetPoint"/>
           </mxGeometry>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "decorative floating edge",
@@ -3386,7 +3586,7 @@ if (format === "png") {
         <mxCell id="edge" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="a" target="b">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "transparent text callout crossing",
@@ -3415,7 +3615,7 @@ if (format === "png") {
             </Array>
           </mxGeometry>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "waypoint route avoids callout",
@@ -3428,6 +3628,7 @@ if (format === "png") {
     temp,
     "nested-waypoint-route-avoids-callout.drawio",
   );
+
   writeFileSync(
     nestedWaypointRouteAvoidsCallout,
     drawio(`        <mxCell id="group" value="" style="container=1;fillColor=none;strokeColor=none;" vertex="1" parent="1">
@@ -3450,7 +3651,7 @@ if (format === "png") {
             </Array>
           </mxGeometry>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "nested waypoint route avoids callout",
@@ -3463,6 +3664,7 @@ if (format === "png") {
     temp,
     "relative-source-port-avoids-callout.drawio",
   );
+
   writeFileSync(
     relativeSourcePortAvoidsCallout,
     drawio(`        <mxCell id="a" value="A" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" vertex="1" parent="1">
@@ -3488,7 +3690,7 @@ if (format === "png") {
         <mxCell id="edge" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;sourcePort=source-port;" edge="1" parent="1" source="a" target="b">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "relative source port avoids callout",
@@ -3510,7 +3712,7 @@ if (format === "png") {
         <mxCell id="edge" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;sourcePort=missing-port;" edge="1" parent="1" source="a" target="b">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "missing source port diagram rule",
@@ -3546,7 +3748,7 @@ if (format === "png") {
         <mxCell id="edge" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;" edge="1" parent="1" source="a" target="b">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "parent-offset text callout crossing",
@@ -3561,7 +3763,7 @@ if (format === "png") {
     drawio(`        <mxCell id="sap_logo" value="SAP" style="shape=image;image=data:image/svg+xml;base64,PHN2Zy8+;verticalLabelPosition=bottom;verticalAlign=top;html=1;" vertex="1" parent="1">
           <mxGeometry x="40" y="40" width="60" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "distorted logo guard",
@@ -3576,7 +3778,7 @@ if (format === "png") {
     drawio(`        <mxCell id="logo" value="Logo" style="shape=image;image=data:image/svg+xml;base64,PHN2Zy8+;aspect=fixed;verticalLabelPosition=bottom;verticalAlign=top;html=1;" vertex="1" parent="1">
           <mxGeometry x="40" y="40" width="60" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "split SVG data URI guard",
@@ -3587,31 +3789,45 @@ if (format === "png") {
 
   const safeSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><linearGradient id="paint"><stop offset="0"/></linearGradient><path id="mark" fill="url(#paint)" d="M0 0h24v24H0z"/></defs><use href="#mark"/></svg>';
+
   const markerlessSvgUri = `data:image/svg+xml,${Buffer.from(safeSvg).toString("base64")}`;
+
   const compactArcSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19.503 0H4.496A4.496 4.496 0 000 4.496v15.007A4.496 4.496 0 004.496 24h15.007A4.496 4.496 0 0024 19.503V4.496A4.496 4.496 0 0019.503 0z"/></svg>';
+
   const compactArcSvgUri = `data:image/svg+xml,${Buffer.from(compactArcSvg).toString("base64")}`;
+
   const strokedOpenPathSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="none" stroke="#000" d="M1 1L20 20"/></svg>';
+
   const strokedOpenPathSvgUri = `data:image/svg+xml,${Buffer.from(strokedOpenPathSvg).toString("base64")}`;
+
   const zeroLengthRoundSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" d="M12 12L12 12"/></svg>';
+
   const zeroLengthSquareSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="none" stroke="#000" stroke-width="4" stroke-linecap="square" d="M12 12L12 12"/></svg>';
+
   const strokedCollinearPolygonSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polygon fill="none" stroke="#000" points="1,1 12,12 20,20"/></svg>';
+
   const strokedCollinearPolylineSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline fill="none" stroke="#000" points="1,1 12,12 20,20"/></svg>';
+
   const filledNonCollinearPolylineSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polyline points="1,1 20,1 12,20"/></svg>';
+
   const patternPaintServerSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><pattern id="tile" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="#000"/></pattern></defs><path fill="url(#tile)" d="M0 0h24v24H0z"/></svg>';
+
   const radialGradientPaintServerSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#2563EB"/></radialGradient></defs><circle fill="url(#glow)" cx="12" cy="12" r="12"/></svg>';
+
   const directColorSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#2563EB" d="M0 0h24v24H0z"/></svg>';
+
   const selfContainedSvgSource = path.join(temp, "self-contained-svg-source.drawio");
-  writeFileSync(selfContainedSvgSource, embeddedSvgDrawio(markerlessSvgUri), "utf8");
+  writeFileSync(selfContainedSvgSource, embeddedSvgDrawio(markerlessSvgUri), "utf-8");
   assertRun("self-contained uncompressed SVG source", selfContainedSvgSource, 0, "0 error(s)", [
     "--require-self-contained-images",
     "--require-uncompressed",
@@ -3619,9 +3835,10 @@ if (format === "png") {
 
   const imageSetSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" style="background-image:image-set(&quot;https://cdn.example/icon.png&quot; 1x)"/></svg>';
+
   const imageSetSvgUri = `data:image/svg+xml,${Buffer.from(imageSetSvg).toString("base64")}`;
   const imageSetSvgSource = path.join(temp, "image-set-svg-source.drawio");
-  writeFileSync(imageSetSvgSource, embeddedSvgDrawio(imageSetSvgUri), "utf8");
+  writeFileSync(imageSetSvgSource, embeddedSvgDrawio(imageSetSvgUri), "utf-8");
   assertRun(
     "embedded SVG string-form image-set is not self-contained",
     imageSetSvgSource,
@@ -3639,7 +3856,7 @@ if (format === "png") {
         <mxCell id="missing-image" value="Missing" style="shape=image;image=#missing;aspect=fixed;dataRole=component;" vertex="1" parent="1">
           <mxGeometry x="140" y="40" width="60" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "fragment-only image cell source is not self-contained",
@@ -3664,7 +3881,7 @@ if (format === "png") {
         <mxCell id="empty-bare-image" value="Empty bare image" style="image;aspect=fixed;dataRole=component;" vertex="1" parent="1">
           <mxGeometry x="340" y="40" width="60" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "image-shaped cell without a source is not self-contained",
@@ -3685,6 +3902,7 @@ if (format === "png") {
         <mxCell id="inline-svg" value="${xmlAttribute(inlineSvg)}" style="text;html=1;" vertex="1" parent="1">
           <mxGeometry x="140" y="40" width="120" height="60" as="geometry"/>
         </mxCell>`);
+
   for (const [name, resource] of [
     ["image", '<image href="https://cdn.example/icon.svg"/>'],
     ["use", '<use href="https://cdn.example/icons.svg#mark"/>'],
@@ -3700,7 +3918,7 @@ if (format === "png") {
     ["animation", '<animate href="https://cdn.example/icon.svg#mark" attributeName="opacity"/>'],
   ]) {
     const remoteInlineSvg = path.join(temp, `remote-inline-svg-${name}.drawio`);
-    writeFileSync(remoteInlineSvg, inlineSvgDrawio(`<svg>${resource}</svg>`), "utf8");
+    writeFileSync(remoteInlineSvg, inlineSvgDrawio(`<svg>${resource}</svg>`), "utf-8");
     assertRun(
       `remote inline SVG ${name} rejected for self-contained source`,
       remoteInlineSvg,
@@ -3709,6 +3927,7 @@ if (format === "png") {
       ["--require-self-contained-images", "--require-uncompressed"],
     );
   }
+
   const activeInlineSvgCases = [
     ["xml-base", '<svg xml:base="https://cdn.example/"><use href="#mark"/></svg>'],
     [
@@ -3724,9 +3943,10 @@ if (format === "png") {
       '<svg><image id="logo" href="#mark"/><animate href="#logo" attributeName="href" values="#mark;https://cdn.example/icon.svg"/></svg>',
     ],
   ];
+
   for (const [name, inlineSvg] of activeInlineSvgCases) {
     const unsafeInlineSvg = path.join(temp, `unsafe-inline-svg-${name}.drawio`);
-    writeFileSync(unsafeInlineSvg, inlineSvgDrawio(inlineSvg), "utf8");
+    writeFileSync(unsafeInlineSvg, inlineSvgDrawio(inlineSvg), "utf-8");
     assertRun(
       `unsafe inline SVG ${name} rejected for self-contained source`,
       unsafeInlineSvg,
@@ -3735,13 +3955,14 @@ if (format === "png") {
       ["--require-self-contained-images", "--require-uncompressed"],
     );
   }
+
   const localInlineSvgReferences = path.join(temp, "local-inline-svg-references.drawio");
   writeFileSync(
     localInlineSvgReferences,
     inlineSvgDrawio(
       '<svg><defs><path id="mark"/><linearGradient id="paint"/><pattern id="tile"/><filter id="shadow"/></defs><use href="#mark"/><feImage href="#mark"/><linearGradient href="#paint"/><radialGradient xlink:href="#paint"/><pattern href="#tile"/><filter href="#shadow"/><mpath href="#mark"/></svg>',
     ),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "unvalidated inline SVG fragments are not image payloads",
@@ -3760,7 +3981,7 @@ if (format === "png") {
         <mxCell id="html-image" value="&lt;img src=&quot;https://cdn.example/logo.svg&quot;/&gt;" style="text;html=1;" vertex="1" parent="1">
           <mxGeometry x="140" y="40" width="120" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun("remote HTML image warning", remoteHtmlImage, 0, "linked/remote icon in portable mode");
   assertRun(
@@ -3788,7 +4009,7 @@ if (format === "png") {
     ["source-empty", '<source src="" srcset="">'],
   ]) {
     const missingHtmlImageSource = path.join(temp, `missing-html-image-source-${name}.drawio`);
-    writeFileSync(missingHtmlImageSource, htmlResourceDrawio(markup), "utf8");
+    writeFileSync(missingHtmlImageSource, htmlResourceDrawio(markup), "utf-8");
     assertRun(
       `${name} HTML image resource requires a usable source`,
       missingHtmlImageSource,
@@ -3804,7 +4025,7 @@ if (format === "png") {
     ["source-srcset", `<source src="" srcset="${markerlessSvgUri} 1x">`],
   ]) {
     const fallbackHtmlImageSource = path.join(temp, `fallback-html-image-source-${name}.drawio`);
-    writeFileSync(fallbackHtmlImageSource, htmlResourceDrawio(markup), "utf8");
+    writeFileSync(fallbackHtmlImageSource, htmlResourceDrawio(markup), "utf-8");
     assertRun(
       `${name} HTML image resource accepts a valid fallback`,
       fallbackHtmlImageSource,
@@ -3847,7 +4068,7 @@ if (format === "png") {
     ],
   ]) {
     const unsafeHtmlCss = path.join(temp, `unsafe-html-css-${name}.drawio`);
-    writeFileSync(unsafeHtmlCss, htmlResourceDrawio(markup), "utf8");
+    writeFileSync(unsafeHtmlCss, htmlResourceDrawio(markup), "utf-8");
     assertRun(`${name} HTML CSS resource syntax is rejected`, unsafeHtmlCss, 1, expected, [
       "--require-self-contained-images",
       "--require-uncompressed",
@@ -3863,7 +4084,7 @@ if (format === "png") {
         <mxCell id="html-srcset" value="&lt;source srcset=&quot;#logo 1x, https://cdn.example/icon.svg 2x&quot;/&gt;" style="text;html=1;" vertex="1" parent="1">
           <mxGeometry x="140" y="40" width="120" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "remote HTML srcset candidate rejected for self-contained source",
@@ -3882,7 +4103,7 @@ if (format === "png") {
         <mxCell id="html-srcset" value="&lt;source srcset=&quot;https://cdn.example/evil.svg 1x&quot; srcset=&quot;#logo 2x&quot;/&gt;" style="text;html=1;" vertex="1" parent="1">
           <mxGeometry x="140" y="40" width="120" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "remote candidate in duplicate HTML srcset attribute rejected",
@@ -3901,7 +4122,7 @@ if (format === "png") {
         <mxCell id="html-srcset" value="&lt;source srcset=&quot;#logo,https://cdn.example/icon.svg&quot;/&gt;" style="text;html=1;" vertex="1" parent="1">
           <mxGeometry x="140" y="40" width="120" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "compact remote HTML srcset candidate rejected for self-contained source",
@@ -3920,7 +4141,7 @@ if (format === "png") {
         <mxCell id="html-srcset" value="&lt;source srcset=&quot;#logo,#logo&quot;/&gt;" style="text;html=1;" vertex="1" parent="1">
           <mxGeometry x="140" y="40" width="120" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "fragment-only HTML srcset candidates are not image payloads",
@@ -3939,7 +4160,7 @@ if (format === "png") {
         <mxCell id="html-srcset" value="${xmlAttribute(`<source srcset="${markerlessSvgUri} 1x, ${markerlessSvgUri} 2x"/>`)}" style="text;html=1;" vertex="1" parent="1">
           <mxGeometry x="140" y="40" width="120" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "data URI comma in HTML srcset remains part of its candidate",
@@ -3958,7 +4179,7 @@ if (format === "png") {
         <mxCell id="docs" value="&lt;a href=&quot;https://www.drawio.com/doc/faq/svg-export-text-problems&quot;&gt;Docs&lt;/a&gt;" style="text;html=1;" vertex="1" parent="1">
           <mxGeometry x="140" y="40" width="120" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun("HTTPS HTML navigation remains self-contained", safeHtmlNavigation, 0, "0 error(s)", [
     "--require-self-contained-images",
@@ -3983,7 +4204,7 @@ if (format === "png") {
         <mxCell id="docs" value="${xmlAttribute(`<a href="${href}">Docs</a>`)}" style="text;html=1;" vertex="1" parent="1">
           <mxGeometry x="140" y="40" width="120" height="60" as="geometry"/>
         </mxCell>`),
-      "utf8",
+      "utf-8",
     );
     assertRun(`${name} HTML navigation remains self-contained`, navigationSource, 0, "0 error(s)", [
       "--require-self-contained-images",
@@ -3991,13 +4212,15 @@ if (format === "png") {
     ]);
   }
 
+  const javascriptScheme = "javascript";
+
   for (const [name, unsafeHref] of [
-    ["javascript", "javascript:alert(1)"],
+    [javascriptScheme, `${javascriptScheme}:alert(1)`],
     ["javascript-lf", "java&#10;script:alert(1)"],
     ["javascript-tab", "java&#9;script:alert(1)"],
     ["vbscript-cr", "vb&#13;script:msgbox(1)"],
     ["data-html-lf", "data:&#10;text/html,unsafe"],
-    ["trimmed-c0", " &#9;javascript:alert(1)&#13; "],
+    ["trimmed-c0", ` &#9;${javascriptScheme}:alert(1)&#13; `],
   ]) {
     const unsafeHtmlNavigation = path.join(temp, `unsafe-html-navigation-${name}.drawio`);
     writeFileSync(
@@ -4008,7 +4231,7 @@ if (format === "png") {
         <mxCell id="unsafe-link" value="&lt;a href=&quot;${unsafeHref}&quot;&gt;Unsafe&lt;/a&gt;" style="text;html=1;" vertex="1" parent="1">
           <mxGeometry x="140" y="40" width="120" height="60" as="geometry"/>
         </mxCell>`),
-      "utf8",
+      "utf-8",
     );
     assertRun(
       `${name} active HTML navigation remains rejected`,
@@ -4028,7 +4251,7 @@ if (format === "png") {
         <mxCell id="iframe" value="&lt;iframe src=&quot;https://cdn.example/embed&quot;&gt;&lt;/iframe&gt;" style="text;html=1;" vertex="1" parent="1">
           <mxGeometry x="140" y="40" width="120" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "remote HTML iframe rejected for self-contained source",
@@ -4044,7 +4267,7 @@ if (format === "png") {
     compressedDrawio(`        <mxCell id="logo" value="Logo" style="shape=image;image=${markerlessSvgUri};aspect=fixed;dataRole=component;" vertex="1" parent="1">
           <mxGeometry x="40" y="40" width="60" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "compressed source rejected by uncompressed contract",
@@ -4105,7 +4328,7 @@ if (format === "png") {
     { name: "bare-image-svg", uri: markerlessSvgUri, bareImage: true },
   ]) {
     const validEmbeddedSvg = path.join(temp, `${name}.drawio`);
-    writeFileSync(validEmbeddedSvg, embeddedSvgDrawio(uri, { bareImage }), "utf8");
+    writeFileSync(validEmbeddedSvg, embeddedSvgDrawio(uri, { bareImage }), "utf-8");
     assertRun(`valid ${name}`, validEmbeddedSvg, 0, "0 error(s)");
     assertNodeRun(
       `valid ${name} diagram rules`,
@@ -4122,7 +4345,7 @@ if (format === "png") {
       bareImage: true,
       fixedAspect: false,
     }),
-    "utf8",
+    "utf-8",
   );
   assertNodeRun(
     "bare image fixed-aspect guard",
@@ -4133,6 +4356,7 @@ if (format === "png") {
 
   const utf16Doctype =
     '<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE svg [<!ENTITY x "boom">]><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><text>&x;</text></svg>';
+
   const invalidEmbeddedSvgCases = [
     {
       name: "non-svg-root",
@@ -4289,6 +4513,7 @@ if (format === "png") {
       expected: "must use UTF-8 encoding",
     },
   ];
+
   for (const {
     name,
     svg,
@@ -4300,8 +4525,9 @@ if (format === "png") {
   } of invalidEmbeddedSvgCases) {
     const uri = `${mime}${(bytes || Buffer.from(svg)).toString("base64")}`;
     const invalidEmbeddedSvg = path.join(temp, `${name}.drawio`);
-    writeFileSync(invalidEmbeddedSvg, embeddedSvgDrawio(uri, { bareImage }), "utf8");
+    writeFileSync(invalidEmbeddedSvg, embeddedSvgDrawio(uri, { bareImage }), "utf-8");
     assertRun(`invalid ${name}`, invalidEmbeddedSvg, 1, expected);
+
     if (checkRules) {
       assertNodeRun(
         `diagram rules invalid ${name}`,
@@ -4324,7 +4550,7 @@ if (format === "png") {
         <mxCell id="edge" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="a" target="b">
           <mxGeometry relative="1"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "edge geometry as attribute",
@@ -4339,7 +4565,7 @@ if (format === "png") {
     drawio(`        <mxCell id="node" value="Node" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;fontColor=#1f2937;" vertex="1" parent="1">
           <mxGeometry x="40" y="40" width="120" height="60"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "vertex geometry as attribute",
@@ -4365,7 +4591,7 @@ if (format === "png") {
   </diagram>
 </mxfile>
 `,
-    "utf8",
+    "utf-8",
   );
   assertRun("malformed root layer", malformedRootLayer, 1, '<mxCell id="1"/> must set parent="0"');
 
@@ -4375,7 +4601,7 @@ if (format === "png") {
     drawio(`        <mxCell id="node" value="Node" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;fontColor=#1f2937;" vertex="1" parent="1">
           <mxGeometry x="40" y="40" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun("vertex dimensions", missingVertexDimensions, 1, "vertex has no usable mxGeometry");
 
@@ -4385,7 +4611,7 @@ if (format === "png") {
     drawio(`        <mxCell id="node" value="&lt;span style=&quot;font-size:8px&quot;&gt;Tiny&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;fontColor=#1f2937;" vertex="1" parent="1">
           <mxGeometry x="40" y="40" width="160" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun("inline font-size", inlineFontSize, 0, "inline font-size 8px below 9");
 
@@ -4416,7 +4642,7 @@ if (format === "png") {
         <mxCell id="card-flow" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="card" target="peer">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun(
     "orphan semantic classification",
@@ -4440,7 +4666,7 @@ if (format === "png") {
     drawio(`        <mxCell id="node" value="Mixed contrast" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;fontColor=light-dark(#111111,#eeeeee);" vertex="1" parent="1">
           <mxGeometry x="40" y="40" width="180" height="60" as="geometry"/>
         </mxCell>`),
-    "utf8",
+    "utf-8",
   );
   assertRun("fixed fill adaptive font", fixedFillAdaptiveFont, 1, "#eeeeee on #ffffff");
 } finally {

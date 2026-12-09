@@ -103,6 +103,8 @@ const assertOverrides = (config) => {
 const assertCommands = (manifest, workflow) => {
   assert.equal(manifest.scripts.lint, "oxlint --config oxlint.json scripts");
   assert.equal(manifest.scripts["quality:check"], "bun --bun scripts/quality/check.mjs");
+  assert.equal(manifest.scripts["quality:check:changed"], "bun --bun scripts/quality/changed.mjs");
+  assert.equal(manifest.scripts["quality:doctor"], "bun --bun scripts/quality/doctor.mjs");
   assert.equal(manifest.scripts["quality:report"], "bun --bun scripts/quality/inspect.mjs report");
   assert.equal(manifest.scripts["quality:fix"], "bun --bun scripts/quality/inspect.mjs fix");
   assert.equal(

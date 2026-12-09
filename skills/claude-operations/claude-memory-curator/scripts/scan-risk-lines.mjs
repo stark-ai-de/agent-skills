@@ -34,33 +34,3 @@ export const categoriesFor = function categoriesFor(line) {
 
   return riskRules.flatMap(({ pattern, category }) => (pattern.test(asciiLine) ? [category] : []));
 };
-
-const redact = function redact(line) {
-  return line
-    .replaceAll(/(?<scheme>https?:\/\/)[^/\s:@]+:[^/\s@]+@/giu, "$<scheme>[REDACTED]@")
-    .replaceAll(
-      /\b(?<key>api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b(?<separator>\s*[:=]\s*)(?<openingQuote>["']?)[^"',\s]+(?<closingQuote>["']?)/giu,
-      "$<key>$<separator>$<openingQuote>[REDACTED]$<closingQuote>",
-    )
-    .replaceAll(
-      /(?<prefix>\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b[^`'":=]{0,80}\b(?:is|was)\s+)(?<openingQuote>[`'"]?)[^`'"\s.,;]+(?<closingQuote>[`'"]?)/giu,
-      "$<prefix>$<openingQuote>[REDACTED]$<closingQuote>",
-    )
-    .replaceAll(
-      /(?<prefix>\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential|private key)\b[^`'"]{0,60}[`'"])[^`'"]+(?<closingQuote>[`'"])/giu,
-      "$<prefix>[REDACTED]$<closingQuote>",
-    )
-    .replaceAll(/-----BEGIN [^-]*PRIVATE KEY-----/giu, "[REDACTED_PRIVATE_KEY_BEGIN]")
-    .replaceAll(/-----END [^-]*PRIVATE KEY-----/giu, "[REDACTED_PRIVATE_KEY_END]")
-    .replaceAll(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/giu, "[REDACTED_EMAIL]")
-    .replaceAll(/(?<homePrefix>\/home\/)[^\s`'"]+/giu, "$<homePrefix>[REDACTED_PATH]")
-    .replaceAll(/(?<homePrefix>\/Users\/)[^\s`'"]+/giu, "$<homePrefix>[REDACTED_PATH]");
-};
-
-const trimLine = function trimLine(line) {
-  const normalized = line.trim();
-
-  return normalized.length <= 360 ? normalized : `${normalized.slice(0, 360)} ... [truncated]`;
-};
-
-export const redactFindingLine = (line) => trimLine(redact(line));

@@ -4,17 +4,13 @@ import { precedenceConflict } from "../hosts/precedence.js";
 import { adapter, normalizeTarget, readOwnership } from "./plan-adapter.js";
 import { pendingRecovery, recoveryActions } from "./recovery-diagnosis.js";
 import { statePath } from "./state-paths.js";
-import type { InstallationState } from "./state-types.js";
+import type { InstallationState, OperationReceipt } from "./state-types.js";
 import type { Target } from "./target-types.js";
-
-export { planInstallation } from "./planner.js";
-
-export { applyInstallation } from "./apply.js";
 
 const inspectionWorkflow = (state: InstallationState | null) =>
   state?.target.agent === "pi" && state.status === "installed" ? "update" : "uninstall";
 
-export const inspectInstallation = async (target: Target) => {
+export const inspectInstallation = async (target: Target): Promise<OperationReceipt> => {
   const normalized = await normalizeTarget(target);
   const { existing, error } = await readOwnership(normalized);
 

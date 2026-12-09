@@ -3,7 +3,7 @@ import fs from "node:fs";
 
 import { validateOpenAiListing } from "../../lib/openai-contract.mjs";
 import { listingForProfile } from "../../lib/openai-profiles.mjs";
-import { openAiManifestFromListing } from "../../lib/openai-projection.mjs";
+import { openAiManifestFromListing } from "../../lib/openai-projection-manifest.mjs";
 import { renderOpenAiSubmissionChecklist } from "../../lib/openai-worksheet.mjs";
 
 export const writeListing = (listingPath, listing) =>

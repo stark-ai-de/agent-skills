@@ -29,6 +29,17 @@ const normalizeFile = (input) => {
   return relative;
 };
 
+export const listLintSourceFiles = (files = sourceRoots) => {
+  const result = runOxlint(files, { debug: true });
+
+  assert.equal(result.status, 0, `Could not select source files: ${result.stderr}`);
+
+  return result.stdout
+    .split(/\r?\n/u)
+    .filter(Boolean)
+    .map((file) => path.relative(process.cwd(), path.resolve(file)).split(path.sep).join("/"));
+};
+
 export const selectSourceFiles = (paths) => {
   assert.ok(
     paths.length > 0,
@@ -36,17 +47,7 @@ export const selectSourceFiles = (paths) => {
   );
 
   const files = [...new Set(paths.map(normalizeFile))];
-  const result = runOxlint(files, { debug: true });
-
-  assert.equal(result.status, 0, `Could not select source files: ${result.stderr}`);
-
-  const selected = new Set(
-    result.stdout
-      .trim()
-      .split(/\r?\n/u)
-      .filter(Boolean)
-      .map((file) => path.relative(process.cwd(), path.resolve(file)).split(path.sep).join("/")),
-  );
+  const selected = new Set(listLintSourceFiles(files));
 
   const missing = files.filter((file) => !selected.has(file));
 

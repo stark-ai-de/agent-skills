@@ -3,7 +3,6 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 import { unzipSync } from "fflate";
@@ -16,77 +15,107 @@ import {
 } from "../plugin/package-ads-plugin.mjs";
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 
-const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-// A syntax-valid deployment fixture. No tests resolve this host or call the service.
-const serverUrl = "https://ads-fixture.stark-ai.de/mcp";
-const skillSource = "skills/engineering-workflows/openai-advertiser-api";
+const themeAssets = [
+  ["logo", "logo.png", 512],
+  ["logoDark", "logo-dark.png", 512],
+  ["composerIcon", "composer-icon.png", 128],
+  ["composerIconDark", "composer-icon-dark.png", 128],
+];
 
-function fixture(t) {
+const fixture = function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ads-plugin-contract-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
   for (const relative of [
     ADS_PLUGIN_SOURCE,
     "plugins/stark-ai-ads.source.schema.json",
-    "plugins/assets/stark-ai-ads/logo.png",
-    "plugins/assets/stark-ai-ads/logo-dark.png",
-    "plugins/assets/stark-ai-ads/composer-icon.png",
-    "plugins/assets/stark-ai-ads/composer-icon-dark.png",
+    ...themeAssets.map(([, asset]) => `plugins/assets/stark-ai-ads/${asset}`),
     "LICENSE",
   ]) {
     const target = path.join(root, relative);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.copyFileSync(path.join(repositoryRoot, relative), target);
   }
+
   const skill = path.join(root, skillSource);
   fs.mkdirSync(path.join(skill, "agents"), { recursive: true });
   fs.mkdirSync(path.join(skill, "references"));
-  fs.writeFileSync(
-    path.join(skill, "SKILL.md"),
-    "---\nname: openai-advertiser-api\ndescription: Inspect Ads data or apply authorized Ads changes.\n---\n\n# OpenAI Advertiser API\n\nUse the connected tools.\n",
-  );
-  fs.writeFileSync(
-    path.join(skill, "agents/openai.yaml"),
-    'interface:\n  display_name: "OpenAI Advertiser API"\n  short_description: "Inspect and manage OpenAI advertising"\n  default_prompt: "Use $openai-advertiser-api to inspect my Ads account."\npolicy:\n  products: [CHAT, CODEX]\n  allow_implicit_invocation: true\n',
-  );
-  fs.writeFileSync(
-    path.join(skill, "references/example.md"),
-    "# Example\n\nCanonical bytes stay unchanged.\n",
-  );
+
+  for (const [file, content] of Object.entries({
+    "SKILL.md":
+      "---\nname: openai-advertiser-api\ndescription: Inspect Ads data or apply authorized Ads changes.\n---\n\n# OpenAI Advertiser API\n\nUse the connected tools.\n",
+    "agents/openai.yaml":
+      'interface:\n  display_name: "OpenAI Advertiser API"\n  short_description: "Inspect and manage OpenAI advertising"\n  default_prompt: "Use $openai-advertiser-api to inspect my Ads account."\npolicy:\n  products: [CHAT, CODEX]\n  allow_implicit_invocation: true\n',
+    "references/example.md": "# Example\n\nCanonical bytes stay unchanged.\n",
+  })) {
+    fs.writeFileSync(path.join(skill, file), content);
+  }
+
   execFileSync("git", ["init", "--quiet", root]);
   execFileSync("git", ["-C", root, "add", "."]);
+
   return root;
-}
+};
+
+const repositoryRoot = path.resolve(import.meta.dirname, "../..");
+// A syntax-valid deployment fixture. No tests resolve this host or call the service.
+
+const serverUrl = "https://ads-fixture.stark-ai.de/mcp";
+const skillSource = "skills/engineering-workflows/openai-advertiser-api";
 
 test("source validation needs canonical ChatGPT metadata but no deployment URL", (t) => {
   const root = fixture(t);
   assert.deepEqual(validateAdsPluginSource(root).errors, []);
+  const skill = path.join(root, skillSource, "SKILL.md");
+  const canonicalSkill = fs.readFileSync(skill, "utf-8");
+
+  for (const description of ["null", "false", "42", "[]", '"   "']) {
+    fs.writeFileSync(
+      skill,
+      canonicalSkill.replace(
+        "description: Inspect Ads data or apply authorized Ads changes.",
+        `description: ${description}`,
+      ),
+    );
+    assert.match(validateAdsPluginSource(root).errors.join("\n"), /name\/description/u);
+  }
+
+  fs.writeFileSync(skill, canonicalSkill);
   const metadata = path.join(root, skillSource, "agents/openai.yaml");
-  fs.writeFileSync(metadata, fs.readFileSync(metadata, "utf8").replace("[CHAT, CODEX]", "[CODEX]"));
-  assert.match(validateAdsPluginSource(root).errors.join("\n"), /enable CHAT/);
+  fs.writeFileSync(
+    metadata,
+    fs.readFileSync(metadata, "utf-8").replace("[CHAT, CODEX]", "[CODEX]"),
+  );
+  assert.match(validateAdsPluginSource(root).errors.join("\n"), /enable CHAT/u);
   fs.rmSync(path.join(root, skillSource, "agents/openai.yaml"));
-  assert.match(validateAdsPluginSource(root).errors.join("\n"), /openai.yaml/);
+  assert.match(validateAdsPluginSource(root).errors.join("\n"), /openai.yaml/u);
 });
 
-test("package copies canonical skill bytes and uses scoped public OAuth without secrets", (t) => {
+test("package exposes reviewed metadata and scoped public OAuth without secrets", (t) => {
   const root = fixture(t);
   const { entries } = buildAdsPluginEntries({ root, serverUrl, oauthClientId: "review-client" });
   const files = unzipSync(encodeZipStoreV1(entries));
   const manifest = JSON.parse(Buffer.from(files[".codex-plugin/plugin.json"]));
-  assert.equal(manifest.name, "stark-ai-ads");
-  assert.equal(manifest.version, "0.1.1");
-  const source = JSON.parse(fs.readFileSync(path.join(root, ADS_PLUGIN_SOURCE), "utf8"));
+  assert.deepEqual([manifest.name, manifest.version], ["stark-ai-ads", "0.1.1"]);
+  const source = JSON.parse(fs.readFileSync(path.join(root, ADS_PLUGIN_SOURCE), "utf-8"));
   const submission = manifest.extensions["com.openai"];
-  assert.deepEqual(submission.review, source.review);
-  assert.deepEqual(submission.publication, source.publication);
-  assert.equal(submission.review.test_cases.positive.length, 5);
-  assert.equal(submission.review.test_cases.negative.length, 3);
-  assert.equal(submission.review.test_credentials, undefined);
-  assert.equal(submission.review.reviewer_instructions, undefined);
-  assert.equal(submission.review.demo_recording_url, undefined);
+  assert.deepEqual(
+    [submission.review, submission.publication],
+    [source.review, source.publication],
+  );
+  assert.deepEqual(
+    [
+      submission.review.test_cases.positive.length,
+      submission.review.test_cases.negative.length,
+      submission.review.test_credentials,
+      submission.review.reviewer_instructions,
+      submission.review.demo_recording_url,
+    ],
+    [5, 3, undefined, undefined, undefined],
+  );
   assert.equal(manifest.interface.displayName, "Ads API by stark AI");
   assert.equal(manifest.interface.shortDescription, "OpenAI Ads API integration");
-  assert.equal(manifest.mcpServers, "./.mcp.json");
-  assert.equal(manifest.skills, "./skills/");
+  assert.deepEqual([manifest.mcpServers, manifest.skills], ["./.mcp.json", "./skills/"]);
   assert.equal(manifest.requires_local_executor, undefined);
   assert.equal(manifest.interface.privacyPolicyURL.includes("stark-ai-ads.md#privacy"), true);
   const mcp = JSON.parse(Buffer.from(files[".mcp.json"]));
@@ -104,43 +133,41 @@ test("package copies canonical skill bytes and uses scoped public OAuth without 
     baseScopes: ["ads:read", "offline_access"],
     defaultScopes: ["ads:read", "ads:write", "offline_access"],
   });
-  for (const relative of ["SKILL.md", "agents/openai.yaml", "references/example.md"])
+});
+
+test("package preserves canonical skill and theme asset bytes", (t) => {
+  const root = fixture(t);
+  const { entries } = buildAdsPluginEntries({ root, serverUrl, oauthClientId: "review-client" });
+  const files = unzipSync(encodeZipStoreV1(entries));
+  const manifest = JSON.parse(Buffer.from(files[".codex-plugin/plugin.json"]));
+
+  for (const relative of ["SKILL.md", "agents/openai.yaml", "references/example.md"]) {
     assert.deepEqual(
       Buffer.from(files[`skills/openai-advertiser-api/${relative}`]),
       fs.readFileSync(path.join(root, skillSource, relative)),
     );
-  for (const [field, asset, source] of [
-    ["logo", "logo.png", "logo.png"],
-    ["logoDark", "logo-dark.png", "logo-dark.png"],
-    ["composerIcon", "composer-icon.png", "composer-icon.png"],
-    ["composerIconDark", "composer-icon-dark.png", "composer-icon-dark.png"],
-  ]) {
-    assert.equal(manifest.interface[field], `./assets/${asset}`);
-    assert.deepEqual(
-      Buffer.from(files[`assets/${asset}`]),
-      fs.readFileSync(path.join(root, "plugins/assets/stark-ai-ads", source)),
-    );
   }
+
+  for (const [field, asset, size] of themeAssets) {
+    const bytes = Buffer.from(files[`assets/${asset}`]);
+    assert.equal(manifest.interface[field], `./assets/${asset}`);
+    assert.deepEqual(bytes, fs.readFileSync(path.join(root, "plugins/assets/stark-ai-ads", asset)));
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [size, size]);
+  }
+
   assert.equal(
-    Object.keys(files).some((name) => /server|node_modules|\.env/.test(name)),
+    Object.keys(files).some((name) => /server|node_modules|\.env/u.test(name)),
     false,
   );
-  for (const [asset, size] of [
-    ["logo.png", 512],
-    ["logo-dark.png", 512],
-    ["composer-icon.png", 128],
-    ["composer-icon-dark.png", 128],
-  ]) {
-    const bytes = Buffer.from(files[`assets/${asset}`]);
-    assert.equal(bytes.readUInt32BE(16), size);
-    assert.equal(bytes.readUInt32BE(20), size);
-  }
+
   assert.notDeepEqual(files["assets/logo.png"], files["assets/logo-dark.png"]);
   assert.notDeepEqual(files["assets/composer-icon.png"], files["assets/composer-icon-dark.png"]);
   const sourceManifest = JSON.parse(Buffer.from(files["SOURCE-MANIFEST.json"]));
-  assert.equal(sourceManifest.deploymentVerified, false);
-  assert.equal(sourceManifest.serverUrl, serverUrl);
-  assert.equal(sourceManifest.archiveProfile, "zip-store-v1");
+  const { deploymentVerified, serverUrl: packagedServerUrl, archiveProfile } = sourceManifest;
+  assert.deepEqual(
+    [deploymentVerified, packagedServerUrl, archiveProfile],
+    [false, serverUrl, "zip-store-v1"],
+  );
 });
 
 test("source validation rejects missing or invalid theme assets", (t) => {
@@ -148,7 +175,7 @@ test("source validation rejects missing or invalid theme assets", (t) => {
   fs.rmSync(path.join(root, "plugins/assets/stark-ai-ads/logo-dark.png"));
   assert.ok(validateAdsPluginSource(root).errors.length);
   fs.writeFileSync(path.join(root, "plugins/assets/stark-ai-ads/logo-dark.png"), "not a PNG");
-  assert.match(validateAdsPluginSource(root).errors.join("\n"), /PNG/);
+  assert.match(validateAdsPluginSource(root).errors.join("\n"), /PNG/u);
 });
 
 test("archive is reproducible and tampering fails an independently rebuilt comparison", (t) => {
@@ -167,12 +194,14 @@ test("archive is reproducible and tampering fails an independently rebuilt compa
   const second = packageAdsPlugin({ root, serverUrl });
   assert.equal(first.sha256, second.sha256);
   assert.deepEqual(fs.readFileSync(second.output), original);
-  const entries = buildAdsPluginEntries({ root, serverUrl }).entries;
+  const { entries } = buildAdsPluginEntries({ root, serverUrl });
+
   const changed = entries.map((entry) =>
     entry.path === "skills/openai-advertiser-api/SKILL.md"
       ? { ...entry, data: Buffer.from("tampered") }
       : entry,
   );
+
   fs.writeFileSync(first.output, encodeZipStoreV1(changed));
   assert.ok(validateAdsPluginArchive({ root, serverUrl, archive: first.output }).errors.length);
 });
@@ -181,18 +210,19 @@ test("output cannot overwrite canonical inputs or follow symlinked directories",
   const root = fixture(t);
   assert.throws(
     () => packageAdsPlugin({ root, serverUrl, output: path.join(root, "plugins/overwrite.zip") }),
-    /escapes/,
+    /escapes/u,
   );
   const external = fs.mkdtempSync(path.join(os.tmpdir(), "ads-package-output-"));
   t.after(() => fs.rmSync(external, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, "dist"));
   fs.symlinkSync(external, path.join(root, "dist/openai"), "dir");
-  assert.throws(() => packageAdsPlugin({ root, serverUrl }), /symlink/);
+  assert.throws(() => packageAdsPlugin({ root, serverUrl }), /symlink/u);
   assert.equal(fs.readdirSync(external).length, 0);
 });
 
 test("missing, local, placeholder and credential-bearing server URLs are rejected", (t) => {
   const root = fixture(t);
+
   for (const invalid of [
     undefined,
     "http://ads.stark-ai.de/mcp",
@@ -208,33 +238,37 @@ test("missing, local, placeholder and credential-bearing server URLs are rejecte
     "https://ads.stark-ai.de/mcp#fragment",
     "https://ads.stark-ai.de/proxy/mcp",
     "https://ads.stark-ai.de/mcp/",
-  ])
+  ]) {
     assert.throws(
       () => buildAdsPluginEntries({ root, serverUrl: invalid }),
-      /server|HTTPS|MCP|public|placeholder/,
+      /server|HTTPS|MCP|public|placeholder/u,
     );
-  assert.throws(() => buildAdsPluginEntries({ root, serverUrl, oauthClientId: "" }), /client/i);
+  }
+
+  for (const oauthClientId of ["", null, true, 123, [], {}, "a".repeat(129)]) {
+    assert.throws(() => buildAdsPluginEntries({ root, serverUrl, oauthClientId }), /client/iu);
+  }
 });
 
 test("untracked skill files and symlinks cannot enter a distribution", (t) => {
   const root = fixture(t);
   const secret = path.join(root, skillSource, "credentials.txt");
   fs.writeFileSync(secret, "synthetic-secret");
-  assert.throws(() => buildAdsPluginEntries({ root, serverUrl }), /untracked|ignored/);
+  assert.throws(() => buildAdsPluginEntries({ root, serverUrl }), /untracked|ignored/u);
   fs.rmSync(secret);
   const ref = path.join(root, skillSource, "references/example.md");
   fs.rmSync(ref);
   fs.symlinkSync(path.join(root, "LICENSE"), ref);
-  assert.throws(() => buildAdsPluginEntries({ root, serverUrl }), /symlink/);
+  assert.throws(() => buildAdsPluginEntries({ root, serverUrl }), /symlink/u);
 });
 
 test("source rejects extra credentials and source path traversal", (t) => {
   const root = fixture(t);
   const sourcePath = path.join(root, ADS_PLUGIN_SOURCE);
-  const source = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
+  const source = JSON.parse(fs.readFileSync(sourcePath, "utf-8"));
   source.clientSecret = "synthetic-secret";
   fs.writeFileSync(sourcePath, JSON.stringify(source));
-  assert.match(validateAdsPluginSource(root).errors.join("\n"), /additional properties/);
+  assert.match(validateAdsPluginSource(root).errors.join("\n"), /additional properties/u);
   delete source.clientSecret;
   source.skill.source = "../outside";
   fs.writeFileSync(sourcePath, JSON.stringify(source));
@@ -244,7 +278,7 @@ test("source rejects extra credentials and source path traversal", (t) => {
 test("review metadata requires the exact cases and excludes private reviewer credentials", (t) => {
   const root = fixture(t);
   const file = path.join(root, ADS_PLUGIN_SOURCE);
-  const original = JSON.parse(fs.readFileSync(file, "utf8"));
+  const original = JSON.parse(fs.readFileSync(file, "utf-8"));
   const broken = structuredClone(original);
   broken.review.test_cases.positive.pop();
   fs.writeFileSync(file, JSON.stringify(broken));
@@ -252,31 +286,37 @@ test("review metadata requires the exact cases and excludes private reviewer cre
   const withCredentials = structuredClone(original);
   withCredentials.review.test_credentials = "synthetic-secret";
   fs.writeFileSync(file, JSON.stringify(withCredentials));
-  assert.match(validateAdsPluginSource(root).errors.join("\n"), /additional properties/);
+  assert.match(validateAdsPluginSource(root).errors.join("\n"), /additional properties/u);
 });
 
 test("CLI source validation is offline and packaging refuses missing deployment input", (t) => {
   const root = fixture(t);
+
   const validate = spawnSync(
     process.execPath,
     [path.join(repositoryRoot, "scripts/plugin/validate-ads-plugin.mjs"), "--root", root],
-    { encoding: "utf8" },
+    { encoding: "utf-8" },
   );
+
   assert.equal(validate.status, 0, validate.stderr);
-  assert.match(validate.stdout, /source.*valid/i);
+  assert.match(validate.stdout, /source.*valid/iu);
+
   const pack = spawnSync(
     process.execPath,
     [path.join(repositoryRoot, "scripts/plugin/package-ads-plugin.mjs"), "--root", root],
-    { encoding: "utf8" },
+    { encoding: "utf-8" },
   );
+
   assert.notEqual(pack.status, 0);
-  assert.match(pack.stderr, /server-url/);
+  assert.match(pack.stderr, /server-url/u);
   assert.equal(fs.existsSync(path.join(root, "dist")), false);
+
   const unknown = spawnSync(
     process.execPath,
     [path.join(repositoryRoot, "scripts/plugin/package-ads-plugin.mjs"), "--secret", "synthetic"],
-    { encoding: "utf8" },
+    { encoding: "utf-8" },
   );
+
   assert.notEqual(unknown.status, 0);
   assert.equal(unknown.stderr.includes("synthetic"), false);
 });

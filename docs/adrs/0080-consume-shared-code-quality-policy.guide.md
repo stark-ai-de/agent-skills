@@ -36,7 +36,7 @@ Repository maintainers own quality-policy updates and migration cleanup. ADR-003
 
 ### Exact package and tool versions
 
-Consume `@servrox/code-quality@git+https://github.com/servrox/code-quality.git#28e1af8201a2e06692caf1a51c38d8a024899fd2` with `ultracite@8.2.1`, `oxlint@1.93.0`, `oxfmt@0.78.0`. Add `oxlint-tsgolint@7.0.2007` only for a separately qualified type-aware scope; this mixed-source repository currently retains its existing compiler checks without claiming repository-wide type-aware coverage. The reviewed source commit includes the exported-arrow function-budget fix qualified by the real consumer fixtures. Commit the resolved lockfile and use `pnpm install --frozen-lockfile` in CI. The public Git source needs no registry token.
+Consume `@servrox/code-quality@git+https://github.com/servrox/code-quality.git#69304a2b86a1d80bce74f69306c522051cf0eb28` with `ultracite@8.2.1`, `oxlint@1.93.0`, `oxfmt@0.78.0`. Add `oxlint-tsgolint@7.0.2007` only for a separately qualified type-aware scope; this mixed-source repository currently retains its existing compiler checks without claiming repository-wide type-aware coverage. This commit is release `0.5.0`. The workspace allows the package build for this exact Git archive. Commit the resolved lockfile and use `pnpm install --frozen-lockfile` in CI. The public Git source needs no registry token.
 
 Keep repository ownership at pnpm `11.24.0`, Bun `1.4.0` and Node `24.18.0` minimums unless their own accepted runtime/toolchain decision changes. The package's Node `>=24.15.0` requirement fits the existing Node floor; its development pnpm pin does not govern this consumer. Do not change application runtime selection from a lint dependency's engine field.
 
@@ -76,8 +76,8 @@ Run the real native lint, shared policy and formatter gates; prove rejection wit
 
 ## Official sources
 
-- [Reviewed shared package](https://github.com/servrox/code-quality/blob/28e1af8201a2e06692caf1a51c38d8a024899fd2/README.md)
-- [Reviewed exports and peer versions](https://github.com/servrox/code-quality/blob/28e1af8201a2e06692caf1a51c38d8a024899fd2/package.json)
+- [Reviewed shared package](https://github.com/servrox/code-quality/blob/69304a2b86a1d80bce74f69306c522051cf0eb28/README.md)
+- [Reviewed exports and peer versions](https://github.com/servrox/code-quality/blob/69304a2b86a1d80bce74f69306c522051cf0eb28/package.json)
 
 ## Revisit
 

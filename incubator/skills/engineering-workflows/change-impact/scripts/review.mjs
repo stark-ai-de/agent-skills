@@ -1,15 +1,16 @@
-import { digest, integer, requireValue, text, verifyPacket } from "./collect.mjs";
+import { digest, verifyPacket } from "./collect.mjs";
+import { integer, requireValue, text } from "./input-contract.mjs";
 import { validateRanking } from "./rank.mjs";
 
-function validateReviewRanking(packet, ranking) {
+const validateReviewRanking = function validateReviewRanking(packet, ranking) {
   try {
     validateRanking(packet, ranking);
   } catch {
     throw new Error("Invalid ranking");
   }
-}
+};
 
-export function confirmationsFor(packet, confirmations = []) {
+export const confirmationsFor = function confirmationsFor(packet, confirmations = []) {
   const pairs = packet.candidates.length * packet.contracts.length;
   requireValue(
     Array.isArray(confirmations) && confirmations.length <= pairs,
@@ -18,6 +19,7 @@ export function confirmationsFor(packet, confirmations = []) {
   const candidates = new Map(packet.candidates.map((candidate) => [candidate.id, candidate]));
   const contracts = new Map(packet.contracts.map((contract) => [contract.id, contract]));
   const seen = new Set();
+
   return confirmations.map((confirmation) => {
     const candidate = candidates.get(confirmation.candidateId);
     const contract = contracts.get(confirmation.contractId);
@@ -35,6 +37,7 @@ export function confirmationsFor(packet, confirmations = []) {
       candidate.content.includes(confirmation.quote),
       "Confirmation quote is absent from candidate",
     );
+
     return {
       contractId: contract.id,
       candidateId: candidate.id,
@@ -49,15 +52,20 @@ export function confirmationsFor(packet, confirmations = []) {
       confirmationBy: "host-agent",
     };
   });
-}
+};
 
-export function report(input) {
+export const report = function report(input) {
   const { packet, ranking, confirmations = [] } = input;
   verifyPacket(packet);
-  if (ranking) validateReviewRanking(packet, ranking);
+
+  if (ranking) {
+    validateReviewRanking(packet, ranking);
+  }
+
   const rows = confirmationsFor(packet, confirmations);
   const pendingPairs = packet.candidates.length * packet.contracts.length - rows.length;
   const unresolvedPairs = rows.filter((row) => row.status === "unresolved").length;
+
   return {
     schemaVersion: 1,
     snapshotDigest: packet.snapshot.digest,
@@ -66,13 +74,14 @@ export function report(input) {
       head: packet.snapshot.head,
       target: packet.snapshot.target,
     },
-    status:
-      pendingPairs ||
-      unresolvedPairs ||
-      packet.coverage.omissions.length ||
-      ranking?.status === "incomplete"
-        ? "incomplete"
-        : "reviewed",
+    status: [
+      pendingPairs,
+      unresolvedPairs,
+      packet.coverage.omissions.length,
+      ranking?.status === "incomplete",
+    ].some(Boolean)
+      ? "incomplete"
+      : "reviewed",
     findings: rows.filter((row) => row.status === "confirmed"),
     reviewed: rows,
     coverage: { ...packet.coverage, reviewedPairs: rows.length, pendingPairs, unresolvedPairs },
@@ -87,9 +96,9 @@ export function report(input) {
     meaning:
       "Confirmed findings are host judgments with source evidence, not a completeness or runtime-correctness guarantee.",
   };
-}
+};
 
-export function queue(input) {
+export const queue = function queue(input) {
   const {
     packet,
     ranking,
@@ -97,8 +106,13 @@ export function queue(input) {
     requiredPaths = [],
     preferredCandidateIds = [],
   } = input;
+
   verifyPacket(packet);
-  if (ranking) validateReviewRanking(packet, ranking);
+
+  if (ranking) {
+    validateReviewRanking(packet, ranking);
+  }
+
   const rows = confirmationsFor(packet, confirmations);
   const limit = integer(input.limit, 10, 50);
   const knownPaths = new Set(packet.candidates.map((candidate) => candidate.path));
@@ -115,41 +129,53 @@ export function queue(input) {
   );
   const mandatory = new Set(requiredPaths);
   const evidenceCandidates = new Set();
-  for (const contract of packet.contracts)
+
+  for (const contract of packet.contracts) {
     for (const evidence of contract.evidence.filter((entry) => entry.side === "after")) {
       const candidates = packet.candidates.filter((candidate) => candidate.path === evidence.path);
       const matches = candidates.filter((candidate) => candidate.content.includes(evidence.quote));
+
       // Ambiguous or cross-chunk quotes retain conservative whole-file coverage.
-      for (const candidate of matches.length === 1 ? matches : candidates)
+      for (const candidate of matches.length === 1 ? matches : candidates) {
         evidenceCandidates.add(candidate.id);
+      }
     }
+  }
+
   const done = new Set(
     rows
       .filter((row) => row.status !== "unresolved")
       .map((row) => `${row.candidateId}:${row.contractId}`),
   );
+
   const records = new Map(
     (ranking?.records ?? []).map((record) => [
       `${record.candidateId}:${record.contractId}`,
       record,
     ]),
   );
+
   const preferences = new Map(preferredCandidateIds.map((id, index) => [id, index]));
   const pending = [];
-  for (const candidate of packet.candidates)
+
+  for (const candidate of packet.candidates) {
     for (const contract of packet.contracts) {
       const key = `${candidate.id}:${contract.id}`;
-      if (!done.has(key))
+
+      if (!done.has(key)) {
         pending.push({
           candidate,
           contractId: contract.id,
           mandatory:
             mandatory.has(candidate.path) ||
             evidenceCandidates.has(candidate.id) ||
-            /(?:^|\/)(?:AGENTS(?:\.override)?|CLAUDE)\.md$/.test(candidate.path),
+            /(?:^|\/)(?:AGENTS(?:\.override)?|CLAUDE)\.md$/u.test(candidate.path),
           ranking: records.get(key) ?? null,
         });
+      }
     }
+  }
+
   pending.sort(
     (a, b) =>
       Number(b.mandatory) - Number(a.mandatory) ||
@@ -161,9 +187,11 @@ export function queue(input) {
       a.contractId.localeCompare(b.contractId),
   );
   const items = pending.slice(0, limit);
+
   const contracts = packet.contracts.filter((contract) =>
     items.some((item) => item.contractId === contract.id),
   );
+
   return {
     schemaVersion: 1,
     packetDigest: digest(packet),
@@ -188,4 +216,4 @@ export function queue(input) {
     meaning:
       "Only this batch's excerpts are shown. Remaining and unranked candidates remain pending; low priority never confirms irrelevance.",
   };
-}
+};

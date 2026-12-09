@@ -174,7 +174,7 @@
       "byteLength": 13030,
       "mode": "0644",
       "path": "skills/animated-readme-logo/SKILL.md",
-      "sha256": "9b7b9f43b2fe69e44f6b2b5fc6b5e0fca29b88d7d05e55f222d0d21274556790"
+      "sha256": "bd14ca1f28bd689ec7847f51526d8c0e080398f98cd17607bfcd7116e611be3c"
     },
     {
       "byteLength": 591,
@@ -249,40 +249,406 @@
       "sha256": "df39ae857ee2dfd2a55fd7945f17dc828c81707699bbae2fdb4ee3cd4fd69914"
     },
     {
-      "byteLength": 46012,
+      "byteLength": 2268,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/audit-readme-logo-assets.mjs",
-      "sha256": "7c010b9f3744d251a211a3c9a9991e479fff765305653cdbd70fc2a0c37b4362"
+      "sha256": "7a6ebe2b18af5bf55a5e77a0fc198ae506d303019f105392a04f7e54bf32d698"
     },
     {
-      "byteLength": 55930,
+      "byteLength": 5878,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/export-readme-logo-animation.mjs",
-      "sha256": "6d9a67c8fb5a2dd5cb2fa5006a87a045769a55fe933198765be4d96a724d9976"
+      "sha256": "f205cfc33db91d26bf2a791528809a38b6a40e092a394588f5cdde201c05c9a8"
     },
     {
-      "byteLength": 5994,
+      "byteLength": 3901,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/generate-readme-logo-snippet.mjs",
-      "sha256": "a83fe4174cb11c83ca602394506ee556882efdc76fbdd1ae2279dc8afa85a0d4"
+      "sha256": "915dadbe1df6117dba077d99cbfebf4ee1b7e079d90572f5162d911cc834aefa"
     },
     {
-      "byteLength": 4709,
+      "byteLength": 5019,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/inspect-animated-image.mjs",
-      "sha256": "7c2fc6a9c57ca53147358e42a6601a37e1dc71f18c77a1d281f6d97b9e6bd575"
+      "sha256": "538e01f63c659500b4760416bcd5026fc025af8fdae92938ecd9bae980d7c143"
     },
     {
-      "byteLength": 29757,
+      "byteLength": 1243,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/animated-gif-controls.mjs",
+      "sha256": "d3890b537b1474de04e4be2be1cbc322fadfb4a4e52387cc4d6947cf92e83689"
+    },
+    {
+      "byteLength": 851,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/animated-gif-sub-blocks.mjs",
+      "sha256": "b0353390d68bd97997b20580238d67d328d961a95fcaed672520da1285a965cc"
+    },
+    {
+      "byteLength": 7724,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/animated-gif.mjs",
+      "sha256": "120c5dc9676b2eb5faab12f0fd11d2d927f3deb4c1ffe570c37bac5d4e0b4946"
+    },
+    {
+      "byteLength": 1657,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/animated-image-checks.mjs",
+      "sha256": "6dbbc33e64bdcd1c4f01a578a82ec2e76c39776d75f587b85d638af0e51e90ab"
+    },
+    {
+      "byteLength": 3798,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/lib/animated-image.mjs",
-      "sha256": "6e0ed88a4cf068ec09038d6c0a8886f138d1c0ab8e12f1fdb87d74ecdf6832ef"
+      "sha256": "dcc6301056486178bcb60333f2227fdd1517c5d1de71ae727cec1bae342475c1"
     },
     {
-      "byteLength": 16666,
+      "byteLength": 1371,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/animated-png-chunk.mjs",
+      "sha256": "4ce7690613802b8e1861bb5784102df0c9665b532c48ad59cc14375111b3c745"
+    },
+    {
+      "byteLength": 1540,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/animated-png-frame.mjs",
+      "sha256": "750ef33f84e0c7c757015cff953a5fd58f03b1e914107b4f0acda074f09973d7"
+    },
+    {
+      "byteLength": 9020,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/animated-png.mjs",
+      "sha256": "5466c609d36f11cfb770d7c7b1adff9d0bb9f9346b623bd04b74b61343c5f110"
+    },
+    {
+      "byteLength": 1293,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/animated-webp-header.mjs",
+      "sha256": "2a5ba29fbdeb7eb9e7c3fdba34b56ab25994ede55bbc2a6436ca185136def509"
+    },
+    {
+      "byteLength": 1315,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/animated-webp-result.mjs",
+      "sha256": "1b91c47167373efb7674747562d73fbc8dedcf867c2ac643600fe00e54c7618b"
+    },
+    {
+      "byteLength": 7955,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/animated-webp.mjs",
+      "sha256": "dff360e0f871c08c670699d18da8a0148dbfc45ca061f228f05eac9999da8638"
+    },
+    {
+      "byteLength": 1924,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-asset-uses.mjs",
+      "sha256": "81ae89b5e7cc98cdbc7a0936b5d6d96b144651064b47fde79029bcead9fce3b0"
+    },
+    {
+      "byteLength": 3859,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-assets.mjs",
+      "sha256": "44d78689ebab6e9b7f36fb99572d54dcbaddfbd95034739b1032e33c26809551"
+    },
+    {
+      "byteLength": 2394,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-block-findings.mjs",
+      "sha256": "c3f93acaf62c20c984c3ef33ba0dc7a21aec0a8e53996ae7af49d1e4a0095507"
+    },
+    {
+      "byteLength": 452,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-errors.mjs",
+      "sha256": "ebab1efe116a1bfc07f8dbac9d52b34c4fefb6cb170a2fbab9491ac63bca1ad5"
+    },
+    {
+      "byteLength": 1204,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-files.mjs",
+      "sha256": "07da6219572c2cd19eefa6cb02dff16283fb58b3cc901e996d4c4dc0bdea0e48"
+    },
+    {
+      "byteLength": 1017,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-format.mjs",
+      "sha256": "afc9949a90be3495106248db053b0f660bd1774dc5abad342ceca61f3075f795"
+    },
+    {
+      "byteLength": 2050,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-html-attributes.mjs",
+      "sha256": "a665a418403d8797a5e864b9bb2bc05995cf265660b0ddc9ac32ff1babec3d2d"
+    },
+    {
+      "byteLength": 3557,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-html-scan.mjs",
+      "sha256": "bbab35e61b24966ea6bb8d98d02c6953ca926b3a58e31708b9c5aaa952b9c674"
+    },
+    {
+      "byteLength": 3221,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-image-blocks.mjs",
+      "sha256": "a992445c1434b48bde88d0e9faf60b20ca3ca69332e7fa81df049ca57a741786"
+    },
+    {
+      "byteLength": 1741,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-image-definitions.mjs",
+      "sha256": "3fa02fd4148c61e44ad06b72ff2b9ea555aa6e6b8d274185543d0512cc0f8086"
+    },
+    {
+      "byteLength": 2370,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-input.mjs",
+      "sha256": "1b9e3c08687b38fbde510381d0657d8e5ee2cd520d7e87b39e660fc2eb87f415"
+    },
+    {
+      "byteLength": 3127,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-markdown-destination.mjs",
+      "sha256": "e0e3b7ce2833bdd346ebaacfd49a9474df4fe57f580376e6418acb6dc85289fd"
+    },
+    {
+      "byteLength": 514,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-markdown-fence.mjs",
+      "sha256": "ca4dfc1613de2d4212525f1474fbf2bb1dd3c13bc054430af02420bb744ceb78"
+    },
+    {
+      "byteLength": 3119,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-markdown-images.mjs",
+      "sha256": "aedf5351e27c66ee9e89d69d9e63cef2a637c5670716a4970a081cf777026f88"
+    },
+    {
+      "byteLength": 1140,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-markdown-inline.mjs",
+      "sha256": "85616659861a926e37c6319be90eaefb3393c47ad892850e8b79e73fab144ad2"
+    },
+    {
+      "byteLength": 4337,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-markdown-nonrendered.mjs",
+      "sha256": "23925f5290b685903d1526097297ed9c9b8320dc8ab30d3be07e3a0435d16664"
+    },
+    {
+      "byteLength": 4070,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-motion.mjs",
+      "sha256": "9a53af8a8f7d4ac59b5c05cbba8ccdcc808a87ac7ce198fda0eccfad11b89697"
+    },
+    {
+      "byteLength": 3349,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-path-resolution.mjs",
+      "sha256": "e401e7bfa0aa2c62f963a4ca2055bf131c01a9a4409474da2d50b576ed923da8"
+    },
+    {
+      "byteLength": 2522,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-paths.mjs",
+      "sha256": "fefd5e4df9cb109c61bbab2daa939dd05409fe7551f4a37056139cbb803e3c9e"
+    },
+    {
+      "byteLength": 866,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-ranges.mjs",
+      "sha256": "3ca3b8d47abb08f1c1e9e8afd6b53c9aee6724a3e35d097f3322b13cf042ece3"
+    },
+    {
+      "byteLength": 2206,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-report.mjs",
+      "sha256": "594bcc7d28ac34b7bbf43e637d0e5249f4b70a99d537206fc2143a84cc522f27"
+    },
+    {
+      "byteLength": 2087,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-srcset.mjs",
+      "sha256": "fb7e7805a5ff870d6291545f95c7fa5cd3ec086dd09c49cc29a0a5680ac23d6b"
+    },
+    {
+      "byteLength": 2133,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-svg-readiness.mjs",
+      "sha256": "edb062dbae5d5467dd65ae0d5369d7934c672fbb013b765c79aca5288c51cb46"
+    },
+    {
+      "byteLength": 2629,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-tag-findings.mjs",
+      "sha256": "e2b1a2f7a107bf88387e4ee74804274428123060530ebda49a5898d74ec0649c"
+    },
+    {
+      "byteLength": 82,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/audit-utils.mjs",
+      "sha256": "710286f4c27bdeaf0c0d5a0a2758b31207358471cafb32cf2531ad201367ad31"
+    },
+    {
+      "byteLength": 1786,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-bounded-read.mjs",
+      "sha256": "57a21aacb6c5b89d27d9f789e1c59b46820d12b5d13e8c3c4b6e25daf326869b"
+    },
+    {
+      "byteLength": 1832,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-cleanup.mjs",
+      "sha256": "ab1f7818a04bd2b4e1fae64aa23ef0e5e49eedbc59a81ae7e462862099964fb4"
+    },
+    {
+      "byteLength": 3049,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-cli-output.mjs",
+      "sha256": "b24a148111fbcbcd74d21fdf553e533a46739a9c30ab61b31d52e023d9701a3b"
+    },
+    {
+      "byteLength": 2019,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-cli.mjs",
+      "sha256": "d99836e2b7c51b957ddfa3ddc1ea2ba983026be524551442b8bd7242fae82aa3"
+    },
+    {
+      "byteLength": 1746,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-directory-child.mjs",
+      "sha256": "aa464456e3b20af8eddf6995b123d7ad3120d3c40b0c2716a901c36897ce7d51"
+    },
+    {
+      "byteLength": 2746,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-directory-handles.mjs",
+      "sha256": "cfbd443c2d80f0b242abfeace158eb27bd58e56d97403e2befcfa28dd8151a4a"
+    },
+    {
+      "byteLength": 311,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-errors.mjs",
+      "sha256": "a51bc521bce99f3abd4446630041afffb48f62314bf7a823cf20a748536101a8"
+    },
+    {
+      "byteLength": 1891,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-ffmpeg.mjs",
+      "sha256": "7b72bde1a5cdfb57159f75d56378cdb0df850cddab9a6001f7236487a2c73382"
+    },
+    {
+      "byteLength": 2074,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-frames.mjs",
+      "sha256": "5f1f09ed417adddbd2f609e84282cf7a6316c98cf1703d712ffc53e24b488dff"
+    },
+    {
+      "byteLength": 2643,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-image-validation.mjs",
+      "sha256": "050b977d0a745c0bac8c12e9cb0cc019dda8cb574eb7e114d509522baba1fc2a"
+    },
+    {
+      "byteLength": 5710,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-output-directories.mjs",
+      "sha256": "9c3a16fe1c09764c5325a0fbdc9c4792e9b193bef25ccb49ea7335cd2e818163"
+    },
+    {
+      "byteLength": 2382,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-output-path.mjs",
+      "sha256": "77acef8a9ff03a302fe385e6dbd0768eb6e3eb7c3d11e5db5cf0272b78dad540"
+    },
+    {
+      "byteLength": 2696,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-paths.mjs",
+      "sha256": "c66333b10a8a8ea5733ac709e729e0b9b2a62515636a7fbca6f4e43f4e6593da"
+    },
+    {
+      "byteLength": 2911,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-recipe-limits.mjs",
+      "sha256": "e22df6a3dd39c481ec6c1dda0000498ee532e63dc667bf3e36e13b6f04d226e9"
+    },
+    {
+      "byteLength": 3165,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-render-tools.mjs",
+      "sha256": "57c74588adc65689bca0b6c01a59a16b1726d3f0f60081f5a92d716c3d1b5ed3"
+    },
+    {
+      "byteLength": 3441,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-staged-files.mjs",
+      "sha256": "af09b0c2eaf1b6e9abbca536b46b326285401598d00b376a5105776eeb78fc54"
+    },
+    {
+      "byteLength": 2605,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-svg-attributes.mjs",
+      "sha256": "980c07669a3900800aff1da27de61b389f4865422a182646abe008d425dfe666"
+    },
+    {
+      "byteLength": 4134,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-svg-elements.mjs",
+      "sha256": "99ceb21cc692d306deb26ae69f64f8da06c6ddbc2c95227d1a94ef7ab70b44f9"
+    },
+    {
+      "byteLength": 2022,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-svg-entities.mjs",
+      "sha256": "fc97e554895a2ee32027f76171a342cda1a608ac04b0ac5522ab05466dd6c44f"
+    },
+    {
+      "byteLength": 2205,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-svg-input.mjs",
+      "sha256": "004dd0ce3cc4fbd9031caef5efa7ca0d908abaa727369c7ffd92e05630e84973"
+    },
+    {
+      "byteLength": 2638,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-svg-markup.mjs",
+      "sha256": "990d12b483216e01943d4accf2908717379b77b398238297e5fd354c93329410"
+    },
+    {
+      "byteLength": 4406,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-svg-tags.mjs",
+      "sha256": "489e53fed4338e2d2e8878319ea136a9daa04ea17db2c74c94ac38a898e74179"
+    },
+    {
+      "byteLength": 3619,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-svg.mjs",
+      "sha256": "bf5fd4d13059041235bab577d3bb44e5beddfa862e8905c8531da488fcd4cc7c"
+    },
+    {
+      "byteLength": 2011,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/export-transaction.mjs",
+      "sha256": "e8992a8a75f72ab6cdc42ecc4971758ef66381d09004a4c69514bb1f1d80fd63"
+    },
+    {
+      "byteLength": 2965,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/snippet-options.mjs",
+      "sha256": "9db0390fd4b57dc5d6c1b41b4ed4e8454bf79c644507b2745f0db421499f3556"
+    },
+    {
+      "byteLength": 2822,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/static-png.mjs",
+      "sha256": "f1e1152c20355d19f9bf630d575feac5e2542181a7a82e5eac37e71b2cac79c4"
+    },
+    {
+      "byteLength": 16075,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/lib/transactional-output.mjs",
-      "sha256": "acfbdbcec11a4b4d29ae362575b39f96e7ae0ad1bad154eaf3f3ceaf8e33bb94"
+      "sha256": "f435af881730cce5d5f390c6f3668c2a207c384468cd1638c19d25f7846b7614"
     },
     {
       "byteLength": 81730,
@@ -1989,28 +2355,70 @@
       "sha256": "8a5eda0c49fb6d340c5c4e8dfb3d49d012f4fc7325941776511da4364b5755b3"
     },
     {
-      "byteLength": 40317,
+      "byteLength": 2145,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/backup-arguments.mjs",
+      "sha256": "dda65765b7f4bf1134d55754cb62bc0be0cf9ce406d06aadd92bfc255454bb46"
+    },
+    {
+      "byteLength": 3420,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/backup-cli-support.mjs",
+      "sha256": "a9da30f437aaf78d15da20fc3d45835976a256a5e1002476dd319847d05c0baf"
+    },
+    {
+      "byteLength": 2108,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/backup-location.mjs",
+      "sha256": "6af80ca682b3a75a50462c597dabe17e55b07445187d9d66545a1d66b086b0a2"
+    },
+    {
+      "byteLength": 27131,
       "mode": "0644",
       "path": "skills/codex-memory-curator/scripts/backup-memories.mjs",
-      "sha256": "6dbaaa80640185c231310b57475485e024e435fca2becb15110c3a2e8e87180f"
+      "sha256": "d3f2b1bd99f89b2efa11e56ee0c5c289019ee12d25cd98925abfe8effd68c609"
     },
     {
-      "byteLength": 4660,
+      "byteLength": 3732,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/backup-path-security.mjs",
+      "sha256": "079c05c2a7797a6cf9e845b4016e64eda8f350ec12f6869e1add4bacccda3df7"
+    },
+    {
+      "byteLength": 3314,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/backup-plan.mjs",
+      "sha256": "87a886c3d1e2a81ea1e90d3699157a5eb8ed4b43619dce75cd9f1834155f5b55"
+    },
+    {
+      "byteLength": 2499,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/backup-write-verification.mjs",
+      "sha256": "280fdfd867b8f39bec96f04528cd734d34aa011210b14f949b51239436d1d2cf"
+    },
+    {
+      "byteLength": 4868,
       "mode": "0644",
       "path": "skills/codex-memory-curator/scripts/inventory-memories.mjs",
-      "sha256": "6133c7cf8df3ff3f058fa8973dac02447222d8e0b0fc1603eb485363c68bd01a"
+      "sha256": "e91ef54ad33cc1ff3a1f6f9b86b2f73cf077326dd96236c26714442e3bacacf8"
     },
     {
-      "byteLength": 2729,
+      "byteLength": 2794,
       "mode": "0644",
       "path": "skills/codex-memory-curator/scripts/locate-memory-config.mjs",
-      "sha256": "5da766626cea162bd2309da6bd5e9fb85f4ba869bfe86830a9399b1c75b041ec"
+      "sha256": "1cdfd11102f828862c459c0841f061ba2f0d08f8fa756ee05fbe8e33466364e1"
     },
     {
-      "byteLength": 8800,
+      "byteLength": 5901,
       "mode": "0644",
       "path": "skills/codex-memory-curator/scripts/scan-memory-risks.mjs",
-      "sha256": "7751f4fe095618cd1ffed693325b4a04095fc7e18346e6699ff108c0d4cefcd3"
+      "sha256": "d4a2d5b713273312f9409b8a3e3c414cdeeed7765909fc7ec9288ec16019c4bf"
+    },
+    {
+      "byteLength": 3797,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/scan-reporting.mjs",
+      "sha256": "7d830a99a56a74b3cfdf0c6346b85cbb4ca080c24d814611c6074d2ec4e5faba"
     },
     {
       "byteLength": 8870,
@@ -2130,7 +2538,7 @@
       "byteLength": 13948,
       "mode": "0644",
       "path": "skills/drawio-diagrams/SKILL.md",
-      "sha256": "b26b0cb35aa196677d1abdea7a855f8e14cbbf67f425c58181e12d77a4dd91ed"
+      "sha256": "67c60d341a810d130a46b9481af6f0e5513a4a0dffa200cf3d12f364de08d950"
     },
     {
       "byteLength": 1308,
@@ -2313,52 +2721,238 @@
       "sha256": "6aaafdec0b1dd9b1d4f76a66e04c317d9d86761af8d31bff38f9873dc2db9d93"
     },
     {
-      "byteLength": 20646,
+      "byteLength": 585,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/drawio-base64.mjs",
+      "sha256": "358615450eab2f109ca13ad96044b62cac2551818c9e6f7b4853424788335033"
+    },
+    {
+      "byteLength": 573,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/drawio-catalog-fields.mjs",
+      "sha256": "a9ba95f294ab525040d9647339ae7d6419d4ccb8b8b59d5cc6de32ed817f20e5"
+    },
+    {
+      "byteLength": 1911,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/drawio-catalog-ranking.mjs",
+      "sha256": "cb4d87711c05f9927a8f78235423faded8b0e0d2977d4c811233529cc616b111"
+    },
+    {
+      "byteLength": 2187,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/drawio-cells.mjs",
+      "sha256": "837329997db1aa730d7cbe5334b585742527932fc3844ced25081780765f4eb1"
+    },
+    {
+      "byteLength": 2058,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/drawio-command-paths.mjs",
+      "sha256": "98dc994bd8c64f82f8dd3a17ebd523a39138b1bbcbd5701dcfe9225ab925fc81"
+    },
+    {
+      "byteLength": 2795,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/drawio-edge-geometry.mjs",
+      "sha256": "7628d09a812e2f5387c16cac418781989e2bffcbc3d0cdcb4d676588ae7ee4f1"
+    },
+    {
+      "byteLength": 2598,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/drawio-models.mjs",
+      "sha256": "e4e3812a7f13f92d3f6504d6f17c68584a552494890f5aa91ee496e36ccdfe1f"
+    },
+    {
+      "byteLength": 1632,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/drawio-search-arguments.mjs",
+      "sha256": "1f9a59093cdbd36eeed5eb09e5854eb9066a1066281b93810a4cbbe76281ad73"
+    },
+    {
+      "byteLength": 1456,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/drawio-search-tokens.mjs",
+      "sha256": "9ada049b4e45bcab65b220f79c401a1dbac3f8f624cb09f0c0055e5bff5488e4"
+    },
+    {
+      "byteLength": 3414,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/drawio-segment-clipping.mjs",
+      "sha256": "5adbdded611512a00e91559f905695dbe7d8c579c08066759d999baa5eb6d89a"
+    },
+    {
+      "byteLength": 5412,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/raster-browser.mjs",
+      "sha256": "5798361c0a322facf51c44b6e0a7c186041b2f00d9dec15f9a959f90edab132b"
+    },
+    {
+      "byteLength": 7610,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/raster-svg-safety.mjs",
+      "sha256": "7898c2c2c11c99880d3e8678661beb8e5d53ae261655eca505fa8e389a79f7f4"
+    },
+    {
+      "byteLength": 3742,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-artifact-file.mjs",
+      "sha256": "c83465065bef6e79ea8aca7735108398b55fe06d8c80d7e6cce55503711f5645"
+    },
+    {
+      "byteLength": 661,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-artifact-identity.mjs",
+      "sha256": "12bc8a8e5095f08e77b8bf91cdaff6fde8d13f9001759f5cfa4dd4f08196dd6c"
+    },
+    {
+      "byteLength": 1313,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-cli-arguments.mjs",
+      "sha256": "48b85bc6aca9d9f5852aaf143637f728f34cedabd6fd2148465e34ba42eb2fd5"
+    },
+    {
+      "byteLength": 3948,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-command-diagnostics.mjs",
+      "sha256": "4191b9d8ceef42c4f6407a40b2274ad160e784b19ee32424923594700ad5cb57"
+    },
+    {
+      "byteLength": 4534,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-command.mjs",
+      "sha256": "7d994d542a22e4f0bb1226ef007ab9894371ee1af177a5e7f75e3377326a7fe5"
+    },
+    {
+      "byteLength": 2239,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-discovery-diagnostics.mjs",
+      "sha256": "f2fdacb430fa0bee4b1a22e8a2faf4f0aec6feae0435f5862e87fc6a485d823b"
+    },
+    {
+      "byteLength": 5630,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-discovery.mjs",
+      "sha256": "724d769df60eba0a7b82be4f705362c615b852e97a7b2dd19950b138acc904ea"
+    },
+    {
+      "byteLength": 1648,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-executable-permissions.mjs",
+      "sha256": "1bb507f4431df952da8fbdca51780642f24ccd8c345a23241035d8511f5f70ff"
+    },
+    {
+      "byteLength": 3387,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-executable-prefix.mjs",
+      "sha256": "2910d2f0fbe8c251f244b4ad504164ca9fe1c9bfdff09941d5866725fa43f58f"
+    },
+    {
+      "byteLength": 2954,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-png-chunks.mjs",
+      "sha256": "92e52bbb35388b9abdab0f9fbbb59c1f27465aa90edbfd4f559c2756ae8e843c"
+    },
+    {
+      "byteLength": 6425,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-png.mjs",
+      "sha256": "a5fb4e5b79519dcbd6389fef11826402dedc7420340035c33753acb8792aa0c2"
+    },
+    {
+      "byteLength": 2773,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-svg-attributes.mjs",
+      "sha256": "944dfcfb49ae6f48b9e4d4ecfaf0c778bb007614137721f0fc90342fc020c4fd"
+    },
+    {
+      "byteLength": 2541,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-svg-declarations.mjs",
+      "sha256": "0986bbea2bf13f263ac878f4ebbabe28155fac6014c660cd651a632788363799"
+    },
+    {
+      "byteLength": 2449,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-svg-elements.mjs",
+      "sha256": "cd5b0419e64294948e5aa5e3fef98ac500bdb09d1c28ca2d0a2b52955f658946"
+    },
+    {
+      "byteLength": 1675,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-svg-parser.mjs",
+      "sha256": "caa92e741507032fbdf75c95b36e3a3bddec196bc36d4f4694fb4a96f03533ee"
+    },
+    {
+      "byteLength": 3133,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-svg-xml.mjs",
+      "sha256": "a11f5c37d1a258a59ffd29dd5258da6eac1220f1aeda6a4a16821133b4e3b98a"
+    },
+    {
+      "byteLength": 1684,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-svg.mjs",
+      "sha256": "aae48e76995da1b3715956c6b4d68371d4fc42e139bdddcb46ea9716f10dd2fd"
+    },
+    {
+      "byteLength": 6937,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/render-transaction-fingerprint.mjs",
+      "sha256": "7e2de0d83a3e68a10e49f1780e6c4f2e1e26ce7296251764e8b3f7dd6a7810bd"
+    },
+    {
+      "byteLength": 1628,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/resolve-command-path.mjs",
+      "sha256": "a5b75426a63931fb2a09a6b364d089f5c12019fee1d65c1628e059823cafdb5c"
+    },
+    {
+      "byteLength": 14090,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/lib/transactional-render-output.mjs",
-      "sha256": "4fda2d3a28574db141a48bde9e614bf4af4a5ad878abe604912b6e6c3c97cca7"
+      "sha256": "5cfa75a1ee6ba821f4c675916130cacf2998b84733f37e5c91748099c68b6a06"
     },
     {
-      "byteLength": 3075,
+      "byteLength": 3345,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/open-drawio-url.mjs",
-      "sha256": "af66325b1f3d3f3c7696a5adc15c4fda4f2d50743a42878fc98e55aacfc74054"
+      "sha256": "9f9a838f60d73b8792b07eb85a410b5469aeaef3f39815322372f6cd8c240b01"
     },
     {
-      "byteLength": 2189,
+      "byteLength": 2370,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/preflight-drawio-xml.mjs",
-      "sha256": "0adcd073a61c4d7142ba5c286f8104d2634ca05513d22d50de0b082700ff87c0"
+      "sha256": "a167874d4fcfe416520e6e2ff822cb98e2afae9f6e3e9d7b5f418d72a6779383"
     },
     {
-      "byteLength": 25262,
+      "byteLength": 21314,
       "mode": "0755",
       "path": "skills/drawio-diagrams/scripts/probe-drawio-toolset.mjs",
-      "sha256": "dd6e08c98a27c86fd214abc6d5abc555def0c48c39c90c46e7d2fe6cb46b64cc"
+      "sha256": "c37aa3eda6eb7db516216dd9fcd98612920f459da5651ee05bcd206f2c7c0823"
     },
     {
-      "byteLength": 20807,
+      "byteLength": 8383,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/rasterize-themed-svg.mjs",
-      "sha256": "9167e9655fcda2fafec4152d270041288e8478b0f47e340431a71b95b6875aa8"
+      "sha256": "256bf963d4326ed03768c82d81ea7f717dac26f59c39d5ccf85bc4f213950969"
     },
     {
-      "byteLength": 48776,
+      "byteLength": 11711,
       "mode": "0755",
       "path": "skills/drawio-diagrams/scripts/render-drawio.mjs",
-      "sha256": "9572ce889184daeeaa132dcc3242de18fbbb0ad04486eb40590319826e4c0c0f"
+      "sha256": "dd4ed6b0bbc831bba6a7dd1dbe608a8d561d2a6cc51c46479a28ea9a62a6c82f"
     },
     {
-      "byteLength": 7162,
+      "byteLength": 3132,
       "mode": "0755",
       "path": "skills/drawio-diagrams/scripts/search-shapes.mjs",
-      "sha256": "b9033769854424b8a6efca08fae592f7a7e80ceed3ed020013cdcb08588601ed"
+      "sha256": "574b144be1757cf6b0c2e0a13410a3d5983b954ff75bdd84c2756fb407c03f48"
     },
     {
-      "byteLength": 36661,
+      "byteLength": 23985,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/validate-drawio-diagram-rules.mjs",
-      "sha256": "a83f2e5b4abead47db96cceb14f7d5c64fececab64bf859e7f2d71bfd9c52b70"
+      "sha256": "4b49e36719b37c7d23f7643d538388eb45756ef216051a1bdcf2916f4e87cad8"
     },
     {
       "byteLength": 82242,
@@ -2502,7 +3096,7 @@
       "byteLength": 12797,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/SKILL.md",
-      "sha256": "890cb9a4042607caac0917c0030bf5fd0130a2acfe0a06c519fc9d2869dae8f4"
+      "sha256": "27c6d098bd4ef62caea0e9c9bc2dfd2f8627cdf228d095753a97c69d3d4b8d16"
     },
     {
       "byteLength": 488,
@@ -2637,40 +3231,136 @@
       "sha256": "baaae835e4cd2c3b9560f5a5e76dfb11f1f2253066e95fded75de5b5792abc27"
     },
     {
-      "byteLength": 3370,
+      "byteLength": 3419,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge.mjs",
-      "sha256": "5cd63a876031bdfab3fb277108c507adbe9af3e5a056a1ee64383f3648f527aa"
+      "sha256": "41cd96c3b08066b2c4c94823ddafcff498eb6ce7ddd921b7cf21231994b3de2d"
     },
     {
-      "byteLength": 15222,
+      "byteLength": 9158,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/apply-current.mjs",
+      "sha256": "c541ba5c28c19d5afc74ad98c6c6f77b5eabd858abcdfa86d2b25386a5c4d5c1"
+    },
+    {
+      "byteLength": 2879,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/apply-dependencies.mjs",
+      "sha256": "95561061d878935ce48a91223ecfa0c1116e66518ebf6f253bc211804f3062d8"
+    },
+    {
+      "byteLength": 2511,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/apply-plan-validation.mjs",
+      "sha256": "5ab4e3f5d95093cffbeb56102c087b633825ac5087ca26b43b09cdd4e9c381cc"
+    },
+    {
+      "byteLength": 833,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/apply-receipt.mjs",
+      "sha256": "e64650ce9786ff43c2758489d1b7c51ba5420ffa9bbe3d05789890f749e206dd"
+    },
+    {
+      "byteLength": 5300,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/apply-recovery.mjs",
+      "sha256": "7d3d43f52a1d434b03caafaee24c226b6cdfaf1c12e92efc648f3b8670e4ca60"
+    },
+    {
+      "byteLength": 13146,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/code-records.mjs",
-      "sha256": "cbe5efc792b9b72892186c82012765f42593913ca94fcac5d8715f03a640be34"
+      "sha256": "f950d2e6ce55112c95cc23fb16c34bab02d099c1a2f8e8f01857d064546925d2"
     },
     {
-      "byteLength": 7517,
+      "byteLength": 7040,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/git.mjs",
-      "sha256": "d1627b2aaac7961f357fac401fc3bfee6d25f64b7123688489c83c54078621e7"
+      "sha256": "a79e9a9b867b606f1bac68044a32274842dfd6af80bce1d0d2d24779143e6040"
     },
     {
-      "byteLength": 11043,
+      "byteLength": 3670,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/intent-item.mjs",
+      "sha256": "5911ff52ca4f9d25d1dd2d48a9407cacb9aeaa37eb45978880fc4ec087116408"
+    },
+    {
+      "byteLength": 2505,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/intent-lineage.mjs",
+      "sha256": "a24370a049bb95e0d144174adeace99ac55769651971f71b129f23aa0ea4bb38"
+    },
+    {
+      "byteLength": 2947,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/intent-material.mjs",
+      "sha256": "1b08a5cb42790400fccd94fc6f3def275d29d57c640e992a9580e6ab149f54ff"
+    },
+    {
+      "byteLength": 4898,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/intent-validation.mjs",
+      "sha256": "c92d9a45b2f3840b4a28d44221a61d61a208f1c55fbcbe4ae48fc50c1563bf1a"
+    },
+    {
+      "byteLength": 11462,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/karakeep.mjs",
-      "sha256": "da9200fba5d8aa25357880eb9412a57d3c90470a0c0afb5fcb2f235d55dd7227"
+      "sha256": "694a081f8fe2c3cac54cf2553badc2f7683e368fbae090904d38ef5cda2ffd8e"
     },
     {
-      "byteLength": 48648,
+      "byteLength": 2512,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/managed-provenance.mjs",
+      "sha256": "6ff8f392434cffd7cea0976258603b1e6b8400e9b50488e78a4fae180ffd3773"
+    },
+    {
+      "byteLength": 3072,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/plan-dependencies.mjs",
+      "sha256": "20c1dd704cc3518348f3d325c2080e54ce4b2ff69cf24ca216a783e17ee08dcb"
+    },
+    {
+      "byteLength": 2152,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/plan-item.mjs",
+      "sha256": "90f6703151b44c7074b12e54da20393cf2cc1246f35901e96a8a702eb51a8cd2"
+    },
+    {
+      "byteLength": 2095,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/plan-retirement.mjs",
+      "sha256": "64977ae666b20b84cdaedf8cb2097301eebe178cc055992dc8cea73754747d11"
+    },
+    {
+      "byteLength": 5242,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/policy-constraints.mjs",
+      "sha256": "f477ecba89971e5478bc8080a7e34b9cab95f4c0431cc1087b5c9c2befc9fd29"
+    },
+    {
+      "byteLength": 16333,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/reconcile.mjs",
-      "sha256": "b2208a321b3e8b3f2a62d34e3c12322581b8a8fffadd01c470da1ed10a658fe2"
+      "sha256": "97e4e9507692ad0a94acf65c8d080a789e59cf642d9dfebd55e839f725f4b210"
     },
     {
-      "byteLength": 11030,
+      "byteLength": 1265,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/snapshot-validation.mjs",
+      "sha256": "f9b8b301eeb1bb2243fd257cff2170d6482fe93675cb66979cacb347985cfc6b"
+    },
+    {
+      "byteLength": 1255,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/source-evidence.mjs",
+      "sha256": "d47eb01f06c39fd3242b07aac721fdde1b595ed53acac3e044f59e9990fd1400"
+    },
+    {
+      "byteLength": 7417,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/state.mjs",
-      "sha256": "11fb31425eb8a20eae3d9032b9bb91eafbd5de31fd237ea208f5414bcb06601d"
+      "sha256": "c7ea1421493a73cdef52cc3dc19a17c72deb2e3b394f548b285795ccdc64bd3c"
     },
     {
       "byteLength": 1607,
@@ -2760,7 +3450,7 @@
       "byteLength": 11772,
       "mode": "0644",
       "path": "skills/visual-reports/SKILL.md",
-      "sha256": "869ba97eec6801b8b0773e56ed5eb629b131448d23ded685c2828a7f94c467d2"
+      "sha256": "24df3fb012b9d4842e25d23ae43c75ba4978a709520f41bad297b12396d00103"
     },
     {
       "byteLength": 779,
@@ -2781,10 +3471,10 @@
       "sha256": "ace27f4364687204f9e4685f01cfbe0d8ff2fe6f2432a5e414aefc085a356539"
     },
     {
-      "byteLength": 7036,
+      "byteLength": 7400,
       "mode": "0644",
       "path": "skills/visual-reports/assets/graphite-grain/configurator.mjs",
-      "sha256": "285a715f253e0f11e5d8e6d7aac1fb9882c1855cd0cc23928dd218b0e4cb0034"
+      "sha256": "c6085d363394586b493daca7e365c62a84faafb32404a791b3afd8c259b493a6"
     },
     {
       "byteLength": 4343,
@@ -2805,16 +3495,82 @@
       "sha256": "09ea93fcdf0f603e4e7be6be10b14af13dd0e50d2618f77f5243f5b0221d345a"
     },
     {
-      "byteLength": 3493,
+      "byteLength": 3987,
       "mode": "0644",
       "path": "skills/visual-reports/assets/preview.js",
-      "sha256": "64ed50fb4d1c343cfe5e0f35572471d9c32bfa6eaebcb34703d48ce33b016ee3"
+      "sha256": "c19632059ca2dea05867395be26ac116c348146e024e2267673e6bab37e36263"
     },
     {
-      "byteLength": 19665,
+      "byteLength": 3269,
+      "mode": "0644",
+      "path": "skills/visual-reports/assets/report-browser-exports.mjs",
+      "sha256": "d05239d7b2c8a9282bcc1f63c65a5631e519c9bb1e83ed11589de93200eab01f"
+    },
+    {
+      "byteLength": 2760,
+      "mode": "0644",
+      "path": "skills/visual-reports/assets/report-editors.mjs",
+      "sha256": "188af04660c8ea61a8463c5a83486fa4d3cba7502f0d4dc5b4f257f4d2ec0d5e"
+    },
+    {
+      "byteLength": 4724,
+      "mode": "0644",
+      "path": "skills/visual-reports/assets/report-presentation.mjs",
+      "sha256": "c116d2dac32a97b23352e28a55865050c127fd229e50f3e963405e7939108e70"
+    },
+    {
+      "byteLength": 1890,
+      "mode": "0644",
+      "path": "skills/visual-reports/assets/report-preview-bridge.mjs",
+      "sha256": "a254c56d47bb12b4fa10298e2bde8c3d3a42d254e2d027344ea8cb14ef129f03"
+    },
+    {
+      "byteLength": 3542,
+      "mode": "0644",
+      "path": "skills/visual-reports/assets/report-recipe-comparison-data.mjs",
+      "sha256": "ee9409b14816a2f7b6c3ebdab737a57f587fdf33ad6da2d7b999c063cbce2fcd"
+    },
+    {
+      "byteLength": 2528,
+      "mode": "0644",
+      "path": "skills/visual-reports/assets/report-recipe-delivery-data.mjs",
+      "sha256": "6f497549d55a46a52f1b624b7583fdacba8a8e539ce8676e777614ff7e8c8f3e"
+    },
+    {
+      "byteLength": 279,
+      "mode": "0644",
+      "path": "skills/visual-reports/assets/report-recipe-section.mjs",
+      "sha256": "ad9edeb5c5ed4f616fc5d212b27949efa066c99de4850dd1a4cb1be492f09cf6"
+    },
+    {
+      "byteLength": 1964,
+      "mode": "0644",
+      "path": "skills/visual-reports/assets/report-recipes-analysis.mjs",
+      "sha256": "a393287711b7d50391c3c9858c1d3f737ee710a7641473fd7a203f26dcfbf5bf"
+    },
+    {
+      "byteLength": 3400,
+      "mode": "0644",
+      "path": "skills/visual-reports/assets/report-recipes-delivery.mjs",
+      "sha256": "e31483835b64384c702248f14f43d2c037796cc6d4c3a4599f47b52c745f6666"
+    },
+    {
+      "byteLength": 2176,
+      "mode": "0644",
+      "path": "skills/visual-reports/assets/report-recipes-editors.mjs",
+      "sha256": "2e541d90c6a9c7a427e09322a11d9fdbd9e40c2bda6df4d75ff0721396384a11"
+    },
+    {
+      "byteLength": 3367,
+      "mode": "0644",
+      "path": "skills/visual-reports/assets/report-recipes-explanation.mjs",
+      "sha256": "b3a2854552e2964964d1e977f0c67062179bb75854ebc6242d43290f785d02ae"
+    },
+    {
+      "byteLength": 3374,
       "mode": "0644",
       "path": "skills/visual-reports/assets/report-recipes.mjs",
-      "sha256": "9c1be070642545f686a4dcc9984e0d3d7db6cb195fe8d21f6392efcf2f84ba3d"
+      "sha256": "80774ffd01093a19a0fce2dd521a5e53731defae9635bd17f4763e88a4fab095"
     },
     {
       "byteLength": 16744,
@@ -2823,10 +3579,10 @@
       "sha256": "493b47dc54e798bc17e5fe5edd665913d26778236d01ddace503175ce9761874"
     },
     {
-      "byteLength": 24505,
+      "byteLength": 3815,
       "mode": "0644",
       "path": "skills/visual-reports/assets/report-runtime.js",
-      "sha256": "58034c205245506d812161bab3ed56b11349feb107e1dd10a2ba815171dd1b9f"
+      "sha256": "56e80bb533f97fdd962475b124dd3053514cf12d0508aeb1d7ade1db2cfcf9b6"
     },
     {
       "byteLength": 14431,
@@ -2835,16 +3591,34 @@
       "sha256": "f135cb727d6316a3d715ae8da9e7d681fc3861eebf4a385700b174682421f5a9"
     },
     {
+      "byteLength": 5037,
+      "mode": "0644",
+      "path": "skills/visual-reports/assets/report-snapshot-controls.mjs",
+      "sha256": "7e03dbfdd01d1d439c3f73b5b8cb956736cc2288a8bcd9357668bc30ff656cb7"
+    },
+    {
+      "byteLength": 2123,
+      "mode": "0644",
+      "path": "skills/visual-reports/assets/report-table-interactions.mjs",
+      "sha256": "2268e5261afaac22232b7a6648bc0cee61332bae893627eee338aaca16670977"
+    },
+    {
+      "byteLength": 2704,
+      "mode": "0644",
+      "path": "skills/visual-reports/assets/report-topic-navigation.mjs",
+      "sha256": "b75536576f65f445440b5f0a995695b359c04b6b7add6d51fa55739a6fdd1b52"
+    },
+    {
       "byteLength": 114402,
       "mode": "0644",
       "path": "skills/visual-reports/assets/vendor/NOTICE.txt",
       "sha256": "e54b94f0927a9c1e021b121182b570ac04144fd47401116fbb45995d42ded4c4"
     },
     {
-      "byteLength": 1773599,
+      "byteLength": 1773706,
       "mode": "0644",
       "path": "skills/visual-reports/assets/vendor/generator.mjs",
-      "sha256": "fc8e59238c4357fe3018ad7a5778e45d3ec01a036fc56448a0eab2afac425b19"
+      "sha256": "eae4495acb7a50194efbbd3c15daa801f72f11f377052e2297049cd68e91e289"
     },
     {
       "byteLength": 2263,
@@ -2856,7 +3630,7 @@
       "byteLength": 19360,
       "mode": "0644",
       "path": "skills/visual-reports/assets/vendor/manifest.json",
-      "sha256": "958ce295b2751ef75ad5c6efe726fa168e769323f1d2d8547c963c03a01df07a"
+      "sha256": "6df1f5920dfa8a804759315b2aca6bdae5ebef5a0a19d3012af238e7f506fc02"
     },
     {
       "byteLength": 4966,
@@ -2907,10 +3681,10 @@
       "sha256": "0396d116fdb717e695adff6599fefd70e84a8e93c31c33335ee7133969370e79"
     },
     {
-      "byteLength": 2218,
+      "byteLength": 2459,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/benchmark.mjs",
-      "sha256": "fdab7787996fee727dff4edf2b70b8a88f40c7553f029c0107d5d430c7574c3c"
+      "sha256": "e25a5beb17dc175396b4f32b385d77509829b2cf938e02dd4b6486344f3b2629"
     },
     {
       "byteLength": 9410,
@@ -2919,76 +3693,286 @@
       "sha256": "194e255694a6b143e63841f5f133f12a3f768cfc8390f05f0d7c23f7cf82aa90"
     },
     {
-      "byteLength": 4151,
+      "byteLength": 4691,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/export-assets.mjs",
-      "sha256": "754d7e6815b956f61558c35aebd2924cba7cd10e0863e7b4b1a266285e9a1dbd"
+      "sha256": "0aa975ae1e02562dcab1ecf33a0517d9c5532218773fec8bca1dbe1f6bf7c371"
     },
     {
-      "byteLength": 22236,
+      "byteLength": 2347,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/blocks-v2.mjs",
-      "sha256": "b4d7b6da90a17dfc22781c7e1168539e77ecf8da4d9e245a284b9a2f88d62469"
+      "sha256": "2329b113b9e50711f59e6dfda8393934f0b5acb05942c1ae42fdd26c2bec67d9"
     },
     {
-      "byteLength": 3818,
+      "byteLength": 4394,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/cli.mjs",
-      "sha256": "a0eaf0b0e68497f296a0895dba2ffcfc672f69a8a0a5183ee67307639a311fbf"
+      "sha256": "6aaa2bbf25e849f473291e10dfc05e90da866c227d6532e4486fb2acea239a89"
     },
     {
-      "byteLength": 1684,
+      "byteLength": 2268,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/export-path.mjs",
-      "sha256": "274c3fb2fba4e6e2147530a82db68f11dedc8e2a3259913892819334d5da6392"
+      "sha256": "c600fb736963117d46b92bc764e713c4f451d8320f91072eea448b5d9bd0be60"
     },
     {
-      "byteLength": 472,
+      "byteLength": 817,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/generator-entry.mjs",
-      "sha256": "f038c1928f91cedfae11ff213bb39873821e54fdbd4510f0b59f004b8180e7fc"
+      "sha256": "f895c8432c584f3834a4f110cef70392546155f79646d4af3783da34c630180d"
     },
     {
-      "byteLength": 10062,
+      "byteLength": 2537,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/markdown-chart-input.mjs",
+      "sha256": "e9791d0344900e418ba2e6dab5ba83296756e745164d2252c613fc99d0038143"
+    },
+    {
+      "byteLength": 2089,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/markdown-fields.mjs",
+      "sha256": "c20f4618db70d9435ed1b1acec5c84037caf379bf76cbb35e7fc7997335e9917"
+    },
+    {
+      "byteLength": 3044,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/markdown-input.mjs",
-      "sha256": "2d55bdecafdea35373cb4d7ffb359171a3eb90c53052b6a023b5057ee3c2e4ea"
+      "sha256": "193b109731492a232ace54c234c5574df90bc6f4bd77f7f2d9f5d532cf6cf53a"
     },
     {
-      "byteLength": 4977,
+      "byteLength": 1719,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/markdown-report-directives.mjs",
+      "sha256": "f47159106a5aac6ef1aebd847cfc5ede9223f395c16625e73232397dbb559333"
+    },
+    {
+      "byteLength": 3365,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/markdown-section-input.mjs",
+      "sha256": "9be7d6d02dfad694d47e9b74c40771427cefae54132db2404adfb336f7cdd17f"
+    },
+    {
+      "byteLength": 5653,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/preview.mjs",
-      "sha256": "f85717a87becce1c8b064efc08a763e819e5b8d4d5b4749005d2ccd720680137"
+      "sha256": "0e76ccab2be9dcc3bba50675c3cf88792eb901ccbae14e74e04a79536b78fadd"
     },
     {
-      "byteLength": 13729,
+      "byteLength": 9054,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-block-validation.mjs",
+      "sha256": "5dff45a427b375c1b423f5ed392d53a0dcbe9ece722dc2aa7336335d70de8647"
+    },
+    {
+      "byteLength": 1278,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-chart-domain.mjs",
+      "sha256": "3e634b3d0d4c523c9203ef3cb5bc07332167103a73c2529b1be2427071bc86d3"
+    },
+    {
+      "byteLength": 2652,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-chart-layouts.mjs",
+      "sha256": "66eaad94dc98a8de3bd3367c61f8954e758c1c9506dfbe48ce17cf62e0842e54"
+    },
+    {
+      "byteLength": 3950,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-chart-rows.mjs",
+      "sha256": "ba2fb29769b524caf8181049d88934ab946212bab489ba7b6e417323dfd35bbd"
+    },
+    {
+      "byteLength": 4211,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-chart-validation.mjs",
+      "sha256": "323e94bedd0607a012baf70822fdba8874770b11658ff4d9f1ce27b8ef1641f3"
+    },
+    {
+      "byteLength": 2904,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-extra-validation.mjs",
+      "sha256": "7eab40d752e8abf1c25029c6607cb613c640541daeaf1cd7df6156e0a4bede64"
+    },
+    {
+      "byteLength": 1570,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-field-validation.mjs",
+      "sha256": "1b00cc8967db88f6ba3511802ebda61d3baafea2d91d3076084dc15ee87928a8"
+    },
+    {
+      "byteLength": 7619,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-html-blocks.mjs",
+      "sha256": "810bd171c55ac83d03cd11df57921d2db983034229d8fbeb67268da4402850b7"
+    },
+    {
+      "byteLength": 3013,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-html-chart.mjs",
+      "sha256": "f40bf99ed8c55722c360d128d4267d33a4d164bf00f2eb601ae617157f80f4c1"
+    },
+    {
+      "byteLength": 4489,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-html-data.mjs",
+      "sha256": "39e443bb77b9ea28a8471b473a33ee6a72564efbdcc814b4e05e5f3a7bc2c3eb"
+    },
+    {
+      "byteLength": 4263,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-html-document.mjs",
+      "sha256": "fa4ba8f8beeee2bd3b22fa6ef16a1d9850d2065f22cccc83a89f82ea5a10f8fd"
+    },
+    {
+      "byteLength": 2914,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-html-extra.mjs",
+      "sha256": "0f6aee5d89b7d161913e72a44db002da9ffc60902b04581251cfe41f10a01c94"
+    },
+    {
+      "byteLength": 732,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-html-primitives.mjs",
+      "sha256": "4f18ef88ca67b7b9e311f32f3ec922a86e57c4c988d59d848f1ce2ba47f321f5"
+    },
+    {
+      "byteLength": 3176,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-html-runtime.mjs",
+      "sha256": "9d10507dc11dcd5d703ba53788e11036b1db94f340c897cd35598b76eb7b945f"
+    },
+    {
+      "byteLength": 2930,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-image-validation.mjs",
+      "sha256": "722faee4c9f5b7b74811e529cb166dcd6cc43705636dcf11afb731c5105c980e"
+    },
+    {
+      "byteLength": 2813,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-json-validation.mjs",
+      "sha256": "f660230c13a0b1104373dc24872a51ce7b926a5a7c4abc29a3edb2b994c94018"
+    },
+    {
+      "byteLength": 8204,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-markdown.mjs",
+      "sha256": "b4e7347f5724ae7ae511c21aea449cd6e3bec62d2f98bcf6133defa1b3af89c9"
+    },
+    {
+      "byteLength": 3409,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-metadata-validation.mjs",
+      "sha256": "f75d65249f216ff172887773af4fe1afd4635d1201509a827431e07d3f9f12b5"
+    },
+    {
+      "byteLength": 1984,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-renderer-command.mjs",
+      "sha256": "09e78efdaf6676d059e8c1e2e820d891eda01877e2007cc6c5e29316421e36e0"
+    },
+    {
+      "byteLength": 1432,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-schema-values.mjs",
+      "sha256": "e1d5ec1692a6e266c69a245b71a44b9dd4b9dd18149ad7acf6587fa591a5fd7b"
+    },
+    {
+      "byteLength": 4260,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-state-edits.mjs",
+      "sha256": "c883fe7e35cc9259cca697b18afda532b927763ddf1d76b5e0500805f9950cdb"
+    },
+    {
+      "byteLength": 772,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-state-values.mjs",
+      "sha256": "339f2714f6eb7db353965368330ffb21589db649cdf0ea9ab5db88239946c85f"
+    },
+    {
+      "byteLength": 2121,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/report-state.mjs",
-      "sha256": "2e7f0bfbeccdeef58cf89a40e2037660fc757a62454229d245bb31672e4f98a6"
+      "sha256": "5af82bf36b3f3dcb676b45d3a875bc6f3f39752d8204c72819089ac3f815c36a"
     },
     {
-      "byteLength": 7141,
+      "byteLength": 2527,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-store-files.mjs",
+      "sha256": "87a58b397e68f1254d4331c3e2c300e3f773aa0fb2bcb4ac972b503c30d6df2f"
+    },
+    {
+      "byteLength": 3183,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-store-publication.mjs",
+      "sha256": "5780b99f436e45459bd60c2f1f25ee85fb690530104953aef1803ef4514231e3"
+    },
+    {
+      "byteLength": 4503,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/report-store.mjs",
-      "sha256": "3a83b5595f2baa92a33499064b157c2afaca0f1bad54d974c455930ef0b893b9"
+      "sha256": "feb3fb0708909af3161ff2b9d59d0086c03073c8b867a7d9305a42c5712d7a68"
     },
     {
-      "byteLength": 4771,
+      "byteLength": 941,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-svg-validation.mjs",
+      "sha256": "9755a3a4c5d8a460ad3f49810f641cf54f82b0b14646ab72c9693b357ec4dd98"
+    },
+    {
+      "byteLength": 4377,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/report-topic-view.mjs",
+      "sha256": "fcb8f50330647efe7e668cec9635abdfb209ae3de2c7b45efab36b1f59e96e6d"
+    },
+    {
+      "byteLength": 4818,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/templates.mjs",
-      "sha256": "a769bc45c86f966b0a078e2045f0eafd1003adf2f76e87ea2782c2e4c561642a"
+      "sha256": "dbed4c642fd73b207a7a3bc5b090111e88475cff850be3501eb8da829cabda4b"
     },
     {
-      "byteLength": 41009,
+      "byteLength": 6034,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/render-report.mjs",
-      "sha256": "1c3bae8dea15d6a3149c49f7693ef4c78d02c19ff12788c942de1887a4398df7"
+      "sha256": "bcd912595b50ee40c623d594c36797814ea1f42534e308d60baecd9a2343df53"
     },
     {
-      "byteLength": 26007,
+      "byteLength": 2427,
+      "mode": "0644",
+      "path": "skills/visual-reports/tests/browser-cdp.mjs",
+      "sha256": "1695d9eded95e57181b6d322b05c680e09bec818c71b3dd8521e21ff3973317d"
+    },
+    {
+      "byteLength": 3810,
+      "mode": "0644",
+      "path": "skills/visual-reports/tests/browser-delivery-editors.mjs",
+      "sha256": "42e92ae3d274df990cab02560c4436093305118ec38c5b6e9ec40e440384a28f"
+    },
+    {
+      "byteLength": 5337,
+      "mode": "0644",
+      "path": "skills/visual-reports/tests/browser-delivery-exports.mjs",
+      "sha256": "efcf6b7fff1aad0e0f8ecfd2133c3c1259fad8fad0f09c1b3550fa956041e314"
+    },
+    {
+      "byteLength": 2961,
+      "mode": "0644",
+      "path": "skills/visual-reports/tests/browser-delivery-files.mjs",
+      "sha256": "3e15936d2e4f7a0e2c746699c689d6670310189ba8e42b30880b88e1f98fff9b"
+    },
+    {
+      "byteLength": 6432,
+      "mode": "0644",
+      "path": "skills/visual-reports/tests/browser-delivery-preview.mjs",
+      "sha256": "99f2449ec3737361cf1e52b3337f90f462fde937716e46976e07e374aa372acb"
+    },
+    {
+      "byteLength": 9693,
       "mode": "0644",
       "path": "skills/visual-reports/tests/browser-delivery.mjs",
-      "sha256": "8de2470ce21d6c3e80d455db07e132338985f26dac85203a492bd58c13e9172e"
+      "sha256": "604446313830ac9629ad698876ac42e7e574f7562cefa29ee2b3d0a89b815218"
     },
     {
       "byteLength": 15887,
@@ -2997,46 +3981,88 @@
       "sha256": "d0035ec0ead44c570a1c88c39a93a7c30212c5c0cd7ec37efdaa7569553706a2"
     },
     {
-      "byteLength": 21624,
+      "byteLength": 2679,
+      "mode": "0644",
+      "path": "skills/visual-reports/tests/browser-topics-controls.mjs",
+      "sha256": "ab17d9dbcae8d83ffefbca1bd77c68dc9d5b2ab77aca28d7f44f972f3a1e1607"
+    },
+    {
+      "byteLength": 6059,
+      "mode": "0644",
+      "path": "skills/visual-reports/tests/browser-topics-exports.mjs",
+      "sha256": "e53923aea367901e12310182098bb66bf04bbec8efcfe206f0a3e3ba52d49b34"
+    },
+    {
+      "byteLength": 2845,
+      "mode": "0644",
+      "path": "skills/visual-reports/tests/browser-topics-responsive.mjs",
+      "sha256": "cfc4af7da1b84f8180d4fed17d197ecbe162943277c36aac0407b620da959109"
+    },
+    {
+      "byteLength": 11735,
       "mode": "0644",
       "path": "skills/visual-reports/tests/browser-topics.mjs",
-      "sha256": "3b76d891aceb06fe63e5f163877298202d844021af5011c3b8f03dc5fb6f6701"
+      "sha256": "d9c8acc9dae3cedb5bd4140f139df0eb75b85bb26718e92f7a6eac60357aaa32"
     },
     {
-      "byteLength": 5077,
+      "byteLength": 5133,
       "mode": "0644",
       "path": "skills/visual-reports/tests/cache-icon.test.mjs",
-      "sha256": "6238f4683df9b2143911103b2d8ba830392dad85e9717cfe8e98c6926ec56617"
+      "sha256": "0841b102b923023a805f1e63f63d4f0a5ce8704fb1330badbb354ab0b8049875"
     },
     {
-      "byteLength": 5604,
+      "byteLength": 5984,
       "mode": "0644",
       "path": "skills/visual-reports/tests/export-assets.test.mjs",
-      "sha256": "d634cf67b1a472b0dc3b07435bddb4bc089a8da902b517b2950db6135097b3fe"
+      "sha256": "fc558acff392b5269aa4e85d67882cebed8f5e982e187130c2526ea60628f4ef"
     },
     {
-      "byteLength": 14636,
+      "byteLength": 15135,
       "mode": "0644",
       "path": "skills/visual-reports/tests/render-report.test.mjs",
-      "sha256": "1112b9b8a59c41dd2c83588d4de0e252d38fda96a03b7da1d0b07f5241a15523"
+      "sha256": "59dd21ae3fc5857fe55c798db6f10fdca3ee60ad712efbcb340ece434128c233"
     },
     {
-      "byteLength": 11935,
+      "byteLength": 12215,
       "mode": "0644",
       "path": "skills/visual-reports/tests/report-state.test.mjs",
-      "sha256": "07ff065e1237a631052beb812cb863157317ad3d834bd742aab8d693814c5181"
+      "sha256": "56521401d6f3b8d39699d78eb22eb751f7623b706eff679fb16f787f9baad076"
     },
     {
-      "byteLength": 6550,
+      "byteLength": 6863,
       "mode": "0644",
       "path": "skills/visual-reports/tests/topics.test.mjs",
-      "sha256": "0083e38e1dd5de6ce3bdc8f1e0ad58e543d56a5882f2a7089d273dd1c35c1845"
+      "sha256": "110e2627cad9aa61b9d80830df8e0366420b5ce2cfe2043d3e8e154a11b154b5"
     },
     {
-      "byteLength": 21600,
+      "byteLength": 1014,
+      "mode": "0644",
+      "path": "skills/visual-reports/tests/v2-bundle.test.mjs",
+      "sha256": "24eaa817883659a8948de49cff37b87e47463bb9ae83b1ada9d6209a364fcb2f"
+    },
+    {
+      "byteLength": 6049,
+      "mode": "0644",
+      "path": "skills/visual-reports/tests/v2-store.test.mjs",
+      "sha256": "7691493109d612596565d3f594a6be6847b766828964dea2626113f0061d4d63"
+    },
+    {
+      "byteLength": 3302,
+      "mode": "0644",
+      "path": "skills/visual-reports/tests/v2-timeline.test.mjs",
+      "sha256": "0cd00a4a3a7f28f3649f8fc92ff9a7dc6eafb79739b939e572b2e8d90ae54c5e"
+    },
+    {
+      "byteLength": 1490,
+      "mode": "0644",
+      "path": "skills/visual-reports/tests/v2-validation.test.mjs",
+      "sha256": "2736544eab18693a65d012b4bd94e0dec4470efe2a7a431a2c9333c359d1c8fc"
+    },
+    {
+      "byteLength": 13213,
       "mode": "0644",
       "path": "skills/visual-reports/tests/v2.test.mjs",
-      "sha256": "4a8e4b5edd9ed3abd4a36309a76c90d346bd9feff68c9ac4207f053602604593"
+      "sha256": "570aefc308e806c7a3d42c7b315bd1543c87a9780f1932a6bee62f1b7c769322"
     }
   ],
   "plugin": {
@@ -3045,5 +4071,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "e0084369c94645b5d45b108db1de4ff910ceee6337ddcdaeb0dfeef2ad5d41f4"
+  "treeHash": "7a15606a2619a3dc670cc31abb4a1ed1e4b6019c7bb28d3a6dbedbad1a26db94"
 }

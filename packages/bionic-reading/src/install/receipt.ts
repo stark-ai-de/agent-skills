@@ -3,7 +3,7 @@ import type { PreparedInstallation } from "./operation-types.js";
 import type { PlanRequest } from "./plan-types.js";
 import type { OperationReceipt } from "./state-types.js";
 
-export const conflictStatus = (code: string) => {
+export const conflictStatus = (code: string): "manual-required" | "not-installed" | "conflict" => {
   if (code === "unsupported-strategy" || code === "manual-required") {
     return "manual-required";
   }
@@ -17,7 +17,7 @@ const installedVersion = async (target: PreparedInstallation["request"]["target"
   return state?.installerVersion ?? null;
 };
 
-export const nextActions = (status: OperationReceipt["status"], request: PlanRequest) => {
+export const nextActions = (status: OperationReceipt["status"], request: PlanRequest): string[] => {
   if (status === "not-installed" && request.workflow === "update") {
     return [
       `Run bionic-reading setup --agent ${request.target.agent} with --config-root set to ${request.target.configRoot}.`,

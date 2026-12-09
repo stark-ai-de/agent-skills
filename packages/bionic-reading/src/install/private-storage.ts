@@ -1,8 +1,9 @@
+import type { Stats } from "node:fs";
 import { lstat, mkdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { runtimeRoot } from "./runtime-paths.js";
 
-export const entryAt = async (location: string) => {
+export const entryAt = async (location: string): Promise<Stats | null> => {
   try {
     return await lstat(location);
   } catch (error) {
@@ -36,7 +37,7 @@ const checkTempDirectory = async () => {
 
 // Older releases could leave traversable directories. Only trust a legacy
 // chain whose owner controls all writes. Never descend into another account's root.
-export const trustedDirectory = async (directory: string, legacy = false) => {
+export const trustedDirectory = async (directory: string, legacy = false): Promise<boolean> => {
   await checkTempDirectory();
   const entry = await entryAt(directory);
 
@@ -51,7 +52,7 @@ export const trustedDirectory = async (directory: string, legacy = false) => {
   return true;
 };
 
-export const prepareRuntimeRoot = async () => {
+export const prepareRuntimeRoot = async (): Promise<void> => {
   const root = runtimeRoot();
   await checkTempDirectory();
   await mkdir(root, { recursive: true, mode: 0o700 });
@@ -61,7 +62,7 @@ export const prepareRuntimeRoot = async () => {
   }
 };
 
-export const privateFile = async (location: string) => {
+export const privateFile = async (location: string): Promise<boolean | undefined> => {
   const entry = await entryAt(location);
 
   return entry?.isFile() && owner(entry) && safeMode(entry.mode);

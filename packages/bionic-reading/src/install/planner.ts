@@ -127,7 +127,14 @@ const withVersion = (prepared: PreparedInstallation, existing: InstallationState
   recordedVersion: existing?.installerVersion ?? null,
 });
 
-export const planInstallation = async (request: PlanRequest, host?: HostPlatform) => {
+export interface PlannedInstallation extends PreparedInstallation {
+  recordedVersion: string | null;
+}
+
+export const planInstallation = async (
+  request: PlanRequest,
+  host?: HostPlatform,
+): Promise<PlannedInstallation> => {
   const target = await normalizeTarget(request.target);
   const { existing, error } = await readOwnership(target);
   const prepared = await adapter(preferences({ ...request, target }, existing), existing);

@@ -5,10 +5,12 @@ import {
   validatePluginManifest as plugin,
   LIMITS,
 } from "../src/core.mjs";
+
 const example = {
   frontmatter: "name: example-skill\ndescription: Validate supplied metadata.\n",
   directory_name: "example-skill",
 };
+
 test("public skill metadata and optional fields", () => {
   assert.equal(skill(example).valid, true);
   assert.equal(
@@ -19,10 +21,11 @@ test("public skill metadata and optional fields", () => {
     true,
   );
   assert.equal(
-    skill({ ...example, frontmatter: example.frontmatter + "category: arbitrary\n" }).valid,
+    skill({ ...example, frontmatter: `${example.frontmatter}category: arbitrary\n` }).valid,
     true,
   );
 });
+
 test("required fields, types, directory rules and deterministic findings", () => {
   for (const input of [
     "{}",
@@ -36,9 +39,11 @@ test("required fields, types, directory rules and deterministic findings", () =>
     assert.equal(a.valid, false);
     assert.deepEqual(a, skill({ ...example, frontmatter: input }));
   }
+
   assert.equal(skill({ ...example, directory_name: "../example-skill" }).valid, false);
   assert.equal(skill({ ...example, directory_name: "other" }).valid, false);
 });
+
 test("reject unsafe YAML construction, malformed and multiple documents", () => {
   for (const frontmatter of [
     "[",
@@ -50,28 +55,33 @@ test("reject unsafe YAML construction, malformed and multiple documents", () => 
     "{}\n---\n{}",
     "x: !!js/function function(){}",
     `x: ${"[".repeat(30)}0${"]".repeat(30)}`,
-  ])
+  ]) {
     assert.equal(skill({ ...example, frontmatter }).valid, false, frontmatter);
+  }
+
   assert.equal(
     skill({ ...example, frontmatter: `${example.frontmatter}metadata:\n  note: '*literal'\n` })
       .valid,
     true,
   );
 });
+
 test("UTF-8 size, nesting and findings are bounded", () => {
-  assert.equal(skill({ ...example, frontmatter: "é".repeat(40000) }).issues[0].code, "input.size");
+  assert.equal(skill({ ...example, frontmatter: "é".repeat(40_000) }).issues[0].code, "input.size");
   assert.equal(
-    plugin({ format: "openai-native", manifest_json: '{"x":'.repeat(24) + "0" + "}".repeat(24) })
+    plugin({ format: "openai-native", manifest_json: `${'{"x":'.repeat(24)}0${"}".repeat(24)}` })
       .issues[0].code,
     "input.depth",
   );
+
   const findings = skill({
     ...example,
-    frontmatter:
-      example.frontmatter +
-      "metadata:\n" +
-      Array.from({ length: 150 }, (_, i) => `  key${i}: 12`).join("\n"),
+    frontmatter: `${example.frontmatter}metadata:\n${Array.from(
+      { length: 150 },
+      (_, i) => `  key${i}: 12`,
+    ).join("\n")}`,
   });
+
   assert.equal(findings.issues.length, LIMITS.issues);
   assert.equal(findings.truncated, true);
   assert.equal(findings.valid, false);
@@ -80,6 +90,7 @@ test("UTF-8 size, nesting and findings are bounded", () => {
     false,
   );
 });
+
 test("portable schema and dated OpenAI metadata rules have explicit boundaries", () => {
   assert.equal(
     plugin({
@@ -103,16 +114,20 @@ test("portable schema and dated OpenAI metadata rules have explicit boundaries",
     }).valid,
     true,
   );
-  for (const manifest_json of ["[", "[]", "{}", '{"name":"example","version":12}'])
+
+  for (const manifest_json of ["[", "[]", "{}", '{"name":"example","version":12}']) {
     assert.equal(plugin({ format: "openai-native", manifest_json }).valid, false);
+  }
+
   assert.equal(plugin({ format: "unknown", manifest_json: "{}" }).valid, false);
 });
 
 test("aliases fail at parsing even with otherwise valid skill fields", () => {
-  const output = skill({ ...example, frontmatter: example.frontmatter + "a: &a [1]\nb: *a\n" });
+  const output = skill({ ...example, frontmatter: `${example.frontmatter}a: &a [1]\nb: *a\n` });
   assert.equal(output.valid, false);
   assert.equal(output.issues[0].code, "input.parse");
 });
+
 test("OpenAI versions follow complete SemVer prerelease and build rules", () => {
   for (const [version, expected] of [
     ["1.0.0", true],
@@ -127,7 +142,7 @@ test("OpenAI versions follow complete SemVer prerelease and build rules", () => 
     ["1.2.3+..", false],
     ["1.2.3+", false],
     ["1.2.3.4", false],
-  ])
+  ]) {
     assert.equal(
       plugin({
         format: "openai-native",
@@ -136,9 +151,10 @@ test("OpenAI versions follow complete SemVer prerelease and build rules", () => 
       expected,
       version,
     );
+  }
 });
 
-test("Unicode skill names use normalized codepoints and directory agreement", () => {
+test("Unicode skill names accept equivalent normalized directory names", () => {
   for (const [name, directory_name] of [
     ["café", "café"],
     ["技能", "技能"],
@@ -157,6 +173,9 @@ test("Unicode skill names use normalized codepoints and directory agreement", ()
       name,
     );
   }
+});
+
+test("Unicode skill and directory names reject invalid characters and limits", () => {
   for (const name of [
     "Café",
     "𐐀",
@@ -175,6 +194,7 @@ test("Unicode skill names use normalized codepoints and directory agreement", ()
       frontmatter: `name: ${JSON.stringify(name)}\ndescription: Example\n`,
       directory_name: name,
     });
+
     assert.equal(output.valid, false, name);
     assert.ok(
       output.issues.some((i) => i.code === "skill.name"),
@@ -185,6 +205,9 @@ test("Unicode skill names use normalized codepoints and directory agreement", ()
       name,
     );
   }
+});
+
+test("Distinct normalized skill and directory names report a mismatch", () => {
   assert.ok(
     skill({
       frontmatter: "name: café\ndescription: Example\n",

@@ -9,7 +9,7 @@ export const check: (condition: unknown, message: string) => asserts condition =
   }
 };
 
-export const until = (condition: () => boolean, message: string) => {
+export const until = (condition: () => boolean, message: string): Promise<boolean> => {
   const deadline = performance.now() + 4000;
   const done = Promise.withResolvers<boolean>();
 
@@ -97,11 +97,11 @@ export const openReader = async (width = 706, theme: "light" | "dark" = "dark") 
     requests,
     clipboard: child.navigator,
     ...controls(doc),
-    async close() {
+    async close(): Promise<void> {
       await host.close();
       frame.remove();
     },
-    async setLocale(locale: "en" | "de") {
+    async setLocale(locale: "en" | "de"): Promise<void> {
       host.setHostContext({ locale });
       await until(() => doc.documentElement.lang === locale, "Host notification barrier timed out");
     },

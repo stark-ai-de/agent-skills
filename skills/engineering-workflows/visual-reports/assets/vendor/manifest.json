@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "builder": "Bun 1.4.2",
+  "builder": "Bun 1.4.5",
   "dependencies": [
     {
       "name": "@lucide/icons",
@@ -537,7 +537,7 @@
     "wallet"
   ],
   "files": {
-    "generator.mjs": "fc8e59238c4357fe3018ad7a5778e45d3ec01a036fc56448a0eab2afac425b19",
+    "generator.mjs": "eae4495acb7a50194efbbd3c15daa801f72f11f377052e2297049cd68e91e289",
     "icons.mjs": "560a33ad1643ade2ac48037b4d9db7c58492015b9aaea39899e5ba268885bbc7",
     "NOTICE.txt": "e54b94f0927a9c1e021b121182b570ac04144fd47401116fbb45995d42ded4c4"
   }

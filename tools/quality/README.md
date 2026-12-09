@@ -13,7 +13,6 @@ This is a partial migration of existing source. A passing baseline gate means no
 - New quality orchestration, configurations and governance test: no initial allowance.
 - Coverage: maintained JavaScript/TypeScript under the roots in `scripts/quality/scope.mjs`, including the separate review-video authoring workspace; generated/vendor/invalid-fixture exclusions remain explicit there.
 - Preserved protection: the existing `pnpm run lint` correctness gate remains blocking alongside the shared migration gate.
-- Exact capture counts and digest: `initial-capture.json`. It describes this initial migration, not future pruned baselines.
 
 ## Daily commands
 
@@ -25,7 +24,11 @@ This is a partial migration of existing source. A passing baseline gate means no
 | Apply selected fixes    | `pnpm run quality:fix -- scripts/example.mjs`    | Safe shared-policy fixes to explicit files; remaining diagnostics and selected-file regression status |
 | Run the full gate       | `pnpm run validate:quality`                      | Consumer tests, contract checks and full-source comparison                                            |
 | Commit an improvement   | `pnpm run quality:baseline:prune`                | Validated removal or reduction of existing allowances                                                 |
-| Keep native correctness | `pnpm run lint` / `pnpm run lint:fix`            | Existing native correctness-only gate / repair command                                                |
+| Check changed source    | `pnpm run quality:check:changed`                 | Read-only lint and format check for changed maintained source files                                   |
+| Verify the integration  | `pnpm run quality:doctor`                        | Installed tool versions, CI contract, baseline validity and lint source inventory                     |
+| Keep native correctness | `pnpm run lint`                                  | Existing native correctness-only gate                                                                 |
+
+The changed check includes staged, unstaged and untracked source files. Use `pnpm run quality:check:changed -- --base <ref>` to compare against a different Git revision (default `HEAD`). Lint regressions and formatting differences make the command fail.
 
 Replace example paths with maintained files. Reports accept multiple explicit paths. Fixes require at least one file and reject directories, outside paths, symlink aliases, ignored files and arbitrary Oxlint options before changing any source. Only Oxlint's `--fix` category is exposed; dangerous and suggestion fixes are not enabled. Review the source diff after fixing. A successful selected-file command does not replace the full gate.
 
@@ -57,7 +60,7 @@ Successful full checks identify **removed occurrences** and **lowered numeric al
 ## Upgrade and move workflow
 
 1. Keep the source revision fixed while comparing the old and proposed provider pins. Save the reports outside maintained source, and inspect changes by file, rule, normalized message and metric.
-2. Install the reviewed full SHA and its exact required peers; update the lockfile through pnpm. Preserve the original `initial-capture.json` as historical evidence.
+2. Install the reviewed full SHA and its exact required peers; update the lockfile through pnpm.
 3. Run the real consumer tests, full comparison, native correctness gate, formatter and a frozen install. Document the exact revision and results in this file or the change PR.
 4. For a file move, first resolve its inherited findings, then move it and prune the old path's allowances. A clean new path passes without carrying debt into a new baseline key.
 5. If an upstream message change or unavoidable move requires transferring existing debt, stop the ordinary upgrade and prepare a separate, explicit migration: old/new identity mapping, unchanged source evidence, bounded allowances, owner approval and rejecting tests. The current history guard intentionally rejects new identities; editing both source and baseline is not an approved transfer mechanism.

@@ -77,7 +77,7 @@ const registerReaderResources = (server: McpServer, uiDomain?: string) => {
   }
 };
 
-export const buildMcpServer = (reserve = reserveFormatting) => {
+export const buildMcpServer = (reserve = reserveFormatting): McpServer => {
   const handler = createToolHandler(pooledFormatMarkdown, undefined, reserve);
 
   const format = (args: Parameters<typeof handler>[0], context: ServerContext) =>

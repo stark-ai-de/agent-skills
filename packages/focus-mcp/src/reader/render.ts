@@ -156,4 +156,4 @@ export const renderSafeMarkdown = (
   markdown: string,
   document: Document,
   locale: "en" | "de" = "en",
-) => new MarkdownView(document, locale).children(markdownLexer.lexer(markdown));
+): DocumentFragment => new MarkdownView(document, locale).children(markdownLexer.lexer(markdown));

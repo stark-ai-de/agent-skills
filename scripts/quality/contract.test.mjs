@@ -40,7 +40,7 @@ const runFixture = (sources) => {
       const target = new URL(`../../${name}.config.mjs`, import.meta.url).href;
       writeFileSync(
         path.join(directory, `${name}.config.mjs`),
-        `export { default } from ${JSON.stringify(target)};\n`,
+        `import config from ${JSON.stringify(target)};\n\nexport default { ...config };\n`,
       );
     }
 
@@ -72,14 +72,20 @@ const commitHistoryFixture = (directory, baseline) => {
   git(["init", "--quiet"]);
 
   const manifest = git(["hash-object", "-w", "--stdin"], JSON.stringify(actual.manifest));
-  const allowance = git(["hash-object", "-w", "--stdin"], JSON.stringify(baseline, null, 2));
-  const quality = git(["mktree"], `100644 blob ${allowance}\tlint-baseline.json\n`);
-  const tools = git(["mktree"], `040000 tree ${quality}\tquality\n`);
+  let entries = `100644 blob ${manifest}\tpackage.json\n`;
 
-  const tree = git(
-    ["mktree"],
-    `100644 blob ${manifest}\tpackage.json\n040000 tree ${tools}\ttools\n`,
-  );
+  if (baseline !== null) {
+    const allowance =
+      baseline === "missing-blob"
+        ? "f".repeat(40)
+        : git(["hash-object", "-w", "--stdin"], JSON.stringify(baseline, null, 2));
+
+    const quality = git(["mktree", "--missing"], `100644 blob ${allowance}\tlint-baseline.json\n`);
+    const tools = git(["mktree"], `040000 tree ${quality}\tquality\n`);
+    entries += `040000 tree ${tools}\ttools\n`;
+  }
+
+  const tree = git(["mktree"], entries);
 
   return git(
     [
@@ -181,6 +187,28 @@ test("large committed baselines accept retained or reduced allowances and reject
   const result = runHistoryFixture(previous, increased);
   assert.equal(result.status, 1, result.stdout);
   assert.match(result.stderr, /Migration allowances must not grow/u);
+});
+
+test("a base without a baseline cannot acquire new allowances", () => {
+  const empty = createBaseline([]);
+  const finding = {
+    file: "scripts/new.mjs",
+    rule: "eslint(no-debugger)",
+    message: "Unexpected debugger statement.",
+    value: 1,
+  };
+  const clean = runHistoryFixture(null, empty);
+  const increased = runHistoryFixture(null, createBaseline([finding]));
+
+  assert.equal(clean.status, 0, clean.stderr);
+  assert.equal(increased.status, 1, increased.stdout);
+  assert.match(increased.stderr, /Migration allowances must not grow/u);
+});
+
+test("an unreadable baseline in the base fails closed", () => {
+  const result = runHistoryFixture("missing-blob", createBaseline([]));
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.match(result.stderr, /Could not read the PR base baseline/u);
 });
 
 test("the actual shared sweep finds excess functions in every maintained source root", () => {

@@ -11,24 +11,27 @@ import {
   copyRuntimeArtifact,
 } from "../lib/ssh-runtime-artifact.mjs";
 
-const root = process.cwd();
-const hash = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
-function fixture(t) {
+const fixture = function fixture(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ssh-artifact-test-"));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const source = artifactEntry(root);
   const payload = path.join(directory, "runtime");
   fs.cpSync(source.directory, payload, { recursive: true });
+
   return { directory, payload, pin: { ...source.entry.artifact } };
-}
-function changeManifest(payload, pin, mutate) {
+};
+
+const changeManifest = function changeManifest(payload, pin, mutate) {
   const file = path.join(payload, "ARTIFACT-MANIFEST.json");
   const manifest = JSON.parse(fs.readFileSync(file));
   mutate(manifest);
-  const bytes = Buffer.from(JSON.stringify(manifest, null, 2) + "\n");
+  const bytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
   fs.writeFileSync(file, bytes);
   pin.manifestSha256 = hash(bytes);
-}
+};
+
+const root = process.cwd();
+const hash = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
 
 test("pinned artifact verifies full provenance, build manifest and payload", (t) => {
   const { payload, pin } = fixture(t);
@@ -38,23 +41,33 @@ test("pinned artifact verifies full provenance, build manifest and payload", (t)
   assert.ok(result.files.has("viewer/index.html"));
   assert.throws(
     () => validateRuntimeArtifact(payload, { ...pin, sourceRepository: "https://example.invalid" }),
-    /invalid provenance/,
+    /invalid provenance/u,
   );
   assert.throws(
     () => validateRuntimeArtifact(payload, { ...pin, manifestSha256: "0".repeat(64) }),
-    /digest mismatch/,
+    /digest mismatch/u,
   );
 });
 
 test("artifact rejects changed, missing and extra payload bytes", (t) => {
   for (const mutation of ["changed", "missing", "extra"]) {
     const { payload, pin } = fixture(t);
-    if (mutation === "changed") fs.appendFileSync(path.join(payload, "mcp.mjs"), "tampered");
-    if (mutation === "missing") fs.unlinkSync(path.join(payload, "mcp.mjs"));
-    if (mutation === "extra") fs.writeFileSync(path.join(payload, "extra.mjs"), "unexpected");
+
+    if (mutation === "changed") {
+      fs.appendFileSync(path.join(payload, "mcp.mjs"), "tampered");
+    }
+
+    if (mutation === "missing") {
+      fs.unlinkSync(path.join(payload, "mcp.mjs"));
+    }
+
+    if (mutation === "extra") {
+      fs.writeFileSync(path.join(payload, "extra.mjs"), "unexpected");
+    }
+
     assert.throws(
       () => validateRuntimeArtifact(payload, pin),
-      /digest mismatch|inventory mismatch/,
+      /digest mismatch|inventory mismatch/u,
     );
   }
 });
@@ -66,13 +79,13 @@ test("manifest traversal and source revision mismatches fail before projection",
   changeManifest(payload, pin, (manifest) => {
     manifest.files[0].path = "../outside.txt";
   });
-  assert.throws(() => validateRuntimeArtifact(payload, pin), /inventory mismatch/);
-  assert.equal(fs.readFileSync(sentinel, "utf8"), "unchanged");
+  assert.throws(() => validateRuntimeArtifact(payload, pin), /inventory mismatch/u);
+  assert.equal(fs.readFileSync(sentinel, "utf-8"), "unchanged");
   const other = fixture(t);
   changeManifest(other.payload, other.pin, (manifest) => {
     manifest.sourceCommit = "0".repeat(40);
   });
-  assert.throws(() => validateRuntimeArtifact(other.payload, other.pin), /metadata mismatch/);
+  assert.throws(() => validateRuntimeArtifact(other.payload, other.pin), /metadata mismatch/u);
 });
 
 test("symlink files and roots are rejected", { skip: process.platform === "win32" }, (t) => {
@@ -81,10 +94,10 @@ test("symlink files and roots are rejected", { skip: process.platform === "win32
   fs.writeFileSync(external, "outside");
   fs.unlinkSync(path.join(payload, "mcp.mjs"));
   fs.symlinkSync(external, path.join(payload, "mcp.mjs"));
-  assert.throws(() => validateRuntimeArtifact(payload, pin), /symlink/);
+  assert.throws(() => validateRuntimeArtifact(payload, pin), /symlink/u);
   const linked = path.join(directory, "linked-runtime");
   fs.symlinkSync(payload, linked);
-  assert.throws(() => validateRuntimeArtifact(linked, pin), /regular directory/);
+  assert.throws(() => validateRuntimeArtifact(linked, pin), /regular directory/u);
 });
 
 test("standalone artifact starts authenticated daemon and viewer without producer or Mechas", async (t) => {
@@ -94,13 +107,15 @@ test("standalone artifact starts authenticated daemon and viewer without produce
   assert.equal(fs.existsSync(path.join(directory, "node_modules")), false);
   const cli = path.join(runtime, "cli.mjs");
   const state = path.join(directory, "state");
+
   const run = (...args) =>
     execFileSync(process.execPath, [cli, ...args, "--state-directory", state], {
       cwd: directory,
-      encoding: "utf8",
-      timeout: 20000,
+      encoding: "utf-8",
+      timeout: 20_000,
     });
-  assert.match(run("help"), /ssh-management start/);
+
+  assert.match(run("help"), /ssh-management start/u);
   t.after(async () => {
     try {
       run("stop");
@@ -119,26 +134,36 @@ test("standalone artifact starts authenticated daemon and viewer without produce
   assert.equal(unauthenticated.status, 401);
   const viewer = await fetch(started.url);
   assert.equal(viewer.status, 200);
-  assert.match(await viewer.text(), /terminal/i);
-  const token = fs.readFileSync(path.join(state, "agent.token"), "utf8").trim();
+  assert.match(await viewer.text(), /terminal/iu);
+  const token = fs.readFileSync(path.join(state, "agent.token"), "utf-8").trim();
+
   const registration = await fetch(`${started.url}/v1/clients`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: "{}",
   });
+
   assert.equal(registration.status, 200);
-  const clientToken = (await registration.json()).data.token;
+  const {
+    data: { token: clientToken },
+  } = await registration.json();
+
   const authenticated = await fetch(`${started.url}/v1/openapi.json`, {
     headers: { authorization: `Bearer ${clientToken}` },
   });
+
   assert.equal(authenticated.status, 200);
+
   const mcp = spawn(process.execPath, [path.join(runtime, "mcp.mjs"), "--state-directory", state], {
     cwd: directory,
     stdio: ["pipe", "pipe", "pipe"],
   });
+
   t.after(() => mcp.kill());
-  let stdout = "",
-    stderr = "";
+
+  let stderr = "";
+  let stdout = "";
+
   mcp.stdout.on("data", (bytes) => {
     stdout += bytes;
   });
@@ -146,7 +171,7 @@ test("standalone artifact starts authenticated daemon and viewer without produce
     stderr += bytes;
   });
   mcp.stdin.write(
-    JSON.stringify({
+    `${JSON.stringify({
       jsonrpc: "2.0",
       id: 1,
       method: "initialize",
@@ -155,33 +180,45 @@ test("standalone artifact starts authenticated daemon and viewer without produce
         capabilities: {},
         clientInfo: { name: "artifact-fixture", version: "1" },
       },
-    }) + "\n",
+    })}\n`,
   );
-  await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error("MCP initialization timed out")), 10000);
-    const receive = () => {
-      if (stdout.includes("protocolVersion")) {
-        clearTimeout(timeout);
-        mcp.stdout.off("data", receive);
-        resolve();
-      }
-    };
-    mcp.stdout.on("data", receive);
-    receive();
-  });
+  const initialization = Promise.withResolvers();
+
+  const initializationTimeout = setTimeout(
+    () => initialization.reject(new Error("MCP initialization timed out")),
+    10_000,
+  );
+
+  const receive = () => {
+    if (stdout.includes("protocolVersion")) {
+      clearTimeout(initializationTimeout);
+      mcp.stdout.off("data", receive);
+      initialization.resolve();
+    }
+  };
+
+  mcp.stdout.on("data", receive);
+  receive();
+  await initialization.promise;
   mcp.stdin.end();
-  await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => {
-      mcp.kill();
-      reject(new Error("MCP exit timed out"));
-    }, 10000);
-    mcp.once("exit", (code) => {
-      clearTimeout(timeout);
-      if (code === 0) resolve();
-      else reject(new Error(`MCP failed: ${stderr}`));
-    });
-    mcp.once("error", reject);
+  const exit = Promise.withResolvers();
+
+  const exitTimeout = setTimeout(() => {
+    mcp.kill();
+    exit.reject(new Error("MCP exit timed out"));
+  }, 10_000);
+
+  mcp.once("exit", (code) => {
+    clearTimeout(exitTimeout);
+
+    if (code === 0) {
+      exit.resolve();
+    } else {
+      exit.reject(new Error(`MCP failed: ${stderr}`));
+    }
   });
-  assert.match(stdout, /protocolVersion/);
-  assert.equal((await fetch(started.url)).status, 200);
+  mcp.once("error", exit.reject);
+  await exit.promise;
+  const { status } = await fetch(started.url);
+  assert.deepEqual([/protocolVersion/u.test(stdout), status], [true, 200]);
 });

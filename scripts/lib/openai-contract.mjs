@@ -6,11 +6,12 @@ import { load as parseYaml } from "js-yaml";
 
 import { loadValidatedBundle } from "./bundle-contract.mjs";
 import { loadActiveSnapshotFacts } from "./contract-snapshots.mjs";
-import { packageAuthorName, pluginIdentity, readRepoPackage } from "./release-descriptor.mjs";
+import { pluginIdentity } from "./release-descriptor.mjs";
+import { packageAuthorName, readRepoPackage } from "./release-package-metadata.mjs";
 import { reviewCaseErrors } from "./openai-review-cases.mjs";
-import { assertInside } from "./plugin-projections.mjs";
-import { readOpenAiListing } from "./openai-projection.mjs";
-import { PORTAL_GLYPHS } from "./openai-directory.mjs";
+import { assertInside } from "./projection-paths.mjs";
+import { readOpenAiListing } from "./openai-listing.mjs";
+import { PORTAL_GLYPHS } from "./openai-directory-policy.mjs";
 import { validSkillProducts } from "./openai-skill-products.mjs";
 
 const SAFE_HEX = /^#[0-9A-Fa-f]{6}$/;

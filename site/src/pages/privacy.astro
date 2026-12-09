@@ -1,25 +1,17 @@
 ---
-import PolicyPage from "../components/PolicyPage.astro";
-import StarkAi from "../components/StarkAi.astro";
-import BaseLayout from "../layouts/BaseLayout.astro";
+import PolicyPage from "../components/policy-page.astro";
+import StarkAi from "../components/stark-ai.astro";
+import BaseLayout from "../layouts/base-layout.astro";
 import { breadcrumbStructuredData, webPageStructuredData } from "../lib/seo";
-import {
-  absoluteSiteUrl,
-  PUBLISHER_CITY,
-  PUBLISHER_COUNTRY,
-  PUBLISHER_LEGAL_NAME,
-  PUBLISHER_LEGAL_NAME_FULL,
-  PUBLISHER_PRIVACY_CONTROLLER,
-  PUBLISHER_STREET,
-  SECURITY_EMAIL,
-  STARK_AI_PRIVACY_URL,
-  SUPPORT_EMAIL,
-  withBase,
-} from "../lib/site";
+import { absoluteSiteUrl, withBase } from "../lib/site";
+import { siteContent } from "../lib/site-content";
+
+const { PUBLISHER_CITY, PUBLISHER_COUNTRY, PUBLISHER_LEGAL_NAME, PUBLISHER_LEGAL_NAME_FULL, PUBLISHER_PRIVACY_CONTROLLER, PUBLISHER_STREET, SECURITY_EMAIL, STARK_AI_PRIVACY_URL, SUPPORT_EMAIL } = siteContent;
 
 const canonicalPath = "/privacy/";
 const canonicalUrl = absoluteSiteUrl(canonicalPath);
 const title = "Privacy policy";
+
 const description =
   "How stark AI Developer, the Focus Reader, and this catalog handle data.";
 ---
