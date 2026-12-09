@@ -2835,6 +2835,12 @@
       "sha256": "ad4bf75afe875e6e5b2e838b3323fce3ef9c96518a6f098b8e5c5351f93da002"
     },
     {
+      "byteLength": 940,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/embedded-svg-points.mjs",
+      "sha256": "91c7ba7c476369987da76c993c7e4ce1d96eeb4096ca7f556dea37c13c1fb8f4"
+    },
+    {
       "byteLength": 2781,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/lib/embedded-svg-tree.mjs",
@@ -3045,10 +3051,10 @@
       "sha256": "574b144be1757cf6b0c2e0a13410a3d5983b954ff75bdd84c2756fb407c03f48"
     },
     {
-      "byteLength": 15899,
+      "byteLength": 15054,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/validate-drawio-diagram-rules.mjs",
-      "sha256": "f1fada847bc65538a22b2a7fdb453bf9ad90361820858dc7c59e2c21846cdea2"
+      "sha256": "68f876de7e762c9ad9a729f76cacdfe98f6cf2383225f66ef92828795d78b448"
     },
     {
       "byteLength": 82242,
@@ -4221,5 +4227,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "9608bf3af4c2093336fea52861b3ca304458d0ff80a12ac2c01926901edec30c"
+  "treeHash": "4ec3beb959791973e2d2abb7cda124c6011f5e816b2643b2478259cbc97278cd"
 }
