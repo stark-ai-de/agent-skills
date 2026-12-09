@@ -26,6 +26,9 @@ assert.ok(buttonTag, "the example must contain its load button");
 const createResultElement = () => {
   const result = { textContent: "" };
   Object.defineProperty(result, "innerHTML", {
+    get() {
+      return assert.fail("render must not depend on reading HTML");
+    },
     set() {
       assert.fail("render returned text without interpreting HTML");
     },

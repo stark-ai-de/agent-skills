@@ -51,7 +51,7 @@ const regularFileSnapshot = function regularFileSnapshot(operations, file) {
 
   if (
     !sameIdentity(beforeIdentity, statIdentity(after)) ||
-    (typeof after.size === "number" && bytes.length !== after.size)
+    (Number.isFinite(after.size) && bytes.length !== after.size)
   ) {
     throw new Error("regular file changed while its content was being read");
   }

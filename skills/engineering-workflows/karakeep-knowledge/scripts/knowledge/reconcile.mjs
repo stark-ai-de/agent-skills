@@ -394,21 +394,20 @@ export const check = async function check({ repo, config = defaultConfig() }) {
   );
   const rootResult = await git(repo, ["rev-parse", "--show-toplevel"]);
   const root = rootResult.trim();
-  const remotes = new Map();
-
   const remoteNames = await git(root, ["remote"]);
 
-  for (const name of remoteNames.trim().split("\n").filter(Boolean)) {
-    // Policies accept these names; other remotes cannot be selected by a policy.
-    if (!/^[a-zA-Z0-9_-]+$/u.test(name)) {
-      continue;
-    }
+  // Policies accept these names; other remotes cannot be selected by a policy.
+  const selectableRemotes = remoteNames.trim().split("\n").filter((name) =>
+    /^[a-zA-Z0-9_-]+$/u.test(name)
+  );
 
+  const remoteEntries = await Promise.all(selectableRemotes.map(async (name) => {
     const remoteUrl = await git(root, ["remote", "get-url", name]);
 
-    remotes.set(name, remoteUrl.trim());
-  }
+    return [name, remoteUrl.trim()];
+  }));
 
+  const remotes = new Map(remoteEntries);
   const remoteUrls = new Set(remotes.values());
   const candidates = [];
 
