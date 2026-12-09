@@ -24,50 +24,61 @@ export const origin = function origin(value) {
   return u.origin;
 };
 
+const appendLiteralCharacter = (raw, i, state) => {
+  const c = raw[i];
+  const { quote } = state;
+
+  if (c === quote) {
+    state.quote = null;
+
+    return i;
+  }
+
+  if (!quote && ['"', "'"].includes(c)) {
+    state.quote = c;
+
+    return i;
+  }
+
+  if (c === "\\" && quote !== "'") {
+    requireThat(i + 1 < raw.length, "credentials", "Invalid credential quoting.");
+
+    if (quote !== '"' || ['"', "\\"].includes(raw[i + 1])) {
+      state.result += raw[i + 1];
+
+      return i + 1;
+    }
+  }
+
+  state.result += c;
+
+  return i;
+};
+
 export const literal = function literal(raw) {
+  const state = { quote: null, result: "" };
   let ended = false;
-  let quote = null;
-  let result = "";
   let token = false;
 
   for (let i = 0; i < raw.length; i += 1) {
     const c = raw[i];
 
-    if (!quote && c === "#") {
+    if (!state.quote && c === "#") {
       break;
     }
 
-    if (!quote && /\s/u.test(c)) {
+    if (!state.quote && /\s/u.test(c)) {
       ended = token;
+
       continue;
     }
 
     requireThat(!ended, "credentials", "Expected one literal credential value.");
     token = true;
-
-    if (c === quote) {
-      quote = null;
-      continue;
-    }
-
-    if (!quote && ['"', "'"].includes(c)) {
-      quote = c;
-      continue;
-    }
-
-    if (c === "\\" && quote !== "'") {
-      requireThat(i + 1 < raw.length, "credentials", "Invalid credential quoting.");
-
-      if (quote !== '"' || ['"', "\\"].includes(raw[i + 1])) {
-        i += 1;
-      }
-      result += raw[i];
-      continue;
-    }
-
-    result += c;
+    i = appendLiteralCharacter(raw, i, state);
   }
 
+  const { quote, result } = state;
   requireThat(
     !quote && result && ![...result].some((character) => character.codePointAt(0) < 32),
     "credentials",
