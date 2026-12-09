@@ -12,8 +12,8 @@ import {
 } from "../lib/release-please.mjs";
 import { releasePleasePullRequestOwnershipErrors } from "../lib/release-please-ownership.mjs";
 
-const ghJson = function ghJson(endpoint) {
-  const result = spawnSync("gh", ["api", "-H", "Accept: application/vnd.github+json", endpoint], {
+const ghJson = (endpoint, flags = []) => {
+  const result = spawnSync("gh", ["api", "-H", "Accept: application/vnd.github+json", ...flags, endpoint], {
     encoding: "utf-8",
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -29,26 +29,8 @@ const ghJson = function ghJson(endpoint) {
   return JSON.parse(result.stdout);
 };
 
-const ghJsonPages = function ghJsonPages(endpoint) {
-  const result = spawnSync(
-    "gh",
-    ["api", "-H", "Accept: application/vnd.github+json", "--paginate", "--slurp", endpoint],
-    {
-      encoding: "utf-8",
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
-
-  if (result.error) {
-    throw result.error;
-  }
-
-  if (result.status !== 0) {
-    throw new Error(`GitHub API failed for ${endpoint}: ${result.stderr.trim()}`);
-  }
-
-  return JSON.parse(result.stdout).flatMap((page) => (Array.isArray(page) ? page : []));
-};
+const ghJsonPages = (endpoint) =>
+  ghJson(endpoint, ["--paginate", "--slurp"]).flatMap((page) => Array.isArray(page) ? page : []);
 
 const writeGithubOutput = function writeGithubOutput(filePath, values) {
   if (!filePath) {
@@ -63,7 +45,7 @@ const writeGithubOutput = function writeGithubOutput(filePath, values) {
   );
 };
 
-export const runCli = function runCli(argv = process.argv.slice(2)) {
+const releaseMergeArguments = (argv) => {
   const repository = argument(argv, "--repository");
   const commit = argument(argv, "--commit");
   const pullRequestNumber = argument(argv, "--pull-request");
@@ -83,50 +65,10 @@ export const runCli = function runCli(argv = process.argv.slice(2)) {
     );
   }
 
-  let pullRequest;
+  return { repository, commit, pullRequestNumber, expectedAppId, githubOutput, allowUnmatched, jsonOutput };
+};
 
-  if (commit) {
-    const associated = ghJson(`repos/${repository}/commits/${commit}/pulls`);
-
-    const matches = generatedReleasePullRequests(associated).filter(
-      (candidate) => candidate?.merge_commit_sha === commit,
-    );
-
-    if (matches.length > 1) {
-      throw new Error("Candidate commit is claimed by multiple generated release pull requests");
-    }
-
-    pullRequest = matches[0] ?? null;
-
-    if (matches.length === 0 && allowUnmatched) {
-      const result = { authorized: false, pullRequest: null, transitionBase: null };
-      writeGithubOutput(githubOutput, {
-        authorized: false,
-        pull_request: "",
-        transition_base: "",
-      });
-      console.log(
-        jsonOutput ? JSON.stringify(result) : "No generated release PR owns this commit.",
-      );
-
-      return result;
-    }
-
-    if (!pullRequest) {
-      throw new Error(
-        "Automatic publication requires exactly one generated release pull request merged as the candidate commit",
-      );
-    }
-  } else {
-    pullRequest = ghJson(`repos/${repository}/pulls/${pullRequestNumber}`);
-
-    if (!generatedReleasePullRequest(pullRequest)) {
-      throw new Error(
-        "Release validation requires a generated release pull request targeting main",
-      );
-    }
-  }
-
+const verifyOwnership = ({ pullRequest, repository, expectedAppId }) => {
   const commits = ghJsonPages(
     `repos/${repository}/pulls/${pullRequest.number}/commits?per_page=100`,
   );
@@ -143,6 +85,62 @@ export const runCli = function runCli(argv = process.argv.slice(2)) {
       `Generated release pull request provenance failed: ${ownershipErrors.join("; ")}`,
     );
   }
+};
+
+const resolveReleasePullRequest = ({ repository, commit, pullRequestNumber, allowUnmatched }) => {
+  let pullRequest;
+
+  if (commit) {
+    const associated = ghJson(`repos/${repository}/commits/${commit}/pulls`);
+
+    const matches = generatedReleasePullRequests(associated).filter(
+      (candidate) => candidate?.merge_commit_sha === commit,
+    );
+
+    if (matches.length > 1) {
+      throw new Error("Candidate commit is claimed by multiple generated release pull requests");
+    }
+
+    pullRequest = matches[0] ?? null;
+
+    if (!pullRequest && !allowUnmatched) {
+      throw new Error(
+        "Automatic publication requires exactly one generated release pull request merged as the candidate commit",
+      );
+    }
+  } else {
+    pullRequest = ghJson(`repos/${repository}/pulls/${pullRequestNumber}`);
+
+    if (!generatedReleasePullRequest(pullRequest)) {
+      throw new Error(
+        "Release validation requires a generated release pull request targeting main",
+      );
+    }
+  }
+
+  return pullRequest;
+};
+
+export const runCli = function runCli(argv = process.argv.slice(2)) {
+  const { repository, commit, pullRequestNumber, expectedAppId, githubOutput, allowUnmatched, jsonOutput } = releaseMergeArguments(argv);
+
+  const pullRequest = resolveReleasePullRequest({ repository, commit, pullRequestNumber, allowUnmatched });
+
+  if (matches.length === 0 && allowUnmatched) {
+    const result = { authorized: false, pullRequest: null, transitionBase: null };
+    writeGithubOutput(githubOutput, {
+      authorized: false,
+      pull_request: "",
+      transition_base: "",
+    });
+    console.log(
+      jsonOutput ? JSON.stringify(result) : "No generated release PR owns this commit.",
+    );
+
+    return result;
+  }
+
+  verifyOwnership({ pullRequest, repository, expectedAppId });
 
   let transitionBase = null;
 
