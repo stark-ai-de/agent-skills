@@ -56,8 +56,8 @@ const mount = function mount(options = {}) {
   const webApp = { initData, Serverless: {} };
 
   if (callable) {
-    webApp.Serverless.call = (name, input, callback) => {
-      calls.push({ name, input, callback });
+    webApp.Serverless.call = (name, input, completeCall) => {
+      calls.push({ name, input, completeCall });
       assert.equal(name, "getNote");
       assert.equal(input.noteId, 1);
 
@@ -135,7 +135,7 @@ check("pending request and safe success rendering", () => {
   app.click();
   assert.equal(app.calls.length, 1, "a pending request cannot be submitted again");
   const text = '<img src="x" onerror="alert(1)">';
-  app.calls[0].callback(null, { body: text });
+  app.calls[0].completeCall(null, { body: text });
   assert.equal(app.button.disabled, false);
   assert.equal(app.result.textContent, text);
 });
@@ -152,7 +152,7 @@ for (const [name, error, expected] of [
   check(name, () => {
     const app = mount();
     app.click();
-    app.calls[0].callback(error, null);
+    app.calls[0].completeCall(error, null);
     assert.equal(app.button.disabled, false);
     assert.equal(app.result.textContent, expected);
     assert.equal(app.calls.length, 1, "errors never retry automatically");
