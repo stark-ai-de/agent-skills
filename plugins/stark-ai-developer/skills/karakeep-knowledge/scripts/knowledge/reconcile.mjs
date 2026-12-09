@@ -1,15 +1,14 @@
-import { unadoptedStatus } from "./collection-status.mjs";
+import { projectReadiness, unadoptedStatus } from "./collection-status.mjs";
 import { readBookmarkInventory } from "./bookmark-reads.mjs";
 import { validateLists } from "./bookmark-memberships.mjs";
 import path from "node:path";
-import os from "node:os";
 import { randomUUID } from "node:crypto";
 import { hash, now } from "./content-identity.mjs";
 import { object, string, requireThat, KnowledgeError, inside } from "./knowledge-input.mjs";
 import { readPrivate, readJson, writeJson } from "./state.mjs";
 import { loadPolicy, defaultConfig } from "./collection-policy.mjs";
 import { loadStore, locations, lock } from "./collection-store.mjs";
-import { snapshot, localFingerprints, git } from "./git.mjs";
+import { snapshot, git } from "./git.mjs";
 import { validateSnapshot } from "./snapshot-validation.mjs";
 import { connect } from "./karakeep.mjs";
 import { normalizeItem } from "./intent-item.mjs";
@@ -438,49 +437,5 @@ export const check = async function check({ repo, config = defaultConfig() }) {
   const policyFile = candidates[0].policy;
   const p = candidates[0].loadedPolicy;
 
-  const current = await localFingerprints(root, p);
-  const store = await loadStore(p);
-  const checkpoint = store.checkpoints[p.id];
-
-  try {
-    await connect(p);
-  } catch (error) {
-    return error.code === "unreachable"
-      ? {
-          status: "unreachable",
-          connection: "unreachable",
-          sync: "unverified",
-          reason: error.message,
-          policy: policyFile,
-          ...(error.diagnostic && { diagnostic: error.diagnostic }),
-        }
-      : {
-          status: "conflict",
-          connection: "conflict",
-          sync: "unverified",
-          reason: error.code,
-          policy: policyFile,
-        };
-  }
-
-  const pending = Object.values(store.entries).some(
-    (r) =>
-      (r.project === p.repo.id || r.projects?.includes(p.repo.id)) &&
-      (r.uncertain ||
-        r.failure ||
-        r.needsReplan ||
-        (r.evidence && r.evidence.status !== "verified")),
-  );
-
-  const sync =
-    pending || !checkpoint || hash(current) !== hash(checkpoint.local) ? "pending" : "ready";
-
-  return {
-    status: sync,
-    connection: "ready",
-    sync,
-    policy: policyFile,
-    writer: os.hostname() === p.writerHost,
-    reason: "Local readiness only; canonical freshness is verified by inspect.",
-  };
+  return projectReadiness(root, p, policyFile);
 };

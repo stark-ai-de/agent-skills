@@ -1,3 +1,5 @@
+import { hash } from "./content-identity.mjs";
+import { localFingerprints } from "./git.mjs";
 import { requireThat } from "./knowledge-input.mjs";
 import os from "node:os";
 import { loadPolicy } from "./collection-policy.mjs";
@@ -83,5 +85,53 @@ export const unadoptedStatus = async (collectionPolicy) => {
       connection === "ready"
         ? "Collection reads are available; repository document sync is not enabled."
         : "Collection reads are not verified; repository document sync is not enabled.",
+  };
+};
+
+export const projectReadiness = async (root, p, policyFile) => {
+  const current = await localFingerprints(root, p);
+  const store = await loadStore(p);
+  const checkpoint = store.checkpoints[p.id];
+
+  try {
+    await connect(p);
+  } catch (error) {
+    return error.code === "unreachable"
+      ? {
+          status: "unreachable",
+          connection: "unreachable",
+          sync: "unverified",
+          reason: error.message,
+          policy: policyFile,
+          ...(error.diagnostic && { diagnostic: error.diagnostic }),
+        }
+      : {
+          status: "conflict",
+          connection: "conflict",
+          sync: "unverified",
+          reason: error.code,
+          policy: policyFile,
+        };
+  }
+
+  const pending = Object.values(store.entries).some(
+    (r) =>
+      (r.project === p.repo.id || r.projects?.includes(p.repo.id)) &&
+      (r.uncertain ||
+        r.failure ||
+        r.needsReplan ||
+        (r.evidence && r.evidence.status !== "verified")),
+  );
+
+  const sync =
+    pending || !checkpoint || hash(current) !== hash(checkpoint.local) ? "pending" : "ready";
+
+  return {
+    status: sync,
+    connection: "ready",
+    sync,
+    policy: policyFile,
+    writer: os.hostname() === p.writerHost,
+    reason: "Local readiness only; canonical freshness is verified by inspect.",
   };
 };
