@@ -41,15 +41,15 @@ const requiredScenarioIds = [
 ];
 
 const inspectVerificationRecords = (text, compact, errors) => {
-  const verification = [...text.matchAll(/^## (?:User verification|Verification checkpoint)$/gm)];
+  const verification = [...text.matchAll(/^## (?:User verification|Verification checkpoint)$/gmu)];
 
   if (verification.length !== (compact ? 0 : 1)) {
     errors.push("template must have one verification record, or none for compact output");
   }
 
-  const approval = text.split(/^## User verification\n/m)[1]?.split(/^## /m)[0] ?? "";
+  const approval = text.split(/^## User verification\n/mu)[1]?.split(/^## /mu)[0] ?? "";
 
-  if (/^[-*] (?:Spec saved|Spec persistence|ADR persistence):/m.test(approval)) {
+  if (/^[-*] (?:Spec saved|Spec persistence|ADR persistence):/mu.test(approval)) {
     errors.push("actual persistence belongs outside the approval record");
   }
 };
@@ -58,7 +58,9 @@ export const inspectTemplateRecords = (text, compact = false) => {
   const errors = [];
   inspectVerificationRecords(text, compact, errors);
 
-  const sections = [...text.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
+  const sections = [...text.matchAll(/^## (?<section>.+)$/gmu)].map(
+    (match) => match.groups.section,
+  );
   const opening = compact ? "Goal" : "Review at a glance";
 
   if (sections[0] !== opening) {
@@ -86,13 +88,13 @@ export function inspectCodexVisualContract(skill, adapter) {
   const errors = [];
 
   for (const [text, pattern, message] of [
-    [skill, /optional native interactive visualizations/i, "optional visualization entry"],
-    [adapter, /current host.*(?:callable|exposed)/i, "current host capability"],
-    [adapter, /complete.*(?:text|conversation)/i, "complete text fallback"],
-    [adapter, /host-delivered.*(?:click|selection)/i, "trusted user action"],
-    [adapter, /silence.*(?:preselected|timeout)/i, "pending input boundary"],
-    [adapter, /(?:never|do not).*Plan.*(?:write|persist)/i, "plan no-write boundary"],
-    [adapter, /(?:unknown|unverified).*render/i, "render verification boundary"],
+    [skill, /optional native interactive visualizations/iu, "optional visualization entry"],
+    [adapter, /current host.*(?:callable|exposed)/iu, "current host capability"],
+    [adapter, /complete.*(?:text|conversation)/iu, "complete text fallback"],
+    [adapter, /host-delivered.*(?:click|selection)/iu, "trusted user action"],
+    [adapter, /silence.*(?:preselected|timeout)/iu, "pending input boundary"],
+    [adapter, /(?:never|do not).*Plan.*(?:write|persist)/iu, "plan no-write boundary"],
+    [adapter, /(?:unknown|unverified).*render/iu, "render verification boundary"],
   ]) {
     if (!pattern.test(text)) {
       errors.push(message);
@@ -135,7 +137,8 @@ export function validateInterviewerContracts(root) {
     const skill = fs.readFileSync(path.join(dir, "SKILL.md"), "utf-8");
 
     try {
-      const metadata = load(skill.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "") ?? {};
+      const metadata =
+        load(skill.match(/^---\n(?<frontmatter>[\s\S]*?)\n---/u)?.groups.frontmatter ?? "") ?? {};
       errors.push(...inspectPortableMetadata(metadata).map((error) => `${rel}: ${error}`));
     } catch (error) {
       errors.push(`${rel}: invalid metadata: ${error.message}`);
@@ -150,7 +153,7 @@ export function validateInterviewerContracts(root) {
       const text = fs.readFileSync(file, "utf-8");
       const fileRel = path.relative(root, file);
 
-      if (/spec-template\.(?:compact|standard|deep)\.md$/.test(file)) {
+      if (/spec-template\.(?:compact|standard|deep)\.md$/u.test(file)) {
         errors.push(
           ...inspectTemplateRecords(text, file.endsWith("compact.md")).map(
             (error) => `${fileRel}: ${error}`,
