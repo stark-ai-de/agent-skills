@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
 import { authConfiguration } from "./auth.mjs";
 
-const { origin, authParams } = authConfiguration;
+const { origin, authParams, key } = authConfiguration;
 
 export const request = (route, params = {}, headers = {}) =>
   new Request(`${origin}${route}`, {
@@ -38,4 +39,21 @@ export const formActionSources = function formActionSources(response) {
     .find((part) => part.startsWith("form-action "));
 
   return directive?.split(/\s+/u).slice(1);
+};
+
+export const assertConsentPages = (first, step) => {
+  assert.equal(first.response.status, 200);
+  assert.equal(first.response.headers.get("referrer-policy"), "same-origin");
+  assert.match(first.response.headers.get("set-cookie"), /HttpOnly; Secure; SameSite=Lax/u);
+  assert.match(first.response.headers.get("content-security-policy"), /frame-ancestors 'none'/u);
+  assert.ok(first.flow && first.csrf);
+  assert.equal(step.response.status, 200);
+  assert.equal(step.response.headers.get("referrer-policy"), "same-origin");
+  assert.equal(step.html.includes(key), false);
+  assert.ok(step.html.includes("adacct_test"));
+  assert.match(step.html, /<dt>Currency<\/dt><dd>EUR<\/dd>/u);
+  assert.ok(step.html.includes("Europe/Berlin"));
+  assert.equal(step.html.includes('<img src=x onerror="steal()">'), false);
+  assert.ok(step.html.includes("&lt;img"));
+  assert.notEqual(step.csrf, first.csrf);
 };

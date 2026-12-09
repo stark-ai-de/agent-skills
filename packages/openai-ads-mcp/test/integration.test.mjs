@@ -15,7 +15,7 @@ import {
   postForm,
   connect,
 } from "./helpers/integration-auth.mjs";
-import { rpcRequest, readRpc, rpc, openResponses } from "./helpers/integration-rpc.mjs";
+import { rpcRequest, readRpc, rpc, openResponses, assertAdsToolDiscovery } from "./helpers/integration-rpc.mjs";
 import {
   browserOrigin,
   preflight,
@@ -43,20 +43,7 @@ test("real OAuth-to-MCP path discovers tools, reads the connected account and en
   assert.equal(calls.length, 0);
   const session = await connect(app, "synthetic-advertiser-key-a", false);
 
-  const init = await rpc(app, session.access_token, "initialize", {
-    protocolVersion: "2025-11-25",
-    capabilities: {},
-    clientInfo: { name: "integration-test", version: "1" },
-  });
-
-  assert.equal(init.result.serverInfo.name, "stark-ai-ads");
-
-  const {
-    result: { tools },
-  } = await rpc(app, session.access_token, "tools/list");
-
-  assert.ok(tools.some((tool) => tool.name === "ads_submit_bulk_job"));
-  assert.ok(tools.some((tool) => tool.name === "ads_create_conversion_key"));
+  await assertAdsToolDiscovery(app, session.access_token);
 
   const { result: summary } = await rpc(app, session.access_token, "tools/call", {
     name: "ads_get_account",

@@ -46,3 +46,20 @@ export const openResponses = async (call, targets, open) => {
     throw failure.reason;
   }
 };
+
+export const assertAdsToolDiscovery = async (app, token) => {
+  const init = await rpc(app, token, "initialize", {
+    protocolVersion: "2025-11-25",
+    capabilities: {},
+    clientInfo: { name: "integration-test", version: "1" },
+  });
+
+  assert.equal(init.result.serverInfo.name, "stark-ai-ads");
+
+  const {
+    result: { tools },
+  } = await rpc(app, token, "tools/list");
+
+  assert.ok(tools.some((tool) => tool.name === "ads_submit_bulk_job"));
+  assert.ok(tools.some((tool) => tool.name === "ads_create_conversion_key"));
+};

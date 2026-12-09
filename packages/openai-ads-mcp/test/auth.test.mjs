@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { authConfiguration, fixture } from "./helpers/auth.mjs";
-import { request, fields, start, formActionSources } from "./helpers/auth-browser.mjs";
+import { request, fields, start, formActionSources, assertConsentPages } from "./helpers/auth-browser.mjs";
 import { consent, approve, exchange } from "./helpers/auth-consent.mjs";
 
 const { origin, resource, redirectUri, key, authParams } = authConfiguration;
@@ -9,21 +9,8 @@ const { origin, resource, redirectUri, key, authParams } = authConfiguration;
 test("complete authorization requires explicit account consent and returns only opaque credentials", async (t) => {
   const { auth } = await fixture(t);
   const first = await start(auth);
-  assert.equal(first.response.status, 200);
-  assert.equal(first.response.headers.get("referrer-policy"), "same-origin");
-  assert.match(first.response.headers.get("set-cookie"), /HttpOnly; Secure; SameSite=Lax/u);
-  assert.match(first.response.headers.get("content-security-policy"), /frame-ancestors 'none'/u);
-  assert.ok(first.flow && first.csrf);
   const step = await consent(auth, first);
-  assert.equal(step.response.status, 200);
-  assert.equal(step.response.headers.get("referrer-policy"), "same-origin");
-  assert.equal(step.html.includes(key), false);
-  assert.ok(step.html.includes("adacct_test"));
-  assert.match(step.html, /<dt>Currency<\/dt><dd>EUR<\/dd>/u);
-  assert.ok(step.html.includes("Europe/Berlin"));
-  assert.equal(step.html.includes('<img src=x onerror="steal()">'), false);
-  assert.ok(step.html.includes("&lt;img"));
-  assert.notEqual(step.csrf, first.csrf);
+  assertConsentPages(first, step);
   const approved = await approve(auth, step);
   assert.equal(approved.status, 303);
   assert.equal(approved.headers.get("referrer-policy"), "no-referrer");
