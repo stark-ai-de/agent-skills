@@ -23,7 +23,7 @@ import { resolveTagCommit } from "../lib/github-release-reconciliation.mjs";
 import { releaseSubjectAsset } from "../lib/release-asset-observation.mjs";
 import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
 import { githubRepositorySlug, readRepoPackage } from "../lib/release-package-metadata.mjs";
-import { nextVersion } from "../lib/release-please-version.mjs";
+import { showReleaseImpact } from "./release-impact-advice.mjs";
 import { selectOpenAiReleaseRoute } from "../lib/openai-release-handoff.mjs";
 
 const commandResult = function commandResult(command, args, { input, allowFailure = false } = {}) {
@@ -74,42 +74,6 @@ const runWorkflow = function runWorkflow(repository, workflow, fields = []) {
 
   commandResult("gh", args);
   console.log(`Dispatched ${workflow} with ref main.`);
-};
-
-const impact = function impact(argv) {
-  const kind = argument(argv, "--kind");
-
-  if (!new Set(["patch", "minor", "breaking"]).has(kind)) {
-    throw new Error("impact requires --kind patch|minor|breaking");
-  }
-
-  const skill = argument(argv, "--skill");
-
-  if (!skill) {
-    console.log(
-      `Catalog impact: ${kind}. Use a Conventional Commit that reflects this impact; Release Please will compute the root version without changing it in the feature PR.`,
-    );
-
-    return;
-  }
-
-  const candidates = [
-    ...fs.globSync(`skills/*/${skill}/SKILL.md`, { cwd: root }),
-    ...fs.globSync(`incubator/skills/*/${skill}/SKILL.md`, { cwd: root }),
-  ];
-
-  if (candidates.length !== 1) {
-    throw new Error(`--skill must identify exactly one skill: ${skill}`);
-  }
-
-  const text = fs.readFileSync(path.join(root, candidates[0]), "utf-8");
-  const version = text.match(/^\s+version:\s*["']?(?<version>\d+\.\d+\.\d+)["']?$/mu)?.[1];
-
-  if (!version) {
-    throw new Error(`${candidates[0]} has no valid metadata.version`);
-  }
-
-  console.log(`${skill}: ${version} -> ${nextVersion(version, kind)} (${kind}); no files changed.`);
 };
 
 const approve = function approve(repository, argv) {
