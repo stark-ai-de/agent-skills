@@ -6,7 +6,7 @@ import {
   validateTag,
 } from "../lib/release-cli-arguments.mjs";
 import { spawnSync } from "node:child_process";
-import crypto from "node:crypto";
+import { handoffArchiveLines } from "./release-handoff-archives.mjs";
 import fs from "node:fs";
 import { setupCheck } from "./release-setup-check.mjs";
 import path from "node:path";
@@ -21,7 +21,7 @@ import {
 } from "../lib/post-release-evidence.mjs";
 import { resolveTagCommit } from "../lib/github-release-reconciliation.mjs";
 import { releaseSubjectAsset } from "../lib/release-asset-observation.mjs";
-import { isMultiProfileReleaseTag, releaseAssetNamesForTag } from "../lib/release-assets.mjs";
+import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
 import { approvalRunErrors, isRecoveryApproval } from "../lib/release-approval.mjs";
 import { githubRepositorySlug, readRepoPackage } from "../lib/release-package-metadata.mjs";
 import { nextVersion } from "../lib/release-please-version.mjs";
@@ -340,60 +340,7 @@ const openAiHandoff = function openAiHandoff(repository, tag) {
     );
   }
 
-  const handoffs = isMultiProfileReleaseTag(tag)
-    ? [
-        [subject.openaiSkillsOnlyProfile, subject.subjects?.openaiSkillsOnly],
-        [subject.openaiProfile, subject.subjects?.openai],
-      ]
-    : [[subject.openaiProfile, subject.subjects?.openai]];
-
-  const handoffLines = [];
-
-  for (const [profile, archive] of handoffs) {
-    const matches = releaseAssets.filter((asset) => asset.name === archive?.name);
-    const asset = matches.length === 1 ? matches[0] : null;
-
-    if (!asset || !/^[a-f0-9]{64}$/u.test(archive?.sha256 ?? "") || asset.size !== archive.bytes) {
-      throw new Error("OpenAI handoff archive is missing or has the wrong size");
-    }
-
-    let digest = /^sha256:(?<digest>[a-f0-9]{64})$/u.exec(asset.digest ?? "")?.[1];
-
-    if (!digest) {
-      const downloaded = spawnSync(
-        "gh",
-        [
-          "api",
-          "-H",
-          "Accept: application/octet-stream",
-          `repos/${repository}/releases/assets/${asset.id}`,
-        ],
-        { cwd: root, encoding: null, maxBuffer: 128 * 1024 * 1024 },
-      );
-
-      if (downloaded.error || downloaded.status !== 0) {
-        throw new Error("Could not verify the OpenAI release archive bytes");
-      }
-
-      digest = crypto.createHash("sha256").update(downloaded.stdout).digest("hex");
-    }
-
-    if (digest !== archive.sha256) {
-      throw new Error(`OpenAI handoff digest mismatch for ${archive.name}`);
-    }
-
-    if (
-      isMultiProfileReleaseTag(tag) &&
-      (!profile?.listingUrl || !profile?.pluginId || !profile?.version)
-    ) {
-      throw new Error("OpenAI handoff profile identity or portal target is missing");
-    }
-
-    handoffLines.push(
-      `- ${profile?.pluginId ?? "OpenAI plugin"} ${profile?.version ?? subject.pluginVersion}: ${archive.name} · SHA-256 ${archive.sha256}${profile?.listingUrl ? ` · ${profile.listingUrl}` : ""}`,
-      `  Download: gh release download ${tag} --repo ${repository} --pattern ${archive.name}`,
-    );
-  }
+  const handoffLines = handoffArchiveLines({ repository, tag, subject, releaseAssets, root });
 
   console.log(
     [
