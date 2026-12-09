@@ -1,22 +1,12 @@
 import { resolveOptions } from "../reader-options.js";
 import type { ReaderInput, ReaderOptions, ReaderResult } from "../reader-options.js";
 
-type Caller = (
-  args: { markdown: string; options: ReaderOptions },
-  signal?: AbortSignal,
-) => Promise<ReaderResult>;
-
-interface ReaderSnapshot {
-  original: string | undefined;
-  options: ReaderOptions;
-  displayMarkdown: string;
-  status: string;
-  canRecompute: boolean;
-  canRetry: boolean;
-  canCopyOriginal: boolean;
-  canCopyFormatted: boolean;
-  loading: boolean;
-}
+import type {
+  Caller,
+  ReaderEdit,
+  ReaderNotification,
+  ReaderSnapshot,
+} from "./controller-contract.js";
 
 export const invalidReaderRequest = Symbol("invalid Reader request");
 
@@ -40,7 +30,49 @@ export class ReaderController {
     this.call = call;
     this.timeoutMs = timeoutMs;
   }
-  receiveInput(input: ReaderInput): void {
+  receive(action: ReaderNotification): void {
+    if (action.kind === "input") {
+      this.receiveInput(action.input);
+    } else if (action.kind === "result") {
+      this.receiveResult(action.result);
+    } else if (this.revision === 0 && !this.result) {
+      this.fail(action.kind === "invalid");
+    }
+  }
+
+  edit(action: ReaderEdit): void {
+    switch (action.kind) {
+      case "enabled": {
+        this.setEnabled(action.enabled);
+
+        return;
+      }
+
+      case "ratio": {
+        this.setRatio(action.prefixRatio);
+
+        return;
+      }
+
+      case "minimum": {
+        this.setMinWordLength(action.minWordLength);
+
+        return;
+      }
+
+      case "source": {
+        this.applySource(action.markdown);
+
+        return;
+      }
+
+      default: {
+        this.reset();
+      }
+    }
+  }
+
+  private receiveInput(input: ReaderInput): void {
     const options = resolveOptions(input.options);
     this.opening ??= { ...options };
 
@@ -63,7 +95,7 @@ export class ReaderController {
       this.status = this.result ? this.resultStatus() : "Ready";
     }
   }
-  receiveResult(result: ReaderResult): void {
+  private receiveResult(result: ReaderResult): void {
     // Opening notifications have no refresh revision. Late defaults still belong to Reset.
     this.opening ??= { ...result.options };
 
@@ -85,7 +117,7 @@ export class ReaderController {
         ? "Paste the original passage or reopen Reader to recompute."
         : this.resultStatus();
   }
-  setEnabled(enabled: boolean): void {
+  private setEnabled(enabled: boolean): void {
     this.options.enabled = enabled;
     this.revision += 1;
 
@@ -93,35 +125,25 @@ export class ReaderController {
       this.status = "Original";
     }
   }
-  setRatio(prefixRatio: number): void {
+  private setRatio(prefixRatio: number): void {
     if (this.options.prefixRatio !== prefixRatio) {
       this.options.prefixRatio = prefixRatio;
       this.revision += 1;
     }
   }
-  setMinWordLength(minWordLength: number): void {
+  private setMinWordLength(minWordLength: number): void {
     if (this.options.minWordLength !== minWordLength) {
       this.options.minWordLength = minWordLength;
       this.revision += 1;
     }
   }
-  applySource(markdown: string): void {
+  private applySource(markdown: string): void {
     this.original = markdown;
     this.result = undefined;
     this.revision += 1;
     this.status = this.options.enabled ? "Refresh required" : "Original";
   }
-  reportUnavailable(): void {
-    if (this.revision === 0 && !this.result) {
-      this.fail(false);
-    }
-  }
-  reportInvalidBridgeData(): void {
-    if (this.revision === 0 && !this.result) {
-      this.fail(true);
-    }
-  }
-  reset(): void {
+  private reset(): void {
     if (this.opening) {
       this.options = { ...this.opening };
     }

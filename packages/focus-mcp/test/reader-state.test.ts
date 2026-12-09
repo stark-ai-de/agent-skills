@@ -22,11 +22,11 @@ const formatted = {
 
 test("hydrates correctly for either complete-notification order", () => {
   const first = new ReaderController();
-  first.receiveResult(formatted);
-  first.receiveInput(opening);
+  first.receive({ kind: "result", result: formatted });
+  first.receive({ kind: "input", input: opening });
   const second = new ReaderController();
-  second.receiveInput(opening);
-  second.receiveResult(formatted);
+  second.receive({ kind: "input", input: opening });
+  second.receive({ kind: "result", result: formatted });
   assert.deepEqual(first.snapshot(), second.snapshot());
   assert.equal(first.snapshot().displayMarkdown, "**orig**inal");
 });
@@ -40,10 +40,10 @@ test("original view updates pending controls without a call", () => {
     return Promise.resolve(formatted);
   });
 
-  reader.receiveInput(opening);
-  reader.receiveResult(formatted);
-  reader.setEnabled(false);
-  reader.setRatio(0.7);
+  reader.receive({ kind: "input", input: opening });
+  reader.receive({ kind: "result", result: formatted });
+  reader.edit({ kind: "enabled", enabled: false });
+  reader.edit({ kind: "ratio", prefixRatio: 0.7 });
   assert.equal(reader.snapshot().displayMarkdown, "original");
   assert.equal(calls.length, 0);
 });
@@ -58,11 +58,11 @@ test("discards stale replies and preserves source on failure", async () => {
     return request.promise;
   });
 
-  reader.receiveInput(opening);
-  reader.receiveResult(formatted);
-  reader.setRatio(0.6);
+  reader.receive({ kind: "input", input: opening });
+  reader.receive({ kind: "result", result: formatted });
+  reader.edit({ kind: "ratio", prefixRatio: 0.6 });
   const one = reader.refresh();
-  reader.setRatio(0.7);
+  reader.edit({ kind: "ratio", prefixRatio: 0.7 });
   reader.refresh();
   requests[0]?.resolve({
     ...formatted,
@@ -83,7 +83,7 @@ test("discards stale replies and preserves source on failure", async () => {
 
 test("restoration without source disables recomputation and original copy", () => {
   const reader = new ReaderController();
-  reader.receiveResult(formatted);
+  reader.receive({ kind: "result", result: formatted });
   assert.equal(reader.snapshot().canRecompute, false);
   assert.equal(reader.snapshot().canCopyOriginal, false);
   assert.match(reader.snapshot().status, /paste|reopen/iu);
@@ -98,7 +98,7 @@ test("timeout aborts the active SDK call and keeps the original available", asyn
     return Promise.withResolvers<typeof formatted>().promise;
   }, 5);
 
-  reader.receiveInput(opening);
+  reader.receive({ kind: "input", input: opening });
   await reader.refresh();
   assert.equal(observedSignal?.aborted, true);
   assert.equal(reader.snapshot().original, "original");
@@ -115,8 +115,8 @@ test("explicit retry after a transient opening error uses the selected source an
     return Promise.resolve(formatted);
   });
 
-  reader.reportUnavailable();
-  reader.receiveInput(opening);
+  reader.receive({ kind: "unavailable" });
+  reader.receive({ kind: "input", input: opening });
   assert.equal(reader.snapshot().canRetry, true);
   assert.equal(calls, 0);
   await reader.refresh();
@@ -130,18 +130,18 @@ for (const resultFirst of [false, true]) {
     const reader = new ReaderController(() => Promise.reject(new Error("Unavailable")));
 
     if (resultFirst) {
-      reader.receiveResult(formatted);
+      reader.receive({ kind: "result", result: formatted });
     } else {
-      reader.receiveInput(opening);
+      reader.receive({ kind: "input", input: opening });
     }
 
-    reader.applySource("corrected");
+    reader.edit({ kind: "source", markdown: "corrected" });
     await reader.refresh();
     const failed = reader.snapshot();
-    reader.receiveInput(opening);
-    reader.receiveResult(formatted);
-    reader.reportUnavailable();
-    reader.reportInvalidBridgeData();
+    reader.receive({ kind: "input", input: opening });
+    reader.receive({ kind: "result", result: formatted });
+    reader.receive({ kind: "unavailable" });
+    reader.receive({ kind: "invalid" });
     assert.deepEqual(reader.snapshot(), failed);
     assert.equal(failed.original, "corrected");
     assert.equal(failed.displayMarkdown, "corrected");
@@ -159,13 +159,13 @@ test("returning to Formatted reuses the result for matching source and options",
     return Promise.resolve(formatted);
   });
 
-  reader.receiveInput(opening);
-  reader.receiveResult(formatted);
-  reader.setEnabled(false);
+  reader.receive({ kind: "input", input: opening });
+  reader.receive({ kind: "result", result: formatted });
+  reader.edit({ kind: "enabled", enabled: false });
   await reader.refresh();
-  reader.setRatio(0.7);
-  reader.setRatio(0.5);
-  reader.setEnabled(true);
+  reader.edit({ kind: "ratio", prefixRatio: 0.7 });
+  reader.edit({ kind: "ratio", prefixRatio: 0.5 });
+  reader.edit({ kind: "enabled", enabled: true });
   await reader.refresh();
   assert.equal(calls, 0);
   assert.equal(reader.snapshot().status, "Formatted");
