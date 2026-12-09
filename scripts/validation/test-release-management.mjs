@@ -57,7 +57,7 @@ const triggerClassifier = path.join(
 );
 
 function read(relative) {
-  return fs.readFileSync(path.join(repositoryRoot, relative), "utf8");
+  return fs.readFileSync(path.join(repositoryRoot, relative), "utf-8");
 }
 
 function occurrences(text, pattern) {
@@ -72,7 +72,7 @@ function writeJson(root, relative, value) {
 function git(root, args) {
   return execFileSync("git", args, {
     cwd: root,
-    encoding: "utf8",
+    encoding: "utf-8",
     stdio: ["ignore", "pipe", "pipe"],
   }).trimEnd();
 }
@@ -184,7 +184,7 @@ function runImpact(root, base) {
     [releaseImpactScript, "--base-ref", base, "--github-output"],
     {
       cwd: root,
-      encoding: "utf8",
+      encoding: "utf-8",
       env: { ...process.env, GITHUB_OUTPUT: outputPath },
     },
   );
@@ -194,7 +194,7 @@ function runImpact(root, base) {
   const output = fs.existsSync(outputPath)
     ? Object.fromEntries(
         fs
-          .readFileSync(outputPath, "utf8")
+          .readFileSync(outputPath, "utf-8")
           .trim()
           .split("\n")
           .filter(Boolean)
@@ -213,7 +213,7 @@ function runReleaseValidation(root, base, version) {
   const result = spawnSync(
     process.execPath,
     [releaseValidationScript, "--base-ref", base, "--version", version],
-    { cwd: root, encoding: "utf8" },
+    { cwd: root, encoding: "utf-8" },
   );
 
   if (result.error) throw result.error;
@@ -245,7 +245,7 @@ function releaseChangelog(version, { afterBaseline = false, preamble = "# Change
 }
 
 function prepareGeneratedRelease(root, version = "0.21.0", options = {}) {
-  const rootPackage = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  const rootPackage = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf-8"));
   rootPackage.version = version;
   if (options.packageExtra) rootPackage.scripts = { unexpected: "true" };
   writeJson(root, "package.json", rootPackage);
@@ -422,7 +422,7 @@ try {
     openAiProfileOnlyFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
-  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.openai.profiles["new-remote"].version = "1.0.1";
   descriptor.openai.profiles["new-remote"].description = "Updated remote profile";
   descriptor.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
@@ -442,13 +442,13 @@ try {
   );
   fs.writeFileSync(
     skillPath,
-    fs.readFileSync(skillPath, "utf8").replace('version: "0.1.0"', 'version: "0.1.1"'),
+    fs.readFileSync(skillPath, "utf-8").replace('version: "0.1.0"', 'version: "0.1.1"'),
   );
   const descriptorPath = path.join(
     combinedProfileAndSkillMissingCommonBumpFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
-  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.openai.profiles["new-remote"].version = "1.0.1";
   descriptor.openai.profiles["new-remote"].description = "Updated with a bundled skill";
   descriptor.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
@@ -471,13 +471,13 @@ try {
   );
   fs.writeFileSync(
     skillPath,
-    fs.readFileSync(skillPath, "utf8").replace('version: "0.1.0"', 'version: "0.1.1"'),
+    fs.readFileSync(skillPath, "utf-8").replace('version: "0.1.0"', 'version: "0.1.1"'),
   );
   const descriptorPath = path.join(
     combinedProfileAndSkillBumpedFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
-  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.version = "1.0.1";
   descriptor.openai.profiles["new-remote"].version = "1.0.1";
   descriptor.openai.profiles["new-remote"].description = "Updated with a bundled skill";
@@ -498,7 +498,7 @@ try {
     openAiProfileMissingBumpFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
-  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.openai.profiles["new-remote"].description = "Changed without a profile version bump";
   fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
   const result = runImpact(
@@ -517,7 +517,7 @@ try {
     sharedDescriptorMissingBumpFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
-  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.skills.push({ name: "second", source: "skills/test/second" });
   fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
   const result = runImpact(
@@ -536,7 +536,7 @@ try {
     profileSelectorMissingBumpFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
-  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.openai.activeProfile = "existing-skills-only";
   fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
   const result = runImpact(
@@ -555,7 +555,7 @@ try {
     releaseProfileSetMissingBumpFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
-  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.openai.releaseProfiles = ["existing-skills-only"];
   fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
   const result = runImpact(
@@ -574,7 +574,7 @@ try {
     archiveOnlyMissingBumpFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
-  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.outputs.openaiArchive = "dist/openai/unrelated-archive-1.0.0.zip";
   fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
   const result = runImpact(archiveOnlyMissingBumpFixture.root, archiveOnlyMissingBumpFixture.base);
@@ -621,7 +621,7 @@ try {
   const output = path.join(releaseFixture.root, "github-output.txt");
   const classifier = spawnSync(process.execPath, [triggerClassifier, "--github-output"], {
     cwd: releaseFixture.root,
-    encoding: "utf8",
+    encoding: "utf-8",
     env: {
       ...process.env,
       EVENT_NAME: "push",
@@ -632,7 +632,7 @@ try {
     },
   });
   assert.equal(classifier.status, 0, classifier.stderr || classifier.stdout);
-  assert.equal(fs.readFileSync(output, "utf8"), "skip=true\n");
+  assert.equal(fs.readFileSync(output, "utf-8"), "skip=true\n");
 } finally {
   fs.rmSync(releaseFixture.root, { recursive: true, force: true });
 }
@@ -728,7 +728,7 @@ for (const [name, prepare, expected] of [
       const changelogPath = path.join(root, "CHANGELOG.md");
       fs.writeFileSync(
         changelogPath,
-        fs.readFileSync(changelogPath, "utf8").replace("### Features", `## ${heading}`),
+        fs.readFileSync(changelogPath, "utf-8").replace("### Features", `## ${heading}`),
       );
     },
     /all existing bytes must remain unchanged/,
@@ -2107,7 +2107,7 @@ try {
     repository: "https://github.com/example/fixture.git",
   });
   const skillPath = path.join(preMajorBreakingFixture.root, "skills/test/demo/SKILL.md");
-  const skillBefore = fs.readFileSync(skillPath, "utf8");
+  const skillBefore = fs.readFileSync(skillPath, "utf-8");
   const preMajorBreakingImpact = spawnSync(
     process.execPath,
     [
@@ -2118,7 +2118,7 @@ try {
       "--skill",
       "demo",
     ],
-    { cwd: preMajorBreakingFixture.root, encoding: "utf8" },
+    { cwd: preMajorBreakingFixture.root, encoding: "utf-8" },
   );
   assert.equal(
     preMajorBreakingImpact.status,
@@ -2129,14 +2129,14 @@ try {
     preMajorBreakingImpact.stdout,
     "demo: 0.1.0 -> 0.2.0 (breaking); no files changed.\n",
   );
-  assert.equal(fs.readFileSync(skillPath, "utf8"), skillBefore);
+  assert.equal(fs.readFileSync(skillPath, "utf-8"), skillBefore);
 } finally {
   fs.rmSync(preMajorBreakingFixture.root, { recursive: true, force: true });
 }
 const missingConfirmation = spawnSync(
   process.execPath,
   [path.join(repositoryRoot, "scripts/release/manage-release.mjs"), "release-pr"],
-  { cwd: repositoryRoot, encoding: "utf8" },
+  { cwd: repositoryRoot, encoding: "utf-8" },
 );
 assert.notEqual(missingConfirmation.status, 0);
 assert.match(missingConfirmation.stderr, /rerun with --confirm/);
@@ -2149,7 +2149,7 @@ const invalidRecoverySha = spawnSync(
     "abc123",
     "--confirm",
   ],
-  { cwd: repositoryRoot, encoding: "utf8" },
+  { cwd: repositoryRoot, encoding: "utf-8" },
 );
 assert.notEqual(invalidRecoverySha.status, 0);
 assert.match(invalidRecoverySha.stderr, /full lowercase 40-hex commit SHA/);

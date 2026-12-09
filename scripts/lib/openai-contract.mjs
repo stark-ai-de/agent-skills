@@ -81,7 +81,7 @@ function validateReadmeListingShield(root, version, errors) {
   let badge;
 
   try {
-    badge = fs.readFileSync(badgePath, "utf8");
+    badge = fs.readFileSync(badgePath, "utf-8");
   } catch {
     errors.push(`${CHATGPT_PLUGIN_BADGE_PATH} is missing`);
 
@@ -206,7 +206,7 @@ export function validateOpenAiYaml(root, entry, { requireProducts = true } = {})
   const metadataPath = path.join(root, entry.source, "agents", "openai.yaml");
   let metadata;
   try {
-    metadata = parseYaml(fs.readFileSync(metadataPath, "utf8"));
+    metadata = parseYaml(fs.readFileSync(metadataPath, "utf-8"));
   } catch (error) {
     return [`${entry.source}/agents/openai.yaml: ${error.message}`];
   }
@@ -518,7 +518,7 @@ export function validateOpenAiListing(root) {
     errors.push(...validateOpenAiYaml(root, entry));
     try {
       const metadata = parseYaml(
-        fs.readFileSync(path.join(root, entry.source, "agents", "openai.yaml"), "utf8"),
+        fs.readFileSync(path.join(root, entry.source, "agents", "openai.yaml"), "utf-8"),
       );
       if (
         JSON.stringify(metadata.policy?.products) !== JSON.stringify(listed.products) ||

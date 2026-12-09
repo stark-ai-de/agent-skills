@@ -112,7 +112,7 @@ function inspectLifecycleContracts(root) {
   const lifecycles = hosts.map((host) => {
     const dir = path.join(root, "skills", `${host}-operations`, `${host}-spec-interviewer`);
 
-    return fs.readFileSync(path.join(dir, "references/workflow-details.md"), "utf8");
+    return fs.readFileSync(path.join(dir, "references/workflow-details.md"), "utf-8");
   });
 
   if (new Set(lifecycles).size !== 1) {
@@ -136,7 +136,7 @@ export function validateInterviewerContracts(root) {
   for (const host of hosts) {
     const dir = path.join(root, "skills", `${host}-operations`, `${host}-spec-interviewer`);
     const rel = path.relative(root, dir);
-    const skill = fs.readFileSync(path.join(dir, "SKILL.md"), "utf8");
+    const skill = fs.readFileSync(path.join(dir, "SKILL.md"), "utf-8");
 
     try {
       const metadata = load(skill.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "") ?? {};
@@ -146,12 +146,12 @@ export function validateInterviewerContracts(root) {
     }
 
     if (host === "codex") {
-      const adapter = fs.readFileSync(path.join(dir, "references/host-adapters.md"), "utf8");
+      const adapter = fs.readFileSync(path.join(dir, "references/host-adapters.md"), "utf-8");
       errors.push(...inspectCodexVisualContract(skill, adapter).map((e) => `${rel}: ${e}`));
     }
 
     for (const file of filesUnder(dir).filter((file) => file.endsWith(".md"))) {
-      const text = fs.readFileSync(file, "utf8");
+      const text = fs.readFileSync(file, "utf-8");
       const fileRel = path.relative(root, file);
 
       if (/spec-template\.(?:compact|standard|deep)\.md$/.test(file)) {
@@ -176,7 +176,7 @@ export function validateInterviewerContracts(root) {
   const matrixPath = path.join(root, "skill-evals/codex-spec-interviewer/approval-scenarios.json");
 
   try {
-    const matrix = JSON.parse(fs.readFileSync(matrixPath, "utf8"));
+    const matrix = JSON.parse(fs.readFileSync(matrixPath, "utf-8"));
 
     if (
       matrix.schema_version !== 1 ||
