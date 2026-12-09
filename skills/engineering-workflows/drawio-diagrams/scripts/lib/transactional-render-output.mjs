@@ -4,7 +4,6 @@ import {
   verifyRenderDirectoryBinding,
   verifyRenderStagingIdentity,
 } from "./render-directory-binding.mjs";
-import { sameFileIdentity } from "./render-artifact-identity.mjs";
 
 import {
   fingerprintArtifact,
@@ -21,12 +20,7 @@ export class RenderCommitError extends Error {
   }
 }
 
-export const removeRenderStagingDirectory = function removeRenderStagingDirectory(
-  stagingBinding,
-  parentBinding,
-  entries,
-  { operations = defaultOperations } = {},
-) {
+const cleanupEntries = (entries) => {
   if (!Array.isArray(entries)) {
     throw new TypeError("render staging cleanup entries are required");
   }
@@ -35,7 +29,8 @@ export const removeRenderStagingDirectory = function removeRenderStagingDirector
 
   for (const entry of uniqueEntries) {
     if (
-      typeof entry !== "string" ||
+      Object(entry) === entry ||
+      String(entry) !== entry ||
       !entry ||
       nodePath.basename(entry) !== entry ||
       entry === "."
@@ -43,6 +38,41 @@ export const removeRenderStagingDirectory = function removeRenderStagingDirector
       throw new Error(`unsafe render staging entry name: ${entry}`);
     }
   }
+
+  return uniqueEntries;
+};
+
+const unlinkStagingEntry = (entryPath, operations) => {
+  try {
+    operations.unlinkSync(entryPath);
+  } catch (error) {
+    if (error?.code !== "ENOENT") {
+      throw error;
+    }
+  }
+};
+
+const assertStagingRemoved = (stagingPath, operations) => {
+  try {
+    operations.lstatSync(stagingPath);
+  } catch (error) {
+    if (error?.code === "ENOENT") {
+      return;
+    }
+
+    throw error;
+  }
+
+  throw new Error("render staging directory still exists after descriptor-anchored cleanup");
+};
+
+export const removeRenderStagingDirectory = function removeRenderStagingDirectory(
+  stagingBinding,
+  parentBinding,
+  entries,
+  { operations = defaultOperations } = {},
+) {
+  const uniqueEntries = cleanupEntries(entries);
 
   const verifyBindings = () => {
     verifyRenderDirectoryBinding(parentBinding, {
@@ -60,13 +90,7 @@ export const removeRenderStagingDirectory = function removeRenderStagingDirector
   for (const entry of uniqueEntries) {
     verifyBindings();
 
-    try {
-      operations.unlinkSync(nodePath.join(stagingBinding.descriptorPath, entry));
-    } catch (error) {
-      if (error?.code !== "ENOENT") {
-        throw error;
-      }
-    }
+    unlinkStagingEntry(nodePath.join(stagingBinding.descriptorPath, entry), operations);
 
     verifyBindings();
   }
@@ -81,17 +105,10 @@ export const removeRenderStagingDirectory = function removeRenderStagingDirector
     description: "removed render staging directory",
   });
 
-  try {
-    operations.lstatSync(nodePath.join(parentBinding.descriptorPath, stagingBinding.directoryName));
-  } catch (error) {
-    if (error?.code === "ENOENT") {
-      return;
-    }
-
-    throw error;
-  }
-
-  throw new Error("render staging directory still exists after descriptor-anchored cleanup");
+  assertStagingRemoved(
+    nodePath.join(parentBinding.descriptorPath, stagingBinding.directoryName),
+    operations,
+  );
 };
 
 const restoreBackups = function restoreBackups(state, operations, verifyStaging) {

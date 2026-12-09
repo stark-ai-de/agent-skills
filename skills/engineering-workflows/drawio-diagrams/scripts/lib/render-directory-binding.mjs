@@ -78,7 +78,7 @@ const directoryIdentity = function directoryIdentity(handle, operations, descrip
   return { dev: stat.dev, ino: stat.ino };
 };
 
-const verifyOpenedPath = (components, before, identity, operations, description) => {
+const verifyOpenedPath = (components, before, identity, { operations, description }) => {
   for (const [index, component] of components.entries()) {
     const current = inspectStagingComponent(component, operations);
 
@@ -127,7 +127,7 @@ export const openRenderDirectoryBinding = function openRenderDirectoryBinding(
     handle = operations.openSync(absolute, constants.O_DIRECTORY + constants.O_NOFOLLOW);
     const identity = directoryIdentity(handle, operations, description);
 
-    verifyOpenedPath(components, before, identity, operations, description);
+    verifyOpenedPath(components, before, identity, { operations, description });
 
     const binding = Object.freeze({
       handle,
