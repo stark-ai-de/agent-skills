@@ -88,11 +88,8 @@ const recoveryRequired = function recoveryRequired(message) {
   });
 };
 
-export const replaceOutputsAtomically = function replaceOutputsAtomically(
-  replacements,
-  { operations = defaultOperations, replace = true } = {},
-) {
-  const state = replacements.map(
+const createTransactionState = (replacements) =>
+  replacements.map(
     ({ staged, destination, stagedMutationPath, destinationMutationPath, validatedSnapshot }) => {
       const stagedPath = stagedMutationPath ?? staged;
       const destinationPath = destinationMutationPath ?? destination;
@@ -117,6 +114,12 @@ export const replaceOutputsAtomically = function replaceOutputsAtomically(
       };
     },
   );
+
+export const replaceOutputsAtomically = function replaceOutputsAtomically(
+  replacements,
+  { operations = defaultOperations, replace = true } = {},
+) {
+  const state = createTransactionState(replacements);
 
   let collision = false;
 
