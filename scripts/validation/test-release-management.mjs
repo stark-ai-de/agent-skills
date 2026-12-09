@@ -1272,7 +1272,7 @@ for (const [boundary, comparison] of [
       candidateSha: recoveryCandidateSha,
       comparison,
     }).join(";"),
-    new RegExp(`recovery ${boundary} is not the release origin`),
+    new RegExp(`recovery ${boundary} is not the release origin`, "u"),
   );
 }
 assert.match(
@@ -1857,7 +1857,7 @@ assert.equal(
   "the temporary actionlint exception must stay scoped to the two token workflows",
 );
 for (const permission of ["contents", "pull-requests", "issues"]) {
-  assert.match(releasePleaseWorkflow, new RegExp(`permission-${permission}: write`));
+  assert.match(releasePleaseWorkflow, new RegExp(`permission-${permission}: write`, "u"));
 }
 assert.match(releasePleaseWorkflow, /googleapis\/release-please-action@v5/u);
 assert.match(releasePleaseWorkflow, /classify-release-please-trigger\.mjs --github-output/u);
@@ -1892,7 +1892,7 @@ for (const asset of [
   "portable.zip",
   "release-subject.json",
 ]) {
-  assert.match(validateWorkflow, new RegExp(`name: ${asset.replace(".", "\\.")}`));
+  assert.match(validateWorkflow, new RegExp(`name: ${asset.replace(".", "\\.")}`, "u"));
 }
 assert.equal(occurrences(publishWorkflow, /actions\/download-artifact@v8/gu), 15);
 assert.equal(occurrences(publishWorkflow, /^\s+skip-decompress: true$/gmu), 15);
@@ -2023,13 +2023,13 @@ for (const output of [
   "issue_state",
   "marker",
 ]) {
-  assert.match(publishJob, new RegExp(`steps\\.openai-handoff\\.outputs\\.${output}`));
-  assert.match(publishJob, new RegExp(`steps\\.skills-only-handoff\\.outputs\\.${output}`));
+  assert.match(publishJob, new RegExp(`steps\\.openai-handoff\\.outputs\\.${output}`, "u"));
+  assert.match(publishJob, new RegExp(`steps\\.skills-only-handoff\\.outputs\\.${output}`, "u"));
 }
 assert.match(completionJob, /needs: \[publication-trigger, release-readiness, publish\]/u);
 assert.match(completionJob, /if: \$\{\{ needs\.publish\.result == 'success' \}\}/u);
 for (const permission of ["actions", "contents", "issues", "pull-requests"]) {
-  assert.match(completionJob, new RegExp(`^\\s+${permission}: read$`, "m"));
+  assert.match(completionJob, new RegExp(`^\\s+${permission}: read$`, "mu"));
 }
 assert.doesNotMatch(completionJob, /^\s+\S+: write$/mu);
 assert.doesNotMatch(completionJob, /^\s+environment:/mu);
@@ -2096,7 +2096,7 @@ for (const command of [
   "post-release",
   "openai-handoff",
 ]) {
-  assert.match(managerScript, new RegExp(`(?:case |\\")${command}`));
+  assert.match(managerScript, new RegExp(`(?:case |")${command}`, "u"));
 }
 assert.doesNotMatch(managerScript, /commandResult\("git"|\["release", "create"\]/u);
 const preMajorBreakingFixture = createReleaseFixture();

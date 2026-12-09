@@ -14,9 +14,9 @@ import { readOpenAiListing } from "./openai-listing.mjs";
 import { PORTAL_GLYPHS } from "./openai-directory-policy.mjs";
 import { validSkillProducts } from "./openai-skill-products.mjs";
 
-const SAFE_HEX = /^#[0-9A-Fa-f]{6}$/;
+const SAFE_HEX = /^#[0-9A-Fa-f]{6}$/u;
 const CHATGPT_PLUGIN_BADGE_PATH = "docs/assets/chatgpt-plugin-badge.svg";
-const SAFE_RELATIVE_PATH = /^(?!\/)(?!.*\\)(?!.*(?:^|\/)\.{1,2}(?:\/|$)).+$/;
+const SAFE_RELATIVE_PATH = /^(?!\/)(?!.*\\)(?!.*(?:^|\/)\.{1,2}(?:\/|$)).+$/u;
 
 const ALLOWED_INTERFACE_KEYS = new Set([
   "display_name",
@@ -88,7 +88,7 @@ function validateReadmeListingShield(root, version, errors) {
     return;
   }
 
-  const labels = [...badge.matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map((match) => match[1]);
+  const labels = [...badge.matchAll(/<text\b[^>]*>([^<]*)<\/text>/gu)].map((match) => match[1]);
   const accessibleName = `ChatGPT plugin ${version}`;
 
   if (
@@ -104,7 +104,7 @@ function validateReadmeListingShield(root, version, errors) {
 }
 
 function isPrivateAddress(hostname) {
-  const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  const host = hostname.replace(/^\[|\]$/gu, "").toLowerCase();
   const version = isIP(host);
   if (version === 4) {
     const octets = host.split(".").map(Number);
@@ -542,7 +542,7 @@ export function validateOpenAiListing(root) {
 
   const serialized = JSON.stringify(listing);
   if (
-    /(?:\/home\/(?!<)[^/\s]+\/|\/Users\/(?!<)[^/\s]+\/|BEGIN (?:RSA|OPENSSH) PRIVATE KEY|ghp_|(?:^|[^A-Za-z0-9])sk-[A-Za-z0-9])/.test(
+    /(?:\/home\/(?!<)[^/\s]+\/|\/Users\/(?!<)[^/\s]+\/|BEGIN (?:RSA|OPENSSH) PRIVATE KEY|ghp_|(?:^|[^A-Za-z0-9])sk-[A-Za-z0-9])/u.test(
       serialized,
     )
   ) {
