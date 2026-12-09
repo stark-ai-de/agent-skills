@@ -9,6 +9,8 @@ import {
 import { buildSourceManifest, generatedReadme } from "./projection-manifests.mjs";
 import { writeSkillProjection } from "./projection-package-stages.mjs";
 
+const filesToWrite = (files = []) => files;
+
 export const writeSharedPackageFiles = function writeSharedPackageFiles({
   root,
   stage,
@@ -18,8 +20,8 @@ export const writeSharedPackageFiles = function writeSharedPackageFiles({
   includePluginManifest,
   pluginManifest,
   includeAssets,
-  assetFiles = [],
-  extraFiles = [],
+  assetFiles,
+  extraFiles,
   provenance,
   readmeContent,
   gitRoot = root,
@@ -51,10 +53,10 @@ export const writeSharedPackageFiles = function writeSharedPackageFiles({
   );
 
   if (includeAssets) {
-    copyPackageAssets(assetFiles, { root, stage, manifestFiles, gitRoot });
+    copyPackageAssets(filesToWrite(assetFiles), { root, stage, manifestFiles, gitRoot });
   }
 
-  for (const file of extraFiles) {
+  for (const file of filesToWrite(extraFiles)) {
     writeGeneratedFile(path.join(stage, file.path), file.content, manifestFiles, file.path);
   }
 

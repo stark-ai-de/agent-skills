@@ -1,3 +1,19 @@
+const escapedCharacter = (expression, index) => {
+  if (index === expression.length) {
+    throw new Error("unfinished shell escape");
+  }
+
+  return expression[index];
+};
+
+const quotedCharacter = (character, quote) => {
+  if (quote === '"' && /[$`]/u.test(character)) {
+    throw new Error("dynamic shell expansion has no statically selected runtime");
+  }
+
+  return character;
+};
+
 // Package scripts use a small, static shell grammar. Reject syntax we cannot
 // classify instead of attributing every child command to its shell wrapper.
 const shellCommands = function shellCommands(expression) {
@@ -25,20 +41,14 @@ const shellCommands = function shellCommands(expression) {
     const character = expression[index];
 
     if (character === "\\" && quote !== "'") {
-      if (index + 1 === expression.length) {
-        throw new Error("unfinished shell escape");
-      }
-
       index += 1;
-      word += expression[index];
+      word += escapedCharacter(expression, index);
       started = true;
     } else if (quote) {
       if (character === quote) {
         quote = null;
-      } else if (quote === '"' && /[$`]/u.test(character)) {
-        throw new Error("dynamic shell expansion has no statically selected runtime");
       } else {
-        word += character;
+        word += quotedCharacter(character, quote);
       }
     } else if (character === '"' || character === "'") {
       quote = character;
