@@ -86,22 +86,3 @@ export const readResponseWithUsage = async function readResponseWithUsage(respon
 
   return parsed;
 };
-
-export const finalizeRanking = (result, started) => {
-  result.records.sort(
-    (a, b) =>
-      b.priority - a.priority ||
-      a.candidateId.localeCompare(b.candidateId) ||
-      a.contractId.localeCompare(b.contractId),
-  );
-  result.coverage.evaluatedPairs = result.records.length;
-  result.coverage.pendingPairs -= result.records.length;
-  result.usage.estimatedCostUsd = (result.usage.inputTokens * 0.042) / 1_000_000;
-  result.usage.elapsedMs = Math.round(performance.now() - started);
-
-  if (result.coverage.pendingPairs === 0 && result.errors.length === 0) {
-    result.status = "ranked";
-  }
-
-  return result;
-};

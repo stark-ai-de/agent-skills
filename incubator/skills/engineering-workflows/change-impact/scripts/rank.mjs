@@ -1,4 +1,5 @@
-import { finalizeRanking, isNonnegativeInteger, cancelBody, readResponseWithUsage, retryDelay } from "./response-body.mjs";
+import { finalizeRanking, validateRankingUsage } from "./ranking-result.mjs";
+import { isNonnegativeInteger, cancelBody, readResponseWithUsage, retryDelay } from "./response-body.mjs";
 import { setTimeout as delay } from "node:timers/promises";
 import { MODEL, requestBody } from "./request-body.mjs";
 import { digest, sensitive, verifyPacket } from "./collect.mjs";
@@ -110,22 +111,7 @@ export const validateRanking = function validateRanking(packet, result) {
     (result.status === "ranked") === (coverage.pendingPairs === 0 && result.errors.length === 0),
     "Ranking status disagrees with coverage or errors",
   );
-  const { usage } = result;
-  requireValue(
-    usage &&
-      [true, false].includes(usage.costComplete) &&
-      isNonnegativeInteger(usage.attempts) &&
-      usage.attempts <= 100 &&
-      isNonnegativeInteger(usage.inputTokens) &&
-      (usage.outputTokens === undefined || isNonnegativeInteger(usage.outputTokens)) &&
-      isNonnegativeInteger(usage.elapsedMs) &&
-      Number.isFinite(usage.estimatedCostUsd) &&
-      usage.estimatedCostUsd >= 0 &&
-      Math.abs(usage.estimatedCostUsd - (usage.inputTokens * 0.042) / 1_000_000) < 1e-12 &&
-      (usage.attempts > 0 ||
-        (seen.size === 0 && usage.inputTokens === 0 && (usage.outputTokens ?? 0) === 0)),
-    "Invalid ranking usage",
-  );
+  validateRankingUsage(result.usage, seen.size);
 
   return result;
 };
