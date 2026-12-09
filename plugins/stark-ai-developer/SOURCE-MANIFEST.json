@@ -2829,10 +2829,10 @@
       "sha256": "ad4bf75afe875e6e5b2e838b3323fce3ef9c96518a6f098b8e5c5351f93da002"
     },
     {
-      "byteLength": 2378,
+      "byteLength": 2312,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/lib/embedded-svg-tree.mjs",
-      "sha256": "74104c8e7ac9813898f5247d49bed744c8326f4b918ef83b36557624b451332a"
+      "sha256": "393add4831db66062c4bd03ba4f32d8e5802988dd44b5378902f8428706d3961"
     },
     {
       "byteLength": 5412,
@@ -4215,5 +4215,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "c8366f6b34baab3e677d329a6fb15fbccc6d3f6d2bf343eb100592ad61fdca4b"
+  "treeHash": "3b3c280ad3e9bfe4d24f37a9f57c8a123a1d3329ff677fbea928c3a8a280e8e5"
 }

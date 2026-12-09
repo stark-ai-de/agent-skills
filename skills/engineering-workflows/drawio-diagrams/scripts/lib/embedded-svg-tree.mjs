@@ -57,6 +57,31 @@ const applySvgToken = (token, stack) => {
   return true;
 };
 
+const advanceSvgMarkup = (text, open, stack) => {
+  for (const [prefix, suffix] of [
+    ["<!--", "-->"],
+    ["<?", "?>"],
+  ]) {
+    if (text.startsWith(prefix, open)) {
+      const close = text.indexOf(suffix, open + prefix.length);
+
+      return close === -1 ? -1 : close + suffix.length;
+    }
+  }
+
+  if (text.startsWith("<!", open)) {
+    return -1;
+  }
+
+  const close = svgTagEnd(text, open + 1);
+
+  if (close === -1 || !applySvgToken(text.slice(open + 1, close).trim(), stack)) {
+    return -1;
+  }
+
+  return close + 1;
+};
+
 export const parseSvgTree = function parseSvgTree(text) {
   const document = { name: "#document", attrs: {}, children: [], text: "" };
   const stack = [document];
@@ -72,45 +97,11 @@ export const parseSvgTree = function parseSvgTree(text) {
 
     stack.at(-1).text += text.slice(cursor, open);
 
-    if (text.startsWith("<!--", open)) {
-      const close = text.indexOf("-->", open + 4);
+    cursor = advanceSvgMarkup(text, open, stack);
 
-      if (close === -1) {
-        return null;
-      }
-
-      cursor = close + 3;
-      continue;
-    }
-
-    if (text.startsWith("<?", open)) {
-      const close = text.indexOf("?>", open + 2);
-
-      if (close === -1) {
-        return null;
-      }
-
-      cursor = close + 2;
-      continue;
-    }
-
-    if (text.startsWith("<!", open)) {
+    if (cursor === -1) {
       return null;
     }
-
-    const close = svgTagEnd(text, open + 1);
-
-    if (close === -1) {
-      return null;
-    }
-
-    const token = text.slice(open + 1, close).trim();
-
-    if (!applySvgToken(token, stack)) {
-      return null;
-    }
-
-    cursor = close + 1;
   }
 
   if (stack.length !== 1 || document.children.length !== 1 || document.text.trim()) {
