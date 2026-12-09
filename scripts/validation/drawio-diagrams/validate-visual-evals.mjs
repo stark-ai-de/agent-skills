@@ -282,6 +282,7 @@ const validateActivationCoverage = function validateActivationCoverage(files) {
 const validateCaseSchema = function validateCaseSchema(caseFile) {
   const relative = path.relative(root, caseFile);
   const text = fs.readFileSync(caseFile, "utf-8");
+
   const errors = requiredSections.values()
     .filter((heading) => !section(text, heading))
     .map((heading) => `${relative}: missing or empty ## ${heading}`)

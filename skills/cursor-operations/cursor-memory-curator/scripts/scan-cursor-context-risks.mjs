@@ -10,23 +10,36 @@ import fs from "node:fs";
 import path from "node:path";
 import { usage, summarize, printJson, categoriesFor } from "./scan-reporting.mjs";
 
-// Preserve legacy ASCII boundaries and UTF-16 spans in redaction. These unchanged
-// helpers retain their existing migration allowance at this entrypoint.
+// Match ASCII case and measure spans in UTF-16 code units, as in the original scanner.
+const redactSpan = (line, pattern) => {
+  const searchable = line
+    .replaceAll(/[\u{10000}-\u{10FFFF}]/gu, "\uFFFD\uFFFD")
+    .replaceAll(/[A-Z]/gu, (letter) => letter.toLowerCase());
+
+  let result = line;
+
+  for (const match of [...searchable.matchAll(pattern)].toReversed()) {
+    const { prefix, openingQuote = "", closingQuote } = match.groups;
+    const start = match.index + prefix.length + openingQuote.length;
+    const end = match.index + match[0].length - closingQuote.length;
+    result = `${result.slice(0, start)}[REDACTED]${result.slice(end)}`;
+  }
+
+  return result;
+};
+
 const redact = function redact(line) {
-  return line
+  const assignments = line
     .replaceAll(/(?<prefix>[hH][tT][tT][pP][sS]?:\/\/)[^/\s:@]+:[^/\s@]+@/gu, "$<prefix>[REDACTED]@")
     .replaceAll(
       /\b(?<key>(?i:api[_-]?(?-i:[kK])ey|acce(?-i:[sS])(?-i:[sS])[_-]?to(?-i:[kK])en|refre(?-i:[sS])h[_-]?to(?-i:[kK])en|client[_-]?(?-i:[sS])ecret|(?-i:[sS])ecret|to(?-i:[kK])en|pa(?-i:[sS])(?-i:[sS])word|pa(?-i:[sS])(?-i:[sS])wd|credential))\b(?<separator>\s*[:=]\s*)(?<openingQuote>["']?)[^"',\s]+(?<closingQuote>["']?)/gu,
       "$<key>$<separator>$<openingQuote>[REDACTED]$<closingQuote>",
     )
-    .replaceAll(
-      /(?<prefix>\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b[^`'":=]{0,80}\b(?:is|was)\s+)(?<openingQuote>[`'"]?)[^`'"\s.,;]+(?<closingQuote>[`'"]?)/gi,
-      "$<prefix>$<openingQuote>[REDACTED]$<closingQuote>",
-    )
-    .replaceAll(
-      /(?<prefix>\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential|private key)\b[^`'"]{0,60}[`'"])[^`'"]+(?<closingQuote>[`'"])/gi,
-      "$<prefix>[REDACTED]$<closingQuote>",
-    )
+;
+
+  const prose = redactSpan(assignments, /(?<prefix>\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b[^`'":=]{0,80}\b(?:is|was)\s+)(?<openingQuote>[`'"]?)[^`'"\s.,;]+(?<closingQuote>[`'"]?)/gu);
+
+  return redactSpan(prose, /(?<prefix>\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential|private key)\b[^`'"]{0,60}[`'"])[^`'"]+(?<closingQuote>[`'"])/gu)
     .replaceAll(/(?i:-----BEGIN [^-]*PRIVATE )[Kk](?i:EY-----)/gu, "[REDACTED_PRIVATE_KEY_BEGIN]")
     .replaceAll(/(?i:-----END [^-]*PRIVATE )[Kk](?i:EY-----)/gu, "[REDACTED_PRIVATE_KEY_END]")
     .replaceAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/gu, "[REDACTED_EMAIL]")
