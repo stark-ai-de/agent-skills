@@ -129,14 +129,18 @@ const ensurePrivateBackupRoot = function ensurePrivateBackupRoot(
   }
 };
 
+const assertBackupFileSegment = (name, label) => {
+  if (!name || [".", ".."].includes(name) || name.includes(path.sep)) {
+    throw new Error(`${label} has an unsafe file segment: ${name}`);
+  }
+};
+
 const writeExclusiveFile = function writeExclusiveFile(
   name,
   { content, expectedHash, label, relativePath },
   taskOwnedFiles,
 ) {
-  if (!name || [".", ".."].includes(name) || name.includes(path.sep)) {
-    throw new Error(`${label} has an unsafe file segment: ${name}`);
-  }
+  assertBackupFileSegment(name, label);
 
   const parentBefore = fs.statSync(".", { bigint: true });
   const destination = path.resolve(name);
