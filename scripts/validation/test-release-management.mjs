@@ -143,7 +143,9 @@ function createReleaseFixture({
       `import ${JSON.stringify(pathToFileURL(releaseImpactScript).href)};\n`,
     );
   }
+
   writeJson(root, "package.json", packageJson);
+
   if (manifest) writeJson(root, ".release-please-manifest.json", { ".": "0.20.1" });
   writeJson(root, "plugins/stark-ai-developer.source.json", {
     version: "1.0.0",
@@ -169,12 +171,14 @@ function createReleaseFixture({
   git(root, ["config", "user.email", "release-test@example.invalid"]);
   git(root, ["add", "."]);
   git(root, ["commit", "--quiet", "-m", "fixture baseline"]);
+
   return { root, base: git(root, ["rev-parse", "HEAD"]) };
 }
 
 function runImpact(root, base) {
   const outputPath = path.join(root, "release-impact-output");
   fs.rmSync(outputPath, { force: true });
+
   const result = spawnSync(
     process.execPath,
     [releaseImpactScript, "--base-ref", base, "--github-output"],
@@ -184,7 +188,9 @@ function runImpact(root, base) {
       env: { ...process.env, GITHUB_OUTPUT: outputPath },
     },
   );
+
   if (result.error) throw result.error;
+
   const output = fs.existsSync(outputPath)
     ? Object.fromEntries(
         fs
@@ -194,10 +200,12 @@ function runImpact(root, base) {
           .filter(Boolean)
           .map((line) => {
             const separator = line.indexOf("=");
+
             return [line.slice(0, separator), line.slice(separator + 1)];
           }),
       )
     : {};
+
   return { ...result, githubOutput: output };
 }
 
@@ -207,7 +215,9 @@ function runReleaseValidation(root, base, version) {
     [releaseValidationScript, "--base-ref", base, "--version", version],
     { cwd: root, encoding: "utf8" },
   );
+
   if (result.error) throw result.error;
+
   return result;
 }
 
@@ -220,7 +230,9 @@ function releaseChangelog(version, { afterBaseline = false, preamble = "# Change
     "* add release automation",
     "",
   ];
+
   const baseline = ["## v0.20.1 - 2026-08-25", "", "### Fixed", "", "- Baseline.", ""];
+
   return [
     preamble,
     "",

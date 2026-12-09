@@ -36,6 +36,7 @@ test("real OAuth-to-MCP path discovers tools, reads the connected account and en
   const discoveryResponse = await app.handle(
     new Request(`${origin}/.well-known/oauth-protected-resource/mcp`),
   );
+
   const discovery = await discoveryResponse.json();
 
   assert.equal(discovery.resource, `${origin}/mcp`);
@@ -49,9 +50,11 @@ test("real OAuth-to-MCP path discovers tools, reads the connected account and en
   });
 
   assert.equal(init.result.serverInfo.name, "stark-ai-ads");
+
   const {
     result: { tools },
   } = await rpc(app, session.access_token, "tools/list");
+
   assert.ok(tools.some((tool) => tool.name === "ads_submit_bulk_job"));
   assert.ok(tools.some((tool) => tool.name === "ads_create_conversion_key"));
 
@@ -152,6 +155,7 @@ test(
     const {
       result: { structuredContent: result },
     } = await readRpc(await response);
+
     assert.equal(result.error.code, "authorization_changed");
     assert.equal(result.error.uncertain, false);
     assert.equal(calls.length, before);
@@ -195,6 +199,7 @@ test(
     const {
       result: { structuredContent: result },
     } = await write;
+
     assert.equal(result.error.code, "authorization_changed");
     assert.equal(result.error.uncertain, false);
     assert.equal(calls.filter(({ method }) => method === "POST").length, 0);
@@ -228,13 +233,16 @@ test(
     const {
       verification: { status: partialStatus },
     } = await partial;
+
     assert.deepEqual(
       [partialStatus, state.campaign.targeting.locations],
       ["read_back", { countries: ["US"] }],
     );
+
     const {
       verification: { status: clearStatus },
     } = await update(peers[1], second, null, true);
+
     assert.deepEqual([clearStatus, state.campaign.targeting], ["read_back", null]);
   },
 );
@@ -313,9 +321,11 @@ test("allowed browser origins can preflight and call modern MCP with required me
   assert.equal(report.structuredContent.data.data[0].id, "campaign_a");
   const before = calls.length;
   const mismatch = await modern("tools/call", params, { "mcp-name": "ads_create_campaign" });
+
   const {
     error: { code },
   } = await mismatch.json();
+
   assert.deepEqual([mismatch.status, code], [400, -32_020]);
   assert.equal(calls.length, before);
 
