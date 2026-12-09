@@ -129,14 +129,7 @@ const checkInvalidReceipts = (workflowReceipt, validateReceipt) => {
   }, "mismatched-attestation-digest");
 };
 
-export const checkWorkflowReceipt = ({
-  root,
-  directory,
-  skills,
-  tools,
-  portable,
-  receiptSchemaPath,
-}) => {
+const loadReceiptStep = (root) => {
   const workflow = loadYaml(
     fs.readFileSync(path.join(root, ".github/workflows/post-release-evidence.yml"), "utf-8"),
   );
@@ -147,9 +140,22 @@ export const checkWorkflowReceipt = ({
 
   assert.ok(receiptStep?.run, "the workflow receipt step must exist");
 
+  return { jobEnv: workflow.jobs.verify.env, receiptStep };
+};
+
+export const checkWorkflowReceipt = ({
+  root,
+  directory,
+  skills,
+  tools,
+  portable,
+  receiptSchemaPath,
+}) => {
+  const { jobEnv, receiptStep } = loadReceiptStep(root);
+
   const fixtureEnvironment = buildWorkflowEnvironment(
     { skills, tools, portable },
-    workflow.jobs.verify.env,
+    jobEnv,
     receiptStep.env,
   );
 
