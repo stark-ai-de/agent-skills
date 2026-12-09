@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -25,7 +26,6 @@ export const validateNoPrivatePayload = function validateNoPrivatePayload({
   root,
   skillRoot,
   assertNotIncludes,
-  assertNotMatches,
 }) {
   const forbidden = ["sk-tek", "codex-oauth", "agent-system.svc", "refresh_token"];
 
@@ -52,7 +52,7 @@ export const validateNoPrivatePayload = function validateNoPrivatePayload({
     }
 
     for (const { pattern, label } of forbiddenPatterns) {
-      assertNotMatches(rel, text, pattern, label);
+      assert.doesNotMatch(text, pattern, `${rel}: unexpected ${label}`);
     }
   }
 };

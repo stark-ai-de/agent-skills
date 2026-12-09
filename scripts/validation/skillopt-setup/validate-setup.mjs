@@ -1,3 +1,4 @@
+import { fail } from "node:assert/strict";
 import {
   validateCodexAnalysisReport,
   validateGatewayInvocation,
@@ -35,7 +36,7 @@ import { validateEndpointProbeRedaction } from "./endpoint-probe-fixtures.mjs";
 import { validateGatewayConfigHardening } from "./gateway-config-rejections.mjs";
 import { validateGatewayOwnershipGuidance } from "./gateway-guidance.mjs";
 import { validateProviderSpecificReadiness } from "./provider-readiness.mjs";
-import { createReadinessRunner } from "./readiness-command.mjs";
+import { createReadinessRunner, hasPython3, run } from "./readiness-command.mjs";
 import { validateStaleAdapterManifestBlocksTraining } from "./stale-adapter-manifest.mjs";
 import { validateGroupedSplitsAndTextOnlyMembership } from "./grouped-split-membership.mjs";
 import { validateNoneVisualAssertionsIgnored } from "./visual-split-membership.mjs";
@@ -70,45 +71,10 @@ const helperScripts = [
   "verify-skillopt-run-artifacts.mjs",
 ];
 
-const fail = function fail(message) {
-  throw new Error(message);
-};
-
 const assertFile = function assertFile(file) {
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
     fail(`Missing file: ${path.relative(root, file)}`);
   }
-};
-
-const run = function run(name, command, args, options = {}) {
-  const result = spawnSync(command, args, {
-    cwd: root,
-    encoding: "utf-8",
-    timeout: 30_000,
-    ...options,
-  });
-
-  const output = `${result.stdout || ""}${result.stderr || ""}`;
-
-  if (result.error) {
-    fail(`${name}: ${result.error.message}`);
-  }
-
-  if (result.status !== 0) {
-    fail(`${name}: expected exit 0, got ${result.status}\n${output}`);
-  }
-
-  return output;
-};
-
-const hasPython3 = function hasPython3() {
-  const probe = spawnSync("python3", ["--version"], {
-    cwd: root,
-    encoding: "utf-8",
-    timeout: 30_000,
-  });
-
-  return !probe.error && probe.status === 0;
 };
 
 const assertIncludes = function assertIncludes(name, text, needle) {
@@ -120,12 +86,6 @@ const assertIncludes = function assertIncludes(name, text, needle) {
 const assertNotIncludes = function assertNotIncludes(name, text, needle) {
   if (text.includes(needle)) {
     fail(`${name}: unexpected content ${JSON.stringify(needle)}`);
-  }
-};
-
-const assertNotMatches = function assertNotMatches(name, text, pattern, label) {
-  if (pattern.test(text)) {
-    fail(`${name}: unexpected ${label}`);
   }
 };
 
@@ -1155,7 +1115,7 @@ validateBenchmarkAssertions(root, { walk, assertFile });
 
 validateAdoptionSafety(root, skillRoot, assertIncludes);
 
-validateNoPrivatePayload({ root, skillRoot, assertNotIncludes, assertNotMatches });
+validateNoPrivatePayload({ root, skillRoot, assertNotIncludes });
 
 validateGatewayConfigHardening(root, skillRoot);
 

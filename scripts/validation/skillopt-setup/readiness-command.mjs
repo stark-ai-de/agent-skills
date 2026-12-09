@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { execFile, spawnSync } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -76,4 +77,35 @@ export const providerTestEnv = (extra = {}) => {
   );
 
   return { ...env, ...extra };
+};
+
+export const run = function run(name, command, args, options = {}) {
+  const result = spawnSync(command, args, {
+    cwd: process.cwd(),
+    encoding: "utf-8",
+    timeout: 30_000,
+    ...options,
+  });
+
+  const output = `${result.stdout || ""}${result.stderr || ""}`;
+
+  if (result.error) {
+    assert.fail(`${name}: ${result.error.message}`);
+  }
+
+  if (result.status !== 0) {
+    assert.fail(`${name}: expected exit 0, got ${result.status}\n${output}`);
+  }
+
+  return output;
+};
+
+export const hasPython3 = function hasPython3() {
+  const probe = spawnSync("python3", ["--version"], {
+    cwd: process.cwd(),
+    encoding: "utf-8",
+    timeout: 30_000,
+  });
+
+  return !probe.error && probe.status === 0;
 };
