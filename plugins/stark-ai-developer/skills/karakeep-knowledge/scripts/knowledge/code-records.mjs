@@ -9,6 +9,9 @@ import { git } from "./git.mjs";
 import { codeRecordValidation } from "./intent-validation.mjs";
 
 // This grant authorizes one narrowly defined record type, not arbitrary findings.
+const nonemptyList = (values, predicate) =>
+  Array.isArray(values) && values.length > 0 && values.every(predicate);
+
 export const validateCodeGrant = function validateCodeGrant(p) {
   if (!p.codeRecords) {
     return;
@@ -32,20 +35,16 @@ export const validateCodeGrant = function validateCodeGrant(p) {
   string(g.approval);
   requireThat(
     path.isAbsolute(g.registryFile) &&
-      Array.isArray(g.roots) &&
-      g.roots.length > 0 &&
-      g.roots.every((x) => isString(x) && path.isAbsolute(x)),
+      nonemptyList(g.roots, (root) => isString(root) && path.isAbsolute(root)),
     "code_policy",
     "Use explicit registry and source roots.",
   );
 
   for (const patterns of [g.include, g.exclude]) {
     requireThat(
-      Array.isArray(patterns) &&
-        patterns.length > 0 &&
-        patterns.every(
-          (x) => isString(x) && !path.isAbsolute(x) && !x.split("/").includes(".."),
-        ),
+      nonemptyList(patterns, (pattern) =>
+        isString(pattern) && !path.isAbsolute(pattern) && !pattern.split("/").includes("..")
+      ),
       "code_policy",
       "Code scope requires bounded relative include and exclude patterns.",
     );
