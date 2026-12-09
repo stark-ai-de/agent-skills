@@ -134,8 +134,7 @@ const normalizedItems = async function normalizedItems({
 export const plan = async function plan({
   inspection: inspectionFile,
   intent: intentFile,
-  policy: policyFile,
-  out,
+  policy: policyFile, out,
 }) {
   const grant = await loadPolicy(policyFile);
   const p = grant.policy;
@@ -212,10 +211,7 @@ export const apply = async function apply({
   await validateSnapshot(inspection.source, p);
   const release = await lock(p, recoverLock);
 
-  const loc = locations(p);
-  const receiptFile = path.join(loc.operations, `${data.operation}.json`);
-
-  let receipt;
+  const receiptFile = path.join(locations(p).operations, `${data.operation}.json`);
 
   try {
     const store = await loadStore(p);
@@ -234,10 +230,9 @@ export const apply = async function apply({
 
     validateApplyPlan(data, normalized, { store, inspection, policy: p });
 
-    receipt = await loadReceipt({ receiptFile, expectPlan, data, grant, planFile });
+    const receipt = await loadReceipt({ receiptFile, expectPlan, data, grant, planFile });
 
     receipt.status = "pending";
-    const freshSources = new Map();
     const codeDeadline = p.codeRecords ? Date.now() + p.codeRecords.maxSeconds * 1000 : Infinity;
 
     const orderedItems = data.items.toSorted((a, b) => applyOrder(a) - applyOrder(b));
@@ -247,7 +242,7 @@ export const apply = async function apply({
       inspection,
       store,
       api,
-      freshSources,
+      freshSources: new Map(),
       policy: p,
       receipt,
       receiptFile,
