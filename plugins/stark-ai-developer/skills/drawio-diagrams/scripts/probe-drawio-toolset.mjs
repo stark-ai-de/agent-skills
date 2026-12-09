@@ -17,6 +17,7 @@ import {
   truncateDiagnostic as truncate,
 } from "./lib/render-command-diagnostics.mjs";
 
+import { candidateCapabilities, candidateDiagnostics } from "./lib/toolset-candidate-receipt.mjs";
 import { executableInfo, probeNode, probePython } from "./lib/toolset-runtime-probe.mjs";
 import { findBrowserCandidates, probeAgentBrowser } from "./lib/toolset-browser-probe.mjs";
 import {
@@ -175,16 +176,6 @@ const serialiseDrawioCandidate = function serialiseDrawioCandidate(
       ? smokeDrawioCandidate(command, { env })
       : unavailableSmoke(candidate, available);
 
-  const formats = { ...capabilities.formats };
-
-  for (const format of ["png", "svg"]) {
-    if (smoke.formats[format] !== null) {
-      formats[format] = smoke.formats[format];
-    }
-  }
-
-  const transactional = Boolean(available && nativeEligible && smoke.status === "available");
-
   return {
     command: redactCommand(command),
     source: candidate.source,
@@ -205,22 +196,8 @@ const serialiseDrawioCandidate = function serialiseDrawioCandidate(
     probes: { version: "--version", help: "--help", smoke: ["png", "svg"] },
     helpStatus: help.status,
     smoke,
-    diagnostics: [
-      ...(candidate.diagnostics || []),
-      ...(version.diagnostics || []),
-      ...help.diagnostics,
-      ...smoke.diagnostics,
-    ]
-      .map((item) => redactDiagnostic(item))
-      .slice(0, 8),
-    capabilities: {
-      ...capabilities,
-      formats,
-      formatList: DRAWIO_FORMATS.filter((format) => formats[format]),
-      rawCli: available,
-      transactional,
-      smoke: { png: smoke.formats.png, svg: smoke.formats.svg },
-    },
+    diagnostics: candidateDiagnostics(candidate, version, help, smoke),
+    capabilities: candidateCapabilities(capabilities, smoke, { available, nativeEligible }),
   };
 };
 
