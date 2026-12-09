@@ -1,206 +1,368 @@
-import "./test-release-management-workflows.mjs";
-import { mixedChangelog, releaseChangelog } from "./test-release-management-changelog.mjs";
-import "./test-release-management-cli.mjs";
-import "./test-release-impact-fixtures.mjs";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
+  changelogReleaseOrder,
+  changelogReleaseVersions,
+  extractChangelogReleaseNotes,
+  removeChangelogReleaseSection,
+  splitChangelogSections,
+} from "../lib/release-changelog.mjs";
+import {
+  approvalRunErrors,
+  mainCandidateContainmentErrors,
+  missingReleasePleaseLifecycleLabels,
   PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS,
   PRE_PUBLICATION_RECOVERY_MAX_COMMITS,
   PRE_PUBLICATION_RECOVERY_PATHS,
   prePublicationRecoveryErrors,
   releaseRecoveryComparisonErrors,
-} from "../lib/release-management.mjs";
-import {
-  approvalRunErrors,
-  isRecoveryApproval,
-  mainCandidateContainmentErrors,
-} from "../lib/release-approval.mjs";
-import { releaseRecoverySubjectErrors } from "../lib/release-recovery-subjects.mjs";
-
-import {
-  missingReleasePleaseLifecycleLabels,
+  releaseRecoverySubjectErrors,
   RELEASE_PLEASE_LIFECYCLE_LABELS,
   successfulMainValidateRun,
   successfulPullRequestValidateRun,
-} from "../lib/release-validation-runs.mjs";
+} from "../lib/release-management.mjs";
 import {
   evidenceRunCoversRelease,
   releaseStateChangedAt,
   selectPostReleaseEvidenceRun,
 } from "../lib/post-release-evidence.mjs";
-import { automatedReleaseVersionSupported } from "../lib/release-please-version.mjs";
 import {
+  automatedReleaseVersionSupported,
+  FIRST_AUTOMATED_RELEASE_VERSION,
   GENERATED_RELEASE_FILES,
   generatedReleasePullRequestForCommit,
   isGeneratedReleaseMerge,
+  releasePleasePullRequestOwnershipErrors,
 } from "../lib/release-please.mjs";
-import { releasePleasePullRequestOwnershipErrors } from "../lib/release-please-ownership.mjs";
 import { runCli as verifyReleaseRecoverySubjects } from "../release/verify-release-recovery-subjects.mjs";
 import { recoverySubjectSetForVersion } from "../release/verify-prepublication-release-recovery.mjs";
+import { runSelectedProfileImpactChecks } from "./release-profile-impact-fixtures.mjs";
 
-import { createReleaseFixture, git, writeJson } from "./release-fixture-repo.mjs";
-import { runImpact, runReleaseValidation } from "./release-fixture-process.mjs";
-
-assert.equal(isRecoveryApproval({ authorized: true }, null, {}), false);
-
-assert.throws(
-  () => isRecoveryApproval({ authorized: true }, "a".repeat(40), {}),
-  /ordinary generated release candidate/u,
-);
-
-assert.throws(
-  () => isRecoveryApproval({ authorized: false }, null, {}),
-  /neither an App-owned release candidate/u,
-);
-
-assert.throws(
-  () => isRecoveryApproval({ authorized: false }, "a".repeat(40), { event: "push" }),
-  /neither an App-owned release candidate/u,
-);
-
-assert.throws(
-  () =>
-    isRecoveryApproval({ authorized: false }, "a".repeat(40), {
-      event: "workflow_dispatch",
-      display_title: "wrong",
-    }),
-  /does not match the workflow run title/u,
-);
-
-assert.equal(
-  isRecoveryApproval({ authorized: false }, "a".repeat(40), {
-    event: "workflow_dispatch",
-    display_title: `Publish Release · recovery ${"a".repeat(40)}`,
-  }),
-  true,
-);
-
-const repositoryRoot = path.resolve(import.meta.dirname, "../..");
-
-const standaloneRecovery = fs.mkdtempSync(path.join(os.tmpdir(), "release-recovery-standalone-"));
-
-try {
-  const scriptsRoot = path.join(standaloneRecovery, "scripts");
-  fs.mkdirSync(scriptsRoot);
-  fs.cpSync(path.join(repositoryRoot, "scripts/lib"), path.join(scriptsRoot, "lib"), {
-    recursive: true,
-  });
-  fs.cpSync(path.join(repositoryRoot, "scripts/release"), path.join(scriptsRoot, "release"), {
-    recursive: true,
-  });
-
-  for (const script of [
-    "verify-prepublication-release-recovery.mjs",
-    "verify-release-completion.mjs",
-  ]) {
-    const result = spawnSync("node", [path.join(scriptsRoot, "release", script)], {
-      cwd: standaloneRecovery,
-      encoding: "utf-8",
-    });
-
-    assert.equal(result.status, 1, result.stderr);
-    assert.ok(result.stderr.includes(`Usage: ${script}`), result.stderr);
-  }
-} finally {
-  fs.rmSync(standaloneRecovery, { recursive: true, force: true });
-}
+const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const releaseImpactScript = path.join(repositoryRoot, "scripts/release/check-release-intent.mjs");
+const releaseValidationScript = path.join(repositoryRoot, "scripts/release/validate-release.mjs");
 
 const triggerClassifier = path.join(
   repositoryRoot,
   "scripts/release/classify-release-please-trigger.mjs",
 );
 
-const read = function read(relative) {
-  return fs.readFileSync(path.join(repositoryRoot, relative), "utf-8");
-};
+function read(relative) {
+  return fs.readFileSync(path.join(repositoryRoot, relative), "utf8");
+}
 
-const prepareGeneratedRelease = function prepareGeneratedRelease(
-  root,
-  version = "0.21.0",
-  options = {},
-) {
-  const rootPackage = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf-8"));
-  rootPackage.version = version;
+function occurrences(text, pattern) {
+  return [...text.matchAll(pattern)].length;
+}
 
-  if (options.packageExtra) {
-    rootPackage.scripts = { unexpected: "true" };
+function writeJson(root, relative, value) {
+  fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true });
+  fs.writeFileSync(path.join(root, relative), `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function git(root, args) {
+  return execFileSync("git", args, {
+    cwd: root,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trimEnd();
+}
+
+function createReleaseFixture({
+  manifest = true,
+  skillVersion = "0.1.0",
+  skillInternal = false,
+  validateSkillsStub = false,
+} = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "agent-skills-release-management-"));
+  fs.mkdirSync(path.join(root, "skills/test/demo/references"), {
+    recursive: true,
+  });
+  fs.writeFileSync(
+    path.join(root, "skills/test/demo/SKILL.md"),
+    [
+      "---",
+      "name: demo",
+      "description: Test fixture",
+      "metadata:",
+      ...(skillVersion === null ? [] : [`  version: "${skillVersion}"`]),
+      ...(skillInternal ? ["  internal: true"] : []),
+      "---",
+      "",
+      "# Demo",
+      "",
+    ].join("\n"),
+  );
+  fs.writeFileSync(path.join(root, "skills/test/demo/references/note.md"), "baseline\n");
+  fs.writeFileSync(path.join(root, "README.md"), "fixture\n");
+  fs.writeFileSync(
+    path.join(root, "CHANGELOG.md"),
+    [
+      "# Changelog",
+      "",
+      "## Unreleased",
+      "",
+      "### Added",
+      "",
+      "## v0.20.1 - 2026-08-25",
+      "",
+      "### Fixed",
+      "",
+      "- Baseline.",
+      "",
+    ].join("\n"),
+  );
+  const packageJson = { name: "fixture", version: "0.20.1" };
+
+  if (validateSkillsStub) {
+    packageJson.scripts = { "validate:skills": "node validate-skills-fixture.mjs" };
+    // The fixture isolates release validation; full repository skill-catalog validation is out of scope here.
+    fs.writeFileSync(
+      path.join(root, "validate-skills-fixture.mjs"),
+      [
+        "import fs from 'node:fs';",
+        "if (!fs.existsSync('skills/test/demo/SKILL.md')) process.exit(1);",
+        "console.log('Fixture skill-validator boundary passed.');",
+        "",
+      ].join("\n"),
+    );
+    // The release validator resolves its impact child from cwd; forward to the maintained validator.
+    const fixtureImpactScript = path.join(root, "scripts/release/check-release-intent.mjs");
+    fs.mkdirSync(path.dirname(fixtureImpactScript), { recursive: true });
+    fs.writeFileSync(
+      fixtureImpactScript,
+      `import ${JSON.stringify(pathToFileURL(releaseImpactScript).href)};\n`,
+    );
   }
+  writeJson(root, "package.json", packageJson);
+  if (manifest) writeJson(root, ".release-please-manifest.json", { ".": "0.20.1" });
+  writeJson(root, "plugins/stark-ai-developer.source.json", {
+    version: "1.0.0",
+    skills: [{ name: "demo", source: "skills/test/demo" }],
+    outputs: { openaiArchive: "dist/openai/stark-ai-developer-tools-1.0.0.zip" },
+    openai: {
+      activeProfile: "new-remote",
+      profiles: {
+        "existing-skills-only": { transport: "none", listingUrl: "https://example.invalid/skills" },
+        "new-remote": {
+          pluginId: "stark-ai-developer-tools",
+          version: "1.0.0",
+          transport: "http",
+          url: "https://example.invalid/mcp",
+          listingUrl: "https://example.invalid/tools",
+        },
+      },
+      releaseProfiles: ["existing-skills-only", "new-remote"],
+    },
+  });
+  git(root, ["init", "--quiet"]);
+  git(root, ["config", "user.name", "Release Test"]);
+  git(root, ["config", "user.email", "release-test@example.invalid"]);
+  git(root, ["add", "."]);
+  git(root, ["commit", "--quiet", "-m", "fixture baseline"]);
+  return { root, base: git(root, ["rev-parse", "HEAD"]) };
+}
 
+function runImpact(root, base) {
+  const outputPath = path.join(root, "release-impact-output");
+  fs.rmSync(outputPath, { force: true });
+  const result = spawnSync(
+    process.execPath,
+    [releaseImpactScript, "--base-ref", base, "--github-output"],
+    {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, GITHUB_OUTPUT: outputPath },
+    },
+  );
+  if (result.error) throw result.error;
+  const output = fs.existsSync(outputPath)
+    ? Object.fromEntries(
+        fs
+          .readFileSync(outputPath, "utf8")
+          .trim()
+          .split("\n")
+          .filter(Boolean)
+          .map((line) => {
+            const separator = line.indexOf("=");
+            return [line.slice(0, separator), line.slice(separator + 1)];
+          }),
+      )
+    : {};
+  return { ...result, githubOutput: output };
+}
+
+function runReleaseValidation(root, base, version) {
+  const result = spawnSync(
+    process.execPath,
+    [releaseValidationScript, "--base-ref", base, "--version", version],
+    { cwd: root, encoding: "utf8" },
+  );
+  if (result.error) throw result.error;
+  return result;
+}
+
+function releaseChangelog(version, { afterBaseline = false, preamble = "# Changelog" } = {}) {
+  const section = [
+    `## [${version}](https://github.com/fixture/repo/compare/v0.20.1...v${version}) (2026-08-26)`,
+    "",
+    "### Features",
+    "",
+    "* add release automation",
+    "",
+  ];
+  const baseline = ["## v0.20.1 - 2026-08-25", "", "### Fixed", "", "- Baseline.", ""];
+  return [
+    preamble,
+    "",
+    "## Unreleased",
+    "",
+    "### Added",
+    "",
+    ...(afterBaseline ? [...baseline, ...section] : [...section, ...baseline]),
+  ].join("\n");
+}
+
+function prepareGeneratedRelease(root, version = "0.21.0", options = {}) {
+  const rootPackage = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  rootPackage.version = version;
+  if (options.packageExtra) rootPackage.scripts = { unexpected: "true" };
   writeJson(root, "package.json", rootPackage);
   const manifest = { ".": version };
-
-  if (options.manifestExtra) {
-    manifest.unexpected = version;
-  }
-
+  if (options.manifestExtra) manifest.unexpected = version;
   writeJson(root, ".release-please-manifest.json", manifest);
   fs.writeFileSync(path.join(root, "CHANGELOG.md"), releaseChangelog(version, options));
-};
+}
 
 const config = JSON.parse(read("release-please-config.json"));
 const bootstrapConfig = JSON.parse(read("release-please-config.v0.21.0.json"));
 const manifest = JSON.parse(read(".release-please-manifest.json"));
 const rootPackage = JSON.parse(read("package.json"));
-
 assert.equal(config["release-type"], "node");
-
 assert.equal(config["changelog-type"], "github");
-
 assert.equal(config["skip-github-release"], true);
-
 assert.equal(config["include-v-in-tag"], true);
-
 assert.equal(config["include-component-in-tag"], false);
-
 assert.equal(config["bump-minor-pre-major"], true);
-
 assert.equal(config["bump-patch-for-minor-pre-major"], false);
-
 assert.equal(config["draft-pull-request"], true);
-
-assert.equal(config["pull-request-title-pattern"], `chore(release): release \${version}`);
-
+assert.equal(config["pull-request-title-pattern"], "chore(release): release ${version}");
 assert.equal(config.label, "autorelease: pending");
-
 assert.equal(config["release-label"], "autorelease: tagged");
-
 assert.equal(config["release-as"], undefined, "the bootstrap override must not persist in config");
-
 assert.deepEqual(Object.keys(config.packages), ["."]);
-
 assert.equal(bootstrapConfig.packages["."]["release-as"], "0.21.0");
-
 const normalizedBootstrapConfig = structuredClone(bootstrapConfig);
-
 delete normalizedBootstrapConfig.packages["."]["release-as"];
-
 assert.deepEqual(
   normalizedBootstrapConfig,
   config,
   "the one-time manifest config must differ only by its package-local release-as override",
 );
-
 assert.ok(
   manifest["."] === "0.20.1" || automatedReleaseVersionSupported(manifest["."]),
   "repository manifest must be the bootstrap baseline or a supported automated release",
 );
-
 assert.equal(rootPackage.version, manifest["."], "root package and manifest versions must match");
+
+const mixedChangelog = [
+  "# Changelog",
+  "",
+  "## Unreleased",
+  "",
+  "### Added",
+  "",
+  "## [0.21.0](https://github.com/example/repo/compare/v0.20.1...v0.21.0) (2026-08-26)",
+  "",
+  "### Features",
+  "",
+  "* add release automation",
+  "",
+  "## v0.20.1 - 2026-08-25",
+  "",
+  "### Fixed",
+  "",
+  "- Baseline.",
+  "",
+].join("\n");
+assert.deepEqual([...changelogReleaseVersions(mixedChangelog)], ["0.21.0", "0.20.1"]);
+assert.match(extractChangelogReleaseNotes(mixedChangelog, "0.21.0"), /release automation/u);
+assert.match(extractChangelogReleaseNotes(mixedChangelog, "0.20.1"), /Baseline/u);
+assert.ok(splitChangelogSections(mixedChangelog).has("Unreleased"));
+assert.deepEqual(changelogReleaseOrder(mixedChangelog), ["0.21.0", "0.20.1"]);
+assert.equal(
+  removeChangelogReleaseSection(releaseChangelog("0.21.0"), "0.21.0"),
+  [
+    "# Changelog",
+    "",
+    "## Unreleased",
+    "",
+    "### Added",
+    "",
+    "## v0.20.1 - 2026-08-25",
+    "",
+    "### Fixed",
+    "",
+    "- Baseline.",
+    "",
+  ].join("\n"),
+);
+assert.equal(automatedReleaseVersionSupported("0.20.2"), false);
+assert.equal(automatedReleaseVersionSupported(FIRST_AUTOMATED_RELEASE_VERSION), true);
+
+const githubNotes = [
+  "## What's Changed",
+  "* Add capability advice by @contributor in https://github.com/example/repo/pull/90",
+  "",
+  "## New Contributors",
+  "* @contributor made their first contribution.",
+  "",
+  "**Full Changelog**: https://github.com/example/repo/compare/v0.22.0...v0.23.0",
+].join("\n");
+const githubBaseline = [
+  "# Changelog",
+  "",
+  "## Unreleased",
+  "",
+  "## Maintenance notes",
+  "Preserve these unreleased notes.",
+  "",
+  "## v0.22.0 - 2026-09-08",
+  "",
+  "## What's Changed",
+  "* Preserve the previous release byte-for-byte.",
+  "",
+].join("\n");
+const githubReleaseSection = `## 0.23.0 (2026-09-25)\n\n${githubNotes}\n\n`;
+const githubChangelog = githubBaseline.replace("## v0.22.0", `${githubReleaseSection}## v0.22.0`);
+assert.equal(extractChangelogReleaseNotes(githubChangelog, "0.23.0"), githubNotes);
+assert.equal(removeChangelogReleaseSection(githubChangelog, "0.23.0"), githubBaseline);
+assert.deepEqual(changelogReleaseOrder(githubChangelog), ["0.23.0", "0.22.0"]);
+assert.deepEqual([...changelogReleaseVersions(githubChangelog)], ["0.23.0", "0.22.0"]);
+assert.equal(
+  splitChangelogSections(githubChangelog).get("Unreleased"),
+  splitChangelogSections(githubBaseline).get("Unreleased"),
+);
+assert.equal(
+  splitChangelogSections(githubChangelog).get("0.22.0"),
+  splitChangelogSections(githubBaseline).get("0.22.0"),
+);
+assert.equal(removeChangelogReleaseSection(githubChangelog, "0.24.0"), null);
+assert.equal(removeChangelogReleaseSection(githubChangelog + githubReleaseSection, "0.23.0"), null);
 
 assert.equal(
   isGeneratedReleaseMerge({
-    changedFiles: GENERATED_RELEASE_FILES.toReversed(),
+    changedFiles: [...GENERATED_RELEASE_FILES].reverse(),
     associatedTitles: ["chore(release): release 0.21.0"],
   }),
   true,
 );
-
 assert.equal(
   isGeneratedReleaseMerge({
     changedFiles: GENERATED_RELEASE_FILES,
@@ -208,7 +370,6 @@ assert.equal(
   }),
   true,
 );
-
 assert.equal(
   isGeneratedReleaseMerge({
     changedFiles: [...GENERATED_RELEASE_FILES, "README.md"],
@@ -216,7 +377,6 @@ assert.equal(
   }),
   false,
 );
-
 assert.equal(
   isGeneratedReleaseMerge({
     changedFiles: GENERATED_RELEASE_FILES,
@@ -225,8 +385,191 @@ assert.equal(
   false,
 );
 
-const releaseFixture = createReleaseFixture();
+runSelectedProfileImpactChecks({ createReleaseFixture, runImpact, git });
 
+const missingBumpFixture = createReleaseFixture();
+try {
+  fs.writeFileSync(
+    path.join(missingBumpFixture.root, "skills/test/demo/references/note.md"),
+    "changed without a version bump\n",
+  );
+  const result = runImpact(missingBumpFixture.root, missingBumpFixture.base);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /metadata\.version must increase/);
+  assert.match(result.stderr, /plugin.*must increase its version/i);
+} finally {
+  fs.rmSync(missingBumpFixture.root, { recursive: true, force: true });
+}
+
+const openAiProfileOnlyFixture = createReleaseFixture();
+try {
+  const descriptorPath = path.join(
+    openAiProfileOnlyFixture.root,
+    "plugins/stark-ai-developer.source.json",
+  );
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  descriptor.openai.profiles["new-remote"].version = "1.0.1";
+  descriptor.openai.profiles["new-remote"].description = "Updated remote profile";
+  descriptor.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
+  fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+  const result = runImpact(openAiProfileOnlyFixture.root, openAiProfileOnlyFixture.base);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(result.githubOutput.contract_kind, "feature");
+} finally {
+  fs.rmSync(openAiProfileOnlyFixture.root, { recursive: true, force: true });
+}
+
+const combinedProfileAndSkillMissingCommonBumpFixture = createReleaseFixture();
+try {
+  const skillPath = path.join(
+    combinedProfileAndSkillMissingCommonBumpFixture.root,
+    "skills/test/demo/SKILL.md",
+  );
+  fs.writeFileSync(
+    skillPath,
+    fs.readFileSync(skillPath, "utf8").replace('version: "0.1.0"', 'version: "0.1.1"'),
+  );
+  const descriptorPath = path.join(
+    combinedProfileAndSkillMissingCommonBumpFixture.root,
+    "plugins/stark-ai-developer.source.json",
+  );
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  descriptor.openai.profiles["new-remote"].version = "1.0.1";
+  descriptor.openai.profiles["new-remote"].description = "Updated with a bundled skill";
+  descriptor.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
+  fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+  const result = runImpact(
+    combinedProfileAndSkillMissingCommonBumpFixture.root,
+    combinedProfileAndSkillMissingCommonBumpFixture.base,
+  );
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/);
+} finally {
+  fs.rmSync(combinedProfileAndSkillMissingCommonBumpFixture.root, { recursive: true, force: true });
+}
+
+const combinedProfileAndSkillBumpedFixture = createReleaseFixture();
+try {
+  const skillPath = path.join(
+    combinedProfileAndSkillBumpedFixture.root,
+    "skills/test/demo/SKILL.md",
+  );
+  fs.writeFileSync(
+    skillPath,
+    fs.readFileSync(skillPath, "utf8").replace('version: "0.1.0"', 'version: "0.1.1"'),
+  );
+  const descriptorPath = path.join(
+    combinedProfileAndSkillBumpedFixture.root,
+    "plugins/stark-ai-developer.source.json",
+  );
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  descriptor.version = "1.0.1";
+  descriptor.openai.profiles["new-remote"].version = "1.0.1";
+  descriptor.openai.profiles["new-remote"].description = "Updated with a bundled skill";
+  descriptor.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
+  fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+  const result = runImpact(
+    combinedProfileAndSkillBumpedFixture.root,
+    combinedProfileAndSkillBumpedFixture.base,
+  );
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+} finally {
+  fs.rmSync(combinedProfileAndSkillBumpedFixture.root, { recursive: true, force: true });
+}
+
+const openAiProfileMissingBumpFixture = createReleaseFixture();
+try {
+  const descriptorPath = path.join(
+    openAiProfileMissingBumpFixture.root,
+    "plugins/stark-ai-developer.source.json",
+  );
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  descriptor.openai.profiles["new-remote"].description = "Changed without a profile version bump";
+  fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+  const result = runImpact(
+    openAiProfileMissingBumpFixture.root,
+    openAiProfileMissingBumpFixture.base,
+  );
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /OpenAI profile new-remote version must increase/);
+} finally {
+  fs.rmSync(openAiProfileMissingBumpFixture.root, { recursive: true, force: true });
+}
+
+const sharedDescriptorMissingBumpFixture = createReleaseFixture();
+try {
+  const descriptorPath = path.join(
+    sharedDescriptorMissingBumpFixture.root,
+    "plugins/stark-ai-developer.source.json",
+  );
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  descriptor.skills.push({ name: "second", source: "skills/test/second" });
+  fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+  const result = runImpact(
+    sharedDescriptorMissingBumpFixture.root,
+    sharedDescriptorMissingBumpFixture.base,
+  );
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/);
+} finally {
+  fs.rmSync(sharedDescriptorMissingBumpFixture.root, { recursive: true, force: true });
+}
+
+const profileSelectorMissingBumpFixture = createReleaseFixture();
+try {
+  const descriptorPath = path.join(
+    profileSelectorMissingBumpFixture.root,
+    "plugins/stark-ai-developer.source.json",
+  );
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  descriptor.openai.activeProfile = "existing-skills-only";
+  fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+  const result = runImpact(
+    profileSelectorMissingBumpFixture.root,
+    profileSelectorMissingBumpFixture.base,
+  );
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/);
+} finally {
+  fs.rmSync(profileSelectorMissingBumpFixture.root, { recursive: true, force: true });
+}
+
+const releaseProfileSetMissingBumpFixture = createReleaseFixture();
+try {
+  const descriptorPath = path.join(
+    releaseProfileSetMissingBumpFixture.root,
+    "plugins/stark-ai-developer.source.json",
+  );
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  descriptor.openai.releaseProfiles = ["existing-skills-only"];
+  fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+  const result = runImpact(
+    releaseProfileSetMissingBumpFixture.root,
+    releaseProfileSetMissingBumpFixture.base,
+  );
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/);
+} finally {
+  fs.rmSync(releaseProfileSetMissingBumpFixture.root, { recursive: true, force: true });
+}
+
+const archiveOnlyMissingBumpFixture = createReleaseFixture();
+try {
+  const descriptorPath = path.join(
+    archiveOnlyMissingBumpFixture.root,
+    "plugins/stark-ai-developer.source.json",
+  );
+  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
+  descriptor.outputs.openaiArchive = "dist/openai/unrelated-archive-1.0.0.zip";
+  fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+  const result = runImpact(archiveOnlyMissingBumpFixture.root, archiveOnlyMissingBumpFixture.base);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/);
+} finally {
+  fs.rmSync(archiveOnlyMissingBumpFixture.root, { recursive: true, force: true });
+}
+
+const releaseFixture = createReleaseFixture();
 try {
   writeJson(releaseFixture.root, "package.json", {
     name: "fixture",
@@ -244,7 +587,6 @@ try {
     "### Features\n\n* add release automation",
     "## What's Changed\n\n* add release automation\n\n## New Contributors\n\n* @contributor",
   );
-
   fs.writeFileSync(path.join(releaseFixture.root, "CHANGELOG.md"), githubReleaseChangelog);
   const githubResult = runImpact(releaseFixture.root, releaseFixture.base);
   assert.equal(githubResult.status, 0, githubResult.stderr || githubResult.stdout);
@@ -256,16 +598,15 @@ try {
   );
   const rewrittenHistoryResult = runImpact(releaseFixture.root, releaseFixture.base);
   assert.notEqual(rewrittenHistoryResult.status, 0);
-  assert.match(rewrittenHistoryResult.stderr, /all existing bytes must remain unchanged/u);
+  assert.match(rewrittenHistoryResult.stderr, /all existing bytes must remain unchanged/);
   fs.writeFileSync(path.join(releaseFixture.root, "CHANGELOG.md"), githubReleaseChangelog);
 
   git(releaseFixture.root, ["add", ...GENERATED_RELEASE_FILES]);
   git(releaseFixture.root, ["commit", "--quiet", "-m", "chore(release): release 0.21.0"]);
   const output = path.join(releaseFixture.root, "github-output.txt");
-
   const classifier = spawnSync(process.execPath, [triggerClassifier, "--github-output"], {
     cwd: releaseFixture.root,
-    encoding: "utf-8",
+    encoding: "utf8",
     env: {
       ...process.env,
       EVENT_NAME: "push",
@@ -275,9 +616,8 @@ try {
       GITHUB_OUTPUT: output,
     },
   });
-
   assert.equal(classifier.status, 0, classifier.stderr || classifier.stdout);
-  assert.equal(fs.readFileSync(output, "utf-8"), "skip=true\n");
+  assert.equal(fs.readFileSync(output, "utf8"), "skip=true\n");
 } finally {
   fs.rmSync(releaseFixture.root, { recursive: true, force: true });
 }
@@ -286,33 +626,29 @@ const independentSkillReleaseFixture = createReleaseFixture({
   skillVersion: "1.0.0",
   validateSkillsStub: true,
 });
-
 try {
   prepareGeneratedRelease(independentSkillReleaseFixture.root, "0.21.0");
-
   const result = runReleaseValidation(
     independentSkillReleaseFixture.root,
     independentSkillReleaseFixture.base,
     "0.21.0",
   );
-
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.match(result.stdout, /Release v0\.21\.0 validated\./u);
+  assert.match(result.stdout, /Release v0\.21\.0 validated\./);
 } finally {
   fs.rmSync(independentSkillReleaseFixture.root, { recursive: true, force: true });
 }
 
 for (const [name, options, expected] of [
-  ["missing public skill version", { skillVersion: null }, /must set metadata\.version/u],
-  ["malformed public skill version", { skillVersion: "not-semver" }, /must use x\.y\.z semver/u],
+  ["missing public skill version", { skillVersion: null }, /must set metadata\.version/],
+  ["malformed public skill version", { skillVersion: "not-semver" }, /must use x\.y\.z semver/],
   [
     "internal skill marked public",
     { skillVersion: "0.1.0", skillInternal: true },
-    /public skills must not set metadata\.internal: true/u,
+    /public skills must not set metadata\.internal: true/,
   ],
 ]) {
   const fixture = createReleaseFixture({ ...options, validateSkillsStub: true });
-
   try {
     prepareGeneratedRelease(fixture.root, "0.21.0");
     const result = runReleaseValidation(fixture.root, fixture.base, "0.21.0");
@@ -324,7 +660,6 @@ for (const [name, options, expected] of [
 }
 
 const overbroadReleaseFixture = createReleaseFixture();
-
 try {
   writeJson(overbroadReleaseFixture.root, "package.json", {
     name: "fixture",
@@ -337,7 +672,7 @@ try {
   fs.writeFileSync(path.join(overbroadReleaseFixture.root, "README.md"), "overbroad\n");
   const result = runImpact(overbroadReleaseFixture.root, overbroadReleaseFixture.base);
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /may change only/u);
+  assert.match(result.stderr, /may change only/);
 } finally {
   fs.rmSync(overbroadReleaseFixture.root, { recursive: true, force: true });
 }
@@ -346,17 +681,17 @@ for (const [name, prepare, expected] of [
   [
     "unsupported bootstrap patch",
     (root) => prepareGeneratedRelease(root, "0.20.2"),
-    /first generated release.*0\.21\.0/iu,
+    /first generated release.*0\.21\.0/i,
   ],
   [
     "generated package extra key",
     (root) => prepareGeneratedRelease(root, "0.21.0", { packageExtra: true }),
-    /only package\.json version/u,
+    /only package\.json version/,
   ],
   [
     "generated manifest extra key",
     (root) => prepareGeneratedRelease(root, "0.21.0", { manifestExtra: true }),
-    /only the root manifest version/u,
+    /only the root manifest version/,
   ],
   [
     "generated changelog preamble rewrite",
@@ -364,12 +699,12 @@ for (const [name, prepare, expected] of [
       prepareGeneratedRelease(root, "0.21.0", {
         preamble: "# Changed Changelog",
       }),
-    /all existing bytes must remain unchanged/u,
+    /all existing bytes must remain unchanged/,
   ],
   [
     "generated changelog release not newest",
     (root) => prepareGeneratedRelease(root, "0.21.0", { afterBaseline: true }),
-    /newest CHANGELOG\.md release heading/u,
+    /newest CHANGELOG\.md release heading/,
   ],
   ...["0.22.0-rc.1", "[0.22.x](https://github.com/example/repo/releases)"].map((heading) => [
     `generated changelog unsupported version heading ${heading}`,
@@ -378,14 +713,13 @@ for (const [name, prepare, expected] of [
       const changelogPath = path.join(root, "CHANGELOG.md");
       fs.writeFileSync(
         changelogPath,
-        fs.readFileSync(changelogPath, "utf-8").replace("### Features", `## ${heading}`),
+        fs.readFileSync(changelogPath, "utf8").replace("### Features", `## ${heading}`),
       );
     },
-    /all existing bytes must remain unchanged/u,
+    /all existing bytes must remain unchanged/,
   ]),
 ]) {
   const fixture = createReleaseFixture();
-
   try {
     prepare(fixture.root);
     const result = runImpact(fixture.root, fixture.base);
@@ -404,16 +738,15 @@ for (const [name, mutate, expected] of [
         ".": "0.20.1",
         extra: true,
       }),
-    /Feature PRs must not change \.release-please-manifest\.json/u,
+    /Feature PRs must not change \.release-please-manifest\.json/,
   ],
   [
     "feature root changelog edit",
     (root) => fs.appendFileSync(path.join(root, "CHANGELOG.md"), "feature note\n"),
-    /Feature PRs must not change the root CHANGELOG\.md/u,
+    /Feature PRs must not change the root CHANGELOG\.md/,
   ],
 ]) {
   const fixture = createReleaseFixture();
-
   try {
     mutate(fixture.root);
     const result = runImpact(fixture.root, fixture.base);
@@ -425,7 +758,6 @@ for (const [name, mutate, expected] of [
 }
 
 const bootstrapFixture = createReleaseFixture({ manifest: false });
-
 try {
   writeJson(bootstrapFixture.root, ".release-please-manifest.json", {
     ".": "0.20.1",
@@ -438,7 +770,6 @@ try {
 }
 
 const invalidBootstrapFixture = createReleaseFixture({ manifest: false });
-
 try {
   writeJson(invalidBootstrapFixture.root, ".release-please-manifest.json", {
     ".": "0.20.1",
@@ -446,17 +777,16 @@ try {
   });
   const result = runImpact(invalidBootstrapFixture.root, invalidBootstrapFixture.base);
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /must contain only the existing package\.json baseline/u);
+  assert.match(result.stderr, /must contain only the existing package\.json baseline/);
 } finally {
   fs.rmSync(invalidBootstrapFixture.root, { recursive: true, force: true });
 }
 
-const appId = 12_345;
+const appId = 12345;
 const appSlug = "release-please-test";
 const botLogin = `${appSlug}[bot]`;
 const releaseCommitSha = "a".repeat(40);
 const mergeCommitSha = "b".repeat(40);
-
 const releasePullRequest = {
   number: 42,
   title: "chore(release): release 0.21.0",
@@ -469,14 +799,13 @@ const releasePullRequest = {
     repo: { full_name: "stark-ai-de/agent-skills" },
   },
   user: {
-    id: 67_890,
+    id: 67890,
     login: botLogin,
     type: "Bot",
     avatar_url: `https://avatars.githubusercontent.com/in/${appId}?v=4`,
     html_url: `https://github.com/apps/${appSlug}`,
   },
 };
-
 const releasePleaseCommit = {
   sha: releaseCommitSha,
   author: { login: botLogin },
@@ -492,7 +821,6 @@ const releasePleaseCommit = {
     verification: { verified: true, reason: "valid" },
   },
 };
-
 const provenance = (overrides = {}) =>
   releasePleasePullRequestOwnershipErrors({
     pullRequest: releasePullRequest,
@@ -501,7 +829,6 @@ const provenance = (overrides = {}) =>
     expectedAppId: appId,
     ...overrides,
   });
-
 const provenanceForUser = (user) =>
   provenance({
     pullRequest: {
@@ -509,55 +836,39 @@ const provenanceForUser = (user) =>
       user: { ...releasePullRequest.user, ...user },
     },
   });
-
 assert.deepEqual(provenance(), []);
-
 assert.equal(
   generatedReleasePullRequestForCommit([releasePullRequest], mergeCommitSha)?.number,
   releasePullRequest.number,
 );
-
 assert.equal(generatedReleasePullRequestForCommit([releasePullRequest], "d".repeat(40)), null);
-
-assert.match(provenance({ expectedAppId: 999 }).join(";"), /App identity/u);
-
-assert.match(provenance({ expectedAppId: "not-an-app-id" }).join(";"), /App identity/u);
-
+assert.match(provenance({ expectedAppId: 999 }).join(";"), /App identity/);
+assert.match(provenance({ expectedAppId: "not-an-app-id" }).join(";"), /App identity/);
 assert.match(
   provenanceForUser({
     avatar_url: "https://avatars.githubusercontent.com/in/not-an-app-id?v=4",
   }).join(";"),
-  /App identity/u,
+  /App identity/,
 );
-
 assert.match(
   provenanceForUser({ avatar_url: `https://example.com/in/${appId}?v=4` }).join(";"),
-  /App identity/u,
+  /App identity/,
 );
-
-assert.match(provenanceForUser({ avatar_url: undefined }).join(";"), /App identity/u);
-
-assert.match(provenanceForUser({ type: "User" }).join(";"), /configured App bot/u);
-
-assert.match(provenanceForUser({ id: undefined }).join(";"), /configured App bot/u);
-
+assert.match(provenanceForUser({ avatar_url: undefined }).join(";"), /App identity/);
+assert.match(provenanceForUser({ type: "User" }).join(";"), /configured App bot/);
+assert.match(provenanceForUser({ id: undefined }).join(";"), /configured App bot/);
 assert.match(
   provenanceForUser({ id: String(releasePullRequest.user.id) }).join(";"),
-  /configured App bot/u,
+  /configured App bot/,
 );
-
-assert.match(provenanceForUser({ login: "other-app[bot]" }).join(";"), /configured App bot/u);
-
+assert.match(provenanceForUser({ login: "other-app[bot]" }).join(";"), /configured App bot/);
 assert.match(
   provenanceForUser({ html_url: "https://github.com/apps/other-app" }).join(";"),
-  /configured App bot/u,
+  /configured App bot/,
 );
-
-assert.match(provenanceForUser({ html_url: undefined }).join(";"), /configured App bot/u);
-
+assert.match(provenanceForUser({ html_url: undefined }).join(";"), /configured App bot/);
 const renamedAppSlug = "renamed-release-please-test";
 const renamedBotLogin = `${renamedAppSlug}[bot]`;
-
 const renamedPullRequest = {
   ...releasePullRequest,
   user: {
@@ -566,7 +877,6 @@ const renamedPullRequest = {
     html_url: `https://github.com/apps/${renamedAppSlug}`,
   },
 };
-
 const renamedReleasePleaseCommit = {
   ...releasePleaseCommit,
   author: { login: renamedBotLogin },
@@ -578,7 +888,6 @@ const renamedReleasePleaseCommit = {
     },
   },
 };
-
 assert.deepEqual(
   provenance({
     pullRequest: renamedPullRequest,
@@ -587,7 +896,6 @@ assert.deepEqual(
   [],
   "a self-consistent App slug rename remains bound to the same immutable App ID",
 );
-
 assert.match(
   provenance({
     pullRequest: {
@@ -598,21 +906,18 @@ assert.match(
       },
     },
   }).join(";"),
-  /repository-local/u,
+  /repository-local/,
 );
-
 assert.match(
   provenance({
     commits: [{ ...releasePleaseCommit, author: { login: "human" } }],
   }).join(";"),
-  /not authored/u,
+  /not authored/,
 );
-
 assert.match(
   provenance({ commits: [releasePleaseCommit, releasePleaseCommit] }).join(";"),
-  /exactly one/u,
+  /exactly one/,
 );
-
 assert.match(
   provenance({
     commits: [
@@ -625,7 +930,7 @@ assert.match(
       },
     ],
   }).join(";"),
-  /signature/u,
+  /signature/,
 );
 
 const waitingPublishRun = {
@@ -636,19 +941,15 @@ const waitingPublishRun = {
   status: "waiting",
   conclusion: null,
 };
-
 assert.deepEqual(RELEASE_PLEASE_LIFECYCLE_LABELS, ["autorelease: pending", "autorelease: tagged"]);
-
 assert.deepEqual(
   missingReleasePleaseLifecycleLabels([{ name: "autorelease: tagged" }, { name: "unrelated" }]),
   ["autorelease: pending"],
 );
-
 assert.deepEqual(
   missingReleasePleaseLifecycleLabels(RELEASE_PLEASE_LIFECYCLE_LABELS.map((name) => ({ name }))),
   [],
 );
-
 const containedCandidate = {
   branch: { protected: true, commit: { sha: mergeCommitSha } },
   comparison: {
@@ -661,9 +962,7 @@ const containedCandidate = {
     commits: [],
   },
 };
-
 const advancedMainSha = "d".repeat(40);
-
 const containedAfterMainAdvance = {
   branch: { protected: true, commit: { sha: advancedMainSha } },
   comparison: {
@@ -676,15 +975,12 @@ const containedAfterMainAdvance = {
     commits: [{ sha: advancedMainSha }],
   },
 };
-
 assert.deepEqual(approvalRunErrors(waitingPublishRun, containedCandidate), []);
-
 assert.deepEqual(
   approvalRunErrors(waitingPublishRun, containedAfterMainAdvance),
   [],
   "a previously validated release candidate may remain waiting while protected main advances",
 );
-
 assert.deepEqual(
   mainCandidateContainmentErrors({
     candidateSha: mergeCommitSha,
@@ -692,7 +988,6 @@ assert.deepEqual(
   }),
   [],
 );
-
 assert.match(
   mainCandidateContainmentErrors({
     candidateSha: mergeCommitSha,
@@ -702,9 +997,8 @@ assert.match(
       commits: [{ sha: "e".repeat(40) }],
     },
   }).join(";"),
-  /comparison head is not the observed main revision/u,
+  /comparison head is not the observed main revision/,
 );
-
 assert.match(
   mainCandidateContainmentErrors({
     candidateSha: mergeCommitSha,
@@ -714,27 +1008,24 @@ assert.match(
       merge_base_commit: { sha: "e".repeat(40) },
     },
   }).join(";"),
-  /merge base is not the release candidate/u,
+  /merge base is not the release candidate/,
 );
-
 assert.match(
   mainCandidateContainmentErrors({
     candidateSha: mergeCommitSha,
     ...containedCandidate,
     comparison: { ...containedCandidate.comparison, ahead_by: 1 },
   }).join(";"),
-  /comparison distance is inconsistent with identical revisions/u,
+  /comparison distance is inconsistent with identical revisions/,
 );
-
 assert.match(
   mainCandidateContainmentErrors({
     candidateSha: mergeCommitSha,
     ...containedAfterMainAdvance,
     comparison: { ...containedAfterMainAdvance.comparison, behind_by: 1 },
   }).join(";"),
-  /comparison distance is inconsistent with an advanced main revision/u,
+  /comparison distance is inconsistent with an advanced main revision/,
 );
-
 for (const comparison of [
   { ...containedAfterMainAdvance.comparison, ahead_by: 2 },
   { ...containedAfterMainAdvance.comparison, total_commits: 2 },
@@ -745,55 +1036,49 @@ for (const comparison of [
       ...containedAfterMainAdvance,
       comparison,
     }).join(";"),
-    /comparison distance is inconsistent with an advanced main revision/u,
+    /comparison distance is inconsistent with an advanced main revision/,
   );
 }
-
 assert.match(
   approvalRunErrors(
     { ...waitingPublishRun, path: ".github/workflows/foreign.yml" },
     containedCandidate,
   ).join(";"),
-  /not Publish Release/u,
+  /not Publish Release/,
 );
-
 assert.match(
   approvalRunErrors(waitingPublishRun, {
     ...containedAfterMainAdvance,
     comparison: { ...containedAfterMainAdvance.comparison, status: "diverged" },
   }).join(";"),
-  /not contained/u,
+  /not contained/,
 );
-
 assert.match(
   approvalRunErrors(waitingPublishRun, {
     ...containedAfterMainAdvance,
     branch: { ...containedAfterMainAdvance.branch, protected: false },
   }).join(";"),
-  /not protected/u,
+  /not protected/,
 );
-
 assert.match(
   approvalRunErrors(
     { ...waitingPublishRun, status: "completed", conclusion: "success" },
     containedCandidate,
   ).join(";"),
-  /not waiting/u,
+  /not waiting/,
 );
 
 const recoveryOriginSha = mergeCommitSha;
 const recoveryCandidateSha = advancedMainSha;
 const recoveryControllerSha = "e".repeat(40);
-
 const recoveryValidationRun = {
-  databaseId: 123_456,
+  databaseId: 123456,
   event: "push",
   headBranch: "main",
   headSha: recoveryOriginSha,
   status: "completed",
   conclusion: "success",
 };
-
 const recoveryReleasePullRequest = {
   number: 70,
   merged_at: "2026-09-03T10:00:00Z",
@@ -804,16 +1089,14 @@ const recoveryReleasePullRequest = {
     sha: "9".repeat(40),
   },
 };
-
 const recoveryPullRequestValidationRun = {
-  databaseId: 123_455,
+  databaseId: 123455,
   event: "pull_request",
   headBranch: recoveryReleasePullRequest.head.ref,
   headSha: recoveryReleasePullRequest.head.sha,
   status: "completed",
   conclusion: "success",
 };
-
 const recoveryComparison = {
   status: "ahead",
   ahead_by: 2,
@@ -836,7 +1119,6 @@ const recoveryComparison = {
         : "modified",
   })),
 };
-
 const recoveryImmutableFiles = PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS.map(
   (immutablePath, index) => ({
     path: immutablePath,
@@ -844,7 +1126,6 @@ const recoveryImmutableFiles = PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS.map(
     candidateBlobSha: String(index + 1).repeat(40),
   }),
 );
-
 const recoveryInput = (overrides = {}) => ({
   releaseOriginSha: recoveryOriginSha,
   candidateSha: recoveryCandidateSha,
@@ -864,20 +1145,16 @@ const recoveryInput = (overrides = {}) => ({
 });
 
 assert.equal(PRE_PUBLICATION_RECOVERY_MAX_COMMITS, 4);
-
 assert.equal(new Set(PRE_PUBLICATION_RECOVERY_PATHS).size, PRE_PUBLICATION_RECOVERY_PATHS.length);
-
 assert.deepEqual(
   PRE_PUBLICATION_RECOVERY_PATHS.filter((filename) => filename.startsWith("docs/adrs/0078-")),
   [],
   "ADR-0078 must not expand the fixed recovery allowlist",
 );
-
 assert.deepEqual(
   successfulMainValidateRun([recoveryValidationRun], recoveryOriginSha),
   recoveryValidationRun,
 );
-
 assert.deepEqual(
   successfulPullRequestValidateRun(
     [recoveryPullRequestValidationRun],
@@ -886,7 +1163,6 @@ assert.deepEqual(
   ),
   recoveryPullRequestValidationRun,
 );
-
 assert.equal(
   successfulMainValidateRun(
     [{ ...recoveryValidationRun, conclusion: "failure" }],
@@ -894,9 +1170,7 @@ assert.equal(
   ),
   null,
 );
-
 assert.deepEqual(prePublicationRecoveryErrors(recoveryInput()), []);
-
 assert.deepEqual(
   releaseRecoveryComparisonErrors({
     releaseOriginSha: recoveryOriginSha,
@@ -909,7 +1183,6 @@ assert.deepEqual(
   [],
   "a reconciler repair alone must satisfy the guarded controller-change check",
 );
-
 assert.deepEqual(
   releaseRecoveryComparisonErrors({
     releaseOriginSha: recoveryOriginSha,
@@ -922,22 +1195,19 @@ assert.deepEqual(
   [],
   "the publication workflow remains a qualifying controller change",
 );
-
 assert.deepEqual(
-  recoveryComparison.files.map((file) => file.filename).toSorted(),
-  [...PRE_PUBLICATION_RECOVERY_PATHS].toSorted(),
+  recoveryComparison.files.map((file) => file.filename).sort(),
+  [...PRE_PUBLICATION_RECOVERY_PATHS].sort(),
   "the accepted recovery fixture must exercise every fixed allowlist path",
 );
-
 assert.match(
   prePublicationRecoveryErrors(
     recoveryInput({
       branch: { protected: true, commit: { sha: "f".repeat(40) } },
     }),
   ).join(";"),
-  /not the exact protected main revision/u,
+  /not the exact protected main revision/,
 );
-
 assert.match(
   prePublicationRecoveryErrors(
     recoveryInput({
@@ -947,9 +1217,8 @@ assert.match(
       },
     }),
   ).join(";"),
-  /commit response is incomplete/u,
+  /commit response is incomplete/,
 );
-
 assert.match(
   releaseRecoveryComparisonErrors({
     releaseOriginSha: recoveryOriginSha,
@@ -962,10 +1231,9 @@ assert.match(
       commits: [],
     },
   }).join(";"),
-  /must be newer|not a strict descendant/u,
+  /must be newer|not a strict descendant/,
   "an equal origin and candidate must not enter recovery",
 );
-
 assert.match(
   releaseRecoveryComparisonErrors({
     releaseOriginSha: recoveryOriginSha,
@@ -976,10 +1244,9 @@ assert.match(
       behind_by: 1,
     },
   }).join(";"),
-  /not a strict descendant/u,
+  /not a strict descendant/,
   "a diverged candidate must not enter recovery",
 );
-
 for (const [boundary, comparison] of [
   ["comparison base", { ...recoveryComparison, base_commit: { sha: recoveryControllerSha } }],
   ["merge base", { ...recoveryComparison, merge_base_commit: { sha: recoveryControllerSha } }],
@@ -990,10 +1257,9 @@ for (const [boundary, comparison] of [
       candidateSha: recoveryCandidateSha,
       comparison,
     }).join(";"),
-    new RegExp(`recovery ${boundary} is not the release origin`, "u"),
+    new RegExp(`recovery ${boundary} is not the release origin`),
   );
 }
-
 assert.match(
   releaseRecoveryComparisonErrors({
     releaseOriginSha: recoveryOriginSha,
@@ -1002,17 +1268,13 @@ assert.match(
       ...recoveryComparison,
       ahead_by: PRE_PUBLICATION_RECOVERY_MAX_COMMITS + 1,
       total_commits: PRE_PUBLICATION_RECOVERY_MAX_COMMITS + 1,
-      commits: [
-        ...Array.from({ length: PRE_PUBLICATION_RECOVERY_MAX_COMMITS }, (_, index) => ({
-          sha: String(index + 1).repeat(40),
-        })),
-        { sha: recoveryCandidateSha },
-      ],
+      commits: Array.from({ length: PRE_PUBLICATION_RECOVERY_MAX_COMMITS }, (_, index) => ({
+        sha: String(index + 1).repeat(40),
+      })).concat({ sha: recoveryCandidateSha }),
     },
   }).join(";"),
-  /exceeds the reviewed bound/u,
+  /exceeds the reviewed bound/,
 );
-
 assert.match(
   prePublicationRecoveryErrors(
     recoveryInput({
@@ -1027,9 +1289,8 @@ assert.match(
       },
     }),
   ).join(";"),
-  /path is not allowed/u,
+  /path is not allowed/,
 );
-
 for (const filename of [
   "docs/adrs/0078-recover-unpublished-releases-with-tag-specific-subjects.short.md",
   "docs/adrs/0078-recover-unpublished-releases-with-tag-specific-subjects.long.md",
@@ -1046,13 +1307,11 @@ for (const filename of [
       ],
     },
   });
-
   assert.ok(
     errors.includes(`recovery path is not allowed: ${filename}`),
     `recovery must reject additional ADR path ${filename}`,
   );
 }
-
 assert.match(
   prePublicationRecoveryErrors(
     recoveryInput({
@@ -1068,9 +1327,8 @@ assert.match(
       },
     }),
   ).join(";"),
-  /file status is not allowed/u,
+  /file status is not allowed/,
 );
-
 assert.match(
   prePublicationRecoveryErrors(
     recoveryInput({
@@ -1083,10 +1341,9 @@ assert.match(
       },
     }),
   ).join(";"),
-  /file status is not allowed/u,
+  /file status is not allowed/,
   "removed recovery paths must fail even when the publication workflow changed",
 );
-
 assert.match(
   prePublicationRecoveryErrors(
     recoveryInput({
@@ -1102,9 +1359,8 @@ assert.match(
       },
     }),
   ).join(";"),
-  /does not change the guarded publication controller/u,
+  /does not change the guarded publication controller/,
 );
-
 assert.match(
   prePublicationRecoveryErrors(
     recoveryInput({
@@ -1114,10 +1370,9 @@ assert.match(
       },
     }),
   ).join(";"),
-  /does not change the guarded publication controller/u,
+  /does not change the guarded publication controller/,
   "a regression test alone cannot authorize replacement publication",
 );
-
 assert.match(
   prePublicationRecoveryErrors(
     recoveryInput({
@@ -1127,10 +1382,9 @@ assert.match(
       },
     }),
   ).join(";"),
-  /path is not allowed/u,
+  /path is not allowed/,
   "other release scripts remain outside the fixed allowlist",
 );
-
 assert.match(
   prePublicationRecoveryErrors(
     recoveryInput({
@@ -1139,14 +1393,12 @@ assert.match(
       ),
     }),
   ).join(";"),
-  /immutable release input changed.*package\.json/u,
+  /immutable release input changed.*package\.json/,
 );
-
 assert.match(
   prePublicationRecoveryErrors(recoveryInput({ validateRuns: [] })).join(";"),
-  /no successful hosted Validate/u,
+  /no successful hosted Validate/,
 );
-
 assert.match(
   prePublicationRecoveryErrors(
     recoveryInput({
@@ -1159,42 +1411,36 @@ assert.match(
       ],
     }),
   ).join(";"),
-  /did not change exactly the generated release files/u,
+  /did not change exactly the generated release files/,
 );
-
 assert.match(
   prePublicationRecoveryErrors(recoveryInput({ releasePullRequestValidateRuns: [] })).join(";"),
-  /pull request has no successful hosted Validate run/u,
+  /pull request has no successful hosted Validate run/,
 );
-
 assert.match(
   prePublicationRecoveryErrors(recoveryInput({ releaseExists: true })).join(";"),
-  /GitHub Release is not proven absent/u,
+  /GitHub Release is not proven absent/,
 );
-
 assert.match(
   prePublicationRecoveryErrors(recoveryInput({ tagExists: true })).join(";"),
-  /target tag is not proven absent/u,
+  /target tag is not proven absent/,
 );
-
 assert.match(
   prePublicationRecoveryErrors(recoveryInput({ releaseExists: true, tagExists: true })).join(";"),
-  /target-version GitHub Release is not proven absent;target tag is not proven absent/u,
+  /target-version GitHub Release is not proven absent;target tag is not proven absent/,
   "a historical tag/release cannot be reused as an unpublished recovery target",
 );
-
 assert.match(
   prePublicationRecoveryErrors(
     recoveryInput({
       branch: { protected: false, commit: { sha: recoveryCandidateSha } },
     }),
   ).join(";"),
-  /main is not protected/u,
+  /main is not protected/,
   "recovery must not target an unprotected main revision",
 );
 
 const mainAfterRecoverySha = "f".repeat(40);
-
 assert.deepEqual(
   prePublicationRecoveryErrors(
     recoveryInput({
@@ -1232,7 +1478,6 @@ const releaseSubjects = {
   },
   differences: [],
 };
-
 const replacementSubjects = {
   ...structuredClone(releaseSubjects),
   sourceRevision: {
@@ -1240,15 +1485,10 @@ const replacementSubjects = {
     commit: recoveryCandidateSha,
   },
 };
-
 assert.deepEqual(releaseRecoverySubjectErrors(releaseSubjects, replacementSubjects), []);
-
 assert.equal(recoverySubjectSetForVersion("0.31.9"), "legacy");
-
 assert.equal(recoverySubjectSetForVersion("0.32.0"), "multi-profile");
-
-assert.throws(() => recoverySubjectSetForVersion("0.32"), /invalid/u);
-
+assert.throws(() => recoverySubjectSetForVersion("0.32"), /invalid/);
 assert.match(
   releaseRecoverySubjectErrors(releaseSubjects, {
     ...structuredClone(replacementSubjects),
@@ -1260,17 +1500,15 @@ assert.match(
       },
     },
   }).join(";"),
-  /not payload-equivalent/u,
+  /not payload-equivalent/,
 );
-
 assert.match(
   releaseRecoverySubjectErrors(releaseSubjects, {
     ...structuredClone(replacementSubjects),
     sourceRevision: { ...replacementSubjects.sourceRevision, tag: "v0.21.0" },
   }).join(";"),
-  /untagged validation marker/u,
+  /untagged validation marker/,
 );
-
 const multiProfileSubjects = {
   schemaVersion: 2,
   status: "pass",
@@ -1308,7 +1546,6 @@ const multiProfileSubjects = {
   },
   differences: [],
 };
-
 assert.match(
   releaseRecoverySubjectErrors(
     { ...releaseSubjects, releaseVersion: "0.31.0" },
@@ -1318,10 +1555,9 @@ assert.match(
       sourceRevision: { ...releaseSubjects.sourceRevision, commit: recoveryCandidateSha },
     },
   ).join(";"),
-  /subject schema does not match release tag profile/u,
+  /subject schema does not match release tag profile/,
   "a current three-profile candidate cannot be substituted for a historical schema-1 recovery subject",
 );
-
 assert.deepEqual(
   releaseRecoverySubjectErrors(multiProfileSubjects, {
     ...structuredClone(multiProfileSubjects),
@@ -1330,7 +1566,6 @@ assert.deepEqual(
   [],
   "v0.32+ recovery requires matching complete three-ZIP subject membership",
 );
-
 assert.match(
   releaseRecoverySubjectErrors(multiProfileSubjects, {
     ...structuredClone(multiProfileSubjects),
@@ -1339,10 +1574,9 @@ assert.match(
       openai: { ...multiProfileSubjects.subjects.openai, name: "openai-skills-only.zip" },
     },
   }).join(";"),
-  /OpenAI subject name does not match/u,
+  /OpenAI subject name does not match/,
   "swapped modern archive names fail closed",
 );
-
 assert.match(
   releaseRecoverySubjectErrors(multiProfileSubjects, {
     ...structuredClone(multiProfileSubjects),
@@ -1351,10 +1585,9 @@ assert.match(
       portable: multiProfileSubjects.subjects.portable,
     },
   }).join(";"),
-  /subject membership does not match/u,
+  /subject membership does not match/,
   "a missing modern profile fails closed",
 );
-
 assert.throws(
   () =>
     verifyReleaseRecoverySubjects([
@@ -1369,27 +1602,23 @@ assert.throws(
       "--archive-profile",
       "zip-store-v1",
     ]),
-  /Usage: verify-release-recovery-subjects/u,
+  /Usage: verify-release-recovery-subjects/,
   "missing artifact directories must fail instead of resolving to the working directory",
 );
 
 const recoverySubjectFixture = fs.mkdtempSync(
   path.join(os.tmpdir(), "agent-skills-release-recovery-subjects-"),
 );
-
 try {
   const originDirectory = path.join(recoverySubjectFixture, "origin");
   const candidateDirectory = path.join(recoverySubjectFixture, "candidate");
   fs.mkdirSync(originDirectory, { recursive: true });
   fs.mkdirSync(candidateDirectory, { recursive: true });
-
   const archiveBytes = {
     "openai.zip": Buffer.from("exact hosted openai zip bytes"),
     "portable.zip": Buffer.from("exact hosted portable zip bytes"),
   };
-
   const subjects = {};
-
   for (const [archive, bytes] of Object.entries(archiveBytes)) {
     fs.writeFileSync(path.join(originDirectory, archive), bytes);
     fs.writeFileSync(path.join(candidateDirectory, archive), bytes);
@@ -1399,7 +1628,6 @@ try {
       bytes: bytes.length,
     };
   }
-
   const originDocument = {
     ...structuredClone(releaseSubjects),
     subjects: {
@@ -1407,7 +1635,6 @@ try {
       portable: subjects["portable.zip"],
     },
   };
-
   const candidateDocument = {
     ...structuredClone(originDocument),
     sourceRevision: {
@@ -1415,10 +1642,8 @@ try {
       commit: recoveryCandidateSha,
     },
   };
-
   writeJson(originDirectory, "release-subject.json", originDocument);
   writeJson(candidateDirectory, "release-subject.json", candidateDocument);
-
   const recoverySubjectArguments = [
     "--origin-dir",
     originDirectory,
@@ -1435,12 +1660,11 @@ try {
     "--archive-profile",
     "zip-store-v1",
   ];
-
   assert.doesNotThrow(() => verifyReleaseRecoverySubjects(recoverySubjectArguments));
   fs.writeFileSync(path.join(candidateDirectory, "openai.zip"), "different candidate bytes");
   assert.throws(
     () => verifyReleaseRecoverySubjects(recoverySubjectArguments),
-    /openai\.zip.*differs|sha256 does not match/u,
+    /openai\.zip.*differs|sha256 does not match/,
   );
 } finally {
   fs.rmSync(recoverySubjectFixture, { recursive: true, force: true });
@@ -1449,28 +1673,23 @@ try {
 const multiProfileRecoveryFixture = fs.mkdtempSync(
   path.join(os.tmpdir(), "agent-skills-multi-profile-recovery-subjects-"),
 );
-
 try {
   const originDirectory = path.join(multiProfileRecoveryFixture, "origin");
   const candidateDirectory = path.join(multiProfileRecoveryFixture, "candidate");
   fs.mkdirSync(originDirectory, { recursive: true });
   fs.mkdirSync(candidateDirectory, { recursive: true });
   const subjects = {};
-
   for (const archive of ["openai-tools.zip", "openai-skills-only.zip", "portable.zip"]) {
     const bytes = Buffer.from(`hosted exact bytes for ${archive}`);
-
     for (const directory of [originDirectory, candidateDirectory]) {
       fs.writeFileSync(path.join(directory, archive), bytes);
     }
-
     subjects[archive] = {
       name: archive,
       sha256: crypto.createHash("sha256").update(bytes).digest("hex"),
       bytes: bytes.length,
     };
   }
-
   const originDocument = {
     ...structuredClone(multiProfileSubjects),
     subjects: {
@@ -1480,15 +1699,12 @@ try {
     },
     sourceRevision: { ...multiProfileSubjects.sourceRevision, commit: recoveryOriginSha },
   };
-
   const candidateDocument = {
     ...structuredClone(originDocument),
     sourceRevision: { ...originDocument.sourceRevision, commit: recoveryCandidateSha },
   };
-
   writeJson(originDirectory, "release-subject.json", originDocument);
   writeJson(candidateDirectory, "release-subject.json", candidateDocument);
-
   const args = [
     "--origin-dir",
     originDirectory,
@@ -1505,7 +1721,6 @@ try {
     "--archive-profile",
     "zip-store-v1",
   ];
-
   assert.doesNotThrow(
     () => verifyReleaseRecoverySubjects(args),
     "a complete v0.32+ three-ZIP recovery subject passes",
@@ -1513,7 +1728,7 @@ try {
   fs.rmSync(path.join(candidateDirectory, "openai-skills-only.zip"));
   assert.throws(
     () => verifyReleaseRecoverySubjects(args),
-    /archive is missing|differs between origin and replacement/u,
+    /archive is missing|differs between origin and replacement/,
     "a missing modern profile archive fails closed",
   );
 } finally {
@@ -1539,9 +1754,7 @@ const releaseWatermark = releaseStateChangedAt(
   },
   ["openai.zip", "portable.zip"],
 );
-
 assert.equal(releaseWatermark, "2026-08-26T12:02:00.000Z");
-
 const evidenceRun = {
   displayTitle: "Post-release Evidence · v0.21.0",
   event: "workflow_dispatch",
@@ -1550,7 +1763,6 @@ const evidenceRun = {
   conclusion: "success",
   createdAt: releaseWatermark,
 };
-
 assert.equal(
   evidenceRunCoversRelease(evidenceRun, releaseWatermark, {
     requireSuccess: true,
@@ -1558,7 +1770,6 @@ assert.equal(
   false,
   "evidence created in the same timestamp second must not cover a release update",
 );
-
 assert.equal(
   evidenceRunCoversRelease(
     { ...evidenceRun, createdAt: "2026-08-26T12:02:01Z" },
@@ -1567,25 +1778,21 @@ assert.equal(
   ),
   true,
 );
-
 const failedRetry = {
   ...evidenceRun,
   status: "completed",
   conclusion: "failure",
   createdAt: "2026-08-26T12:04:00Z",
 };
-
 const successfulEvidence = {
   ...evidenceRun,
   createdAt: "2026-08-26T12:03:00Z",
 };
-
 assert.equal(
   selectPostReleaseEvidenceRun([successfulEvidence, failedRetry], "v0.21.0"),
   failedRetry,
   "reconciliation observes the newest dispatch even when that retry failed",
 );
-
 assert.equal(
   selectPostReleaseEvidenceRun([successfulEvidence, failedRetry], "v0.21.0", {
     requireSuccess: true,
@@ -1593,5 +1800,341 @@ assert.equal(
   successfulEvidence,
   "handoff selects the newest successful exact-tag evidence run",
 );
+
+const releasePleaseWorkflow = read(".github/workflows/release-please.yml");
+const validateWorkflow = read(".github/workflows/validate.yml");
+const publishWorkflow = read(".github/workflows/publish-release.yml");
+const evidenceWorkflow = read(".github/workflows/post-release-evidence.yml");
+const candidateVerifier = read("scripts/release/verify-main-release-candidate.mjs");
+const releaseProvenanceVerifier = read("scripts/release/verify-release-please-merge.mjs");
+const recoveryVerifier = read("scripts/release/verify-prepublication-release-recovery.mjs");
+const recoverySubjectVerifier = read("scripts/release/verify-release-recovery-subjects.mjs");
+const actionlintConfig = read(".github/actionlint.yaml");
+const formatIgnore = read(".oxfmtignore");
+assert.match(recoveryVerifier, /subject_set: result\.subjectSet/);
+assert.match(
+  publishWorkflow,
+  /recovery_subject_set: \$\{\{ steps\.release-recovery\.outputs\.subject_set \}\}/,
+);
+assert.match(publishWorkflow, /name: openai\.zip[\s\S]*recovery_subject_set == 'legacy'/);
+assert.match(
+  publishWorkflow,
+  /name: openai-tools\.zip[\s\S]*recovery_subject_set == 'multi-profile'/,
+);
+assert.match(recoverySubjectVerifier, /releaseAssetNamesForTag\(`v\$\{releaseVersion\}`\)/);
+assert.match(
+  formatIgnore,
+  /^CHANGELOG\.md$/m,
+  "the Release Please-owned root changelog must remain outside formatter ownership",
+);
+assert.match(releasePleaseWorkflow, /actions\/create-github-app-token@v3/);
+assert.match(releasePleaseWorkflow, /client-id: \$\{\{ vars\.RELEASE_PLEASE_APP_CLIENT_ID \}\}/);
+assert.doesNotMatch(releasePleaseWorkflow, /^\s+app-id:/m);
+assert.match(actionlintConfig, /actionlint 1\.7\.12 embeds the pre-client-id v3 metadata/);
+assert.equal(
+  occurrences(actionlintConfig, /missing input "app-id" which is required/g),
+  2,
+  "the temporary actionlint exception must stay scoped to the two token workflows",
+);
+assert.equal(
+  occurrences(actionlintConfig, /input "client-id" is not defined/g),
+  2,
+  "the temporary actionlint exception must stay scoped to the two token workflows",
+);
+for (const permission of ["contents", "pull-requests", "issues"]) {
+  assert.match(releasePleaseWorkflow, new RegExp(`permission-${permission}: write`));
+}
+assert.match(releasePleaseWorkflow, /googleapis\/release-please-action@v5/);
+assert.match(releasePleaseWorkflow, /classify-release-please-trigger\.mjs --github-output/);
+assert.match(releasePleaseWorkflow, /id: release-config/);
+assert.match(
+  releasePleaseWorkflow,
+  /echo "config_file=release-please-config\.v0\.21\.0\.json" >> "\$GITHUB_OUTPUT"/,
+);
+assert.match(
+  releasePleaseWorkflow,
+  /config-file: \$\{\{ steps\.release-config\.outputs\.config_file \}\}/,
+);
+assert.doesNotMatch(releasePleaseWorkflow, /^\s+release-as:/m);
+assert.match(releasePleaseWorkflow, /fetch-depth: 0/);
+assert.match(releasePleaseWorkflow, /ref: \$\{\{ github\.sha \}\}/);
+assert.match(releasePleaseWorkflow, /git fetch --no-tags --depth=1 origin "\$\{BEFORE_SHA\}"/);
+assert.match(releasePleaseWorkflow, /Verify trusted protected-main source/);
+assert.match(releasePleaseWorkflow, /expected_workflow_ref=.*release-please\.yml/);
+assert.match(releasePleaseWorkflow, /branches\/main" --jq '\.protected'/);
+assert.ok(
+  releasePleaseWorkflow.indexOf("Verify trusted protected-main source") <
+    releasePleaseWorkflow.indexOf("actions/create-github-app-token@v3") &&
+    releasePleaseWorkflow.indexOf("classify-release-please-trigger.mjs") <
+      releasePleaseWorkflow.indexOf("actions/create-github-app-token@v3"),
+  "trusted main and merged release PRs must be verified before creating a write token",
+);
+
+assert.equal(occurrences(validateWorkflow, /^\s+archive: false$/gm), 4);
+for (const asset of [
+  "openai-skills-only.zip",
+  "openai-tools.zip",
+  "portable.zip",
+  "release-subject.json",
+]) {
+  assert.match(validateWorkflow, new RegExp(`name: ${asset.replace(".", "\\.")}`));
+}
+assert.equal(occurrences(publishWorkflow, /actions\/download-artifact@v8/g), 15);
+assert.equal(occurrences(publishWorkflow, /^\s+skip-decompress: true$/gm), 15);
+assert.match(publishWorkflow, /^\s+environment: release$/m);
+assert.match(publishWorkflow, /^\s+RELEASE_ENVIRONMENT: release$/m);
+assert.doesNotMatch(publishWorkflow, /mark_latest|mark-latest/);
+assert.match(
+  publishWorkflow,
+  /release_candidate: \$\{\{ \(steps\.release-intent\.outputs\.contract_kind == 'release-pr' && steps\.release-provenance\.outputs\.authorized == 'true'\) \|\| steps\.release-recovery\.outputs\.authorized == 'true' \}\}/,
+);
+assert.match(publishWorkflow, /candidate_sha: \$\{\{ github\.sha \}\}/);
+assert.match(
+  publishWorkflow,
+  /run-name: \$\{\{ inputs\.recovery_release_sha != '' && format\('Publish Release · recovery \{0\}', inputs\.recovery_release_sha\) \|\| 'Publish Release' \}\}/,
+);
+assert.match(publishWorkflow, /^\s+recovery_release_sha:$/m);
+assert.match(publishWorkflow, /verify-prepublication-release-recovery\.mjs/);
+assert.match(publishWorkflow, /verify-release-recovery-subjects\.mjs/);
+assert.match(publishWorkflow, /origin_validate_run_id/);
+assert.match(publishWorkflow, /release-origin-subjects/);
+assert.match(publishWorkflow, /subject_set: \$\{\{ steps\.version\.outputs\.subject_set \}\}/);
+assert.match(publishWorkflow, /Attest legacy release subjects[\s\S]*release-subjects\/openai\.zip/);
+assert.match(
+  publishWorkflow,
+  /Verify legacy release attestations[\s\S]*release-subjects\/openai\.zip/,
+);
+assert.match(publishWorkflow, /sha256sum release-subjects\/openai\.zip/);
+assert.match(publishWorkflow, /Reconcile historical OpenAI handoff[\s\S]*legacy-openai-handoff/);
+assert.match(
+  publishWorkflow,
+  /Verify complete historical OpenAI handoff[\s\S]*subject_set == 'legacy'/,
+);
+assert.match(
+  publishWorkflow,
+  /ref: \$\{\{ needs\.publication-trigger\.outputs\.candidate_sha \}\}/,
+);
+assert.equal(occurrences(publishWorkflow, /verify-main-release-candidate\.mjs/g), 2);
+assert.equal(
+  occurrences(publishWorkflow, /bun exec "pnpm run release:notes > release-notes\.md"/g),
+  2,
+);
+assert.doesNotMatch(
+  publishWorkflow,
+  /node scripts\/release\/print-release-notes\.mjs > release-notes\.md/,
+);
+assert.doesNotMatch(publishWorkflow, /main advanced after release readiness/);
+assert.match(candidateVerifier, /branches\/main/);
+assert.match(candidateVerifier, /compare\/\$\{candidateSha\}\.\.\.\$\{mainSha\}/);
+assert.match(candidateVerifier, /mainCandidateContainmentErrors/);
+assert.match(
+  publishWorkflow,
+  /pnpm run release:intent -- \\\n\s+--base-ref "\$\{base_sha\}" \\\n\s+--head-ref "\$\{GITHUB_SHA\}" \\\n\s+--github-output/,
+);
+assert.match(
+  publishWorkflow,
+  /release-readiness:\n\s+needs: publication-trigger\n\s+if: \$\{\{ needs\.publication-trigger\.outputs\.readiness_required == 'true' \}\}/,
+);
+assert.match(publishWorkflow, /verify-release-please-merge\.mjs/);
+assert.match(publishWorkflow, /--expected-app-id "\$EXPECTED_APP_ID"/);
+assert.match(recoveryVerifier, /PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS/);
+assert.match(recoveryVerifier, /releases\/tags\/\$\{tag\}/);
+assert.match(recoveryVerifier, /git\/ref\/tags\/\$\{tag\}/);
+assert.match(recoveryVerifier, /--workflow",\s+"validate\.yml"/);
+assert.doesNotMatch(
+  recoveryVerifier,
+  /compare\/\$\{candidateSha\}\.\.\.\$\{branch\?\.commit\?\.sha\}\?per_page=/,
+  "approval containment must use GitHub's unpaginated comparison head guarantee",
+);
+assert.doesNotMatch(recoveryVerifier, /reconcile-github-release|release create|git push/);
+assert.match(recoverySubjectVerifier, /readFileSync\(left\)\.equals\(fs\.readFileSync\(right\)\)/);
+assert.match(recoverySubjectVerifier, /validateReleaseSubjectFile/);
+assert.doesNotMatch(releaseProvenanceVerifier, /ghJson\(`apps\//);
+assert.doesNotMatch(publishWorkflow, /gh api "apps\/\$\{APP_SLUG\}"/);
+assert.match(publishWorkflow, /Publication mutation supports only v0\.21\.0 and newer releases/);
+assert.match(
+  publishWorkflow,
+  /always\(\) && steps\.reconciliation-apply\.outputs\.post_release_dispatch_required == 'true'/,
+);
+const readiness = publishWorkflow.split("\n  publish:")[0];
+assert.doesNotMatch(readiness, /^\s+(?:contents|actions|attestations|id-token): write$/m);
+assert.doesNotMatch(readiness, /actions\/attest@|reconcile-github-release\.mjs apply/);
+const publishJob = publishWorkflow.split("\n  publish:")[1].split("\n  release-completion:")[0];
+const completionJob = publishWorkflow.split("\n  release-completion:")[1];
+const environmentCheckIndex = publishJob.indexOf("check-release-environment.mjs");
+assert.ok(environmentCheckIndex >= 0, "publish must preflight the protected environment");
+assert.ok(environmentCheckIndex < publishJob.indexOf("pnpm/setup@v3"));
+assert.ok(environmentCheckIndex < publishJob.indexOf("pnpm install"));
+assert.ok(environmentCheckIndex < publishJob.indexOf("actions/attest@v4"));
+assert.ok(environmentCheckIndex < publishJob.indexOf("reconcile-github-release.mjs apply"));
+assert.match(publishJob, /persist-credentials: false/);
+assert.match(publishJob, /--ignore-scripts/);
+assert.match(publishJob, /^\s+artifact-metadata: write$/m);
+assert.match(
+  publishJob,
+  /if: \$\{\{ needs\.release-readiness\.outputs\.subject_set == 'multi-profile' && steps\.reconciliation\.outputs\.attestation_verification_required == 'true' \}\}/,
+);
+assert.match(
+  publishJob,
+  /subject_set == 'legacy' && steps\.reconciliation\.outputs\.attestation_verification_required == 'true'/,
+);
+assert.match(publishJob, /autorelease: tagged/);
+assert.match(publishJob, /autorelease%3A%20pending/);
+assert.match(publishJob, /permission-issues: write/);
+assert.match(publishJob, /client-id: \$\{\{ vars\.RELEASE_PLEASE_APP_CLIENT_ID \}\}/);
+assert.doesNotMatch(publishJob, /^\s+app-id:/m);
+assert.match(publishJob, /reconcile-openai-plugin-issue\.mjs apply/);
+assert.match(publishJob, /--subject-file release-subjects\/release-subject\.json/);
+assert.match(
+  publishJob,
+  /success\(\) && needs\.release-readiness\.outputs\.subject_set == 'multi-profile' && steps\.reconciliation-apply\.outputs\.release_published == 'true'/,
+);
+assert.ok(
+  publishJob.indexOf("Complete the generated release-PR lifecycle") <
+    publishJob.indexOf("Reconcile OpenAI Tools handoff"),
+  "the public handoff issue must follow release-PR lifecycle labels",
+);
+assert.match(publishJob, /id: openai-handoff/);
+assert.match(publishJob, /id: skills-only-handoff/);
+assert.match(publishJob, /id: legacy-openai-handoff/);
+assert.match(publishJob, /--profile new-remote/);
+assert.match(publishJob, /--profile existing-skills-only/);
+assert.match(publishJob, /--github-output "\$GITHUB_OUTPUT"/);
+for (const output of [
+  "status",
+  "reason",
+  "plugin_version_changed",
+  "issue_url",
+  "issue_state",
+  "marker",
+]) {
+  assert.match(publishJob, new RegExp(`steps\\.openai-handoff\\.outputs\\.${output}`));
+  assert.match(publishJob, new RegExp(`steps\\.skills-only-handoff\\.outputs\\.${output}`));
+}
+assert.match(completionJob, /needs: \[publication-trigger, release-readiness, publish\]/);
+assert.match(completionJob, /if: \$\{\{ needs\.publish\.result == 'success' \}\}/);
+for (const permission of ["actions", "contents", "issues", "pull-requests"]) {
+  assert.match(completionJob, new RegExp(`^\\s+${permission}: read$`, "m"));
+}
+assert.doesNotMatch(completionJob, /^\s+\S+: write$/m);
+assert.doesNotMatch(completionJob, /^\s+environment:/m);
+assert.match(completionJob, /^\s+timeout-minutes: 12$/m);
+assert.match(completionJob, /verify-release-completion\.mjs/);
+assert.match(completionJob, /--profile new-remote/);
+assert.match(completionJob, /--profile existing-skills-only/);
+assert.match(completionJob, /--max-wait-seconds 600/);
+assert.match(completionJob, /--poll-interval-seconds 15/);
+assert.match(validateWorkflow, /Verify generated release-PR provenance/);
+assert.match(validateWorkflow, /verify-release-please-merge\.mjs/);
+assert.doesNotMatch(validateWorkflow.split("\nconcurrency:")[0], /issues: read/);
+assert.match(evidenceWorkflow, /^on:\n  workflow_dispatch:/m);
+assert.match(evidenceWorkflow, /^run-name: Post-release Evidence · \$\{\{ inputs\.tag \}\}$/m);
+assert.doesNotMatch(evidenceWorkflow, /release:\n\s+types:|release\.published/);
+assert.doesNotMatch(
+  evidenceWorkflow,
+  /gh api \\\n\s+--paginate \\\n\s+--slurp \\\n[\s\S]{0,240}--jq/,
+  "GitHub CLI rejects --slurp when the same api call also formats through --jq",
+);
+assert.match(
+  evidenceWorkflow,
+  /gh api \\\n\s+--paginate \\\n[\s\S]{0,240}\| \\\n\s+jq -s 'add \| map\(\.name\) \| sort'/,
+  "all GitHub API pages must become one sorted JSON asset-name array",
+);
+
+const managerScript = read("scripts/release/manage-release.mjs");
+const completionVerifier = read("scripts/release/verify-release-completion.mjs");
+assert.match(managerScript, /tagName,isLatest,isDraft,publishedAt/);
+assert.doesNotMatch(managerScript, /tagName,isLatest,isDraft,publishedAt,url/);
+assert.match(managerScript, /repos\/\$\{repository\}\/releases\/latest/);
+assert.doesNotMatch(managerScript, /"assets,isLatest,isDraft,url"/);
+assert.match(managerScript, /displayTitle,status,conclusion,headBranch,event,createdAt,url/);
+assert.match(managerScript, /postReleaseEvidenceTitle\(tag\)/);
+assert.match(managerScript, /evidenceRunCoversRelease\(evidence, stateChangedAt/);
+assert.match(
+  managerScript,
+  /selectPostReleaseEvidenceRun\(evidenceRuns, tag, \{ requireSuccess: true \}\)/,
+);
+assert.match(managerScript, /JSON\.stringify\(assetNames\) !== JSON\.stringify\(required\)/);
+assert.match(managerScript, /tagIdentity\.annotated !== true/);
+assert.match(managerScript, /subject\?\.sourceRevision\?\.commit !== tagIdentity\.commit/);
+assert.match(managerScript, /\.github\/workflows\/publish-release\.yml/);
+assert.match(managerScript, /pending_deployments/);
+assert.match(managerScript, /repos\/\$\{repository\}\/labels\?per_page=100/);
+assert.match(managerScript, /Release Please lifecycle labels are missing/);
+assert.match(managerScript, /RELEASE_PLEASE_APP_CLIENT_ID", "token creation"/);
+assert.match(managerScript, /RELEASE_PLEASE_APP_ID", "release provenance"/);
+assert.match(completionVerifier, /"--method", "GET"/);
+assert.doesNotMatch(completionVerifier, /"--method", "(?:POST|PATCH|PUT|DELETE)"/);
+assert.match(managerScript, /--recovery-release-sha/);
+assert.match(managerScript, /Publish Release · recovery/);
+assert.match(managerScript, /verify-prepublication-release-recovery\.mjs/);
+for (const command of [
+  "status",
+  "setup-check",
+  "impact",
+  "release-pr",
+  "publish-plan",
+  "publish",
+  "approve",
+  "post-release",
+  "openai-handoff",
+]) {
+  assert.match(managerScript, new RegExp(`(?:case |\\")${command}`));
+}
+assert.doesNotMatch(managerScript, /commandResult\("git"|\["release", "create"\]/);
+const preMajorBreakingFixture = createReleaseFixture();
+try {
+  writeJson(preMajorBreakingFixture.root, "package.json", {
+    name: "fixture",
+    version: "0.20.1",
+    repository: "https://github.com/example/fixture.git",
+  });
+  const skillPath = path.join(preMajorBreakingFixture.root, "skills/test/demo/SKILL.md");
+  const skillBefore = fs.readFileSync(skillPath, "utf8");
+  const preMajorBreakingImpact = spawnSync(
+    process.execPath,
+    [
+      path.join(repositoryRoot, "scripts/release/manage-release.mjs"),
+      "impact",
+      "--kind",
+      "breaking",
+      "--skill",
+      "demo",
+    ],
+    { cwd: preMajorBreakingFixture.root, encoding: "utf8" },
+  );
+  assert.equal(
+    preMajorBreakingImpact.status,
+    0,
+    preMajorBreakingImpact.stderr || preMajorBreakingImpact.stdout,
+  );
+  assert.equal(
+    preMajorBreakingImpact.stdout,
+    "demo: 0.1.0 -> 0.2.0 (breaking); no files changed.\n",
+  );
+  assert.equal(fs.readFileSync(skillPath, "utf8"), skillBefore);
+} finally {
+  fs.rmSync(preMajorBreakingFixture.root, { recursive: true, force: true });
+}
+const missingConfirmation = spawnSync(
+  process.execPath,
+  [path.join(repositoryRoot, "scripts/release/manage-release.mjs"), "release-pr"],
+  { cwd: repositoryRoot, encoding: "utf8" },
+);
+assert.notEqual(missingConfirmation.status, 0);
+assert.match(missingConfirmation.stderr, /rerun with --confirm/);
+const invalidRecoverySha = spawnSync(
+  process.execPath,
+  [
+    path.join(repositoryRoot, "scripts/release/manage-release.mjs"),
+    "publish-plan",
+    "--recovery-release-sha",
+    "abc123",
+    "--confirm",
+  ],
+  { cwd: repositoryRoot, encoding: "utf8" },
+);
+assert.notEqual(invalidRecoverySha.status, 0);
+assert.match(invalidRecoverySha.stderr, /full lowercase 40-hex commit SHA/);
 
 console.log("Release Please, release-impact, workflow, and management fixtures passed.");

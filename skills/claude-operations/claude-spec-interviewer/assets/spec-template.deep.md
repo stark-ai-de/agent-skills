@@ -14,6 +14,13 @@ phases: ["phase-1", "phase-2"]
 
 # <title>
 
+## Review at a glance
+
+- Outcome: <what changes and for whom>.
+- Review first: <material decisions or open points, with links to their owning sections>.
+- Principal risk: <risk and mitigation, if relevant>. See [risks](#risks) and [rollback](#rollout-and-rollback).
+- Evidence: [validation](#validation) for the behaviors the reviewer should verify.
+
 ## Goal
 
 <full objective, business or engineering motivation, and definition of success>
@@ -102,7 +109,7 @@ phases: ["phase-1", "phase-2"]
 - Reviewed revision and approval evidence:
 - Approved scope, assumptions, risks and validation:
 - Accepted non-blocking questions:
-- Approved delivery, paths and concrete write actions:
+- Approved delivery, completion action, paths and concrete write actions:
 - ADR decision acceptance, distinct from draft persistence:
 
 ## File and module plan

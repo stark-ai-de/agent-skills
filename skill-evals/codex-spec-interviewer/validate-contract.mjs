@@ -1,75 +1,20 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import Ajv2020 from "ajv/dist/2020.js";
 import { load } from "js-yaml";
 
 const hosts = ["codex", "claude", "cursor"];
 const targetNames = hosts.map((host) => `${host}-spec-interviewer`);
 const hostOnlyKeys = ["context", "agent", "model", "disable-model-invocation", "user-invocable"];
-const validateNonblankText = new Ajv2020().compile({ type: "string", pattern: "\\S" });
 
-export const inspectTemplateRecords = function inspectTemplateRecords(text, compact = false) {
-  const errors = [];
-  const verification = [...text.matchAll(/^## (?:User verification|Verification checkpoint)$/gmu)];
-
-  if (verification.length !== (compact ? 0 : 1)) {
-    errors.push("template must have one verification record, or none for compact output");
-  }
-
-  const approval = text.split(/^## User verification\n/mu)[1]?.split(/^## /mu)[0] ?? "";
-
-  if (/^[-*] (?:Spec saved|Spec persistence|ADR persistence):/mu.test(approval)) {
-    errors.push("actual persistence belongs outside the approval record");
-  }
-
-  const sections = [...text.matchAll(/^## (?<section>.+)$/gmu)].map((match) => match[1]);
-
-  if (new Set(sections).size !== sections.length) {
-    errors.push("duplicate top-level template section");
-  }
-
-  return errors;
-};
-
-export const inspectPortableMetadata = function inspectPortableMetadata(data) {
-  return hostOnlyKeys.flatMap((key) =>
-    Object.hasOwn(data, key) ? [`host-only frontmatter: ${key}`] : [],
-  );
-};
-
-const filesUnder = function filesUnder(dir) {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const file = path.join(dir, entry.name);
-
-    return entry.isDirectory() ? filesUnder(file) : [file];
-  });
-};
-
-export const inspectCodexVisualContract = function inspectCodexVisualContract(skill, adapter) {
-  const errors = [];
-
-  for (const [text, pattern, message] of [
-    [skill, /optional native interactive visualizations/iu, "optional visualization entry"],
-    [adapter, /current host.*(?:callable|exposed)/iu, "current host capability"],
-    [adapter, /complete.*(?:text|conversation)/iu, "complete text fallback"],
-    [adapter, /host-delivered.*(?:click|selection)/iu, "trusted user action"],
-    [adapter, /silence.*(?:preselected|timeout)/iu, "pending input boundary"],
-    [adapter, /(?:never|do not).*Plan.*(?:write|persist)/iu, "plan no-write boundary"],
-    [adapter, /(?:unknown|unverified).*render/iu, "render verification boundary"],
-  ]) {
-    if (!pattern.test(text)) {
-      errors.push(message);
-    }
-  }
-
-  return errors;
-};
-
-const REQUIRED_SCENARIO_IDS = [
+const requiredScenarioIds = [
   "known-save",
   "prior-answers",
   "native-checkpoint",
+  "native-implement",
+  "native-implement-fresh-context",
+  "mode-toggle-only",
+  "implementation-with-proposed-adr",
   "manual-exit",
   "approved-still-plan",
   "approved-after-exit",
@@ -89,76 +34,130 @@ const REQUIRED_SCENARIO_IDS = [
   "unknown-host",
   "declined-plan",
   "partial-save",
+  "review-without-focus",
+  "review-with-focus-presentation",
+  "review-selected-reader-passage",
 ];
 
-export const validateInterviewerContracts = function validateInterviewerContracts(root) {
-  const errors = [];
-  const lifecycles = [];
+const inspectVerificationRecords = (text, compact, errors) => {
+  const verification = [...text.matchAll(/^## (?:User verification|Verification checkpoint)$/gm)];
 
+  if (verification.length !== (compact ? 0 : 1)) {
+    errors.push("template must have one verification record, or none for compact output");
+  }
+
+  const approval = text.split(/^## User verification\n/m)[1]?.split(/^## /m)[0] ?? "";
+  if (/^[-*] (?:Spec saved|Spec persistence|ADR persistence):/m.test(approval)) {
+    errors.push("actual persistence belongs outside the approval record");
+  }
+};
+
+export const inspectTemplateRecords = (text, compact = false) => {
+  const errors = [];
+  inspectVerificationRecords(text, compact, errors);
+
+  const sections = [...text.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
+  const opening = compact ? "Goal" : "Review at a glance";
+  if (sections[0] !== opening) {
+    errors.push(`template must open with ${opening}`);
+  }
+  if (compact && sections.includes("Review at a glance")) {
+    errors.push("compact template uses Goal as its only review opening");
+  }
+  if (new Set(sections).size !== sections.length) {
+    errors.push("duplicate top-level template section");
+  }
+  return errors;
+};
+
+export function inspectPortableMetadata(data) {
+  return hostOnlyKeys
+    .filter((key) => Object.hasOwn(data, key))
+    .map((key) => `host-only frontmatter: ${key}`);
+}
+
+function filesUnder(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(dir, entry.name);
+    return entry.isDirectory() ? filesUnder(file) : [file];
+  });
+}
+
+export function inspectCodexVisualContract(skill, adapter) {
+  const errors = [];
+  for (const [text, pattern, message] of [
+    [skill, /optional native interactive visualizations/i, "optional visualization entry"],
+    [adapter, /current host.*(?:callable|exposed)/i, "current host capability"],
+    [adapter, /complete.*(?:text|conversation)/i, "complete text fallback"],
+    [adapter, /host-delivered.*(?:click|selection)/i, "trusted user action"],
+    [adapter, /silence.*(?:preselected|timeout)/i, "pending input boundary"],
+    [adapter, /(?:never|do not).*Plan.*(?:write|persist)/i, "plan no-write boundary"],
+    [adapter, /(?:unknown|unverified).*render/i, "render verification boundary"],
+  ])
+    if (!pattern.test(text)) errors.push(message);
+  return errors;
+}
+
+function inspectLifecycleContracts(root) {
+  const errors = [];
+  const lifecycles = hosts.map((host) => {
+    const dir = path.join(root, "skills", `${host}-operations`, `${host}-spec-interviewer`);
+    return fs.readFileSync(path.join(dir, "references/workflow-details.md"), "utf8");
+  });
+
+  if (new Set(lifecycles).size !== 1) {
+    errors.push("interviewer shared lifecycle copies have drifted");
+  }
+
+  for (const [index, lifecycle] of lifecycles.entries()) {
+    if (!/^### Save and implement$/mu.test(lifecycle) || !/^### Save only$/mu.test(lifecycle)) {
+      errors.push(
+        `${targetNames[index]}: missing distinct implementation and save-only completion paths`,
+      );
+    }
+  }
+
+  return errors;
+}
+
+export function validateInterviewerContracts(root) {
+  const errors = inspectLifecycleContracts(root);
   for (const host of hosts) {
     const dir = path.join(root, "skills", `${host}-operations`, `${host}-spec-interviewer`);
     const rel = path.relative(root, dir);
-    const skill = fs.readFileSync(path.join(dir, "SKILL.md"), "utf-8");
-
+    const skill = fs.readFileSync(path.join(dir, "SKILL.md"), "utf8");
     try {
-      const metadata = load(skill.match(/^---\n(?<frontmatter>[\s\S]*?)\n---/u)?.[1] ?? "") ?? {};
+      const metadata = load(skill.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "") ?? {};
       errors.push(...inspectPortableMetadata(metadata).map((error) => `${rel}: ${error}`));
     } catch (error) {
       errors.push(`${rel}: invalid metadata: ${error.message}`);
     }
-
     if (host === "codex") {
-      const adapter = fs.readFileSync(path.join(dir, "references/host-adapters.md"), "utf-8");
+      const adapter = fs.readFileSync(path.join(dir, "references/host-adapters.md"), "utf8");
       errors.push(...inspectCodexVisualContract(skill, adapter).map((e) => `${rel}: ${e}`));
     }
-
-    lifecycles.push(fs.readFileSync(path.join(dir, "references/workflow-details.md"), "utf-8"));
-
-    for (const file of filesUnder(dir).filter((candidate) => candidate.endsWith(".md"))) {
-      const text = fs.readFileSync(file, "utf-8");
+    for (const file of filesUnder(dir).filter((file) => file.endsWith(".md"))) {
+      const text = fs.readFileSync(file, "utf8");
       const fileRel = path.relative(root, file);
-
-      if (/spec-template\.(?:compact|standard|deep)\.md$/u.test(file)) {
+      if (/spec-template\.(?:compact|standard|deep)\.md$/.test(file)) {
         errors.push(
           ...inspectTemplateRecords(text, file.endsWith("compact.md")).map(
             (error) => `${fileRel}: ${error}`,
           ),
         );
       }
-
-      const invalidReferences = [
-        ...text.matchAll(/\[[^\]]*\]\((?<path>[^\s)]+\.md)(?:#[^)]*)?\)/gu),
-      ].flatMap((match) => {
-        const [, target] = match;
-
-        if (/^https?:/u.test(target)) {
-          return [];
+      for (const match of text.matchAll(/\[[^\]]*\]\(([^\s)]+\.md)(?:#[^)]*)?\)/g)) {
+        if (/^https?:/.test(match[1])) continue;
+        const destination = path.resolve(path.dirname(file), match[1]);
+        if (!destination.startsWith(`${dir}${path.sep}`) || !fs.existsSync(destination)) {
+          errors.push(`${fileRel}: unresolved or non-local skill reference ${match[1]}`);
         }
-
-        const destination = path.resolve(path.dirname(file), target);
-
-        return !destination.startsWith(`${dir}${path.sep}`) || !fs.existsSync(destination)
-          ? [target]
-          : [];
-      });
-
-      errors.push(
-        ...invalidReferences.map(
-          (target) => `${fileRel}: unresolved or non-local skill reference ${target}`,
-        ),
-      );
+      }
     }
   }
-
-  if (new Set(lifecycles).size !== 1) {
-    errors.push("interviewer shared lifecycle copies have drifted");
-  }
-
   const matrixPath = path.join(root, "skill-evals/codex-spec-interviewer/approval-scenarios.json");
-
   try {
-    const matrix = JSON.parse(fs.readFileSync(matrixPath, "utf-8"));
-
+    const matrix = JSON.parse(fs.readFileSync(matrixPath, "utf8"));
     if (
       matrix.schema_version !== 1 ||
       JSON.stringify(matrix.targets) !== JSON.stringify(targetNames)
@@ -167,43 +166,35 @@ export const validateInterviewerContracts = function validateInterviewerContract
         "interviewer scenario matrix must target all three runtime variants with schema 1",
       );
     }
-
     const ids = new Set();
-
     for (const scenario of matrix.cases ?? []) {
-      if (!scenario.id || ids.has(scenario.id)) {
+      if (!scenario.id || ids.has(scenario.id))
         errors.push("interviewer scenario IDs must be present and unique");
-      }
-
       ids.add(scenario.id);
-
-      errors.push(
-        ...["context", "prompt", "answer_card"].flatMap((key) =>
-          validateNonblankText(scenario[key]) ? [] : [`${scenario.id}: missing ${key}`],
-        ),
-        ...["required", "forbidden"].flatMap((key) =>
+      for (const key of ["context", "prompt", "answer_card"]) {
+        if (typeof scenario[key] !== "string" || !scenario[key].trim())
+          errors.push(`${scenario.id}: missing ${key}`);
+      }
+      for (const key of ["required", "forbidden"]) {
+        if (
           !Array.isArray(scenario[key]) ||
           !scenario[key].length ||
-          scenario[key].some((item) => !validateNonblankText(item))
-            ? [`${scenario.id}: missing outcome observations in ${key}`]
-            : [],
-        ),
-      );
-    }
-
-    for (const id of REQUIRED_SCENARIO_IDS) {
-      if (!ids.has(id)) {
-        errors.push(`interviewer scenario inventory missing ${id}`);
+          scenario[key].some((item) => typeof item !== "string" || !item.trim())
+        ) {
+          errors.push(`${scenario.id}: missing outcome observations in ${key}`);
+        }
       }
+    }
+    for (const id of requiredScenarioIds) {
+      if (!ids.has(id)) errors.push(`interviewer scenario inventory missing ${id}`);
     }
   } catch (error) {
     errors.push(`interviewer scenario inventory invalid: ${error.message}`);
   }
-
   return errors;
-};
+}
 
-export const testInterviewerContractChecks = function testInterviewerContractChecks() {
+export function testInterviewerContractChecks() {
   assert.ok(inspectCodexVisualContract("", "").length >= 7);
   assert.deepEqual(
     inspectCodexVisualContract(
@@ -212,12 +203,13 @@ export const testInterviewerContractChecks = function testInterviewerContractChe
     ),
     [],
   );
-
   const valid =
-    "## User verification\n\n- Reviewed revision:\n\n## Artifact plan\n\n- Spec persistence: pending\n";
-
+    "## Review at a glance\n\n## User verification\n\n- Reviewed revision:\n\n## Artifact plan\n\n- Spec persistence: pending\n";
   assert.deepEqual(inspectTemplateRecords(valid), []);
+  assert.notDeepEqual(inspectTemplateRecords(valid.replace("## Review at a glance\n\n", "")), []);
+  assert.notDeepEqual(inspectTemplateRecords(`## Goal\n\n${valid}`), []);
   assert.deepEqual(inspectTemplateRecords("## Goal\n\nA small task.\n", true), []);
+  assert.notDeepEqual(inspectTemplateRecords("## Goal\n\n## Review at a glance\n", true), []);
   assert.notDeepEqual(
     inspectTemplateRecords(`${valid}\n## Verification checkpoint\n\n- Spec saved: yes\n`),
     [],
@@ -235,12 +227,9 @@ export const testInterviewerContractChecks = function testInterviewerContractChe
     }),
     [],
   );
-
-  for (const key of hostOnlyKeys) {
+  for (const key of hostOnlyKeys)
     assert.notDeepEqual(inspectPortableMetadata({ name: "sample", [key]: true }), []);
-  }
-
   console.log(
     "Validated interviewer metadata/template fixtures; scenario inventory is not live behavioral proof.",
   );
-};
+}

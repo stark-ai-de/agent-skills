@@ -15,7 +15,7 @@ source_request: "<original request>"
 
 ## Goal
 
-<one paragraph describing the change and the user-visible outcome>
+<one short paragraph giving the change, user-visible outcome and any material decision the reviewer should check first>
 
 ## Scope
 
