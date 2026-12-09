@@ -1,3 +1,4 @@
+import { codeRecordReviewState, renderCodeRecordNote } from "./code-record-note.mjs";
 import { isString } from "./input-shape.mjs";
 import { committedCodeRevision, readCodeSource, selectCodeRepository, validateCodeLineRange } from "./code-source-selection.mjs";
 import path from "node:path";
@@ -254,68 +255,8 @@ export const normalizeCodeRecord = async function normalizeCodeRecord(input, p, 
     "Changed assessed sources must clear technical qualification and test claims.",
   );
 
-  let reviewState = "needs-review";
-
-  if (source.sourceMode === "local-draft" || r.status === "candidate") {
-    reviewState = "draft";
-  }
-
-  if (source.lifecycle === "stale" || assessmentChanged) {
-    reviewState = "stale";
-  }
-
-  if (source.lifecycle === "retired") {
-    reviewState = "retired";
-  }
-
-  const status = {
-    candidate: "Kandidat",
-    "source-checked": "quellengeprüft",
-    "practically-validated": "praktisch validiert",
-  }[r.status];
-
-  const lifecycleNotice =
-    {
-      retired: "QUELLE ENTFERNT: Dieser Record ist nicht mehr als aktuell qualifiziert.",
-      stale: "ZEILENBEZUG UNGEKLÄRT: Vor Wiederverwendung Symbol und Fundstelle neu prüfen.",
-    }[source.lifecycle] ?? "";
-
-  const sourceNotice =
-    {
-      commit: `Commit: ${source.revision}`,
-      "local-draft": "Lokaler Entwurf: kein Commit-Link für diese Inhalte.",
-    }[source.sourceMode] ?? "Quellenstatus: nicht verfügbar.";
-
-  const text = [
-    `# ${input.title}`,
-    `Technische Prüfung: ${status}. Bewertung durch Agent; hierdurch keine menschliche Freigabe.`,
-    `Review-Konvention: ${reviewState}. Menschliche Entscheidungen gehören in den manuell gepflegten Bereich.`,
-    lifecycleNotice,
-    `Problem: ${r.problem}`,
-    `Einsatzzweck: ${r.useCase}`,
-    `Repository: ${source.repository} (${source.repoId})`,
-    `Remote: ${source.remote ?? "nicht verfügbar"}`,
-    `Branch: ${source.branch ?? "nicht verfügbar / detached HEAD"}`,
-    `Datei: ${source.file}`,
-    `Symbol/Komponente: ${source.symbol}`,
-    sourceNotice,
-    `Zeilen: ${source.startLine ?? "—"}–${source.endLine ?? "—"}`,
-    `Datei-Fingerprint: ${source.fileHash ?? "—"}`,
-    `Ausschnitt-Fingerprint: ${source.excerptHash ?? "—"}`,
-    `Abhängigkeiten: ${r.dependencies.join(", ") || "nicht ermittelt"}`,
-    `Lizenzbewertung des Agents: ${r.license}`,
-    source.licenseEvidence.length
-      ? `Lizenzbeleg: ${source.licenseEvidence.map((entry) => `${entry.file} (SHA-256 ${entry.sha256})`).join(", ")}. Vor Übernahme Inhalt und Geltungsbereich prüfen.`
-      : "Lizenzbeleg: unknown — keine konventionelle Lizenzdatei innerhalb des Repositorys gefunden.",
-    "Tests und tatsächliche Ergebnisse:",
-    ...(r.tests.length
-      ? r.tests.map((t) => `- ${t.command}: ${t.outcome}`)
-      : ["- Nicht ausgeführt; keine Laufzeitvalidierung."]),
-    `Anpassungshinweise: ${r.adaptation}`,
-    `Prüfdatum: ${r.reviewedAt}`,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+  const reviewState = codeRecordReviewState(source, r.status, assessmentChanged);
+  const text = renderCodeRecordNote({ title: input.title, r, source, reviewState });
 
   requireThat(
     Buffer.byteLength(text) <= Math.min(p.maxContentBytes ?? 16 * 1024 * 1024, 65_536),
