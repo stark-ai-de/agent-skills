@@ -1992,7 +1992,7 @@
       "byteLength": 40317,
       "mode": "0644",
       "path": "skills/codex-memory-curator/scripts/backup-memories.mjs",
-      "sha256": "8bd850aa2033b2b8c4eb188bf23f818253144fd0ea13c249043bf79d523c39e8"
+      "sha256": "6dbaaa80640185c231310b57475485e024e435fca2becb15110c3a2e8e87180f"
     },
     {
       "byteLength": 4660,
@@ -3045,5 +3045,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "30c165b4c0866544f90080b785f340a575f09cce2754627b55144cc48fa0580d"
+  "treeHash": "2d55473624b3939997848302c99f13815c219eb63c335b474c57c3b40d46ae1f"
 }
