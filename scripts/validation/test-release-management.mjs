@@ -1,3 +1,5 @@
+import { createReleaseFixture, git, writeJson } from "./release-fixture-repo.mjs";
+import { runImpact, runReleaseValidation } from "./release-fixture-process.mjs";
 import { approvalRunErrors, mainCandidateContainmentErrors } from "../lib/release-approval.mjs";
 import {
   missingReleasePleaseLifecycleLabels,
@@ -12,12 +14,12 @@ import {
 } from "../lib/release-please-version.mjs";
 import { releasePleasePullRequestOwnershipErrors } from "../lib/release-please-ownership.mjs";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import {
   changelogReleaseOrder,
@@ -48,8 +50,6 @@ import { recoverySubjectSetForVersion } from "../release/verify-prepublication-r
 import { runSelectedProfileImpactChecks } from "./release-profile-impact-fixtures.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const releaseImpactScript = path.join(repositoryRoot, "scripts/release/check-release-intent.mjs");
-const releaseValidationScript = path.join(repositoryRoot, "scripts/release/validate-release.mjs");
 
 const triggerClassifier = path.join(
   repositoryRoot,
@@ -62,163 +62,6 @@ function read(relative) {
 
 function occurrences(text, pattern) {
   return [...text.matchAll(pattern)].length;
-}
-
-function writeJson(root, relative, value) {
-  fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true });
-  fs.writeFileSync(path.join(root, relative), `${JSON.stringify(value, null, 2)}\n`);
-}
-
-function git(root, args) {
-  return execFileSync("git", args, {
-    cwd: root,
-    encoding: "utf-8",
-    stdio: ["ignore", "pipe", "pipe"],
-  }).trimEnd();
-}
-
-function createReleaseFixture({
-  manifest = true,
-  skillVersion = "0.1.0",
-  skillInternal = false,
-  validateSkillsStub = false,
-} = {}) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "agent-skills-release-management-"));
-  fs.mkdirSync(path.join(root, "skills/test/demo/references"), {
-    recursive: true,
-  });
-  fs.writeFileSync(
-    path.join(root, "skills/test/demo/SKILL.md"),
-    [
-      "---",
-      "name: demo",
-      "description: Test fixture",
-      "metadata:",
-      ...(skillVersion === null ? [] : [`  version: "${skillVersion}"`]),
-      ...(skillInternal ? ["  internal: true"] : []),
-      "---",
-      "",
-      "# Demo",
-      "",
-    ].join("\n"),
-  );
-  fs.writeFileSync(path.join(root, "skills/test/demo/references/note.md"), "baseline\n");
-  fs.writeFileSync(path.join(root, "README.md"), "fixture\n");
-  fs.writeFileSync(
-    path.join(root, "CHANGELOG.md"),
-    [
-      "# Changelog",
-      "",
-      "## Unreleased",
-      "",
-      "### Added",
-      "",
-      "## v0.20.1 - 2026-08-25",
-      "",
-      "### Fixed",
-      "",
-      "- Baseline.",
-      "",
-    ].join("\n"),
-  );
-  const packageJson = { name: "fixture", version: "0.20.1" };
-
-  if (validateSkillsStub) {
-    packageJson.scripts = { "validate:skills": "node validate-skills-fixture.mjs" };
-    // The fixture isolates release validation; full repository skill-catalog validation is out of scope here.
-    fs.writeFileSync(
-      path.join(root, "validate-skills-fixture.mjs"),
-      [
-        "import fs from 'node:fs';",
-        "if (!fs.existsSync('skills/test/demo/SKILL.md')) process.exit(1);",
-        "console.log('Fixture skill-validator boundary passed.');",
-        "",
-      ].join("\n"),
-    );
-    // The release validator resolves its impact child from cwd; forward to the maintained validator.
-    const fixtureImpactScript = path.join(root, "scripts/release/check-release-intent.mjs");
-    fs.mkdirSync(path.dirname(fixtureImpactScript), { recursive: true });
-    fs.writeFileSync(
-      fixtureImpactScript,
-      `import ${JSON.stringify(pathToFileURL(releaseImpactScript).href)};\n`,
-    );
-  }
-
-  writeJson(root, "package.json", packageJson);
-
-  if (manifest) writeJson(root, ".release-please-manifest.json", { ".": "0.20.1" });
-  writeJson(root, "plugins/stark-ai-developer.source.json", {
-    version: "1.0.0",
-    skills: [{ name: "demo", source: "skills/test/demo" }],
-    outputs: { openaiArchive: "dist/openai/stark-ai-developer-tools-1.0.0.zip" },
-    openai: {
-      activeProfile: "new-remote",
-      profiles: {
-        "existing-skills-only": { transport: "none", listingUrl: "https://example.invalid/skills" },
-        "new-remote": {
-          pluginId: "stark-ai-developer-tools",
-          version: "1.0.0",
-          transport: "http",
-          url: "https://example.invalid/mcp",
-          listingUrl: "https://example.invalid/tools",
-        },
-      },
-      releaseProfiles: ["existing-skills-only", "new-remote"],
-    },
-  });
-  git(root, ["init", "--quiet"]);
-  git(root, ["config", "user.name", "Release Test"]);
-  git(root, ["config", "user.email", "release-test@example.invalid"]);
-  git(root, ["add", "."]);
-  git(root, ["commit", "--quiet", "-m", "fixture baseline"]);
-
-  return { root, base: git(root, ["rev-parse", "HEAD"]) };
-}
-
-function runImpact(root, base) {
-  const outputPath = path.join(root, "release-impact-output");
-  fs.rmSync(outputPath, { force: true });
-
-  const result = spawnSync(
-    process.execPath,
-    [releaseImpactScript, "--base-ref", base, "--github-output"],
-    {
-      cwd: root,
-      encoding: "utf-8",
-      env: { ...process.env, GITHUB_OUTPUT: outputPath },
-    },
-  );
-
-  if (result.error) throw result.error;
-
-  const output = fs.existsSync(outputPath)
-    ? Object.fromEntries(
-        fs
-          .readFileSync(outputPath, "utf-8")
-          .trim()
-          .split("\n")
-          .filter(Boolean)
-          .map((line) => {
-            const separator = line.indexOf("=");
-
-            return [line.slice(0, separator), line.slice(separator + 1)];
-          }),
-      )
-    : {};
-
-  return { ...result, githubOutput: output };
-}
-
-function runReleaseValidation(root, base, version) {
-  const result = spawnSync(
-    process.execPath,
-    [releaseValidationScript, "--base-ref", base, "--version", version],
-    { cwd: root, encoding: "utf-8" },
-  );
-
-  if (result.error) throw result.error;
-
-  return result;
 }
 
 function releaseChangelog(version, { afterBaseline = false, preamble = "# Changelog" } = {}) {
