@@ -418,7 +418,9 @@ const runBackupContract = async function runBackupContract(curator) {
   if (
     curator.runtime === "codex" &&
     (!help.stdout.includes("root equal to or inside the resolved Codex memories tree") ||
-      !scriptSource.includes("backup root must be outside the resolved Codex memories tree"))
+      !fs
+        .readFileSync(path.join(path.dirname(script), "backup-root-boundaries.mjs"), "utf-8")
+        .includes("backup root must be outside the resolved Codex memories tree"))
   ) {
     fail(
       `${scriptRelative}: Codex backup contract must reject physical backup-root containment in the memories tree`,
