@@ -50,6 +50,7 @@ export const readiness = async (): Promise<ReadinessReport> => {
     access(new URL("../dist/reader-1.0.2.html", import.meta.url)),
     access(new URL("../dist/reader-1.0.3.html", import.meta.url)),
     access(new URL("../dist/reader-1.0.4.html", import.meta.url)),
+    access(new URL("../dist/reader-1.0.5.html", import.meta.url)),
     access(new URL("../dist/format-worker.js", import.meta.url)),
   ]);
 

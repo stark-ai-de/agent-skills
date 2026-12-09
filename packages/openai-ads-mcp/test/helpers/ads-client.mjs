@@ -42,6 +42,26 @@ const accountSuffixes = new Map([
   ["synthetic-advertiser-key-b", "b"],
 ]);
 
+const campaignList = async (suffix, pending, blockCampaigns) => {
+  if (blockCampaigns) {
+    const blocked = Promise.withResolvers();
+    pending.push(blocked.resolve);
+    await blocked.promise;
+  }
+
+  await waitForTimeout(suffix === "a" ? 8 : 1);
+
+  return Response.json({
+    data: [{ id: `campaign_${suffix}`, name: `Campaign ${suffix}` }],
+    has_more: false,
+  });
+};
+
+const paddedCampaign = (campaign, responsePadding) => ({
+  ...campaign,
+  ...(responsePadding && { padding: "x".repeat(responsePadding) }),
+});
+
 const campaignResponse = async function campaignResponse({
   url,
   options,
@@ -52,26 +72,14 @@ const campaignResponse = async function campaignResponse({
   responsePadding,
 }) {
   if (url.pathname === "/v1/campaigns" && options.method === "GET") {
-    if (blockCampaigns) {
-      const blocked = Promise.withResolvers();
-      pending.push(blocked.resolve);
-      await blocked.promise;
-    }
-
-    await waitForTimeout(suffix === "a" ? 8 : 1);
-
-    return Response.json({
-      data: [{ id: `campaign_${suffix}`, name: `Campaign ${suffix}` }],
-      has_more: false,
-    });
+    return campaignList(suffix, pending, blockCampaigns);
   }
 
   if (url.pathname === "/v1/campaigns" && options.method === "POST") {
-    const campaign = {
-      id: `campaign_${suffix}`,
-      ...JSON.parse(options.body),
-      ...(responsePadding && { padding: "x".repeat(responsePadding) }),
-    };
+    const campaign = paddedCampaign(
+      { id: `campaign_${suffix}`, ...JSON.parse(options.body) },
+      responsePadding,
+    );
 
     campaigns.set(suffix, campaign);
 
@@ -80,11 +88,8 @@ const campaignResponse = async function campaignResponse({
 
   if (url.pathname === `/v1/campaigns/campaign_${suffix}`) {
     return Response.json(
-      campaigns.get(suffix) ?? {
-        id: `campaign_${suffix}`,
-        status: "paused",
-        ...(responsePadding && { padding: "x".repeat(responsePadding) }),
-      },
+      campaigns.get(suffix) ??
+        paddedCampaign({ id: `campaign_${suffix}`, status: "paused" }, responsePadding),
     );
   }
 

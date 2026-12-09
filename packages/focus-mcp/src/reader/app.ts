@@ -9,7 +9,7 @@ import { renderSafeMarkdown } from "./render.js";
 import { permanentFailure, parseBridgeInput, parseBridgeResult } from "./validation.js";
 
 const app = new App(
-  { name: "stark AI Focus Reader", version: "1.0.4" },
+  { name: "stark AI Focus Reader", version: "1.0.5" },
   { tools: {} },
   { strict: true },
 );

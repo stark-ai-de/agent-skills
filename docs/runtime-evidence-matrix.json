@@ -323,11 +323,8 @@
         }
       ],
       "winner": "node",
-      "evidenceRefs": [
-        "scripts/validation/post-release-contract-cases.mjs",
-        "scripts/validation/test-release-management.mjs"
-      ],
-      "rationale": "These release fixtures execute copied standalone release scripts with Node, including without an installed dependency tree. Bun continues to orchestrate the parent validation commands.",
+      "evidenceRefs": ["scripts/validation/post-release-contract-cases.mjs"],
+      "rationale": "The post-release contract fixtures explicitly execute copied standalone scripts with Node, including without an installed dependency tree. The release-management fixtures inherit the Bun orchestrator through process.execPath and are not an explicit Node boundary.",
       "fallbackOrder": ["node"],
       "revisit": "Requalify when the standalone release script contract or its runtime changes."
     },

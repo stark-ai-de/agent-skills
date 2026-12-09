@@ -105,7 +105,6 @@ export const internalNodeOwners = new Map([
     "internal:portless-guide:node-fixtures",
   ],
   ["scripts/validation/post-release-contract-cases.mjs", "internal:release-standalone:node"],
-  ["scripts/validation/test-release-management.mjs", "internal:release-standalone:node"],
   ["scripts/repo/validate-scripts.mjs", "internal:validate-scripts:syntax-check"],
   [
     "scripts/validation/drawio-diagrams/validate-fixtures.mjs",

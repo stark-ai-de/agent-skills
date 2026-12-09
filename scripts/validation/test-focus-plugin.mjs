@@ -140,8 +140,8 @@ test("accept the current Reader and immutable Vercel deployment suffix", () => {
     ...qualification,
     endpoint,
     deploymentUrl: "https://stark-ai-focus-je47hfqw8-servrox-solutions.vercel.app",
-    resourceUri: "ui://stark-ai-focus/reader/1.0.4.html",
-    resourceDigest: "sha256:1b1bbc61cc87df194472d20fb0fa14d27feba7c52b30b02ea4190b2aa0613824",
+    resourceUri: "ui://stark-ai-focus/reader/1.0.5.html",
+    resourceDigest: "sha256:15b46f5a776cadf41401959b18f4c5b8ae72ac679ec5c811cd0e7b64c967b414",
   };
 
   assert.deepEqual(validateQualificationRecord(record), { endpoint });

@@ -43,6 +43,16 @@ const schemaValues = new Set([
   "prefixItems",
 ]);
 
+const projectSchemaMap = (value, onReference, dependencies) =>
+  Object.fromEntries(
+    Object.entries(value).map(([name, child]) => [
+      name,
+      dependencies && Array.isArray(child)
+        ? structuredClone(child)
+        : projectSchema(child, onReference),
+    ]),
+  );
+
 export const projectSchema = function projectSchema(
   schema,
   onReference = () => {
@@ -68,32 +78,8 @@ export const projectSchema = function projectSchema(
       }
 
       // Keys in these maps are API field names, never schema annotations.
-      if (schemaMaps.has(key)) {
-        return [
-          [
-            key,
-            Object.fromEntries(
-              Object.entries(value).map(([name, child]) => [
-                name,
-                projectSchema(child, onReference),
-              ]),
-            ),
-          ],
-        ];
-      }
-
-      if (key === "dependencies") {
-        return [
-          [
-            key,
-            Object.fromEntries(
-              Object.entries(value).map(([name, child]) => [
-                name,
-                Array.isArray(child) ? structuredClone(child) : projectSchema(child, onReference),
-              ]),
-            ),
-          ],
-        ];
+      if (schemaMaps.has(key) || key === "dependencies") {
+        return [[key, projectSchemaMap(value, onReference, key === "dependencies")]];
       }
 
       if (schemaValues.has(key)) {

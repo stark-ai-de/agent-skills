@@ -2,6 +2,21 @@ import { AUTH_TTL, tokenDigest } from "./store.mjs";
 import { responseHeaders } from "./auth-http.mjs";
 import { connectionsPage, errorPage, oauthFormAction } from "./auth-ui.mjs";
 
+const browserSession = (cookieName, tokenPattern) => (request) => {
+  const matches = (request.headers.get("cookie") ?? "")
+    .split(";")
+    .map((part) => part.trim())
+    .filter((part) => part.startsWith(`${cookieName}=`));
+
+  if (matches.length !== 1) {
+    return null;
+  }
+
+  const value = matches[0].slice(cookieName.length + 1);
+
+  return tokenPattern.test(value) ? value : null;
+};
+
 export const createBrowserSupport = function createBrowserSupport({
   clients,
   origin,
@@ -15,20 +30,7 @@ export const createBrowserSupport = function createBrowserSupport({
   const cookie = (session, ttl = AUTH_TTL.browser) =>
     `${cookieName}=${session}; Path=/; Max-Age=${Math.floor(ttl / 1000)}; HttpOnly; ${secure ? "Secure; " : ""}SameSite=Lax`;
 
-  const sessionFrom = (request) => {
-    const matches = (request.headers.get("cookie") ?? "")
-      .split(";")
-      .map((part) => part.trim())
-      .filter((part) => part.startsWith(`${cookieName}=`));
-
-    if (matches.length !== 1) {
-      return null;
-    }
-
-    const value = matches[0].slice(cookieName.length + 1);
-
-    return tokenPattern.test(value) ? value : null;
-  };
+  const sessionFrom = browserSession(cookieName, tokenPattern);
 
   const pageOptions = (extra = {}) => ({ origin, ...extra });
 

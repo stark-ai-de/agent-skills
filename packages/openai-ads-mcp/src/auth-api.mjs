@@ -24,6 +24,41 @@ const protectedResourceMetadata = (origin, resource) => ({
   resource_name: "Ads API by stark AI",
 });
 
+const metadataPaths = new Set([
+  "/.well-known/oauth-authorization-server",
+  "/.well-known/oauth-protected-resource",
+  "/.well-known/oauth-protected-resource/mcp",
+]);
+
+const createHandler =
+  ({ routes, origin, resource, blocked }) =>
+  async (request) => {
+    const url = new URL(request.url);
+    const route = routes.get(url.pathname);
+
+    if (!route && !metadataPaths.has(url.pathname)) {
+      return null;
+    }
+
+    if (url.origin !== origin) {
+      return blocked("The request origin does not match this connection service.", 400);
+    }
+
+    if (route) {
+      return route(request, url);
+    }
+
+    if (request.method !== "GET") {
+      return methodError("GET");
+    }
+
+    return json(
+      url.pathname === "/.well-known/oauth-authorization-server"
+        ? authorizationServerMetadata(origin)
+        : protectedResourceMetadata(origin, resource),
+    );
+  };
+
 export const createAuthApi = function createAuthApi({
   authorization,
   blocked,
@@ -40,12 +75,6 @@ export const createAuthApi = function createAuthApi({
     ["/oauth/token", (request) => token(request)],
     ["/oauth/revoke", (request) => revoke(request)],
     ["/connections", (request) => connections(request)],
-  ]);
-
-  const metadataPaths = new Set([
-    "/.well-known/oauth-authorization-server",
-    "/.well-known/oauth-protected-resource",
-    "/.well-known/oauth-protected-resource/mcp",
   ]);
 
   return {
@@ -65,31 +94,6 @@ export const createAuthApi = function createAuthApi({
 
       return match ? await store.authenticate({ token: match[1], resource }, beforeUnlock) : null;
     },
-    async handle(request) {
-      const url = new URL(request.url);
-      const route = routes.get(url.pathname);
-
-      if (!route && !metadataPaths.has(url.pathname)) {
-        return null;
-      }
-
-      if (url.origin !== origin) {
-        return blocked("The request origin does not match this connection service.", 400);
-      }
-
-      if (route) {
-        return route(request, url);
-      }
-
-      if (request.method !== "GET") {
-        return methodError("GET");
-      }
-
-      return json(
-        url.pathname === "/.well-known/oauth-authorization-server"
-          ? authorizationServerMetadata(origin)
-          : protectedResourceMetadata(origin, resource),
-      );
-    },
+    handle: createHandler({ routes, origin, resource, blocked }),
   };
 };

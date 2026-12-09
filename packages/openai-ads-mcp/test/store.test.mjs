@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { setTimeout as sleep } from "node:timers/promises";
 import { AUTH_TTL, tokenDigest } from "../src/store.mjs";
 import { withTransaction } from "../src/storage/postgres.mjs";
-import { assertQueryField, queryRows } from "./helpers/database.mjs";
+import { assertQueryField } from "./helpers/database.mjs";
+import { dumpStore, waitForBlocked } from "./helpers/database-inspection.mjs";
 import { authorizationContext, connect, fixture, principal } from "./helpers/store-fixture.mjs";
 
 const { resource, redirectUri, verifier, authorization } = authorizationContext;
@@ -43,21 +43,7 @@ test("encrypted grants, flows and handoffs survive restart; no raw keys or token
     ],
   );
 
-  const tables = [
-    "ads_grants",
-    "ads_codes",
-    "ads_tokens",
-    "ads_flows",
-    "ads_handoffs",
-    "ads_browser_sessions",
-    "ads_meta",
-  ];
-
-  const persisted = await Promise.all(
-    tables.map((table) => queryRows(f, `SELECT * FROM ${table}`)),
-  );
-
-  const dump = JSON.stringify(persisted);
+  const dump = await dumpStore(f);
 
   for (const secret of [
     authorization.apiKey,
@@ -425,31 +411,14 @@ test("prune removes abandoned grants and rechecks code redemption after waiting 
     await release.promise;
   });
 
-  const waitForBlocked = async (pid) => {
-    for (let attempt = 0; attempt < 100; attempt += 1) {
-      const { rows } = await f.query(
-        "SELECT pid FROM pg_stat_activity WHERE $1::integer = ANY(pg_blocking_pids(pid))",
-        [pid],
-      );
-
-      if (rows.length) {
-        return rows[0].pid;
-      }
-
-      await sleep(10);
-    }
-
-    assert.fail("Expected an independent transaction to be blocked on the row lock.");
-  };
-
   const blockerPid = await locked.promise;
   const exchange = f.store.exchangeCode(input);
   let prune;
 
   try {
-    const exchangePid = await waitForBlocked(blockerPid);
+    const exchangePid = await waitForBlocked(f, blockerPid);
     prune = pruner.prune();
-    await waitForBlocked(exchangePid);
+    await waitForBlocked(f, exchangePid);
   } finally {
     release.resolve();
     await blocker;

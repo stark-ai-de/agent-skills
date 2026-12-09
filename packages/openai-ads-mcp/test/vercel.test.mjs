@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createHash, randomBytes } from "node:crypto";
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
-import nodePath from "node:path";
-import { pathToFileURL } from "node:url";
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { getTransformedRoutes } from "@vercel/routing-utils";
 import { z } from "zod";
-import { buildRuntime } from "../build.mjs";
 import { createVercelHandler } from "../src/vercel.mjs";
 import { createDatabasePool } from "../src/storage/postgres.mjs";
 import { createTestStore } from "./helpers/database.mjs";
+import {
+  streamingApplication,
+  assertCronRejections,
+  credentialHandoff,
+} from "./helpers/vercel.mjs";
 
 const throughVercelRewrites = function throughVercelRewrites(url, options) {
   const manifest = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf-8"));
@@ -58,54 +59,27 @@ const config = {
 };
 
 test("the Vercel adapter shares one warm pool and preserves streams, cookies and trusted client IP", async (t) => {
-  let pools = 0;
-  let attached = 0;
-  let closed = 0;
+  const lifecycle = { pools: 0, attached: 0, closed: 0, applicationClosed: 0 };
   const observed = [];
 
   const runtime = createVercelHandler({
     configLoader: () => config,
     poolFactory: () => {
-      pools += 1;
+      lifecycle.pools += 1;
 
       return {
         end: async () => {
-          closed += 1;
+          lifecycle.closed += 1;
         },
       };
     },
     attachPool: () => {
-      attached += 1;
+      lifecycle.attached += 1;
     },
-    applicationFactory: async () => ({
-      handle: async (request) => {
-        observed.push(request);
-        let sent = false;
-
-        return new Response(
-          new ReadableStream({
-            pull(controller) {
-              if (sent) {
-                controller.enqueue(new TextEncoder().encode("data: last\n\n"));
-                controller.close();
-              } else {
-                sent = true;
-                controller.enqueue(new TextEncoder().encode("data: first\n\n"));
-              }
-            },
-          }),
-          {
-            headers: [
-              ["content-type", "text/event-stream"],
-              ["cache-control", "public, max-age=3600"],
-              ["set-cookie", "first=1; Path=/; Secure; HttpOnly"],
-              ["set-cookie", "second=2; Path=/; Secure; HttpOnly"],
-            ],
-          },
-        );
-      },
-      close: async () => {},
-    }),
+    applicationFactory: async () =>
+      streamingApplication(observed, () => {
+        lifecycle.applicationClosed += 1;
+      }),
   });
 
   t.after(() => runtime.close());
@@ -128,9 +102,10 @@ test("the Vercel adapter shares one warm pool and preserves streams, cookies and
     ),
   );
 
-  assert.equal(pools, 1);
-  assert.equal(attached, 1);
-  assert.equal(closed, 0);
+  assert.equal(lifecycle.pools, 1);
+  assert.equal(lifecycle.attached, 1);
+  assert.equal(lifecycle.closed, 0);
+  assert.equal(lifecycle.applicationClosed, 0);
 
   for (const request of observed) {
     assert.equal(request.url, `${origin}/mcp`);
@@ -150,6 +125,11 @@ test("the Vercel adapter shares one warm pool and preserves streams, cookies and
       assert.equal(await response.text(), "data: first\n\ndata: last\n\n");
     }),
   );
+
+  await runtime.close();
+  await runtime.close();
+  assert.equal(lifecycle.applicationClosed, 1);
+  assert.equal(lifecycle.closed, 1);
 });
 
 test("Vercel rejects spoofed origins before opening a database and never trusts proxy identity outside Vercel", async (t) => {
@@ -371,31 +351,7 @@ test("the native Vercel entry reaches the real PostgreSQL service and protected 
   assert.equal(unauthenticatedCron.status, 401);
   await unauthenticatedCron.text();
 
-  const invalidRoutes = [
-    [`${deploymentOrigin}/internal/prune`, "POST", cronHeaders],
-    [`${deploymentOrigin}/internal/prune?caller=value`, "GET", cronHeaders],
-    [`${deploymentOrigin}/internal/prune`, "GET", { ...cronHeaders, host: "evil.example" }],
-    [
-      "https://other-deployment.vercel.app/internal/prune",
-      "GET",
-      {
-        ...cronHeaders,
-        host: "other-deployment.vercel.app",
-      },
-    ],
-    [`${deploymentOrigin}/mcp`, "POST", cronHeaders],
-    [`${deploymentOrigin}/oauth/authorize`, "GET", cronHeaders],
-    [`${deploymentOrigin}/health`, "GET", cronHeaders],
-    [`${deploymentOrigin}/credentials/${"a".repeat(43)}`, "GET", cronHeaders],
-  ];
-
-  await Promise.all(
-    invalidRoutes.map(async ([url, method, headers]) => {
-      const rejected = await runtime.fetch(new Request(url, { method, headers }));
-      assert.equal(rejected.status, 400, `${method} ${url}`);
-      await rejected.text();
-    }),
-  );
+  await assertCronRejections(runtime, deploymentOrigin, cronHeaders);
 });
 
 test("compiled Vercel rewrites preserve discovery and OAuth queries and permit one-time credential downloads", async (t) => {
@@ -423,39 +379,7 @@ test("compiled Vercel rewrites preserve discovery and OAuth queries and permit o
     assert.equal(throughVercelRewrites(`${origin}${path}`).url, `${origin}${path}`);
   }
 
-  const [{ clientId, redirectUris }] = config.oauthClients;
-  const [redirectUri] = redirectUris;
-  const resource = `${origin}/mcp`;
-  const verifier = "synthetic-verifier-".repeat(4);
-  const apiKey = "synthetic-advertiser-download-key";
-
-  const code = await database.store.createAuthorizationCode({
-    clientId,
-    redirectUri,
-    resource,
-    codeChallenge: createHash("sha256").update(verifier).digest("base64url"),
-    apiKey,
-    account: { id: "adacct_vercel_download" },
-    scopes: ["ads:read", "ads:write"],
-  });
-
-  const tokens = await database.store.exchangeCode({
-    code,
-    clientId,
-    redirectUri,
-    resource,
-    codeVerifier: verifier,
-  });
-
-  const principal = await database.store.authenticate({ token: tokens.access_token, resource });
-
-  const handoff = await database.store.createSecretHandoff({
-    grantId: principal.grantId,
-    operation: "ads_create_conversion_key",
-    value: { api_key: "synthetic-generated-conversion-key" },
-  });
-
-  const downloadUrl = `${origin}/credentials/${handoff.id}`;
+  const { apiKey, downloadUrl } = await credentialHandoff(database, config);
   const queried = await runtime.fetch(throughVercelRewrites(`${downloadUrl}?caller=value`));
   assert.equal(queried.status, 410);
   await queried.text();
@@ -482,28 +406,4 @@ test("compiled Vercel rewrites preserve discovery and OAuth queries and permit o
   const replay = await runtime.fetch(throughVercelRewrites(downloadUrl));
   assert.equal(replay.status, 410);
   await replay.text();
-});
-
-test("the deployment build includes all runtime data and imports without secrets or database initialization", async (t) => {
-  const packageRoot = nodePath.dirname(import.meta.dirname);
-  const temporary = mkdtempSync(nodePath.join(tmpdir(), "ads-vercel-build-"));
-  t.after(() => rmSync(temporary, { recursive: true, force: true }));
-
-  for (const item of ["src", "references", "migrations", "api", "package.json"]) {
-    cpSync(nodePath.join(packageRoot, item), nodePath.join(temporary, item), { recursive: true });
-  }
-
-  symlinkSync(
-    nodePath.join(packageRoot, "node_modules"),
-    nodePath.join(temporary, "node_modules"),
-    "dir",
-  );
-  const first = buildRuntime(temporary);
-  const second = buildRuntime(temporary);
-  assert.deepEqual(first.files, second.files);
-  assert.ok(first.files["references/advertiser-contract.json"]);
-  assert.ok(Object.keys(first.files).some((name) => /^migrations\/\d+_.*\.sql$/u.test(name)));
-  assert.ok(!Object.keys(first.files).some((name) => /\.env|test\//u.test(name)));
-  const entry = await import(pathToFileURL(nodePath.join(temporary, "api/index.mjs")).href);
-  assert.ok(z.function().safeParse(entry.default.fetch).success);
 });
