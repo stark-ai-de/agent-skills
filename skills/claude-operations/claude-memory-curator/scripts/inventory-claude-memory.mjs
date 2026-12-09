@@ -40,13 +40,7 @@ const readJson = function readJson(file) {
   }
 };
 
-const settingsSignals = function settingsSignals(file) {
-  const data = readJson(file);
-
-  if (Object(data) !== data) {
-    return null;
-  }
-
+const agentsMdSettings = (data) => {
   const mode = data.pluginConfigs?.["agents-md@builtin"]?.options?.instructionFiles;
   const agentsMdPluginEnabled = data.enabledPlugins?.["agents-md@builtin"];
 
@@ -56,6 +50,19 @@ const settingsSignals = function settingsSignals(file) {
     "claude-md",
     "managed-only",
   ];
+
+  return {
+    instructionFiles: knownModes.includes(mode) ? mode : null,
+    agentsMdPluginEnabled: booleanSettings.has(agentsMdPluginEnabled) ? agentsMdPluginEnabled : null,
+  };
+};
+
+const settingsSignals = function settingsSignals(file) {
+  const data = readJson(file);
+
+  if (Object(data) !== data) {
+    return null;
+  }
 
   const booleanSignals = Object.fromEntries(
     ["disableAllHooks", "allowManagedHooksOnly"].map((name) => [
@@ -72,11 +79,8 @@ const settingsSignals = function settingsSignals(file) {
   );
 
   return {
-    instructionFiles: knownModes.includes(mode) ? mode : null,
+    ...agentsMdSettings(data),
     ...booleanSignals,
-    agentsMdPluginEnabled: booleanSettings.has(agentsMdPluginEnabled)
-      ? agentsMdPluginEnabled
-      : null,
     autoMemoryEnabled: Object.hasOwn(data, "autoMemoryEnabled")
       ? Boolean(data.autoMemoryEnabled)
       : null,
