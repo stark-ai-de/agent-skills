@@ -162,6 +162,25 @@ export const replaceOutputsAtomically = function replaceOutputsAtomically(
     }
   };
 
+  const installStagedOutput = (item) => {
+    try {
+      assertDirectoryBindings(operations, state);
+      const stagedSnapshot = regularFileSnapshot(operations, item.stagedPath);
+
+      if (!sameSnapshot(stagedSnapshot, item.stagedSnapshot)) {
+        throw new Error("staged output changed before installation");
+      }
+
+      operations.linkSync(item.stagedPath, item.destinationPath);
+      item.installed = true;
+      item.installedByLink = true;
+      assertDirectoryBindings(operations, state);
+    } catch (error) {
+      collision = error?.code === "EEXIST";
+      throw error;
+    }
+  };
+
   try {
     for (const item of state) {
       item.stagedDirectoryChain = directoryChainSnapshot(operations, nodePath.dirname(item.staged));
@@ -204,22 +223,7 @@ export const replaceOutputsAtomically = function replaceOutputsAtomically(
     }
 
     for (const item of state) {
-      try {
-        assertDirectoryBindings(operations, state);
-        const stagedSnapshot = regularFileSnapshot(operations, item.stagedPath);
-
-        if (!sameSnapshot(stagedSnapshot, item.stagedSnapshot)) {
-          throw new Error("staged output changed before installation");
-        }
-
-        operations.linkSync(item.stagedPath, item.destinationPath);
-        item.installed = true;
-        item.installedByLink = true;
-        assertDirectoryBindings(operations, state);
-      } catch (error) {
-        collision = error?.code === "EEXIST";
-        throw error;
-      }
+      installStagedOutput(item);
 
       const installedSnapshot = regularFileSnapshot(operations, item.destinationPath);
 

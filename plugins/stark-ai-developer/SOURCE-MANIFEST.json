@@ -651,10 +651,10 @@
       "sha256": "f1e1152c20355d19f9bf630d575feac5e2542181a7a82e5eac37e71b2cac79c4"
     },
     {
-      "byteLength": 13369,
+      "byteLength": 13422,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/lib/transactional-output.mjs",
-      "sha256": "5411480396314d09e3bb49eb9434e718be9a6214692fa9ddf805353eb0eb5e6a"
+      "sha256": "4ca34767c86259aa7d83267a8a933d44894821d22d674671e03420ece8d53e7c"
     },
     {
       "byteLength": 81730,
@@ -4263,5 +4263,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "8286a5934077d8cd57035fa12ddb65a9a79b0100fa1b7f968565c10f308a658b"
+  "treeHash": "ac439fedea24c0b0c28eaefac13894ec88b9b034d038a50b006d4545755c9cfb"
 }
