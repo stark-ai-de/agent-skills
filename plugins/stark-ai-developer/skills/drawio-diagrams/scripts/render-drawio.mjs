@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { ok } from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -337,11 +338,10 @@ const main = function main() {
     const inheritedDirectories = [parentBinding.handle, stagingBinding.handle];
 
     verifyBindings();
-    const inputStat = fs.lstatSync(anchoredInput);
-
-    if (inputStat.isSymbolicLink() || !inputStat.isFile()) {
-      throw new Error("draw.io input is not a regular descriptor-anchored file");
-    }
+    ok(
+      fs.lstatSync(anchoredInput).isFile(),
+      "draw.io input is not a regular descriptor-anchored file",
+    );
 
     verifyBindings();
 
