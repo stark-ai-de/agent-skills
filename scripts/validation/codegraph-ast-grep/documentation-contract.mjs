@@ -1,3 +1,5 @@
+import { referencePatterns } from "./documentation-reference-patterns.mjs";
+
 const patterns = [
   [
     "requirePattern",
@@ -235,126 +237,7 @@ const patterns = [
     /update all/iu,
     "do not document blanket update-all behavior",
   ],
-  [
-    "requireNear",
-    "capability",
-    {
-      needle: /codegraph_explore/u,
-      qualifier: /exposed|discover|enumerate|available/iu,
-      radius: 220,
-      message: "codegraph_explore must be conditional on exposed capabilities",
-    },
-  ],
-  [
-    "requirePattern",
-    "capability",
-    /affirmative approval[\s\S]{0,240}approved disposable/isu,
-    "project-opening diagnostics must require affirmative approval or an approved disposable copy",
-  ],
-  [
-    "requireNear",
-    "capability",
-    {
-      needle: /codegraph explore/u,
-      qualifier: /help|discover|when/iu,
-      radius: 240,
-      message: "CLI explore must be conditional on installed help",
-    },
-  ],
-  [
-    "requireNear",
-    "capability",
-    {
-      needle: /codegraph init -i/u,
-      qualifier: /legacy|help-confirmed/iu,
-      radius: 200,
-      message: "init -i must be explicitly legacy/help-confirmed",
-    },
-  ],
-  [
-    "requirePattern",
-    "capability",
-    /Auto-sync is conditional on an active supported watcher/iu,
-    "auto-sync must remain watcher-scoped",
-  ],
-  [
-    "requirePattern",
-    "capability",
-    /Manual sync remains valid for CLI-only workflows/iu,
-    "manual sync must remain valid for CLI-only/disabled-watcher use",
-  ],
-  [
-    "requirePattern",
-    "capability",
-    /Do not infer support from version alone/iu,
-    "capability discovery must not become a rigid version gate",
-  ],
-  [
-    "requirePattern",
-    "usage",
-    /Ownership:[\s\S]*Exact inventory:[\s\S]*Disagreement check:/u,
-    "refactor flow must combine semantic, structural, and disagreement evidence",
-  ],
-  [
-    "requirePattern",
-    "astGrep",
-    /Match inventory:[\s\S]*Positive\/negative test:[\s\S]*Preview:[\s\S]*Exact bounded scope:[\s\S]*Explicit consent:[\s\S]*Apply:[\s\S]*Diff review:[\s\S]*Repository-native validation:/u,
-    "rewrite flow must preserve the full reviewed sequence",
-  ],
-  [
-    "requirePattern",
-    "astGrep",
-    /outline only when installed help exposes it/iu,
-    "outline must remain capability-gated",
-  ],
-  [
-    "requirePattern",
-    "extensions",
-    /runtime-native language-server.*before adding/iu,
-    "native language tooling/LSP must be first",
-  ],
-  [
-    "requirePattern",
-    "extensions",
-    /Serena.*optional/iu,
-    "Serena must remain an optional semantic backend",
-  ],
-  [
-    "requirePattern",
-    "extensions",
-    /Codemod CLI with JSSG is the preferred optional advanced extension/iu,
-    "Codemod/JSSG must be the preferred optional advanced migration extension",
-  ],
-  [
-    "requirePattern",
-    "extensions",
-    /Semgrep.*security\/policy/isu,
-    "Semgrep must remain security/policy-only",
-  ],
-  [
-    "requirePattern",
-    "extensions",
-    /jscodeshift.*ts-morph.*LibCST.*OpenRewrite/isu,
-    "language-specific specialist choices must be documented",
-  ],
-  [
-    "requirePattern",
-    "extensions",
-    /Sourcegraph\/SCIP and Grit.*already/iu,
-    "Sourcegraph/SCIP and Grit must remain existing-adoption-only",
-  ],
-  [
-    "requirePattern",
-    "extensions",
-    /CodeGraph and ast-grep are the only core tools/iu,
-    "optional tools must not become required dependencies",
-  ],
-  [
-    "requirePattern",
-    "extensions",
-    /Do not turn optional-extension evaluation into a stable-version lookup for unrelated tools/iu,
-    "optional extension evaluation must not broaden version lookup",
-  ],
+  ...referencePatterns,
 ];
 
 export const checkDocumentation = (documents, checks) => {
