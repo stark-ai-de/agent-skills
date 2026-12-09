@@ -3639,10 +3639,10 @@
       "sha256": "ace27f4364687204f9e4685f01cfbe0d8ff2fe6f2432a5e414aefc085a356539"
     },
     {
-      "byteLength": 7400,
+      "byteLength": 7393,
       "mode": "0644",
       "path": "skills/visual-reports/assets/graphite-grain/configurator.mjs",
-      "sha256": "c6085d363394586b493daca7e365c62a84faafb32404a791b3afd8c259b493a6"
+      "sha256": "6191263bb340c18d2c6b5d833ea9bcdf88767b5465679462b7f9eb203d545b37"
     },
     {
       "byteLength": 4343,
@@ -4239,5 +4239,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "a696df87bf32b46794187276f4c95dabb3d52ad7183dfd5d60b12357f40e76d4"
+  "treeHash": "21ded0c13b9bcfd01b1c8f44d6128c1a0731643f6e267b9f0e99d0b541b3a6c4"
 }

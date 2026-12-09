@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 
-export const defaultSettings = {
+const defaultSettings = {
   fontSize: 13,
   headingGap: 8,
   lineHeight: 1.65,
