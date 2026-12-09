@@ -36,12 +36,14 @@ export const walkFiles = function walkFiles(dir, predicate, options = {}) {
         continue;
       }
 
-      if (entry.isFile() && predicate(full)) {
-        files.push(full);
+      if (!entry.isFile() || !predicate(full)) {
+        continue;
+      }
 
-        if (files.length > limits.maxFiles) {
-          throw new Error(`file walk exceeds maximum file count ${limits.maxFiles}`);
-        }
+      files.push(full);
+
+      if (files.length > limits.maxFiles) {
+        throw new Error(`file walk exceeds maximum file count ${limits.maxFiles}`);
       }
     }
   };
