@@ -1,8 +1,4 @@
-import {
-  captureCodeSource,
-  sanitizeCodeRemote,
-  normalizeCodeRecord,
-} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/code-records.mjs";
+import { captureCodeSource, sanitizeCodeRemote, normalizeCodeRecord } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/code-records.mjs";
 import { fixture } from "./helper-fixture.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -20,15 +16,8 @@ import {
   status,
 } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/reconcile.mjs";
 import { splitNote } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/managed-provenance.mjs";
-import {
-  writeJson,
-  readJson,
-  readPrivate,
-} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/state.mjs";
-import {
-  hash,
-  identity,
-} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/content-identity.mjs";
+import { writeJson, readJson, readPrivate } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/state.mjs";
+import { hash, identity } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/content-identity.mjs";
 import {
   lock,
   locations,
@@ -1573,15 +1562,13 @@ test("Code-record deadline is checked after the final asynchronous preflight", a
   const originalRead = writableFs.readFile;
   const originalClock = Date.now;
   let checks = 0;
-  let expired = false;
-  Date.now = () => originalClock() + (expired ? 2000 : 0);
+  Date.now = () => originalClock() + (checks >= 2 ? 2000 : 0);
   writableFs.readFile = async (...args) => {
     if (
       args[0] === path.join(f.repo, "retry.js") &&
       new Error("Inspect fixture call stack").stack.includes("verifyCodeRecord")
     ) {
       checks += 1;
-      expired ||= checks === 2;
     }
 
     return originalRead(...args);
