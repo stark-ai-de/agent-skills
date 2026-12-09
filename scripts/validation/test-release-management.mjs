@@ -18,7 +18,6 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import {
   PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS,
@@ -42,7 +41,7 @@ import { recoverySubjectSetForVersion } from "../release/verify-prepublication-r
 import { mixedChangelog, releaseChangelog } from "./release-changelog-fixtures.mjs";
 import { runSelectedProfileImpactChecks } from "./release-profile-impact-fixtures.mjs";
 
-const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const repositoryRoot = path.resolve(import.meta.dirname, "../..");
 
 const triggerClassifier = path.join(
   repositoryRoot,
@@ -122,7 +121,7 @@ assert.equal(rootPackage.version, manifest["."], "root package and manifest vers
 
 assert.equal(
   isGeneratedReleaseMerge({
-    changedFiles: [...GENERATED_RELEASE_FILES].reverse(),
+    changedFiles: GENERATED_RELEASE_FILES.toReversed(),
     associatedTitles: ["chore(release): release 0.21.0"],
   }),
   true,
@@ -1068,8 +1067,8 @@ assert.deepEqual(
 );
 
 assert.deepEqual(
-  recoveryComparison.files.map((file) => file.filename).sort(),
-  [...PRE_PUBLICATION_RECOVERY_PATHS].sort(),
+  recoveryComparison.files.map((file) => file.filename).toSorted(),
+  PRE_PUBLICATION_RECOVERY_PATHS.toSorted(),
   "the accepted recovery fixture must exercise every fixed allowlist path",
 );
 
@@ -1925,37 +1924,60 @@ assert.match(
   publishWorkflow,
   /release-readiness:\n\s+needs: publication-trigger\n\s+if: \$\{\{ needs\.publication-trigger\.outputs\.readiness_required == 'true' \}\}/u,
 );
+
 assert.match(publishWorkflow, /verify-release-please-merge\.mjs/u);
+
 assert.match(publishWorkflow, /--expected-app-id "\$EXPECTED_APP_ID"/u);
+
 assert.match(recoveryVerifier, /PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS/u);
+
 assert.match(recoveryVerifier, /releases\/tags\/\$\{tag\}/u);
+
 assert.match(recoveryVerifier, /git\/ref\/tags\/\$\{tag\}/u);
+
 assert.match(recoveryVerifier, /--workflow",\s+"validate\.yml"/u);
+
 assert.doesNotMatch(
   recoveryVerifier,
   /compare\/\$\{candidateSha\}\.\.\.\$\{branch\?\.commit\?\.sha\}\?per_page=/u,
   "approval containment must use GitHub's unpaginated comparison head guarantee",
 );
+
 assert.doesNotMatch(recoveryVerifier, /reconcile-github-release|release create|git push/u);
+
 assert.match(recoverySubjectVerifier, /readFileSync\(left\)\.equals\(fs\.readFileSync\(right\)\)/u);
+
 assert.match(recoverySubjectVerifier, /validateReleaseSubjectFile/u);
+
 assert.doesNotMatch(releaseProvenanceVerifier, /ghJson\(`apps\//u);
+
 assert.doesNotMatch(publishWorkflow, /gh api "apps\/\$\{APP_SLUG\}"/u);
+
 assert.match(publishWorkflow, /Publication mutation supports only v0\.21\.0 and newer releases/u);
+
 assert.match(
   publishWorkflow,
   /always\(\) && steps\.reconciliation-apply\.outputs\.post_release_dispatch_required == 'true'/u,
 );
+
 const readiness = publishWorkflow.split("\n  publish:")[0];
+
 assert.doesNotMatch(readiness, /^\s+(?:contents|actions|attestations|id-token): write$/mu);
+
 assert.doesNotMatch(readiness, /actions\/attest@|reconcile-github-release\.mjs apply/u);
+
 const publishJob = publishWorkflow.split("\n  publish:")[1].split("\n  release-completion:")[0];
 const completionJob = publishWorkflow.split("\n  release-completion:")[1];
 const environmentCheckIndex = publishJob.indexOf("check-release-environment.mjs");
+
 assert.ok(environmentCheckIndex >= 0, "publish must preflight the protected environment");
+
 assert.ok(environmentCheckIndex < publishJob.indexOf("pnpm/setup@v3"));
+
 assert.ok(environmentCheckIndex < publishJob.indexOf("pnpm install"));
+
 assert.ok(environmentCheckIndex < publishJob.indexOf("actions/attest@v4"));
+
 assert.ok(environmentCheckIndex < publishJob.indexOf("reconcile-github-release.mjs apply"));
 assert.match(publishJob, /persist-credentials: false/u);
 assert.match(publishJob, /--ignore-scripts/u);
