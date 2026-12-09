@@ -80,9 +80,11 @@ const verifySettingsSignals = function verifySettingsSignals(context) {
   );
 
   if (
-    user?.settings?.instructionFiles !== "claude-md-and-agents-md" ||
-    user.instruction_files_setting_scope !== "eligible" ||
-    project?.instruction_files_setting_scope !== "ignored"
+    ![
+      user?.settings?.instructionFiles === "claude-md-and-agents-md",
+      user?.instruction_files_setting_scope === "eligible",
+      project?.instruction_files_setting_scope === "ignored",
+    ].every(Boolean)
   ) {
     fail(
       "Claude inventory: instructionFiles setting scope must distinguish user from ignored project values",

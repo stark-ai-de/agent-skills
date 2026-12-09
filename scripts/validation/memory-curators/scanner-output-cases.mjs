@@ -29,6 +29,21 @@ const checkScannerOutput = function checkScannerOutput(root, temp, testCase) {
   assert.ok(text.stdout.includes(testCase.lastId), `${testCase.name} last text finding`);
 };
 
+const checkMalformedClaudeSettings = (root, temp, claude) => {
+  const settings = path.join(temp, "claude-repo/.claude/settings.json");
+  fs.mkdirSync(path.dirname(settings), { recursive: true });
+  fs.writeFileSync(settings, JSON.stringify({ autoMemoryDirectory: { toString: "invalid" } }));
+
+  const malformed = spawnSync(
+    process.execPath,
+    [path.join(root, claude.script), ...claude.args, "--json", "--max-findings", "1"],
+    { encoding: "utf-8" },
+  );
+
+  assert.equal(malformed.status, 1, malformed.stderr);
+  assert.ok(Array.isArray(JSON.parse(malformed.stdout).findings));
+};
+
 export const verifyScannerOutput = function verifyScannerOutput(root) {
   assert.deepEqual(categoriesFor("ſecret=sample"), []);
   assert.deepEqual(categoriesFor("toKen=sample"), []);
@@ -72,19 +87,7 @@ export const verifyScannerOutput = function verifyScannerOutput(root) {
       checkScannerOutput(root, temp, testCase);
     }
 
-    const claude = cases.find((testCase) => testCase.name === "Claude");
-    const settings = path.join(temp, "claude-repo/.claude/settings.json");
-    fs.mkdirSync(path.dirname(settings), { recursive: true });
-    fs.writeFileSync(settings, JSON.stringify({ autoMemoryDirectory: { toString: "invalid" } }));
-
-    const malformed = spawnSync(
-      process.execPath,
-      [path.join(root, claude.script), ...claude.args, "--json", "--max-findings", "1"],
-      { encoding: "utf-8" },
-    );
-
-    assert.equal(malformed.status, 1, malformed.stderr);
-    assert.ok(Array.isArray(JSON.parse(malformed.stdout).findings));
+    checkMalformedClaudeSettings(root, temp, cases.find((testCase) => testCase.name === "Claude"));
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
