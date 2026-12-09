@@ -388,12 +388,14 @@ if (parentNamespace) {
     assert.ok(code, "The canonical two-service example must exist");
     fs.writeFileSync(path.join(temporary, "vite.config.mjs"), code);
     const readProxy = 'import config from "./vite.config.mjs"; process.stdout.write(JSON.stringify(config.server.proxy["/api"]));';
+
     const proxyConfiguration = execFileSync(node, ["--input-type=module", "--eval", readProxy], {
       cwd: temporary,
       env: { ...environment, NODE_EXTRA_CA_CERTS: caPath, DEV_API_NAME: "api.fixture" },
       encoding: "utf-8",
       timeout: 10_000,
     });
+
     const frontend = await service("frontend", proxyConfiguration);
     command("alias", "frontend.fixture", String(frontend.port));
     const frontendUrl = `${command("get", "frontend.fixture", "--no-worktree")}/api/identity`;
@@ -455,9 +457,7 @@ if (parentNamespace) {
       socket.destroy();
     }
 
-    for (const child of children.toReversed()) {
-      await stop(child);
-    }
+    await Array.fromAsync(children.toReversed(), stop);
   }
 } else {
   await qualifyInNamespace({ root, node, script, binary });
