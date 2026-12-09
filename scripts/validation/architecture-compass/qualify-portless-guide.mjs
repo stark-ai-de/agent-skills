@@ -182,21 +182,21 @@ if (parentNamespace) {
     return { status: response.statusCode, body };
   };
 
-  const expectResponse = async function expectResponse(url, status, serviceName) {
-    let observed;
+  const expectResponse = async function expectResponse(url, status, serviceName, remaining = 50) {
+    const observed = await request(url);
 
-    for (let attempt = 0; attempt < 50; attempt += 1) {
-      observed = await request(url);
+    if (observed.status === status && matchesService(observed.body, serviceName)) {
+      return observed;
+    }
 
-      if (observed.status === status && matchesService(observed.body, serviceName)) {
-        return observed;
-      }
+    await waitForTimeout(100);
 
-      await waitForTimeout(100);
+    if (remaining > 1) {
+      return expectResponse(url, status, serviceName, remaining - 1);
     }
 
     throw new Error(
-      `Expected HTTP ${status} / ${serviceName || "route status"}; observed HTTP ${observed?.status}`,
+      `Expected HTTP ${status} / ${serviceName || "route status"}; observed HTTP ${observed.status}`,
     );
   };
 
@@ -299,23 +299,25 @@ if (parentNamespace) {
     return promise;
   };
 
-  const waitForProxy = async (proxy, probe) => {
-    for (let attempt = 0; attempt < 150; attempt += 1) {
-      if (proxy.exitCode !== null || proxy.signalCode !== null) {
-        throw new Error(`Isolated proxy exited: ${diagnostics.get(proxy)}`);
+  const waitForProxy = async (proxy, probe, remaining = 150) => {
+    if (proxy.exitCode !== null || proxy.signalCode !== null) {
+      throw new Error(`Isolated proxy exited: ${diagnostics.get(proxy)}`);
+    }
+
+    if (fs.existsSync(caPath)) {
+      try {
+        await request(probe);
+
+        return;
+      } catch {
+        /* Await owned proxy readiness. */
       }
+    }
 
-      if (fs.existsSync(caPath)) {
-        try {
-          await request(probe);
+    await waitForTimeout(100);
 
-          return;
-        } catch {
-          /* Await owned proxy readiness. */
-        }
-      }
-
-      await waitForTimeout(100);
+    if (remaining > 1) {
+      return waitForProxy(proxy, probe, remaining - 1);
     }
 
     assert.fail("Owned HTTPS proxy did not become ready");
