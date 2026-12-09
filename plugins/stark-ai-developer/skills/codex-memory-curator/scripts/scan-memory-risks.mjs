@@ -7,7 +7,7 @@ import { usage, summarize, printJson, categoriesFor } from "./scan-reporting.mjs
 // helpers retain their existing migration allowance at this entrypoint.
 const redact = function redact(line) {
   return line
-    .replaceAll(/(?<prefix>https?:\/\/)[^/\s:@]+:[^/\s@]+@/gi, "$<prefix>[REDACTED]@")
+    .replaceAll(/(?<prefix>[hH][tT][tT][pP][sS]?:\/\/)[^/\s:@]+:[^/\s@]+@/gu, "$<prefix>[REDACTED]@")
     .replaceAll(
       /\b(?<key>api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b(?<separator>\s*[:=]\s*)(?<openingQuote>["']?)[^"',\s]+(?<closingQuote>["']?)/gi,
       "$<key>$<separator>$<openingQuote>[REDACTED]$<closingQuote>",
