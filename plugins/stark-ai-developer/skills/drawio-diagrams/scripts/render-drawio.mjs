@@ -185,19 +185,16 @@ const classifyExecutable = function classifyExecutable(
 };
 
 export const supportsDescriptorAnchoredChild = function supportsDescriptorAnchoredChild(drawio) {
-  const candidate =
-    typeof drawio === "object" && drawio !== null
-      ? drawio
-      : classifyExecutable(drawio, { maxDepth: 12 });
+  const candidate = drawio !== null && Object(drawio) === drawio
+    ? drawio
+    : classifyExecutable(drawio, { maxDepth: 12 });
 
-  return (
-    process.platform === "linux" &&
-    Boolean(candidate.executable) &&
-    !candidate.stale &&
-    !candidate.wrapper &&
-    !candidate.windows &&
-    !isWindowsPath(candidate.terminalPath || candidate.resolvedPath || candidate.input)
-  );
+  const { executable, stale, wrapper, windows, terminalPath, resolvedPath, input } = candidate;
+
+  return process.platform === "linux" &&
+    Boolean(executable) &&
+    ![stale, wrapper, windows].some(Boolean) &&
+    !isWindowsPath(terminalPath || resolvedPath || input);
 };
 
 export const inspectDrawioExecutable = function inspectDrawioExecutable(input, options = {}) {
