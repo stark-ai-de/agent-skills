@@ -155,7 +155,7 @@ export const validateOpenAiYaml = function validateOpenAiYaml(root, entry, { req
   }
 
   if (isMapping(dependencies)) {
-    for (const key of Object.keys(dependencies).filter((key) => key !== "tools")) {
+    for (const key of Object.keys(dependencies).filter((field) => field !== "tools")) {
       errors.push(`${entry.source}/agents/openai.yaml dependencies has unsupported key ${key}`);
     }
   }
