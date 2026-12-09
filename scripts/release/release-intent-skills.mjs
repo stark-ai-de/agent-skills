@@ -49,6 +49,14 @@ const validateVersionIncrease = (
   reasons.push(`${skillFile} metadata.version changed from ${baseVersion} to ${currentVersion}`);
 };
 
+const validateNewSkill = (skillFile, currentVersion, { errors, reasons }) => {
+  if (validVersion(currentVersion)) {
+    reasons.push(`${skillFile} added at ${currentVersion}`);
+  } else {
+    errors.push(`${skillFile}: new skills must set metadata.version with x.y.z semver`);
+  }
+};
+
 export const validateChangedSkills = (files, { baseRef, headRef }, { errors, reasons }) => {
   for (const skillFile of uniqueChangedSkillFiles(files)) {
     const baseText = readGitFile(baseRef, skillFile);
@@ -57,11 +65,7 @@ export const validateChangedSkills = (files, { baseRef, headRef }, { errors, rea
     const currentVersion = metadataVersion(currentText);
 
     if (!baseText && currentText) {
-      if (validVersion(currentVersion)) {
-        reasons.push(`${skillFile} added at ${currentVersion}`);
-      } else {
-        errors.push(`${skillFile}: new skills must set metadata.version with x.y.z semver`);
-      }
+      validateNewSkill(skillFile, currentVersion, { errors, reasons });
 
       continue;
     }
