@@ -39,24 +39,20 @@ export const parseArgs = function parseArgs(argv) {
       index += 1;
       browser = argv[index];
 
-      if (!browser) {
-        throw new Error("--browser requires an absolute executable path");
-      }
+      ok(browser, "--browser requires an absolute executable path");
 
       continue;
     }
 
-    if (arg.startsWith("-")) {
-      throw new Error(`Unknown argument: ${arg}`);
-    }
+    ok(!arg.startsWith("-"), `Unknown argument: ${arg}`);
 
     if (!input) {
       input = arg;
-    } else if (output) {
-      throw new Error(`Unexpected extra input: ${arg}`);
-    } else {
-      output = arg;
+      continue;
     }
+
+    ok(!output, `Unexpected extra input: ${arg}`);
+    output = arg;
   }
 
   return { help: false, input, output, browser };
