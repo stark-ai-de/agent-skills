@@ -410,8 +410,8 @@ try {
   );
   const result = runImpact(missingBumpFixture.root, missingBumpFixture.base);
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /metadata\.version must increase/);
-  assert.match(result.stderr, /plugin.*must increase its version/i);
+  assert.match(result.stderr, /metadata\.version must increase/u);
+  assert.match(result.stderr, /plugin.*must increase its version/iu);
 } finally {
   fs.rmSync(missingBumpFixture.root, { recursive: true, force: true });
 }
@@ -458,7 +458,7 @@ try {
     combinedProfileAndSkillMissingCommonBumpFixture.base,
   );
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/);
+  assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/u);
 } finally {
   fs.rmSync(combinedProfileAndSkillMissingCommonBumpFixture.root, { recursive: true, force: true });
 }
@@ -506,7 +506,7 @@ try {
     openAiProfileMissingBumpFixture.base,
   );
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /OpenAI profile new-remote version must increase/);
+  assert.match(result.stderr, /OpenAI profile new-remote version must increase/u);
 } finally {
   fs.rmSync(openAiProfileMissingBumpFixture.root, { recursive: true, force: true });
 }
@@ -525,7 +525,7 @@ try {
     sharedDescriptorMissingBumpFixture.base,
   );
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/);
+  assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/u);
 } finally {
   fs.rmSync(sharedDescriptorMissingBumpFixture.root, { recursive: true, force: true });
 }
@@ -544,7 +544,7 @@ try {
     profileSelectorMissingBumpFixture.base,
   );
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/);
+  assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/u);
 } finally {
   fs.rmSync(profileSelectorMissingBumpFixture.root, { recursive: true, force: true });
 }
@@ -563,7 +563,7 @@ try {
     releaseProfileSetMissingBumpFixture.base,
   );
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/);
+  assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/u);
 } finally {
   fs.rmSync(releaseProfileSetMissingBumpFixture.root, { recursive: true, force: true });
 }
@@ -579,7 +579,7 @@ try {
   fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
   const result = runImpact(archiveOnlyMissingBumpFixture.root, archiveOnlyMissingBumpFixture.base);
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/);
+  assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/u);
 } finally {
   fs.rmSync(archiveOnlyMissingBumpFixture.root, { recursive: true, force: true });
 }
@@ -613,7 +613,7 @@ try {
   );
   const rewrittenHistoryResult = runImpact(releaseFixture.root, releaseFixture.base);
   assert.notEqual(rewrittenHistoryResult.status, 0);
-  assert.match(rewrittenHistoryResult.stderr, /all existing bytes must remain unchanged/);
+  assert.match(rewrittenHistoryResult.stderr, /all existing bytes must remain unchanged/u);
   fs.writeFileSync(path.join(releaseFixture.root, "CHANGELOG.md"), githubReleaseChangelog);
 
   git(releaseFixture.root, ["add", ...GENERATED_RELEASE_FILES]);
@@ -649,18 +649,18 @@ try {
     "0.21.0",
   );
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.match(result.stdout, /Release v0\.21\.0 validated\./);
+  assert.match(result.stdout, /Release v0\.21\.0 validated\./u);
 } finally {
   fs.rmSync(independentSkillReleaseFixture.root, { recursive: true, force: true });
 }
 
 for (const [name, options, expected] of [
-  ["missing public skill version", { skillVersion: null }, /must set metadata\.version/],
-  ["malformed public skill version", { skillVersion: "not-semver" }, /must use x\.y\.z semver/],
+  ["missing public skill version", { skillVersion: null }, /must set metadata\.version/u],
+  ["malformed public skill version", { skillVersion: "not-semver" }, /must use x\.y\.z semver/u],
   [
     "internal skill marked public",
     { skillVersion: "0.1.0", skillInternal: true },
-    /public skills must not set metadata\.internal: true/,
+    /public skills must not set metadata\.internal: true/u,
   ],
 ]) {
   const fixture = createReleaseFixture({ ...options, validateSkillsStub: true });
@@ -687,7 +687,7 @@ try {
   fs.writeFileSync(path.join(overbroadReleaseFixture.root, "README.md"), "overbroad\n");
   const result = runImpact(overbroadReleaseFixture.root, overbroadReleaseFixture.base);
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /may change only/);
+  assert.match(result.stderr, /may change only/u);
 } finally {
   fs.rmSync(overbroadReleaseFixture.root, { recursive: true, force: true });
 }
@@ -696,17 +696,17 @@ for (const [name, prepare, expected] of [
   [
     "unsupported bootstrap patch",
     (root) => prepareGeneratedRelease(root, "0.20.2"),
-    /first generated release.*0\.21\.0/i,
+    /first generated release.*0\.21\.0/iu,
   ],
   [
     "generated package extra key",
     (root) => prepareGeneratedRelease(root, "0.21.0", { packageExtra: true }),
-    /only package\.json version/,
+    /only package\.json version/u,
   ],
   [
     "generated manifest extra key",
     (root) => prepareGeneratedRelease(root, "0.21.0", { manifestExtra: true }),
-    /only the root manifest version/,
+    /only the root manifest version/u,
   ],
   [
     "generated changelog preamble rewrite",
@@ -714,12 +714,12 @@ for (const [name, prepare, expected] of [
       prepareGeneratedRelease(root, "0.21.0", {
         preamble: "# Changed Changelog",
       }),
-    /all existing bytes must remain unchanged/,
+    /all existing bytes must remain unchanged/u,
   ],
   [
     "generated changelog release not newest",
     (root) => prepareGeneratedRelease(root, "0.21.0", { afterBaseline: true }),
-    /newest CHANGELOG\.md release heading/,
+    /newest CHANGELOG\.md release heading/u,
   ],
   ...["0.22.0-rc.1", "[0.22.x](https://github.com/example/repo/releases)"].map((heading) => [
     `generated changelog unsupported version heading ${heading}`,
@@ -731,7 +731,7 @@ for (const [name, prepare, expected] of [
         fs.readFileSync(changelogPath, "utf-8").replace("### Features", `## ${heading}`),
       );
     },
-    /all existing bytes must remain unchanged/,
+    /all existing bytes must remain unchanged/u,
   ]),
 ]) {
   const fixture = createReleaseFixture();
@@ -753,12 +753,12 @@ for (const [name, mutate, expected] of [
         ".": "0.20.1",
         extra: true,
       }),
-    /Feature PRs must not change \.release-please-manifest\.json/,
+    /Feature PRs must not change \.release-please-manifest\.json/u,
   ],
   [
     "feature root changelog edit",
     (root) => fs.appendFileSync(path.join(root, "CHANGELOG.md"), "feature note\n"),
-    /Feature PRs must not change the root CHANGELOG\.md/,
+    /Feature PRs must not change the root CHANGELOG\.md/u,
   ],
 ]) {
   const fixture = createReleaseFixture();
@@ -792,7 +792,7 @@ try {
   });
   const result = runImpact(invalidBootstrapFixture.root, invalidBootstrapFixture.base);
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /must contain only the existing package\.json baseline/);
+  assert.match(result.stderr, /must contain only the existing package\.json baseline/u);
 } finally {
   fs.rmSync(invalidBootstrapFixture.root, { recursive: true, force: true });
 }
@@ -857,31 +857,31 @@ assert.equal(
   releasePullRequest.number,
 );
 assert.equal(generatedReleasePullRequestForCommit([releasePullRequest], "d".repeat(40)), null);
-assert.match(provenance({ expectedAppId: 999 }).join(";"), /App identity/);
-assert.match(provenance({ expectedAppId: "not-an-app-id" }).join(";"), /App identity/);
+assert.match(provenance({ expectedAppId: 999 }).join(";"), /App identity/u);
+assert.match(provenance({ expectedAppId: "not-an-app-id" }).join(";"), /App identity/u);
 assert.match(
   provenanceForUser({
     avatar_url: "https://avatars.githubusercontent.com/in/not-an-app-id?v=4",
   }).join(";"),
-  /App identity/,
+  /App identity/u,
 );
 assert.match(
   provenanceForUser({ avatar_url: `https://example.com/in/${appId}?v=4` }).join(";"),
-  /App identity/,
+  /App identity/u,
 );
-assert.match(provenanceForUser({ avatar_url: undefined }).join(";"), /App identity/);
-assert.match(provenanceForUser({ type: "User" }).join(";"), /configured App bot/);
-assert.match(provenanceForUser({ id: undefined }).join(";"), /configured App bot/);
+assert.match(provenanceForUser({ avatar_url: undefined }).join(";"), /App identity/u);
+assert.match(provenanceForUser({ type: "User" }).join(";"), /configured App bot/u);
+assert.match(provenanceForUser({ id: undefined }).join(";"), /configured App bot/u);
 assert.match(
   provenanceForUser({ id: String(releasePullRequest.user.id) }).join(";"),
-  /configured App bot/,
+  /configured App bot/u,
 );
-assert.match(provenanceForUser({ login: "other-app[bot]" }).join(";"), /configured App bot/);
+assert.match(provenanceForUser({ login: "other-app[bot]" }).join(";"), /configured App bot/u);
 assert.match(
   provenanceForUser({ html_url: "https://github.com/apps/other-app" }).join(";"),
-  /configured App bot/,
+  /configured App bot/u,
 );
-assert.match(provenanceForUser({ html_url: undefined }).join(";"), /configured App bot/);
+assert.match(provenanceForUser({ html_url: undefined }).join(";"), /configured App bot/u);
 const renamedAppSlug = "renamed-release-please-test";
 const renamedBotLogin = `${renamedAppSlug}[bot]`;
 const renamedPullRequest = {
@@ -921,17 +921,17 @@ assert.match(
       },
     },
   }).join(";"),
-  /repository-local/,
+  /repository-local/u,
 );
 assert.match(
   provenance({
     commits: [{ ...releasePleaseCommit, author: { login: "human" } }],
   }).join(";"),
-  /not authored/,
+  /not authored/u,
 );
 assert.match(
   provenance({ commits: [releasePleaseCommit, releasePleaseCommit] }).join(";"),
-  /exactly one/,
+  /exactly one/u,
 );
 assert.match(
   provenance({
@@ -945,7 +945,7 @@ assert.match(
       },
     ],
   }).join(";"),
-  /signature/,
+  /signature/u,
 );
 
 const waitingPublishRun = {
@@ -1012,7 +1012,7 @@ assert.match(
       commits: [{ sha: "e".repeat(40) }],
     },
   }).join(";"),
-  /comparison head is not the observed main revision/,
+  /comparison head is not the observed main revision/u,
 );
 assert.match(
   mainCandidateContainmentErrors({
@@ -1023,7 +1023,7 @@ assert.match(
       merge_base_commit: { sha: "e".repeat(40) },
     },
   }).join(";"),
-  /merge base is not the release candidate/,
+  /merge base is not the release candidate/u,
 );
 assert.match(
   mainCandidateContainmentErrors({
@@ -1031,7 +1031,7 @@ assert.match(
     ...containedCandidate,
     comparison: { ...containedCandidate.comparison, ahead_by: 1 },
   }).join(";"),
-  /comparison distance is inconsistent with identical revisions/,
+  /comparison distance is inconsistent with identical revisions/u,
 );
 assert.match(
   mainCandidateContainmentErrors({
@@ -1039,7 +1039,7 @@ assert.match(
     ...containedAfterMainAdvance,
     comparison: { ...containedAfterMainAdvance.comparison, behind_by: 1 },
   }).join(";"),
-  /comparison distance is inconsistent with an advanced main revision/,
+  /comparison distance is inconsistent with an advanced main revision/u,
 );
 for (const comparison of [
   { ...containedAfterMainAdvance.comparison, ahead_by: 2 },
@@ -1051,7 +1051,7 @@ for (const comparison of [
       ...containedAfterMainAdvance,
       comparison,
     }).join(";"),
-    /comparison distance is inconsistent with an advanced main revision/,
+    /comparison distance is inconsistent with an advanced main revision/u,
   );
 }
 assert.match(
@@ -1059,28 +1059,28 @@ assert.match(
     { ...waitingPublishRun, path: ".github/workflows/foreign.yml" },
     containedCandidate,
   ).join(";"),
-  /not Publish Release/,
+  /not Publish Release/u,
 );
 assert.match(
   approvalRunErrors(waitingPublishRun, {
     ...containedAfterMainAdvance,
     comparison: { ...containedAfterMainAdvance.comparison, status: "diverged" },
   }).join(";"),
-  /not contained/,
+  /not contained/u,
 );
 assert.match(
   approvalRunErrors(waitingPublishRun, {
     ...containedAfterMainAdvance,
     branch: { ...containedAfterMainAdvance.branch, protected: false },
   }).join(";"),
-  /not protected/,
+  /not protected/u,
 );
 assert.match(
   approvalRunErrors(
     { ...waitingPublishRun, status: "completed", conclusion: "success" },
     containedCandidate,
   ).join(";"),
-  /not waiting/,
+  /not waiting/u,
 );
 
 const recoveryOriginSha = mergeCommitSha;
@@ -1221,7 +1221,7 @@ assert.match(
       branch: { protected: true, commit: { sha: "f".repeat(40) } },
     }),
   ).join(";"),
-  /not the exact protected main revision/,
+  /not the exact protected main revision/u,
 );
 assert.match(
   prePublicationRecoveryErrors(
@@ -1232,7 +1232,7 @@ assert.match(
       },
     }),
   ).join(";"),
-  /commit response is incomplete/,
+  /commit response is incomplete/u,
 );
 assert.match(
   releaseRecoveryComparisonErrors({
@@ -1246,7 +1246,7 @@ assert.match(
       commits: [],
     },
   }).join(";"),
-  /must be newer|not a strict descendant/,
+  /must be newer|not a strict descendant/u,
   "an equal origin and candidate must not enter recovery",
 );
 assert.match(
@@ -1259,7 +1259,7 @@ assert.match(
       behind_by: 1,
     },
   }).join(";"),
-  /not a strict descendant/,
+  /not a strict descendant/u,
   "a diverged candidate must not enter recovery",
 );
 for (const [boundary, comparison] of [
@@ -1288,7 +1288,7 @@ assert.match(
       })).concat({ sha: recoveryCandidateSha }),
     },
   }).join(";"),
-  /exceeds the reviewed bound/,
+  /exceeds the reviewed bound/u,
 );
 assert.match(
   prePublicationRecoveryErrors(
@@ -1304,7 +1304,7 @@ assert.match(
       },
     }),
   ).join(";"),
-  /path is not allowed/,
+  /path is not allowed/u,
 );
 for (const filename of [
   "docs/adrs/0078-recover-unpublished-releases-with-tag-specific-subjects.short.md",
@@ -1342,7 +1342,7 @@ assert.match(
       },
     }),
   ).join(";"),
-  /file status is not allowed/,
+  /file status is not allowed/u,
 );
 assert.match(
   prePublicationRecoveryErrors(
@@ -1356,7 +1356,7 @@ assert.match(
       },
     }),
   ).join(";"),
-  /file status is not allowed/,
+  /file status is not allowed/u,
   "removed recovery paths must fail even when the publication workflow changed",
 );
 assert.match(
@@ -1374,7 +1374,7 @@ assert.match(
       },
     }),
   ).join(";"),
-  /does not change the guarded publication controller/,
+  /does not change the guarded publication controller/u,
 );
 assert.match(
   prePublicationRecoveryErrors(
@@ -1385,7 +1385,7 @@ assert.match(
       },
     }),
   ).join(";"),
-  /does not change the guarded publication controller/,
+  /does not change the guarded publication controller/u,
   "a regression test alone cannot authorize replacement publication",
 );
 assert.match(
@@ -1397,7 +1397,7 @@ assert.match(
       },
     }),
   ).join(";"),
-  /path is not allowed/,
+  /path is not allowed/u,
   "other release scripts remain outside the fixed allowlist",
 );
 assert.match(
@@ -1408,11 +1408,11 @@ assert.match(
       ),
     }),
   ).join(";"),
-  /immutable release input changed.*package\.json/,
+  /immutable release input changed.*package\.json/u,
 );
 assert.match(
   prePublicationRecoveryErrors(recoveryInput({ validateRuns: [] })).join(";"),
-  /no successful hosted Validate/,
+  /no successful hosted Validate/u,
 );
 assert.match(
   prePublicationRecoveryErrors(
@@ -1426,23 +1426,23 @@ assert.match(
       ],
     }),
   ).join(";"),
-  /did not change exactly the generated release files/,
+  /did not change exactly the generated release files/u,
 );
 assert.match(
   prePublicationRecoveryErrors(recoveryInput({ releasePullRequestValidateRuns: [] })).join(";"),
-  /pull request has no successful hosted Validate run/,
+  /pull request has no successful hosted Validate run/u,
 );
 assert.match(
   prePublicationRecoveryErrors(recoveryInput({ releaseExists: true })).join(";"),
-  /GitHub Release is not proven absent/,
+  /GitHub Release is not proven absent/u,
 );
 assert.match(
   prePublicationRecoveryErrors(recoveryInput({ tagExists: true })).join(";"),
-  /target tag is not proven absent/,
+  /target tag is not proven absent/u,
 );
 assert.match(
   prePublicationRecoveryErrors(recoveryInput({ releaseExists: true, tagExists: true })).join(";"),
-  /target-version GitHub Release is not proven absent;target tag is not proven absent/,
+  /target-version GitHub Release is not proven absent;target tag is not proven absent/u,
   "a historical tag/release cannot be reused as an unpublished recovery target",
 );
 assert.match(
@@ -1451,7 +1451,7 @@ assert.match(
       branch: { protected: false, commit: { sha: recoveryCandidateSha } },
     }),
   ).join(";"),
-  /main is not protected/,
+  /main is not protected/u,
   "recovery must not target an unprotected main revision",
 );
 
@@ -1503,7 +1503,7 @@ const replacementSubjects = {
 assert.deepEqual(releaseRecoverySubjectErrors(releaseSubjects, replacementSubjects), []);
 assert.equal(recoverySubjectSetForVersion("0.31.9"), "legacy");
 assert.equal(recoverySubjectSetForVersion("0.32.0"), "multi-profile");
-assert.throws(() => recoverySubjectSetForVersion("0.32"), /invalid/);
+assert.throws(() => recoverySubjectSetForVersion("0.32"), /invalid/u);
 assert.match(
   releaseRecoverySubjectErrors(releaseSubjects, {
     ...structuredClone(replacementSubjects),
@@ -1515,14 +1515,14 @@ assert.match(
       },
     },
   }).join(";"),
-  /not payload-equivalent/,
+  /not payload-equivalent/u,
 );
 assert.match(
   releaseRecoverySubjectErrors(releaseSubjects, {
     ...structuredClone(replacementSubjects),
     sourceRevision: { ...replacementSubjects.sourceRevision, tag: "v0.21.0" },
   }).join(";"),
-  /untagged validation marker/,
+  /untagged validation marker/u,
 );
 const multiProfileSubjects = {
   schemaVersion: 2,
@@ -1570,7 +1570,7 @@ assert.match(
       sourceRevision: { ...releaseSubjects.sourceRevision, commit: recoveryCandidateSha },
     },
   ).join(";"),
-  /subject schema does not match release tag profile/,
+  /subject schema does not match release tag profile/u,
   "a current three-profile candidate cannot be substituted for a historical schema-1 recovery subject",
 );
 assert.deepEqual(
@@ -1589,7 +1589,7 @@ assert.match(
       openai: { ...multiProfileSubjects.subjects.openai, name: "openai-skills-only.zip" },
     },
   }).join(";"),
-  /OpenAI subject name does not match/,
+  /OpenAI subject name does not match/u,
   "swapped modern archive names fail closed",
 );
 assert.match(
@@ -1600,7 +1600,7 @@ assert.match(
       portable: multiProfileSubjects.subjects.portable,
     },
   }).join(";"),
-  /subject membership does not match/,
+  /subject membership does not match/u,
   "a missing modern profile fails closed",
 );
 assert.throws(
@@ -1617,7 +1617,7 @@ assert.throws(
       "--archive-profile",
       "zip-store-v1",
     ]),
-  /Usage: verify-release-recovery-subjects/,
+  /Usage: verify-release-recovery-subjects/u,
   "missing artifact directories must fail instead of resolving to the working directory",
 );
 
@@ -1679,7 +1679,7 @@ try {
   fs.writeFileSync(path.join(candidateDirectory, "openai.zip"), "different candidate bytes");
   assert.throws(
     () => verifyReleaseRecoverySubjects(recoverySubjectArguments),
-    /openai\.zip.*differs|sha256 does not match/,
+    /openai\.zip.*differs|sha256 does not match/u,
   );
 } finally {
   fs.rmSync(recoverySubjectFixture, { recursive: true, force: true });
@@ -1743,7 +1743,7 @@ try {
   fs.rmSync(path.join(candidateDirectory, "openai-skills-only.zip"));
   assert.throws(
     () => verifyReleaseRecoverySubjects(args),
-    /archive is missing|differs between origin and replacement/,
+    /archive is missing|differs between origin and replacement/u,
     "a missing modern profile archive fails closed",
   );
 } finally {
@@ -1826,57 +1826,57 @@ const recoveryVerifier = read("scripts/release/verify-prepublication-release-rec
 const recoverySubjectVerifier = read("scripts/release/verify-release-recovery-subjects.mjs");
 const actionlintConfig = read(".github/actionlint.yaml");
 const formatIgnore = read(".oxfmtignore");
-assert.match(recoveryVerifier, /subject_set: result\.subjectSet/);
+assert.match(recoveryVerifier, /subject_set: result\.subjectSet/u);
 assert.match(
   publishWorkflow,
-  /recovery_subject_set: \$\{\{ steps\.release-recovery\.outputs\.subject_set \}\}/,
+  /recovery_subject_set: \$\{\{ steps\.release-recovery\.outputs\.subject_set \}\}/u,
 );
-assert.match(publishWorkflow, /name: openai\.zip[\s\S]*recovery_subject_set == 'legacy'/);
+assert.match(publishWorkflow, /name: openai\.zip[\s\S]*recovery_subject_set == 'legacy'/u);
 assert.match(
   publishWorkflow,
-  /name: openai-tools\.zip[\s\S]*recovery_subject_set == 'multi-profile'/,
+  /name: openai-tools\.zip[\s\S]*recovery_subject_set == 'multi-profile'/u,
 );
-assert.match(recoverySubjectVerifier, /releaseAssetNamesForTag\(`v\$\{releaseVersion\}`\)/);
+assert.match(recoverySubjectVerifier, /releaseAssetNamesForTag\(`v\$\{releaseVersion\}`\)/u);
 assert.match(
   formatIgnore,
-  /^CHANGELOG\.md$/m,
+  /^CHANGELOG\.md$/mu,
   "the Release Please-owned root changelog must remain outside formatter ownership",
 );
-assert.match(releasePleaseWorkflow, /actions\/create-github-app-token@v3/);
-assert.match(releasePleaseWorkflow, /client-id: \$\{\{ vars\.RELEASE_PLEASE_APP_CLIENT_ID \}\}/);
-assert.doesNotMatch(releasePleaseWorkflow, /^\s+app-id:/m);
-assert.match(actionlintConfig, /actionlint 1\.7\.12 embeds the pre-client-id v3 metadata/);
+assert.match(releasePleaseWorkflow, /actions\/create-github-app-token@v3/u);
+assert.match(releasePleaseWorkflow, /client-id: \$\{\{ vars\.RELEASE_PLEASE_APP_CLIENT_ID \}\}/u);
+assert.doesNotMatch(releasePleaseWorkflow, /^\s+app-id:/mu);
+assert.match(actionlintConfig, /actionlint 1\.7\.12 embeds the pre-client-id v3 metadata/u);
 assert.equal(
-  occurrences(actionlintConfig, /missing input "app-id" which is required/g),
+  occurrences(actionlintConfig, /missing input "app-id" which is required/gu),
   2,
   "the temporary actionlint exception must stay scoped to the two token workflows",
 );
 assert.equal(
-  occurrences(actionlintConfig, /input "client-id" is not defined/g),
+  occurrences(actionlintConfig, /input "client-id" is not defined/gu),
   2,
   "the temporary actionlint exception must stay scoped to the two token workflows",
 );
 for (const permission of ["contents", "pull-requests", "issues"]) {
   assert.match(releasePleaseWorkflow, new RegExp(`permission-${permission}: write`));
 }
-assert.match(releasePleaseWorkflow, /googleapis\/release-please-action@v5/);
-assert.match(releasePleaseWorkflow, /classify-release-please-trigger\.mjs --github-output/);
-assert.match(releasePleaseWorkflow, /id: release-config/);
+assert.match(releasePleaseWorkflow, /googleapis\/release-please-action@v5/u);
+assert.match(releasePleaseWorkflow, /classify-release-please-trigger\.mjs --github-output/u);
+assert.match(releasePleaseWorkflow, /id: release-config/u);
 assert.match(
   releasePleaseWorkflow,
-  /echo "config_file=release-please-config\.v0\.21\.0\.json" >> "\$GITHUB_OUTPUT"/,
+  /echo "config_file=release-please-config\.v0\.21\.0\.json" >> "\$GITHUB_OUTPUT"/u,
 );
 assert.match(
   releasePleaseWorkflow,
-  /config-file: \$\{\{ steps\.release-config\.outputs\.config_file \}\}/,
+  /config-file: \$\{\{ steps\.release-config\.outputs\.config_file \}\}/u,
 );
-assert.doesNotMatch(releasePleaseWorkflow, /^\s+release-as:/m);
-assert.match(releasePleaseWorkflow, /fetch-depth: 0/);
-assert.match(releasePleaseWorkflow, /ref: \$\{\{ github\.sha \}\}/);
-assert.match(releasePleaseWorkflow, /git fetch --no-tags --depth=1 origin "\$\{BEFORE_SHA\}"/);
-assert.match(releasePleaseWorkflow, /Verify trusted protected-main source/);
-assert.match(releasePleaseWorkflow, /expected_workflow_ref=.*release-please\.yml/);
-assert.match(releasePleaseWorkflow, /branches\/main" --jq '\.protected'/);
+assert.doesNotMatch(releasePleaseWorkflow, /^\s+release-as:/mu);
+assert.match(releasePleaseWorkflow, /fetch-depth: 0/u);
+assert.match(releasePleaseWorkflow, /ref: \$\{\{ github\.sha \}\}/u);
+assert.match(releasePleaseWorkflow, /git fetch --no-tags --depth=1 origin "\$\{BEFORE_SHA\}"/u);
+assert.match(releasePleaseWorkflow, /Verify trusted protected-main source/u);
+assert.match(releasePleaseWorkflow, /expected_workflow_ref=.*release-please\.yml/u);
+assert.match(releasePleaseWorkflow, /branches\/main" --jq '\.protected'/u);
 assert.ok(
   releasePleaseWorkflow.indexOf("Verify trusted protected-main source") <
     releasePleaseWorkflow.indexOf("actions/create-github-app-token@v3") &&
@@ -1885,7 +1885,7 @@ assert.ok(
   "trusted main and merged release PRs must be verified before creating a write token",
 );
 
-assert.equal(occurrences(validateWorkflow, /^\s+archive: false$/gm), 4);
+assert.equal(occurrences(validateWorkflow, /^\s+archive: false$/gmu), 4);
 for (const asset of [
   "openai-skills-only.zip",
   "openai-tools.zip",
@@ -1894,86 +1894,86 @@ for (const asset of [
 ]) {
   assert.match(validateWorkflow, new RegExp(`name: ${asset.replace(".", "\\.")}`));
 }
-assert.equal(occurrences(publishWorkflow, /actions\/download-artifact@v8/g), 15);
-assert.equal(occurrences(publishWorkflow, /^\s+skip-decompress: true$/gm), 15);
-assert.match(publishWorkflow, /^\s+environment: release$/m);
-assert.match(publishWorkflow, /^\s+RELEASE_ENVIRONMENT: release$/m);
-assert.doesNotMatch(publishWorkflow, /mark_latest|mark-latest/);
+assert.equal(occurrences(publishWorkflow, /actions\/download-artifact@v8/gu), 15);
+assert.equal(occurrences(publishWorkflow, /^\s+skip-decompress: true$/gmu), 15);
+assert.match(publishWorkflow, /^\s+environment: release$/mu);
+assert.match(publishWorkflow, /^\s+RELEASE_ENVIRONMENT: release$/mu);
+assert.doesNotMatch(publishWorkflow, /mark_latest|mark-latest/u);
 assert.match(
   publishWorkflow,
-  /release_candidate: \$\{\{ \(steps\.release-intent\.outputs\.contract_kind == 'release-pr' && steps\.release-provenance\.outputs\.authorized == 'true'\) \|\| steps\.release-recovery\.outputs\.authorized == 'true' \}\}/,
+  /release_candidate: \$\{\{ \(steps\.release-intent\.outputs\.contract_kind == 'release-pr' && steps\.release-provenance\.outputs\.authorized == 'true'\) \|\| steps\.release-recovery\.outputs\.authorized == 'true' \}\}/u,
 );
-assert.match(publishWorkflow, /candidate_sha: \$\{\{ github\.sha \}\}/);
+assert.match(publishWorkflow, /candidate_sha: \$\{\{ github\.sha \}\}/u);
 assert.match(
   publishWorkflow,
-  /run-name: \$\{\{ inputs\.recovery_release_sha != '' && format\('Publish Release · recovery \{0\}', inputs\.recovery_release_sha\) \|\| 'Publish Release' \}\}/,
+  /run-name: \$\{\{ inputs\.recovery_release_sha != '' && format\('Publish Release · recovery \{0\}', inputs\.recovery_release_sha\) \|\| 'Publish Release' \}\}/u,
 );
-assert.match(publishWorkflow, /^\s+recovery_release_sha:$/m);
-assert.match(publishWorkflow, /verify-prepublication-release-recovery\.mjs/);
-assert.match(publishWorkflow, /verify-release-recovery-subjects\.mjs/);
-assert.match(publishWorkflow, /origin_validate_run_id/);
-assert.match(publishWorkflow, /release-origin-subjects/);
-assert.match(publishWorkflow, /subject_set: \$\{\{ steps\.version\.outputs\.subject_set \}\}/);
-assert.match(publishWorkflow, /Attest legacy release subjects[\s\S]*release-subjects\/openai\.zip/);
+assert.match(publishWorkflow, /^\s+recovery_release_sha:$/mu);
+assert.match(publishWorkflow, /verify-prepublication-release-recovery\.mjs/u);
+assert.match(publishWorkflow, /verify-release-recovery-subjects\.mjs/u);
+assert.match(publishWorkflow, /origin_validate_run_id/u);
+assert.match(publishWorkflow, /release-origin-subjects/u);
+assert.match(publishWorkflow, /subject_set: \$\{\{ steps\.version\.outputs\.subject_set \}\}/u);
+assert.match(publishWorkflow, /Attest legacy release subjects[\s\S]*release-subjects\/openai\.zip/u);
 assert.match(
   publishWorkflow,
-  /Verify legacy release attestations[\s\S]*release-subjects\/openai\.zip/,
+  /Verify legacy release attestations[\s\S]*release-subjects\/openai\.zip/u,
 );
-assert.match(publishWorkflow, /sha256sum release-subjects\/openai\.zip/);
-assert.match(publishWorkflow, /Reconcile historical OpenAI handoff[\s\S]*legacy-openai-handoff/);
+assert.match(publishWorkflow, /sha256sum release-subjects\/openai\.zip/u);
+assert.match(publishWorkflow, /Reconcile historical OpenAI handoff[\s\S]*legacy-openai-handoff/u);
 assert.match(
   publishWorkflow,
-  /Verify complete historical OpenAI handoff[\s\S]*subject_set == 'legacy'/,
+  /Verify complete historical OpenAI handoff[\s\S]*subject_set == 'legacy'/u,
 );
 assert.match(
   publishWorkflow,
-  /ref: \$\{\{ needs\.publication-trigger\.outputs\.candidate_sha \}\}/,
+  /ref: \$\{\{ needs\.publication-trigger\.outputs\.candidate_sha \}\}/u,
 );
-assert.equal(occurrences(publishWorkflow, /verify-main-release-candidate\.mjs/g), 2);
+assert.equal(occurrences(publishWorkflow, /verify-main-release-candidate\.mjs/gu), 2);
 assert.equal(
-  occurrences(publishWorkflow, /bun exec "pnpm run release:notes > release-notes\.md"/g),
+  occurrences(publishWorkflow, /bun exec "pnpm run release:notes > release-notes\.md"/gu),
   2,
 );
 assert.doesNotMatch(
   publishWorkflow,
-  /node scripts\/release\/print-release-notes\.mjs > release-notes\.md/,
+  /node scripts\/release\/print-release-notes\.mjs > release-notes\.md/u,
 );
-assert.doesNotMatch(publishWorkflow, /main advanced after release readiness/);
-assert.match(candidateVerifier, /branches\/main/);
-assert.match(candidateVerifier, /compare\/\$\{candidateSha\}\.\.\.\$\{mainSha\}/);
-assert.match(candidateVerifier, /mainCandidateContainmentErrors/);
+assert.doesNotMatch(publishWorkflow, /main advanced after release readiness/u);
+assert.match(candidateVerifier, /branches\/main/u);
+assert.match(candidateVerifier, /compare\/\$\{candidateSha\}\.\.\.\$\{mainSha\}/u);
+assert.match(candidateVerifier, /mainCandidateContainmentErrors/u);
 assert.match(
   publishWorkflow,
-  /pnpm run release:intent -- \\\n\s+--base-ref "\$\{base_sha\}" \\\n\s+--head-ref "\$\{GITHUB_SHA\}" \\\n\s+--github-output/,
+  /pnpm run release:intent -- \\\n\s+--base-ref "\$\{base_sha\}" \\\n\s+--head-ref "\$\{GITHUB_SHA\}" \\\n\s+--github-output/u,
 );
 assert.match(
   publishWorkflow,
-  /release-readiness:\n\s+needs: publication-trigger\n\s+if: \$\{\{ needs\.publication-trigger\.outputs\.readiness_required == 'true' \}\}/,
+  /release-readiness:\n\s+needs: publication-trigger\n\s+if: \$\{\{ needs\.publication-trigger\.outputs\.readiness_required == 'true' \}\}/u,
 );
-assert.match(publishWorkflow, /verify-release-please-merge\.mjs/);
-assert.match(publishWorkflow, /--expected-app-id "\$EXPECTED_APP_ID"/);
-assert.match(recoveryVerifier, /PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS/);
-assert.match(recoveryVerifier, /releases\/tags\/\$\{tag\}/);
-assert.match(recoveryVerifier, /git\/ref\/tags\/\$\{tag\}/);
-assert.match(recoveryVerifier, /--workflow",\s+"validate\.yml"/);
+assert.match(publishWorkflow, /verify-release-please-merge\.mjs/u);
+assert.match(publishWorkflow, /--expected-app-id "\$EXPECTED_APP_ID"/u);
+assert.match(recoveryVerifier, /PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS/u);
+assert.match(recoveryVerifier, /releases\/tags\/\$\{tag\}/u);
+assert.match(recoveryVerifier, /git\/ref\/tags\/\$\{tag\}/u);
+assert.match(recoveryVerifier, /--workflow",\s+"validate\.yml"/u);
 assert.doesNotMatch(
   recoveryVerifier,
-  /compare\/\$\{candidateSha\}\.\.\.\$\{branch\?\.commit\?\.sha\}\?per_page=/,
+  /compare\/\$\{candidateSha\}\.\.\.\$\{branch\?\.commit\?\.sha\}\?per_page=/u,
   "approval containment must use GitHub's unpaginated comparison head guarantee",
 );
-assert.doesNotMatch(recoveryVerifier, /reconcile-github-release|release create|git push/);
-assert.match(recoverySubjectVerifier, /readFileSync\(left\)\.equals\(fs\.readFileSync\(right\)\)/);
-assert.match(recoverySubjectVerifier, /validateReleaseSubjectFile/);
-assert.doesNotMatch(releaseProvenanceVerifier, /ghJson\(`apps\//);
-assert.doesNotMatch(publishWorkflow, /gh api "apps\/\$\{APP_SLUG\}"/);
-assert.match(publishWorkflow, /Publication mutation supports only v0\.21\.0 and newer releases/);
+assert.doesNotMatch(recoveryVerifier, /reconcile-github-release|release create|git push/u);
+assert.match(recoverySubjectVerifier, /readFileSync\(left\)\.equals\(fs\.readFileSync\(right\)\)/u);
+assert.match(recoverySubjectVerifier, /validateReleaseSubjectFile/u);
+assert.doesNotMatch(releaseProvenanceVerifier, /ghJson\(`apps\//u);
+assert.doesNotMatch(publishWorkflow, /gh api "apps\/\$\{APP_SLUG\}"/u);
+assert.match(publishWorkflow, /Publication mutation supports only v0\.21\.0 and newer releases/u);
 assert.match(
   publishWorkflow,
-  /always\(\) && steps\.reconciliation-apply\.outputs\.post_release_dispatch_required == 'true'/,
+  /always\(\) && steps\.reconciliation-apply\.outputs\.post_release_dispatch_required == 'true'/u,
 );
 const readiness = publishWorkflow.split("\n  publish:")[0];
-assert.doesNotMatch(readiness, /^\s+(?:contents|actions|attestations|id-token): write$/m);
-assert.doesNotMatch(readiness, /actions\/attest@|reconcile-github-release\.mjs apply/);
+assert.doesNotMatch(readiness, /^\s+(?:contents|actions|attestations|id-token): write$/mu);
+assert.doesNotMatch(readiness, /actions\/attest@|reconcile-github-release\.mjs apply/u);
 const publishJob = publishWorkflow.split("\n  publish:")[1].split("\n  release-completion:")[0];
 const completionJob = publishWorkflow.split("\n  release-completion:")[1];
 const environmentCheckIndex = publishJob.indexOf("check-release-environment.mjs");
@@ -1982,39 +1982,39 @@ assert.ok(environmentCheckIndex < publishJob.indexOf("pnpm/setup@v3"));
 assert.ok(environmentCheckIndex < publishJob.indexOf("pnpm install"));
 assert.ok(environmentCheckIndex < publishJob.indexOf("actions/attest@v4"));
 assert.ok(environmentCheckIndex < publishJob.indexOf("reconcile-github-release.mjs apply"));
-assert.match(publishJob, /persist-credentials: false/);
-assert.match(publishJob, /--ignore-scripts/);
-assert.match(publishJob, /^\s+artifact-metadata: write$/m);
+assert.match(publishJob, /persist-credentials: false/u);
+assert.match(publishJob, /--ignore-scripts/u);
+assert.match(publishJob, /^\s+artifact-metadata: write$/mu);
 assert.match(
   publishJob,
-  /if: \$\{\{ needs\.release-readiness\.outputs\.subject_set == 'multi-profile' && steps\.reconciliation\.outputs\.attestation_verification_required == 'true' \}\}/,
+  /if: \$\{\{ needs\.release-readiness\.outputs\.subject_set == 'multi-profile' && steps\.reconciliation\.outputs\.attestation_verification_required == 'true' \}\}/u,
 );
 assert.match(
   publishJob,
-  /subject_set == 'legacy' && steps\.reconciliation\.outputs\.attestation_verification_required == 'true'/,
+  /subject_set == 'legacy' && steps\.reconciliation\.outputs\.attestation_verification_required == 'true'/u,
 );
-assert.match(publishJob, /autorelease: tagged/);
-assert.match(publishJob, /autorelease%3A%20pending/);
-assert.match(publishJob, /permission-issues: write/);
-assert.match(publishJob, /client-id: \$\{\{ vars\.RELEASE_PLEASE_APP_CLIENT_ID \}\}/);
-assert.doesNotMatch(publishJob, /^\s+app-id:/m);
-assert.match(publishJob, /reconcile-openai-plugin-issue\.mjs apply/);
-assert.match(publishJob, /--subject-file release-subjects\/release-subject\.json/);
+assert.match(publishJob, /autorelease: tagged/u);
+assert.match(publishJob, /autorelease%3A%20pending/u);
+assert.match(publishJob, /permission-issues: write/u);
+assert.match(publishJob, /client-id: \$\{\{ vars\.RELEASE_PLEASE_APP_CLIENT_ID \}\}/u);
+assert.doesNotMatch(publishJob, /^\s+app-id:/mu);
+assert.match(publishJob, /reconcile-openai-plugin-issue\.mjs apply/u);
+assert.match(publishJob, /--subject-file release-subjects\/release-subject\.json/u);
 assert.match(
   publishJob,
-  /success\(\) && needs\.release-readiness\.outputs\.subject_set == 'multi-profile' && steps\.reconciliation-apply\.outputs\.release_published == 'true'/,
+  /success\(\) && needs\.release-readiness\.outputs\.subject_set == 'multi-profile' && steps\.reconciliation-apply\.outputs\.release_published == 'true'/u,
 );
 assert.ok(
   publishJob.indexOf("Complete the generated release-PR lifecycle") <
     publishJob.indexOf("Reconcile OpenAI Tools handoff"),
   "the public handoff issue must follow release-PR lifecycle labels",
 );
-assert.match(publishJob, /id: openai-handoff/);
-assert.match(publishJob, /id: skills-only-handoff/);
-assert.match(publishJob, /id: legacy-openai-handoff/);
-assert.match(publishJob, /--profile new-remote/);
-assert.match(publishJob, /--profile existing-skills-only/);
-assert.match(publishJob, /--github-output "\$GITHUB_OUTPUT"/);
+assert.match(publishJob, /id: openai-handoff/u);
+assert.match(publishJob, /id: skills-only-handoff/u);
+assert.match(publishJob, /id: legacy-openai-handoff/u);
+assert.match(publishJob, /--profile new-remote/u);
+assert.match(publishJob, /--profile existing-skills-only/u);
+assert.match(publishJob, /--github-output "\$GITHUB_OUTPUT"/u);
 for (const output of [
   "status",
   "reason",
@@ -2026,65 +2026,65 @@ for (const output of [
   assert.match(publishJob, new RegExp(`steps\\.openai-handoff\\.outputs\\.${output}`));
   assert.match(publishJob, new RegExp(`steps\\.skills-only-handoff\\.outputs\\.${output}`));
 }
-assert.match(completionJob, /needs: \[publication-trigger, release-readiness, publish\]/);
-assert.match(completionJob, /if: \$\{\{ needs\.publish\.result == 'success' \}\}/);
+assert.match(completionJob, /needs: \[publication-trigger, release-readiness, publish\]/u);
+assert.match(completionJob, /if: \$\{\{ needs\.publish\.result == 'success' \}\}/u);
 for (const permission of ["actions", "contents", "issues", "pull-requests"]) {
   assert.match(completionJob, new RegExp(`^\\s+${permission}: read$`, "m"));
 }
-assert.doesNotMatch(completionJob, /^\s+\S+: write$/m);
-assert.doesNotMatch(completionJob, /^\s+environment:/m);
-assert.match(completionJob, /^\s+timeout-minutes: 12$/m);
-assert.match(completionJob, /verify-release-completion\.mjs/);
-assert.match(completionJob, /--profile new-remote/);
-assert.match(completionJob, /--profile existing-skills-only/);
-assert.match(completionJob, /--max-wait-seconds 600/);
-assert.match(completionJob, /--poll-interval-seconds 15/);
-assert.match(validateWorkflow, /Verify generated release-PR provenance/);
-assert.match(validateWorkflow, /verify-release-please-merge\.mjs/);
-assert.doesNotMatch(validateWorkflow.split("\nconcurrency:")[0], /issues: read/);
-assert.match(evidenceWorkflow, /^on:\n  workflow_dispatch:/m);
-assert.match(evidenceWorkflow, /^run-name: Post-release Evidence · \$\{\{ inputs\.tag \}\}$/m);
-assert.doesNotMatch(evidenceWorkflow, /release:\n\s+types:|release\.published/);
+assert.doesNotMatch(completionJob, /^\s+\S+: write$/mu);
+assert.doesNotMatch(completionJob, /^\s+environment:/mu);
+assert.match(completionJob, /^\s+timeout-minutes: 12$/mu);
+assert.match(completionJob, /verify-release-completion\.mjs/u);
+assert.match(completionJob, /--profile new-remote/u);
+assert.match(completionJob, /--profile existing-skills-only/u);
+assert.match(completionJob, /--max-wait-seconds 600/u);
+assert.match(completionJob, /--poll-interval-seconds 15/u);
+assert.match(validateWorkflow, /Verify generated release-PR provenance/u);
+assert.match(validateWorkflow, /verify-release-please-merge\.mjs/u);
+assert.doesNotMatch(validateWorkflow.split("\nconcurrency:")[0], /issues: read/u);
+assert.match(evidenceWorkflow, /^on:\n  workflow_dispatch:/mu);
+assert.match(evidenceWorkflow, /^run-name: Post-release Evidence · \$\{\{ inputs\.tag \}\}$/mu);
+assert.doesNotMatch(evidenceWorkflow, /release:\n\s+types:|release\.published/u);
 assert.doesNotMatch(
   evidenceWorkflow,
-  /gh api \\\n\s+--paginate \\\n\s+--slurp \\\n[\s\S]{0,240}--jq/,
+  /gh api \\\n\s+--paginate \\\n\s+--slurp \\\n[\s\S]{0,240}--jq/u,
   "GitHub CLI rejects --slurp when the same api call also formats through --jq",
 );
 assert.match(
   evidenceWorkflow,
-  /gh api \\\n\s+--paginate \\\n[\s\S]{0,240}\| \\\n\s+jq -s 'add \| map\(\.name\) \| sort'/,
+  /gh api \\\n\s+--paginate \\\n[\s\S]{0,240}\| \\\n\s+jq -s 'add \| map\(\.name\) \| sort'/u,
   "all GitHub API pages must become one sorted JSON asset-name array",
 );
 
 const managerScript = read("scripts/release/manage-release.mjs");
-assert.match(read("scripts/release/release-status.mjs"), /tagName,isLatest,isDraft,publishedAt/);
-assert.doesNotMatch(read("scripts/release/release-status.mjs"), /tagName,isLatest,isDraft,publishedAt,url/);
-assert.match(managerScript, /repos\/\$\{repository\}\/releases\/latest/);
-assert.doesNotMatch(managerScript, /"assets,isLatest,isDraft,url"/);
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /displayTitle,status,conclusion,headBranch,event,createdAt,url/);
-assert.match(managerScript, /postReleaseEvidenceTitle\(tag\)/);
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /evidenceRunCoversRelease\(evidence, stateChangedAt/);
+assert.match(read("scripts/release/release-status.mjs"), /tagName,isLatest,isDraft,publishedAt/u);
+assert.doesNotMatch(read("scripts/release/release-status.mjs"), /tagName,isLatest,isDraft,publishedAt,url/u);
+assert.match(managerScript, /repos\/\$\{repository\}\/releases\/latest/u);
+assert.doesNotMatch(managerScript, /"assets,isLatest,isDraft,url"/u);
+assert.match(read("scripts/release/release-handoff-archives.mjs"), /displayTitle,status,conclusion,headBranch,event,createdAt,url/u);
+assert.match(managerScript, /postReleaseEvidenceTitle\(tag\)/u);
+assert.match(read("scripts/release/release-handoff-archives.mjs"), /evidenceRunCoversRelease\(evidence, stateChangedAt/u);
 assert.match(
   read("scripts/release/release-handoff-archives.mjs"),
-  /selectPostReleaseEvidenceRun\(evidenceRuns, tag, \{ requireSuccess: true \}\)/,
+  /selectPostReleaseEvidenceRun\(evidenceRuns, tag, \{ requireSuccess: true \}\)/u,
 );
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /JSON\.stringify\(assetNames\) !== JSON\.stringify\(required\)/);
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /tagIdentity\.annotated === true/);
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /commit === tagIdentity\.commit/);
-assert.match(read("scripts/release/release-setup-check.mjs"), /\.github\/workflows\/publish-release\.yml/);
-assert.match(managerScript, /pending_deployments/);
-assert.match(read("scripts/release/release-setup-check.mjs"), /repos\/\$\{repository\}\/labels\?per_page=100/);
-assert.match(read("scripts/release/release-setup-check.mjs"), /Release Please lifecycle labels are missing/);
-assert.match(read("scripts/release/release-setup-check.mjs"), /RELEASE_PLEASE_APP_CLIENT_ID", "token creation"/);
-assert.match(read("scripts/release/release-setup-check.mjs"), /RELEASE_PLEASE_APP_ID", "release provenance"/);
-assert.match(read("scripts/release/release-completion-github.mjs"), /"--method", "GET"/);
+assert.match(read("scripts/release/release-handoff-archives.mjs"), /JSON\.stringify\(assetNames\) !== JSON\.stringify\(required\)/u);
+assert.match(read("scripts/release/release-handoff-archives.mjs"), /tagIdentity\.annotated === true/u);
+assert.match(read("scripts/release/release-handoff-archives.mjs"), /commit === tagIdentity\.commit/u);
+assert.match(read("scripts/release/release-setup-check.mjs"), /\.github\/workflows\/publish-release\.yml/u);
+assert.match(managerScript, /pending_deployments/u);
+assert.match(read("scripts/release/release-setup-check.mjs"), /repos\/\$\{repository\}\/labels\?per_page=100/u);
+assert.match(read("scripts/release/release-setup-check.mjs"), /Release Please lifecycle labels are missing/u);
+assert.match(read("scripts/release/release-setup-check.mjs"), /RELEASE_PLEASE_APP_CLIENT_ID", "token creation"/u);
+assert.match(read("scripts/release/release-setup-check.mjs"), /RELEASE_PLEASE_APP_ID", "release provenance"/u);
+assert.match(read("scripts/release/release-completion-github.mjs"), /"--method", "GET"/u);
 assert.doesNotMatch(
   read("scripts/release/release-completion-github.mjs"),
-  /"--method", "(?:POST|PATCH|PUT|DELETE)"/,
+  /"--method", "(?:POST|PATCH|PUT|DELETE)"/u,
 );
-assert.match(managerScript, /--recovery-release-sha/);
+assert.match(managerScript, /--recovery-release-sha/u);
 assert.match(read("scripts/lib/release-approval.mjs"), /Publish Release · recovery/u);
-assert.match(read("scripts/release/release-approval-provenance.mjs"), /verify-prepublication-release-recovery\.mjs/);
+assert.match(read("scripts/release/release-approval-provenance.mjs"), /verify-prepublication-release-recovery\.mjs/u);
 for (const command of [
   "status",
   "setup-check",
@@ -2098,7 +2098,7 @@ for (const command of [
 ]) {
   assert.match(managerScript, new RegExp(`(?:case |\\")${command}`));
 }
-assert.doesNotMatch(managerScript, /commandResult\("git"|\["release", "create"\]/);
+assert.doesNotMatch(managerScript, /commandResult\("git"|\["release", "create"\]/u);
 const preMajorBreakingFixture = createReleaseFixture();
 try {
   writeJson(preMajorBreakingFixture.root, "package.json", {
@@ -2139,7 +2139,7 @@ const missingConfirmation = spawnSync(
   { cwd: repositoryRoot, encoding: "utf-8" },
 );
 assert.notEqual(missingConfirmation.status, 0);
-assert.match(missingConfirmation.stderr, /rerun with --confirm/);
+assert.match(missingConfirmation.stderr, /rerun with --confirm/u);
 const invalidRecoverySha = spawnSync(
   process.execPath,
   [
@@ -2152,6 +2152,6 @@ const invalidRecoverySha = spawnSync(
   { cwd: repositoryRoot, encoding: "utf-8" },
 );
 assert.notEqual(invalidRecoverySha.status, 0);
-assert.match(invalidRecoverySha.stderr, /full lowercase 40-hex commit SHA/);
+assert.match(invalidRecoverySha.stderr, /full lowercase 40-hex commit SHA/u);
 
 console.log("Release Please, release-impact, workflow, and management fixtures passed.");
