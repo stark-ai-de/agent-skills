@@ -64,6 +64,75 @@ const requireWrite = function requireWrite(p, kind) {
 
 const existingAttempt = (record) => (record?.owned ? "update" : "reuse");
 
+const recoverCurrentItem = async (item, record, current, { data, resuming, receipt, api }) => {
+  const pending = pendingRecovery(record, data.operation, resuming);
+
+  if (pending) {
+    receipt.results[item.key] = pending;
+
+    return { current, blocked: true };
+  }
+
+  if (record?.uncertain && !current) {
+    const inventory = await readBookmarkInventory(api);
+    const matches = recoveryMatches(inventory, item, data.operation);
+
+    if (matches.length !== 1) {
+      receipt.results[item.key] = {
+        status: "uncertain",
+        reason: "Creation outcome cannot yet be uniquely reconciled.",
+      };
+
+      return { current, blocked: true };
+    }
+
+    return { current: await api.get(matches[0].id), blocked: false };
+  }
+
+  return { current, blocked: false };
+};
+
+const createBookmark = async (item, state, { policy: p, api, data, store, saveStore }, checkDependencies) => {
+  requireWrite(p, "create");
+  await checkDependencies();
+
+  const payload =
+    item.kind === "source"
+      ? {
+          type: "link",
+          source: "import",
+          url: item.url,
+          title: item.title,
+          note: section(item.meta),
+        }
+      : {
+          type: "text",
+          title: item.title,
+          text: item.text,
+          note: section(item.meta),
+          ...(item.sourceUrl && { sourceUrl: item.sourceUrl }),
+        };
+
+  state.phase = "create_request";
+  const created = await api.create(payload);
+  state.phase = "create_readback";
+  requireThat(created?.id, "api", "Create response omitted its bookmark identity.");
+  state.current = created;
+  state.owned = !created.alreadyExists;
+  // Preserve the accepted identity even when the following read fails.
+  store.entries[item.key] = { ...store.entries[item.key], id: created.id, owned: state.owned };
+  await saveStore(p, store);
+  state.current = await api.get(created.id);
+
+  if (state.owned) {
+    requireThat(
+      splitNote(state.current.note).meta?.creationOperation === data.operation,
+      "conflict",
+      "Created bookmark ownership could not be read back.",
+    );
+  }
+};
+
 export const applyItem = async function applyItem(item, context) {
   const {
     data,
@@ -74,7 +143,6 @@ export const applyItem = async function applyItem(item, context) {
     policy: p,
     receipt,
     receiptFile,
-    resuming,
     codeDeadline,
     saveStore,
   } = context;
@@ -134,32 +202,13 @@ export const applyItem = async function applyItem(item, context) {
     return;
   }
 
-  let { current } = loaded;
+  const recovered = await recoverCurrentItem(item, record, loaded.current, context);
 
-  const pending = pendingRecovery(record, data.operation, resuming);
-
-  if (pending) {
-    receipt.results[item.key] = pending;
-
+  if (recovered.blocked) {
     return;
   }
 
-  if (record?.uncertain && !current) {
-    const inventory = await readBookmarkInventory(api);
-    const matches = recoveryMatches(inventory, item, data.operation);
-
-    if (matches.length !== 1) {
-      receipt.results[item.key] = {
-        status: "uncertain",
-        reason: "Creation outcome cannot yet be uniquely reconciled.",
-      };
-
-      return;
-    }
-
-    current = await api.get(matches[0].id);
-  }
-
+  const { current } = recovered;
   const previous = record;
   validateRemoteState(item, op, record, { current, receipt });
 
@@ -178,66 +227,32 @@ export const applyItem = async function applyItem(item, context) {
   await saveStore(p, store);
   await writeJson(receiptFile, receipt);
 
-  let owned = Boolean(record?.owned);
-  let phase = current ? "reconcile_readback" : "create_preflight";
+  const state = {
+    current,
+    owned: Boolean(record?.owned),
+    phase: current ? "reconcile_readback" : "create_preflight",
+  };
 
   try {
-    if (!current) {
-      requireWrite(p, "create");
-      await checkDependencies();
-
-      const payload =
-        item.kind === "source"
-          ? {
-              type: "link",
-              source: "import",
-              url: item.url,
-              title: item.title,
-              note: section(item.meta),
-            }
-          : {
-              type: "text",
-              title: item.title,
-              text: item.text,
-              note: section(item.meta),
-              ...(item.sourceUrl && { sourceUrl: item.sourceUrl }),
-            };
-
-      phase = "create_request";
-      const created = await api.create(payload);
-      phase = "create_readback";
-      requireThat(created?.id, "api", "Create response omitted its bookmark identity.");
-      current = created;
-      owned = !created.alreadyExists;
-      // Preserve the accepted identity even when the following read fails.
-      store.entries[item.key] = { ...store.entries[item.key], id: created.id, owned };
-      await saveStore(p, store);
-      current = await api.get(created.id);
-
-      if (owned) {
-        requireThat(
-          splitNote(current.note).meta?.creationOperation === data.operation,
-          "conflict",
-          "Created bookmark ownership could not be read back.",
-        );
-      }
+    if (!state.current) {
+      await createBookmark(item, state, context, checkDependencies);
     } else if (record?.uncertain && !record?.fields) {
-      owned = recoveredOwnership(record, item, data.operation, () => splitNote(current.note).meta);
-    } else if (owned) {
-      const d = delta(item, current, record);
+      state.owned = recoveredOwnership(record, item, data.operation, () => splitNote(state.current.note).meta);
+    } else if (state.owned) {
+      const d = delta(item, state.current, record);
 
       if (Object.keys(d.patch).length) {
-        phase = "update_preflight";
+        state.phase = "update_preflight";
         requireWrite(p, "update");
         await checkDependencies();
-        phase = "update_request";
-        await api.update(current.id, d.patch);
-        current = await api.get(current.id);
+        state.phase = "update_request";
+        await api.update(state.current.id, d.patch);
+        state.current = await api.get(state.current.id);
       }
     }
 
-    if (owned) {
-      const f = fields(current);
+    if (state.owned) {
+      const f = fields(state.current);
       requireThat(
         f.title === item.title &&
           (item.kind === "source" || f.text === item.text) &&
@@ -247,10 +262,10 @@ export const applyItem = async function applyItem(item, context) {
       );
     }
 
-    phase = "attachments";
+    state.phase = "attachments";
     await attach(
       api,
-      current.id,
+      state.current.id,
       {
         listIds: p.listIds,
         tags: p.tags[item.kind] ?? [],
@@ -258,13 +273,13 @@ export const applyItem = async function applyItem(item, context) {
       },
       checkDependencies,
     );
-    phase = "source_read";
+    state.phase = "source_read";
 
-    await saveAppliedItem(item, { current, owned, previous, op }, context);
+    await saveAppliedItem(item, { current: state.current, owned: state.owned, previous, op }, context);
   } catch (error) {
-    await saveApplyFailure(item, { error, phase, current, owned, previous }, context);
+    await saveApplyFailure(item, { error, ...state, previous }, context);
 
-    if (item.kind !== "source" || phase !== "source_read") {
+    if (item.kind !== "source" || state.phase !== "source_read") {
       throw error;
     }
     // Source read/capture failures block dependents, but not independent work.
