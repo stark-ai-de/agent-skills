@@ -503,17 +503,19 @@ test("recovery never adopts a known reused bookmark from an operation marker", a
 
   b.note = `## Karakeep knowledge provenance\n${fence}json\n${JSON.stringify(meta, null, 2)}\n${fence}`;
   await assert.rejects(r.apply(), (e) => e.code === "policy");
-  const changed = await readJson(r.intentFile);
-  changed.items[0].title = "Changed after interruption";
-  await writeJson(r.intentFile, changed);
+  await t.test("resume leaves the existing bookmark unowned", async () => {
+    const changed = await readJson(r.intentFile);
+    changed.items[0].title = "Changed after interruption";
+    await writeJson(r.intentFile, changed);
 
-  const before = f.writes.length;
-  const result = await resume({ policy: f.policyFile, operation: r.planned.operation });
+    const before = f.writes.length;
+    const result = await resume({ policy: f.policyFile, operation: r.planned.operation });
 
-  assert.deepEqual([result.status, f.writes.length], ["pending", before]);
-  const store = await loadStore(f.p);
-  assert.equal(store.entries[identity("source", url)].owned, false);
-  assert.equal(b.title, "Human title");
+    assert.deepEqual([result.status, f.writes.length], ["pending", before]);
+    const store = await loadStore(f.p);
+    assert.equal(store.entries[identity("source", url)].owned, false);
+    assert.equal(b.title, "Human title");
+  });
 });
 
 test("duplicate source save racing with a human preserves all human fields and stays unowned", async (t) => {
@@ -938,13 +940,7 @@ for (const proxyMode of [undefined, "0", "1"]) {
       assert.equal(requests, 1);
       assert.deepEqual(Object.fromEntries(names.map((name) => [name, process.env[name]])), before);
     } finally {
-      for (const [name, value] of Object.entries(prior)) {
-        if (value === undefined) {
-          Reflect.deleteProperty(process.env, name);
-        } else {
-          process.env[name] = value;
-        }
-      }
+      restoreEnvironment(prior);
     }
   });
 }
