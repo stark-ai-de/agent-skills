@@ -2823,10 +2823,10 @@
       "sha256": "5adbdded611512a00e91559f905695dbe7d8c579c08066759d999baa5eb6d89a"
     },
     {
-      "byteLength": 3320,
+      "byteLength": 3434,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/lib/embedded-svg-paint.mjs",
-      "sha256": "7f5bb7753ac9df1fb3caf0a81d2ff18a8debe744ea55ab299f3bc5bb32c2a6b1"
+      "sha256": "ad4bf75afe875e6e5b2e838b3323fce3ef9c96518a6f098b8e5c5351f93da002"
     },
     {
       "byteLength": 5412,
@@ -4209,5 +4209,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "bb066897069986f860c6c02ed13c24b94159b2a50515632dbac8ed7f53d7f39d"
+  "treeHash": "96f99048d617ea5008e585752508d38a7f6c448c20e49685f17df72c14ffb31d"
 }

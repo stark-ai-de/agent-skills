@@ -14,6 +14,28 @@ export const svgNumber = function svgNumber(value, fallback = 0) {
   return Number.isFinite(number) ? number : fallback;
 };
 
+const parseInlineStyle = ({ style, display }) => {
+  const inline = {};
+
+  for (const token of String(style || "").split(";")) {
+    const [key, ...rest] = token.split(":");
+
+    if (rest.length) {
+      inline[key.trim().toLowerCase()] = rest.join(":").trim();
+    }
+  }
+
+  return { inline, display: String(inline.display || display || "").toLowerCase() };
+};
+
+const normalizeStyleValue = (key, value) => {
+  const literal = String(value).trim();
+
+  return ["fill", "stroke"].includes(key) && /^url\(/iu.test(literal)
+    ? literal
+    : literal.toLowerCase();
+};
+
 export const svgStyle = function svgStyle(node, inherited = null) {
   const style = {
     ...(inherited || {
@@ -30,15 +52,7 @@ export const svgStyle = function svgStyle(node, inherited = null) {
     }),
   };
 
-  const inline = {};
-
-  for (const token of String(node.attrs.style || "").split(";")) {
-    const [key, ...rest] = token.split(":");
-
-    if (rest.length) {
-      inline[key.trim().toLowerCase()] = rest.join(":").trim();
-    }
-  }
+  const { inline, display } = parseInlineStyle(node.attrs);
 
   for (const key of Object.keys(style)) {
     const value = inline[key] || node.attrs[key];
@@ -47,14 +61,10 @@ export const svgStyle = function svgStyle(node, inherited = null) {
       continue;
     }
 
-    const literal = String(value).trim();
-    style[key] =
-      ["fill", "stroke"].includes(key) && /^url\(/iu.test(literal)
-        ? literal
-        : literal.toLowerCase();
+    style[key] = normalizeStyleValue(key, value);
   }
 
-  style.display = String(inline.display || node.attrs.display || "").toLowerCase();
+  style.display = display;
 
   return style;
 };
@@ -107,14 +117,14 @@ export const svgPaintVisible = function svgPaintVisible(
   paintServers,
   { fill = true, stroke = true } = {},
 ) {
-  const fillColor = style.fill === "currentcolor" ? style.color : style.fill;
-  const strokeColor = style.stroke === "currentcolor" ? style.color : style.stroke;
+  const visible = (channel) => {
+    const paint = style[channel] === "currentcolor" ? style.color : style[channel];
+
+    return svgColorVisible(paint, paintServers) && !svgZeroOpacity(style[`${channel}-opacity`]);
+  };
 
   return (
-    (fill && svgColorVisible(fillColor, paintServers) && !svgZeroOpacity(style["fill-opacity"])) ||
-    (stroke &&
-      svgColorVisible(strokeColor, paintServers) &&
-      !svgZeroOpacity(style["stroke-opacity"]) &&
-      svgNumber(style["stroke-width"], 1) > 0)
+    (fill && visible("fill")) ||
+    (stroke && visible("stroke") && svgNumber(style["stroke-width"], 1) > 0)
   );
 };
