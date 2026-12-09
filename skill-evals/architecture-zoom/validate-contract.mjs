@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { assess, assessPublicAdmission, readEvidence, snapshot } from "./evaluate.mjs";
+import { assess, assessPublicAdmission } from "./evaluate.mjs";
+import { readEvidence, snapshot } from "./evidence-files.mjs";
 
 const root = process.cwd();
 const compass = "skills/engineering-workflows/architecture-compass";

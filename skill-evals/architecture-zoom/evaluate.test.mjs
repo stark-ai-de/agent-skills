@@ -4,7 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { spawnSync } from "node:child_process";
-import { assess, assessPublicAdmission, digest, readEvidence, snapshot } from "./evaluate.mjs";
+import { assess, assessPublicAdmission } from "./evaluate.mjs";
+import { readEvidence, snapshot } from "./evidence-files.mjs";
+import { hashBytes as digest } from "../../scripts/lib/canonical-json.mjs";
 
 // Synthetic records exercise the checker only. They are never stored as promotion receipts.
 const current = snapshot(process.cwd());
