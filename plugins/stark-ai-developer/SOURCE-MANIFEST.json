@@ -2859,10 +2859,16 @@
       "sha256": "146faa7ce8c05a633a8964e3429ce1579d1aedb23ebdbe761ba534b0581d950c"
     },
     {
-      "byteLength": 7610,
+      "byteLength": 1172,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/raster-embedded-svg-data.mjs",
+      "sha256": "c85553f5b763b57fba58e8d53e5f0339d9a9c2770ac0ea4ebe0df4005728420f"
+    },
+    {
+      "byteLength": 6509,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/lib/raster-svg-safety.mjs",
-      "sha256": "7898c2c2c11c99880d3e8678661beb8e5d53ae261655eca505fa8e389a79f7f4"
+      "sha256": "3287688ff67d4f7e5baecb7e8efd3285668ac3a77b4b9549bae980495f8e5809"
     },
     {
       "byteLength": 3742,
@@ -4239,5 +4245,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "e3f1db2398cf9d47f4e7473868efb53b5bae4cd2bd0cfdbde1a6afa59516db17"
+  "treeHash": "f1ad7c3ca63edbc17bf29b760bcf58d1998b230cdbdab23ef86e5f1b49883d8a"
 }
