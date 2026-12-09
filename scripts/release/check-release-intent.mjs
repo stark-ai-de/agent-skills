@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 import { changedFiles, git, readGitFile, readTargetFile } from "./release-intent-inputs.mjs";
 import fs from "node:fs";
-import { isDeepStrictEqual } from "node:util";
+import {
+  isOpenAiProfileOnlyChange,
+  jsonDiffChangesOnlyKey,
+  manifestVersion,
+  packageVersion,
+  pluginSource,
+} from "./release-intent-documents.mjs";
 import {
   compareSemver,
   hasBundledSkillImpact,
@@ -42,63 +48,6 @@ function parseArgs(argv) {
   }
 
   return args;
-}
-
-function jsonValue(text, selector) {
-  if (!text) return null;
-
-  try {
-    return selector(JSON.parse(text));
-  } catch {
-    return null;
-  }
-}
-
-function jsonDocument(text) {
-  if (!text) return null;
-
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
-function jsonDiffChangesOnlyKey(baseText, currentText, key) {
-  const base = jsonDocument(baseText);
-  const current = jsonDocument(currentText);
-
-  if (!base || !current || !Object.hasOwn(base, key) || !Object.hasOwn(current, key)) return false;
-  current[key] = base[key];
-
-  return isDeepStrictEqual(current, base);
-}
-
-function packageVersion(text) {
-  return jsonValue(text, (document) => document.version ?? null);
-}
-
-function manifestVersion(text) {
-  return jsonValue(text, (document) => document["."] ?? null);
-}
-
-function pluginSource(text) {
-  return jsonValue(text, (document) => document);
-}
-
-function isOpenAiProfileOnlyChange(base, current) {
-  if (
-    !base ||
-    !current ||
-    !isDeepStrictEqual(base.skills, current.skills) ||
-    isDeepStrictEqual(base.openai?.profiles, current.openai?.profiles)
-  )
-    return false;
-  const normalized = structuredClone(current);
-  normalized.openai = { ...normalized.openai, profiles: base.openai?.profiles };
-  normalized.outputs = { ...normalized.outputs, openaiArchive: base.outputs?.openaiArchive };
-
-  return isDeepStrictEqual(normalized, base);
 }
 
 function metadataVersion(text) {
@@ -225,7 +174,7 @@ if (errors.length === 0) {
     baseManifestVersion !== null && baseManifestVersion !== currentManifestVersion;
 
   if (baseManifestVersion === null) {
-    const currentManifest = jsonDocument(currentManifestText);
+    const currentManifest = pluginSource(currentManifestText);
 
     if (
       currentManifestVersion !== basePackageVersion ||
