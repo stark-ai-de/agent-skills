@@ -41,6 +41,20 @@ export const githubReader = function githubReader(token, fetchImpl = fetch) {
   };
 };
 
+const verifyAbandonedPull = (pull, config, allowPending) => {
+  assert.equal(pull.state, "closed");
+  assert.ok(pull.merged_at);
+  assert.equal(pull.merge_commit_sha, config.abandonedSha);
+  assert.equal(pull.base.ref, "main");
+  assert.equal(pull.title, `chore(release): release ${config.abandonedVersion}`);
+  const labels = new Set(pull.labels.map((label) => label.name));
+  assert.ok(!labels.has("autorelease: tagged"), "unpublished PR must not be marked tagged");
+  assert.ok(
+    allowPending || !labels.has("autorelease: pending"),
+    "Record the authorized abandonment on PR #118 and remove only autorelease: pending first",
+  );
+};
+
 export const verifyForwardState = async function verifyForwardState({
   read,
   candidateSha,
@@ -90,17 +104,7 @@ export const verifyForwardState = async function verifyForwardState({
   );
 
   const pull = await read(`${prefix}/pulls/${config.abandonedPullRequest}`);
-  assert.equal(pull.state, "closed");
-  assert.ok(pull.merged_at);
-  assert.equal(pull.merge_commit_sha, config.abandonedSha);
-  assert.equal(pull.base.ref, "main");
-  assert.equal(pull.title, `chore(release): release ${config.abandonedVersion}`);
-  const labels = new Set(pull.labels.map((label) => label.name));
-  assert.ok(!labels.has("autorelease: tagged"), "unpublished PR must not be marked tagged");
-  assert.ok(
-    allowPending || !labels.has("autorelease: pending"),
-    "Record the authorized abandonment on PR #118 and remove only autorelease: pending first",
-  );
+  verifyAbandonedPull(pull, config, allowPending);
 };
 
 export const configureForwardManifest = function configureForwardManifest(manifest, library) {
@@ -159,11 +163,7 @@ export const prepareForwardRelease = async function prepareForwardRelease({
   return { mode: "applied", version: FORWARD_RELEASE.nextVersion, number: created[0].number };
 };
 
-const runCli = async function runCli(argv = process.argv.slice(2)) {
-  assert.ok(argv.every((value) => ["--preflight", "--plan", "--apply"].includes(value)));
-  assert.ok(argv.length === 1, "Use exactly one of --preflight, --plan, or --apply");
-  const { env } = process;
-  const config = FORWARD_RELEASE;
+const verifyWorkflowEnvironment = (env, config) => {
   assert.equal(env.GITHUB_ACTIONS, "true", "run through the trusted Release Please workflow");
   assert.equal(env.GITHUB_REPOSITORY, config.repository);
   assert.equal(env.GITHUB_REF, "refs/heads/main");
@@ -175,6 +175,16 @@ const runCli = async function runCli(argv = process.argv.slice(2)) {
   const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf-8" }).trim();
   assert.equal(head, env.GITHUB_SHA);
   assert.match(env.EXPECTED_APP_ID ?? "", /^\d+$/u);
+
+  return head;
+};
+
+const runCli = async function runCli(argv = process.argv.slice(2)) {
+  assert.ok(argv.every((value) => ["--preflight", "--plan", "--apply"].includes(value)));
+  assert.ok(argv.length === 1, "Use exactly one of --preflight, --plan, or --apply");
+  const { env } = process;
+  const config = FORWARD_RELEASE;
+  const head = verifyWorkflowEnvironment(env, config);
   const read = githubReader(env.GH_TOKEN);
 
   const verify = () =>
