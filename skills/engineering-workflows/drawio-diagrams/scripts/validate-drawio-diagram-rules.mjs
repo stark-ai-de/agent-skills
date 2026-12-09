@@ -280,6 +280,18 @@ const svgText = function svgText(node) {
   return `${node.text}${node.children.map(svgText).join("")}`;
 };
 
+const paintSvgPath = (node, style, paintVisible) => {
+  const [hasSegment, hasFillArea, hasZeroLengthSegment] = svgPathGeometry(node.attrs.d);
+
+  if (hasSegment) {
+    return paintVisible(style, { fill: hasFillArea, stroke: true });
+  }
+
+  return hasZeroLengthSegment && ["round", "square"].includes(style["stroke-linecap"])
+    ? paintVisible(style, { fill: false, stroke: true })
+    : false;
+};
+
 const svgHasRenderableGraphic = function svgHasRenderableGraphic(root) {
   const byId = new Map();
 
@@ -317,15 +329,7 @@ const svgHasRenderableGraphic = function svgHasRenderableGraphic(root) {
     }
 
     if (name === "path") {
-      const [hasSegment, hasFillArea, hasZeroLengthSegment] = svgPathGeometry(node.attrs.d);
-
-      if (hasSegment) {
-        return paintVisible(style, { fill: hasFillArea, stroke: true });
-      }
-
-      if (hasZeroLengthSegment && ["round", "square"].includes(style["stroke-linecap"])) {
-        return paintVisible(style, { fill: false, stroke: true });
-      }
+      return paintSvgPath(node, style, paintVisible);
     }
 
     const dimensions = SVG_DIMENSIONS.get(name);
