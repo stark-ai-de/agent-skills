@@ -75,15 +75,7 @@ const endpointIsDeclared = function endpointIsDeclared(endpoint, relative) {
   );
 };
 
-export const scanNetworkSource = function scanNetworkSource(text, relative, relatedSources = {}) {
-  // The split client keeps its exact owner, origin, route and method contracts.
-  // Related sources come only from the same canonical or portable skill directory.
-  const { source: reviewedSource, errors } = reviewKarakeepNetworkSource(
-    text,
-    relative,
-    relatedSources,
-  );
-
+const reviewSessionTransport = (text, relative, reviewedSource) => {
   const sessionTransport =
     /^(?:canonical|portable)\/jev-capability-advisor\/scripts\/https_transport\.py$/u.test(
       relative,
@@ -96,14 +88,17 @@ export const scanNetworkSource = function scanNetworkSource(text, relative, rela
 
   // Permit only the reviewed POST call shape in this provider-owned module.
   // All other call patterns and endpoint strings are still scanned below.
-  let apiText =
-    sessionTransport && fixedTarget
+  return sessionTransport && fixedTarget
       ? reviewedSource.replaceAll(
           /\bconnection\.request\(\s*(?<quote>['"])POST\k<quote>,\s*API_PATH,\s*body=body,\s*headers=\{/gu,
           "reviewed_provider_call({",
         )
       : reviewedSource;
 
+};
+
+const reviewReportNetworkSource = (text, relative, source, errors) => {
+  let apiText = source;
   const reportFile = reportOwner(relative);
 
   if (reportFile === "assets/preview.js") {
@@ -138,6 +133,21 @@ export const scanNetworkSource = function scanNetworkSource(text, relative, rela
       "reviewedFixtureRead(preview.url",
     );
   }
+
+  return apiText;
+};
+
+export const scanNetworkSource = function scanNetworkSource(text, relative, relatedSources = {}) {
+  // The split client keeps its exact owner, origin, route and method contracts.
+  // Related sources come only from the same canonical or portable skill directory.
+  const { source: reviewedSource, errors } = reviewKarakeepNetworkSource(
+    text,
+    relative,
+    relatedSources,
+  );
+
+  const providerSource = reviewSessionTransport(text, relative, reviewedSource);
+  const apiText = reviewReportNetworkSource(text, relative, providerSource, errors);
 
   const hookManager =
     /^(?:canonical|portable)\/jev-capability-advisor\/scripts\/jev_hooks\.py$/u.test(relative);

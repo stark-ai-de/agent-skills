@@ -76,6 +76,15 @@ const shellCommands = function shellCommands(expression) {
   return commands;
 };
 
+const runtimeByExecutable = new Map([
+  ["bun", (option, argument) => option === "--bun" && argument && "bun"],
+  ["node", (option) => option && "node"],
+  ["python3", (...args) =>
+    ["-B", "-m", "unittest"].every((expected, index) => args[index] === expected) && "python3"],
+  ["oxfmt", () => "native"],
+  ["oxlint", () => "native"],
+]);
+
 export const packageCommandRuntimes = function packageCommandRuntimes(expression, scripts) {
   const runtimes = new Set();
 
@@ -84,7 +93,7 @@ export const packageCommandRuntimes = function packageCommandRuntimes(expression
       words.shift();
     }
 
-    const [executable, option, argument] = words;
+    const [executable, option] = words;
     const bunArguments = words.slice(option === "--bun" ? 2 : 1);
 
     if (executable === "bun" && bunArguments[0] === "exec") {
@@ -97,23 +106,19 @@ export const packageCommandRuntimes = function packageCommandRuntimes(expression
       for (const runtime of packageCommandRuntimes(bunArguments[1], scripts)) {
         runtimes.add(runtime);
       }
-    } else if (executable === "bun" && option === "--bun" && argument) {
-      runtimes.add("bun");
-    } else if (executable === "node" && option) {
-      runtimes.add("node");
-    } else if (
-      executable === "python3" &&
-      option === "-B" &&
-      argument === "-m" &&
-      words[3] === "unittest"
-    ) {
-      runtimes.add("python3");
-    } else if (executable === "oxfmt" || executable === "oxlint") {
-      runtimes.add("native");
-    } else if (executable === "pnpm" && option === "run" && Object.hasOwn(scripts, argument)) {
-      // The referenced script is discovered separately under its owning boundary.
-      // Its documented Node/native fallback does not change the Bun shell owner.
-    } else {
+
+      continue;
+    }
+
+    const runtime = runtimeByExecutable.get(executable)?.(...words.slice(1));
+
+    if (runtime) {
+      runtimes.add(runtime);
+      continue;
+    }
+
+    // Referenced scripts are discovered separately under their owning boundary.
+    if (executable !== "pnpm" || option !== "run" || !Object.hasOwn(scripts, words[2])) {
       throw new Error(`unclassified runtime command: ${words.join(" ")}`);
     }
   }
