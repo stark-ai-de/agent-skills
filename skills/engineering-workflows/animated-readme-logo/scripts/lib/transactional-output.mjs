@@ -138,7 +138,6 @@ const createTransactionState = (replacements) =>
         backedUp: false,
         backupSnapshot: null,
         installed: false,
-        installedByLink: false,
         stagedSnapshot: validatedSnapshot ?? null,
         stagedDirectoryChain: null,
         destinationDirectoryChain: null,
@@ -173,7 +172,6 @@ export const replaceOutputsAtomically = function replaceOutputsAtomically(
 
       operations.linkSync(item.stagedPath, item.destinationPath);
       item.installed = true;
-      item.installedByLink = true;
       assertDirectoryBindings(operations, state);
     } catch (error) {
       collision = error?.code === "EEXIST";
@@ -253,7 +251,7 @@ export const replaceOutputsAtomically = function replaceOutputsAtomically(
       );
     }
 
-    if (!replace && state.some((item) => item.installedByLink)) {
+    if (!replace && state.some((item) => item.installed)) {
       // Once a public hard link exists, another process may have modified that inode in place.
       // Retaining every link is the only rollback policy that cannot discard concurrent data.
       throw recoveryRequired(
