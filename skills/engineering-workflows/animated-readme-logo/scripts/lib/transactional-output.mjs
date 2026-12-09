@@ -271,6 +271,20 @@ export const replaceOutputsAtomically = function replaceOutputsAtomically(
     );
   }
 
+  const verifyRecoveryBackups = () => {
+    for (const item of state) {
+      if (!item.backedUp) {
+        continue;
+      }
+
+      const backupSnapshot = regularFileSnapshot(operations, item.backupPath);
+
+      if (!sameSnapshot(backupSnapshot, item.backupSnapshot)) {
+        throw new Error("replacement backup changed before recovery retention");
+      }
+    }
+  };
+
   if (replace && state.some((item) => item.backedUp)) {
     // Replacement recovery is intentionally durable. There is no safe verify-then-unlink
     // sequence for a backup whose inode may still be writable through another process's
@@ -279,17 +293,7 @@ export const replaceOutputsAtomically = function replaceOutputsAtomically(
     try {
       assertDirectoryBindings(operations, state);
 
-      for (const item of state) {
-        if (!item.backedUp) {
-          continue;
-        }
-
-        const backupSnapshot = regularFileSnapshot(operations, item.backupPath);
-
-        if (!sameSnapshot(backupSnapshot, item.backupSnapshot)) {
-          throw new Error("replacement backup changed before recovery retention");
-        }
-      }
+      verifyRecoveryBackups();
 
       assertDirectoryBindings(operations, state);
       // Backup reads can execute arbitrary filesystem work and therefore come first. The
