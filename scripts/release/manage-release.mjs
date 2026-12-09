@@ -216,7 +216,7 @@ try {
     }
 
     case "impact": {
-      impact(argv.slice(1));
+      showReleaseImpact(argv.slice(1), root);
       break;
     }
 
