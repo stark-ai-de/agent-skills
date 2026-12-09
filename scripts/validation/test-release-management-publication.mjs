@@ -173,17 +173,17 @@ assert.match(managerScript, /tagIdentity\.annotated !== true/u);
 
 assert.match(managerScript, /subject\?\.sourceRevision\?\.commit !== tagIdentity\.commit/u);
 
-assert.match(managerScript, /\.github\/workflows\/publish-release\.yml/u);
+assert.match(read("scripts/release/release-setup-check.mjs"), /\.github\/workflows\/publish-release\.yml/u);
 
 assert.match(managerScript, /pending_deployments/u);
 
-assert.match(managerScript, /repos\/\$\{repository\}\/labels\?per_page=100/u);
+assert.match(read("scripts/release/release-setup-check.mjs"), /repos\/\$\{repository\}\/labels\?per_page=100/u);
 
-assert.match(managerScript, /Release Please lifecycle labels are missing/u);
+assert.match(read("scripts/release/release-setup-check.mjs"), /Release Please lifecycle labels are missing/u);
 
-assert.match(managerScript, /RELEASE_PLEASE_APP_CLIENT_ID", "token creation"/u);
+assert.match(read("scripts/release/release-setup-check.mjs"), /RELEASE_PLEASE_APP_CLIENT_ID", "token creation"/u);
 
-assert.match(managerScript, /RELEASE_PLEASE_APP_ID", "release provenance"/u);
+assert.match(read("scripts/release/release-setup-check.mjs"), /RELEASE_PLEASE_APP_ID", "release provenance"/u);
 
 assert.match(completionTransport, /"--method", "GET"/u);
 

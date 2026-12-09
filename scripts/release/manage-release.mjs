@@ -8,6 +8,7 @@ import {
 import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import { setupCheck } from "./release-setup-check.mjs";
 import path from "node:path";
 import process from "node:process";
 
@@ -22,11 +23,9 @@ import { resolveTagCommit } from "../lib/github-release-reconciliation.mjs";
 import { releaseSubjectAsset } from "../lib/release-asset-observation.mjs";
 import { isMultiProfileReleaseTag, releaseAssetNamesForTag } from "../lib/release-assets.mjs";
 import { approvalRunErrors, isRecoveryApproval } from "../lib/release-approval.mjs";
-import { missingReleasePleaseLifecycleLabels } from "../lib/release-validation-runs.mjs";
 import { githubRepositorySlug, readRepoPackage } from "../lib/release-package-metadata.mjs";
 import { nextVersion } from "../lib/release-please-version.mjs";
 import { selectOpenAiReleaseRoute } from "../lib/openai-release-handoff.mjs";
-import { validateReleaseEnvironment } from "./check-release-environment.mjs";
 
 const commandResult = function commandResult(command, args, { input, allowFailure = false } = {}) {
   const result = spawnSync(command, args, {
@@ -112,70 +111,6 @@ const status = function status(repository) {
   }
 
   console.log(JSON.stringify({ repository, release, workflows }, null, 2));
-};
-
-const setupCheck = function setupCheck(repository) {
-  for (const workflow of [
-    ".github/workflows/release-please.yml",
-    ".github/workflows/publish-release.yml",
-    ".github/workflows/post-release-evidence.yml",
-  ]) {
-    if (!fs.existsSync(path.join(root, workflow))) {
-      throw new Error(`${workflow} is missing`);
-    }
-  }
-
-  for (const [name, purpose] of [
-    ["RELEASE_PLEASE_APP_CLIENT_ID", "token creation"],
-    ["RELEASE_PLEASE_APP_ID", "release provenance"],
-  ]) {
-    const variable = ghJson(["api", `repos/${repository}/actions/variables/${name}`]);
-
-    if (variable.name !== name || !String(variable.value ?? "").trim()) {
-      throw new Error(`${name} repository variable for ${purpose} is missing`);
-    }
-  }
-
-  const secrets = ghJson([
-    "api",
-    "--paginate",
-    "--slurp",
-    `repos/${repository}/actions/secrets?per_page=100`,
-  ]).flatMap((page) => page?.secrets ?? []);
-
-  if (!secrets.some((secret) => secret.name === "RELEASE_PLEASE_APP_PRIVATE_KEY")) {
-    throw new Error("RELEASE_PLEASE_APP_PRIVATE_KEY repository secret is missing");
-  }
-
-  const labels = ghJson([
-    "api",
-    "--paginate",
-    "--slurp",
-    `repos/${repository}/labels?per_page=100`,
-  ]).flatMap((page) => (Array.isArray(page) ? page : []));
-
-  const missingLabels = missingReleasePleaseLifecycleLabels(labels);
-
-  if (missingLabels.length > 0) {
-    throw new Error(`Release Please lifecycle labels are missing: ${missingLabels.join(", ")}`);
-  }
-
-  const environmentErrors = validateReleaseEnvironment(
-    ghJson(["api", `repos/${repository}/environments/release`]),
-    ghJson(["api", `repos/${repository}/branches/main`]),
-    ghJson([
-      "api",
-      `repos/${repository}/environments/release/deployment-branch-policies?per_page=100`,
-    ]),
-  );
-
-  if (environmentErrors.length > 0) {
-    throw new Error(`Release environment preflight failed: ${environmentErrors.join("; ")}`);
-  }
-
-  console.log(
-    "Release setup is present: GitHub App client ID for token creation, numeric App ID for release provenance, private-key secret, Release Please lifecycle labels, required reviewer, a single custom main branch policy, protected main, and disabled admin bypass. Confirm the App installation still grants only Contents, Pull requests, and Issues write with no webhooks.",
-  );
 };
 
 const impact = function impact(argv) {
@@ -495,7 +430,7 @@ try {
     }
 
     case "setup-check": {
-      setupCheck(repository);
+      setupCheck(repository, { root, ghJson });
       break;
     }
 

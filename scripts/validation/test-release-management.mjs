@@ -2071,12 +2071,12 @@ assert.match(
 assert.match(managerScript, /JSON\.stringify\(assetNames\) !== JSON\.stringify\(required\)/);
 assert.match(managerScript, /tagIdentity\.annotated !== true/);
 assert.match(managerScript, /subject\?\.sourceRevision\?\.commit !== tagIdentity\.commit/);
-assert.match(managerScript, /\.github\/workflows\/publish-release\.yml/);
+assert.match(read("scripts/release/release-setup-check.mjs"), /\.github\/workflows\/publish-release\.yml/);
 assert.match(managerScript, /pending_deployments/);
-assert.match(managerScript, /repos\/\$\{repository\}\/labels\?per_page=100/);
-assert.match(managerScript, /Release Please lifecycle labels are missing/);
-assert.match(managerScript, /RELEASE_PLEASE_APP_CLIENT_ID", "token creation"/);
-assert.match(managerScript, /RELEASE_PLEASE_APP_ID", "release provenance"/);
+assert.match(read("scripts/release/release-setup-check.mjs"), /repos\/\$\{repository\}\/labels\?per_page=100/);
+assert.match(read("scripts/release/release-setup-check.mjs"), /Release Please lifecycle labels are missing/);
+assert.match(read("scripts/release/release-setup-check.mjs"), /RELEASE_PLEASE_APP_CLIENT_ID", "token creation"/);
+assert.match(read("scripts/release/release-setup-check.mjs"), /RELEASE_PLEASE_APP_ID", "release provenance"/);
 assert.match(read("scripts/release/release-completion-github.mjs"), /"--method", "GET"/);
 assert.doesNotMatch(
   read("scripts/release/release-completion-github.mjs"),
