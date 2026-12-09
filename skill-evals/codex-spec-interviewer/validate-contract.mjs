@@ -30,6 +30,7 @@ export const inspectTemplateRecords = (text, compact = false) => {
   const sections = [...text.matchAll(/^## (?<section>.+)$/gmu)].map(
     (match) => match.groups.section,
   );
+
   const opening = compact ? "Goal" : "Review at a glance";
 
   if (sections[0] !== opening) {
@@ -47,13 +48,12 @@ export const inspectTemplateRecords = (text, compact = false) => {
   return errors;
 };
 
-export function inspectPortableMetadata(data) {
-  return hostOnlyKeys
-    .filter((key) => Object.hasOwn(data, key))
-    .map((key) => `host-only frontmatter: ${key}`);
-}
+export const inspectPortableMetadata = (data) =>
+  hostOnlyKeys.flatMap((key) =>
+    Object.hasOwn(data, key) ? [`host-only frontmatter: ${key}`] : [],
+  );
 
-export function inspectCodexVisualContract(skill, adapter) {
+export const inspectCodexVisualContract = (skill, adapter) => {
   const errors = [];
 
   for (const [text, pattern, message] of [
@@ -71,9 +71,9 @@ export function inspectCodexVisualContract(skill, adapter) {
   }
 
   return errors;
-}
+};
 
-function inspectLifecycleContracts(root) {
+const inspectLifecycleContracts = (root) => {
   const errors = [];
 
   const lifecycles = hosts.map((host) => {
@@ -95,12 +95,12 @@ function inspectLifecycleContracts(root) {
   }
 
   return errors;
-}
+};
 
-export function validateInterviewerContracts(root) {
+export const validateInterviewerContracts = (root) => {
   const errors = inspectLifecycleContracts(root);
 
-  for (const host of hosts) {
+  const inspectHost = (host) => {
     const dir = path.join(root, "skills", `${host}-operations`, `${host}-spec-interviewer`);
     const rel = path.relative(root, dir);
     const skill = fs.readFileSync(path.join(dir, "SKILL.md"), "utf-8");
@@ -108,6 +108,7 @@ export function validateInterviewerContracts(root) {
     try {
       const metadata =
         load(skill.match(/^---\n(?<frontmatter>[\s\S]*?)\n---/u)?.groups.frontmatter ?? "") ?? {};
+
       errors.push(...inspectPortableMetadata(metadata).map((error) => `${rel}: ${error}`));
     } catch (error) {
       errors.push(`${rel}: invalid metadata: ${error.message}`);
@@ -118,7 +119,7 @@ export function validateInterviewerContracts(root) {
       errors.push(...inspectCodexVisualContract(skill, adapter).map((e) => `${rel}: ${e}`));
     }
 
-    for (const file of filesUnder(dir).filter((file) => file.endsWith(".md"))) {
+    for (const file of filesUnder(dir).filter((candidate) => candidate.endsWith(".md"))) {
       const text = fs.readFileSync(file, "utf-8");
       const fileRel = path.relative(root, file);
 
@@ -132,14 +133,18 @@ export function validateInterviewerContracts(root) {
 
       inspectLocalReferences(text, { file, fileRel, dir }, errors);
     }
+  };
+
+  for (const host of hosts) {
+    inspectHost(host);
   }
 
   inspectScenarioInventory(root, targetNames, errors);
 
   return errors;
-}
+};
 
-export function testInterviewerContractChecks() {
+export const testInterviewerContractChecks = () => {
   assert.ok(inspectCodexVisualContract("", "").length >= 7);
   assert.deepEqual(
     inspectCodexVisualContract(
@@ -182,4 +187,4 @@ export function testInterviewerContractChecks() {
   console.log(
     "Validated interviewer metadata/template fixtures; scenario inventory is not live behavioral proof.",
   );
-}
+};
