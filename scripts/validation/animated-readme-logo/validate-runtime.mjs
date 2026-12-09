@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+
+import {
+  removeAnchoredStageDirectory,
+  replaceOutputsAtomically,
+} from "../../../skills/engineering-workflows/animated-readme-logo/scripts/lib/transactional-output.mjs";
 
 import { checkDocumentation } from "./runtime-documentation.mjs";
 import { checkRecovery } from "./transaction-recovery.mjs";
@@ -14,6 +19,7 @@ import { checkBackupVerification } from "./transaction-backup-verification.mjs";
 import { checkPathIdentity } from "./transaction-path-identity.mjs";
 import { checkAnchoredRename } from "./transaction-anchored-rename.mjs";
 import { checkStageCleanup } from "./transaction-stage-cleanup.mjs";
+import { checkSnapshotBoundaries } from "./transaction-snapshot-boundaries.mjs";
 import { prepareExporter } from "./exporter-setup.mjs";
 import { checkSvgInputs } from "./exporter-svg-input.mjs";
 import { checkXmlContract } from "./exporter-xml-contract.mjs";
@@ -133,25 +139,11 @@ const isIncompleteRollback = (failure) =>
 
 const root = path.resolve(import.meta.dirname, "../../..");
 
-const publishedSkillRoot = path.join(root, "skills/engineering-workflows/animated-readme-logo");
-
-const skillRoot = [
-  publishedSkillRoot,
-  path.join(root, "incubator/skills/engineering-workflows/animated-readme-logo"),
-].find((candidate) => existsSync(candidate));
-
-if (!skillRoot) {
-  throw new Error("animated-readme-logo skill directory was not found");
-}
+const skillRoot = path.join(root, "skills/engineering-workflows/animated-readme-logo");
 
 const svgValidator = path.join(skillRoot, "scripts/validate_logo_svg.py");
 const animatedCli = path.join(skillRoot, "scripts/inspect-animated-image.mjs");
 const exporterCli = path.join(skillRoot, "scripts/export-readme-logo-animation.mjs");
-
-const { removeAnchoredStageDirectory, replaceOutputsAtomically } =
-  skillRoot === publishedSkillRoot
-    ? await import("../../../skills/engineering-workflows/animated-readme-logo/scripts/lib/transactional-output.mjs")
-    : await import("../../../incubator/skills/engineering-workflows/animated-readme-logo/scripts/lib/transactional-output.mjs");
 
 const auditCli = path.join(skillRoot, "scripts/audit-readme-logo-assets.mjs");
 const snippetCli = path.join(skillRoot, "scripts/generate-readme-logo-snippet.mjs");
@@ -197,6 +189,7 @@ try {
   checkPathIdentity(context);
   checkAnchoredRename(context);
   checkStageCleanup(context);
+  checkSnapshotBoundaries(context);
   prepareExporter(context);
   checkSvgInputs(context);
   checkXmlContract(context);

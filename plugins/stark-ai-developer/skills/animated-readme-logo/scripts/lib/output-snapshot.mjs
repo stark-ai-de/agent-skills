@@ -3,7 +3,7 @@ import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from "
 
 const MAX_TRANSACTIONAL_OUTPUT_BYTES = 128 * 1024 * 1024;
 
-const regularFileStats = function regularFileStats(stats) {
+export const regularFileStats = function regularFileStats(stats) {
   if (stats.isSymbolicLink?.() || !stats.isFile()) {
     throw new Error("transactional outputs and backups must remain regular files");
   }
@@ -11,11 +11,11 @@ const regularFileStats = function regularFileStats(stats) {
   return stats;
 };
 
-const statIdentity = function statIdentity(stats) {
+export const statIdentity = function statIdentity(stats) {
   return { dev: stats.dev, ino: stats.ino };
 };
 
-const sameIdentity = function sameIdentity(left, right) {
+export const sameIdentity = function sameIdentity(left, right) {
   return left.dev === right.dev && left.ino === right.ino;
 };
 
@@ -51,7 +51,7 @@ const readDescriptorBounded = function readDescriptorBounded(descriptor) {
   }
 };
 
-export const captureOutputSnapshot = function captureOutputSnapshot(file) {
+export const nativeRegularFileSnapshot = function nativeRegularFileSnapshot(file) {
   const pathStats = regularFileStats(lstatSync(file));
 
   const flags = process.platform === "win32" ? 0 : (constants.O_NOFOLLOW ?? 0);
@@ -91,30 +91,6 @@ export const captureOutputSnapshot = function captureOutputSnapshot(file) {
       closeSync(descriptor);
     }
   }
-};
-
-export const regularFileSnapshot = function regularFileSnapshot(operations, file) {
-  if (Object.prototype.isPrototypeOf.call(Function.prototype, operations.snapshotRegularFileSync)) {
-    return operations.snapshotRegularFileSync(file);
-  }
-
-  const before = regularFileStats(operations.lstatSync(file));
-  const bytes = operations.readFileSync(file);
-  const after = regularFileStats(operations.lstatSync(file));
-  const beforeIdentity = statIdentity(before);
-
-  if (
-    !sameIdentity(beforeIdentity, statIdentity(after)) ||
-    (after.size !== undefined && bytes.length !== after.size)
-  ) {
-    throw new Error("regular file changed while its content was being read");
-  }
-
-  return {
-    ...beforeIdentity,
-    size: bytes.length,
-    digest: createHash("sha256").update(bytes).digest("hex"),
-  };
 };
 
 export const sameSnapshot = function sameSnapshot(left, right) {

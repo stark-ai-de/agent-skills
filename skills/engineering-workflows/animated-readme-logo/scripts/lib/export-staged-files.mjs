@@ -5,7 +5,7 @@ import { renderAnimatedGif } from "./export-ffmpeg.mjs";
 import { assertOutputParentStable } from "./export-output-directories.mjs";
 import { sanitizeAndValidatePng } from "./static-png.mjs";
 import { strictlyInspectStaticPng, validateAnimatedGif } from "./export-image-validation.mjs";
-import { captureOutputSnapshot } from "./output-snapshot.mjs";
+import { nativeRegularFileSnapshot as captureOutputSnapshot } from "./output-snapshot.mjs";
 
 const stagedPaths = function stagedPaths(config, stages) {
   const { staticOutputParent, animatedOutputParent, staticStage, animatedStage } = stages;

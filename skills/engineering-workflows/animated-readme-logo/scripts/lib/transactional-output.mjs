@@ -1,4 +1,4 @@
-import { captureOutputSnapshot, regularFileSnapshot, sameSnapshot } from "./output-snapshot.mjs";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   linkSync,
@@ -10,6 +10,13 @@ import {
 } from "node:fs";
 import nodePath from "node:path";
 import { nativeDirectoryChainSnapshot } from "./export-directory-handles.mjs";
+import {
+  nativeRegularFileSnapshot,
+  regularFileStats,
+  sameIdentity,
+  sameSnapshot,
+  statIdentity,
+} from "./output-snapshot.mjs";
 
 export class TransactionalOutputError extends Error {
   constructor(code, message, { category = "io", preserveStageDirectories = false } = {}) {
@@ -21,6 +28,10 @@ export class TransactionalOutputError extends Error {
   }
 }
 
+const digest = function digest(bytes) {
+  return createHash("sha256").update(bytes).digest("hex");
+};
+
 const defaultOperations = Object.freeze({
   existsSync,
   linkSync,
@@ -29,14 +40,35 @@ const defaultOperations = Object.freeze({
   renameSync,
   rmSync,
   snapshotDirectoryChainSync: nativeDirectoryChainSnapshot,
-  snapshotRegularFileSync: captureOutputSnapshot,
+  snapshotRegularFileSync: nativeRegularFileSnapshot,
 });
 
+const regularFileSnapshot = function regularFileSnapshot(operations, file) {
+  if (typeof operations.snapshotRegularFileSync === "function") {
+    return operations.snapshotRegularFileSync(file);
+  }
+
+  const before = regularFileStats(operations.lstatSync(file));
+  const bytes = operations.readFileSync(file);
+  const after = regularFileStats(operations.lstatSync(file));
+  const beforeIdentity = statIdentity(before);
+
+  if (
+    !sameIdentity(beforeIdentity, statIdentity(after)) ||
+    (typeof after.size === "number" && bytes.length !== after.size)
+  ) {
+    throw new Error("regular file changed while its content was being read");
+  }
+
+  return {
+    ...beforeIdentity,
+    size: bytes.length,
+    digest: digest(bytes),
+  };
+};
+
 const directoryChainSnapshot = function directoryChainSnapshot(operations, directory) {
-  return Object.prototype.isPrototypeOf.call(
-    Function.prototype,
-    operations.snapshotDirectoryChainSync,
-  )
+  return typeof operations.snapshotDirectoryChainSync === "function"
     ? operations.snapshotDirectoryChainSync(directory)
     : null;
 };
