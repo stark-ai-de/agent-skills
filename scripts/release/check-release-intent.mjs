@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process";
+import { changedFiles, git, readGitFile, readTargetFile } from "./release-intent-inputs.mjs";
 import fs from "node:fs";
-import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
   compareSemver,
@@ -15,12 +14,12 @@ import {
   removeChangelogReleaseSection,
   splitChangelogSections,
 } from "../lib/release-changelog.mjs";
+import { GENERATED_RELEASE_FILES } from "../lib/release-please.mjs";
 import {
-  GENERATED_RELEASE_FILES,
-} from "../lib/release-please.mjs";
-import { automatedReleaseVersionSupported, FIRST_AUTOMATED_RELEASE_VERSION } from "../lib/release-please-version.mjs";
+  automatedReleaseVersionSupported,
+  FIRST_AUTOMATED_RELEASE_VERSION,
+} from "../lib/release-please-version.mjs";
 
-const root = process.cwd();
 const semverPattern = /^\d+\.\d+\.\d+$/;
 
 function parseArgs(argv) {
@@ -43,53 +42,6 @@ function parseArgs(argv) {
   }
 
   return args;
-}
-
-function git(args, allowFailure = false) {
-  try {
-    return execFileSync("git", args, {
-      cwd: root,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    }).trimEnd();
-  } catch (error) {
-    if (allowFailure) return null;
-    throw error;
-  }
-}
-
-function readCurrentFile(file) {
-  const full = path.join(root, file);
-
-  return fs.existsSync(full) ? fs.readFileSync(full, "utf8") : null;
-}
-
-function readGitFile(ref, file) {
-  try {
-    return execFileSync("git", ["show", `${ref}:${file}`], {
-      cwd: root,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-  } catch {
-    return null;
-  }
-}
-
-function readTargetFile(file, headRef) {
-  return headRef ? readGitFile(headRef, file) : readCurrentFile(file);
-}
-
-function changedFiles(baseRef, headRef) {
-  const args = ["diff", "--name-only", "--no-renames", "--diff-filter=ACDMRT", baseRef];
-
-  if (headRef) args.push(headRef);
-
-  return git(args)
-    .split("\n")
-    .map((file) => file.trim())
-    .filter(Boolean)
-    .sort();
 }
 
 function jsonValue(text, selector) {
