@@ -31,6 +31,18 @@ const readCredentialFile = function readCredentialFile(env) {
   }
 };
 
+const validateCredential = (value, source) => {
+  if (!isPrimitiveString(value) || !value.trim()) {
+    return { source, reason: "credential-missing" };
+  }
+
+  const key = value.trim();
+
+  return Buffer.byteLength(key) > 4096 || /\s/u.test(key)
+    ? { source, reason: "credential-invalid" }
+    : { source, key };
+};
+
 // Never include key material or user-specific file paths in diagnostics.
 export const credential = function credential(env = process.env) {
   let source = null;
@@ -53,13 +65,5 @@ export const credential = function credential(env = process.env) {
     ({ key } = result);
   }
 
-  if (!isPrimitiveString(key) || !key.trim()) {
-    return { source, reason: "credential-missing" };
-  }
-
-  key = key.trim();
-
-  return Buffer.byteLength(key) > 4096 || /\s/u.test(key)
-    ? { source, reason: "credential-invalid" }
-    : { source, key };
+  return validateCredential(key, source);
 };
