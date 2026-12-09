@@ -16,14 +16,13 @@ import {
 import fs from "node:fs";
 import path from "node:path";
 
-import { decodeBase64 } from "./lib/drawio-base64.mjs";
+import { decodeEmbeddedImage } from "./lib/embedded-image-data.mjs";
 import { validatePngBuffer } from "./lib/render-png.mjs";
 import { parseSvgTree, visitSvgReference } from "./lib/embedded-svg-tree.mjs";
 import { extractModels } from "./lib/drawio-models.mjs";
 import { parseCells } from "./lib/drawio-cells.mjs";
 import { inspectEdge } from "./lib/drawio-segment-clipping.mjs";
 
-const MAX_EMBEDDED_IMAGE_BYTES = 2 * 1024 * 1024;
 const MAX_EMBEDDED_PNG_DIMENSION = 32_768;
 const MAX_EMBEDDED_PNG_DECODED_BYTES = 64 * 1024 * 1024;
 
@@ -57,46 +56,6 @@ const SVG_DIMENSIONS = new Map([
   ["circle", ["r"]],
   ["ellipse", ["rx", "ry"]],
 ]);
-
-const decodeEmbeddedImage = function decodeEmbeddedImage(source) {
-  const match = source.match(
-    /^data:image\/(?<format>svg\+xml|png)(?<base64>;base64)?,(?<payload>.+)$/isu,
-  );
-
-  if (!match) {
-    return null;
-  }
-
-  const mediaType = match[1].toLowerCase();
-  const { payload } = match.groups;
-  let data = null;
-
-  try {
-    if (match[2]) {
-      data = decodeBase64(payload);
-    } else if (/%[0-9A-Fa-f]{2}/u.test(payload)) {
-      const chunks = payload.match(/%[0-9A-Fa-f]{2}|[^%]+|%/gu);
-
-      data = Buffer.concat(
-        chunks.map((chunk) =>
-          chunk.startsWith("%") && chunk.length === 3
-            ? Buffer.from([Number.parseInt(chunk.slice(1), 16)])
-            : Buffer.from(chunk, "utf-8"),
-        ),
-      );
-    } else if (mediaType === "svg+xml" && payload.trimStart().startsWith("<")) {
-      data = Buffer.from(payload, "utf-8");
-    } else {
-      data = decodeBase64(payload);
-    }
-  } catch {
-    return null;
-  }
-
-  return data && data.length > 0 && data.length <= MAX_EMBEDDED_IMAGE_BYTES
-    ? { mediaType, data }
-    : null;
-};
 
 const SVG_PATH_ARITY = new Map([
   ["m", 2],
