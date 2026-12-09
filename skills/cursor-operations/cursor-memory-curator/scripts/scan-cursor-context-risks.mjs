@@ -61,9 +61,17 @@ const parseArgs = function parseArgs() {
   };
 
   const valueOptions = new Map([
-    ["--repo", ["repo", "a path"]],
-    ["--memory-bank", ["memoryBanks", "a path"]],
-    ["--max-findings", ["maxFindings", "a positive integer"]],
+    ["--repo", ["a path", (value) => { options.repo = value; }]],
+    ["--memory-bank", ["a path", (value) => options.memoryBanks.push(value)]],
+    ["--max-findings", ["a positive integer", (value) => {
+      const count = Number(/^[+-]?[0-9]+/u.exec(value.trimStart())?.[0]);
+
+      if (!Number.isSafeInteger(count) || count < 1) {
+        fail("--max-findings requires a positive integer.");
+      }
+
+      options.maxFindings = count;
+    }]],
   ]);
 
   const flagOptions = new Map([
@@ -95,24 +103,14 @@ const parseArgs = function parseArgs() {
       fail(`unknown argument: ${arg}`);
     }
 
-    const [key, expected] = option;
+    const [expected, setValue] = option;
     const value = args[i + 1];
 
     if (!value) {
       fail(`${arg} requires ${expected}.`);
     }
 
-    if (key === "memoryBanks") {
-      options.memoryBanks.push(value);
-    } else if (key === "maxFindings") {
-      options.maxFindings = Number(/^[+-]?[0-9]+/u.exec(value.trimStart())?.[0]);
-
-      if (!Number.isSafeInteger(options.maxFindings) || options.maxFindings < 1) {
-        fail("--max-findings requires a positive integer.");
-      }
-    } else {
-      options.repo = value;
-    }
+    setValue(value);
 
     i += 1;
   }
