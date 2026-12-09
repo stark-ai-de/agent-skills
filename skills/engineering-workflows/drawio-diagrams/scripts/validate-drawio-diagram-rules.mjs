@@ -6,10 +6,8 @@ import {
   svgPointsHaveArea,
 } from "./lib/embedded-svg-points.mjs";
 import {
-  SPLIT_SVG_DATA_URI_RE,
-  hasComponentIcon,
+  checkVertexIcons,
   isDecorativeEdge,
-  isImageCell,
 } from "./lib/diagram-icon-rules.mjs";
 import {
   svgLocalName,
@@ -444,32 +442,8 @@ const validatePage = function validatePage(page) {
       }
     }
 
-    if (cell.attrs.vertex === "1" && isImageCell(cell)) {
-      if (SPLIT_SVG_DATA_URI_RE.test(cell.attrs.style || "")) {
-        warnings.push(
-          `WARN  [${cellRef(page, id)}] SVG data URI uses a ;base64 style delimiter; use percent-encoded SVG or draw.io's marker-less base64 form so the icon is not truncated`,
-        );
-      }
-
-      const hasFixedAspect = ["aspect=fixed", "imageAspect=1", "dataRole=decorative-image"].some(
-        (marker) => (cell.attrs.style || "").includes(marker),
-      );
-
-      if (!hasFixedAspect) {
-        errors.push(
-          `ERROR [${cellRef(page, id)}] image/logo missing aspect=fixed or imageAspect=1; logos must preserve their original aspect ratio`,
-        );
-      }
-    }
-
-    if (
-      cell.attrs.vertex === "1" &&
-      cell.style.dataRole === "component" &&
-      !hasComponentIcon(cell, cells, isValidEmbeddedImage)
-    ) {
-      warnings.push(
-        `WARN  [${cellRef(page, id)}] component has no icon/logo; use an icon-like native/service shape or add a dataRole=icon child`,
-      );
+    if (cell.attrs.vertex === "1") {
+      checkVertexIcons(cell, { cells, reference: cellRef(page, id), isValidEmbeddedImage }, { errors, warnings });
     }
   }
 

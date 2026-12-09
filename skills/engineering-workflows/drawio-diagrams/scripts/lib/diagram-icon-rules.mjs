@@ -105,3 +105,32 @@ export const isDecorativeEdge = function isDecorativeEdge(cell) {
     ["decorative", "legend"].some((marker) => value.includes(marker))
   );
 };
+
+export const checkVertexIcons = (cell, { cells, reference, isValidEmbeddedImage }, { errors, warnings }) => {
+  if (isImageCell(cell)) {
+    if (SPLIT_SVG_DATA_URI_RE.test(cell.attrs.style || "")) {
+      warnings.push(
+        `WARN  [${reference}] SVG data URI uses a ;base64 style delimiter; use percent-encoded SVG or draw.io's marker-less base64 form so the icon is not truncated`,
+      );
+    }
+
+    const hasFixedAspect = ["aspect=fixed", "imageAspect=1", "dataRole=decorative-image"].some(
+      (marker) => (cell.attrs.style || "").includes(marker),
+    );
+
+    if (!hasFixedAspect) {
+      errors.push(
+        `ERROR [${reference}] image/logo missing aspect=fixed or imageAspect=1; logos must preserve their original aspect ratio`,
+      );
+    }
+  }
+
+  if (
+    cell.style.dataRole === "component" &&
+    !hasComponentIcon(cell, cells, isValidEmbeddedImage)
+  ) {
+    warnings.push(
+      `WARN  [${reference}] component has no icon/logo; use an icon-like native/service shape or add a dataRole=icon child`,
+    );
+  }
+};
