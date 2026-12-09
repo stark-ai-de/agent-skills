@@ -1,73 +1,57 @@
-const escapedCharacter = (expression, index) => {
-  if (index === expression.length) {
-    throw new Error("unfinished shell escape");
+// Package scripts use a small, static shell grammar. Tokenize quoted and escaped
+// segments before interpreting unquoted separators.
+const shellTokens = /(?<escape>\\[^])|(?<single>'[^']*')|(?<double>"(?:\\[^]|[^"\\])*")|(?<separator>[;|&\n])|(?<space>\s)|(?<bare>[^\s;|&'"\\$`()<>]+)|(?<invalid>[^])/gu;
+
+const decodedToken = ({ escape, single, double, bare, invalid }) => {
+  if (invalid) {
+    const errors = {
+      "\\": "unfinished shell escape",
+      "'": "unfinished shell quote",
+      '"': "unfinished shell quote",
+    };
+
+    throw new Error(errors[invalid] ?? "unsupported shell syntax has no statically selected runtime");
   }
 
-  return expression[index];
-};
+  if (double !== undefined) {
+    return double.slice(1, -1).replaceAll(/\\(?<escaped>[^])|(?<dynamic>[$`])/gu, (_, escaped) => {
+      if (escaped === undefined) {
+        throw new Error("dynamic shell expansion has no statically selected runtime");
+      }
 
-const quotedCharacter = (character, quote) => {
-  if (quote === '"' && /[$`]/u.test(character)) {
-    throw new Error("dynamic shell expansion has no statically selected runtime");
+      return escaped;
+    });
   }
 
-  return character;
+  return (escape ?? single?.slice(0, -1))?.slice(1) ?? bare;
 };
 
-// Package scripts use a small, static shell grammar. Reject syntax we cannot
-// classify instead of attributing every child command to its shell wrapper.
-const shellCommands = function shellCommands(expression) {
+const shellCommands = (expression) => {
   const commands = [];
   let words = [];
-  let word = "";
-  let started = false;
-  let quote = null;
+  let word;
 
-  const finishWord = (endCommand = false) => {
-    if (started) {
+  const finish = (separator) => {
+    if (word !== undefined) {
       words.push(word);
+      word = undefined;
     }
 
-    word = "";
-    started = false;
-
-    if (endCommand && words.length) {
+    if (separator && words.length) {
       commands.push(words);
       words = [];
     }
   };
 
-  for (let index = 0; index < expression.length; index += 1) {
-    const character = expression[index];
-
-    if (character === "\\" && quote !== "'") {
-      index += 1;
-      word += escapedCharacter(expression, index);
-      started = true;
-    } else if (character === quote) {
-      quote = null;
-    } else if (quote) {
-      word += quotedCharacter(character, quote);
-    } else if (character === '"' || character === "'") {
-      quote = character;
-      started = true;
-    } else if (/[;|&\n]/u.test(character)) {
-      finishWord(true);
-    } else if (/\s/u.test(character)) {
-      finishWord();
-    } else if (/[$`()<>]/u.test(character)) {
-      throw new Error("unsupported shell syntax has no statically selected runtime");
+  for (const { groups } of expression.matchAll(shellTokens)) {
+    if (groups.separator || groups.space) {
+      finish(groups.separator);
     } else {
-      word += character;
-      started = true;
+      word = `${word ?? ""}${decodedToken(groups)}`;
     }
   }
 
-  if (quote) {
-    throw new Error("unfinished shell quote");
-  }
-
-  finishWord(true);
+  finish(true);
 
   if (!commands.length) {
     throw new Error("empty shell expression");
@@ -85,46 +69,45 @@ const runtimeByExecutable = new Map([
   ["oxlint", () => "native"],
 ]);
 
-export const packageCommandRuntimes = function packageCommandRuntimes(expression, scripts) {
-  const runtimes = new Set();
+const commandRuntimes = (words, scripts) => {
+  const firstCommand = words.findIndex((word) => !/^[A-Za-z_][A-Za-z0-9_]*=/u.test(word));
+  const command = firstCommand === -1 ? [] : words.slice(firstCommand);
+  const [executable, option] = command;
 
-  for (const words of shellCommands(expression)) {
-    while (/^[A-Za-z_][A-Za-z0-9_]*=/u.test(words[0] ?? "")) {
-      words.shift();
-    }
+  if (executable === "bun") {
+    const bunArguments = command.slice(option === "--bun" ? 2 : 1);
 
-    const [executable, option] = words;
-    const bunArguments = words.slice(option === "--bun" ? 2 : 1);
-
-    if (executable === "bun" && bunArguments[0] === "exec") {
+    if (bunArguments[0] === "exec") {
       if (bunArguments.length !== 2) {
         throw new Error("bun exec requires one static expression");
       }
 
-      runtimes.add("bun");
-
-      for (const runtime of packageCommandRuntimes(bunArguments[1], scripts)) {
-        runtimes.add(runtime);
-      }
-
-      continue;
-    }
-
-    const runtime = runtimeByExecutable.get(executable)?.(...words.slice(1));
-
-    if (runtime) {
-      runtimes.add(runtime);
-      continue;
-    }
-
-    // Referenced scripts are discovered separately under their owning boundary.
-    if (executable !== "pnpm" || option !== "run" || !Object.hasOwn(scripts, words[2])) {
-      throw new Error(`unclassified runtime command: ${words.join(" ")}`);
+      return ["bun", ...packageCommandRuntimes(bunArguments[1], scripts)];
     }
   }
 
-  return [...runtimes];
+  return directCommandRuntimes(command, scripts);
 };
+
+const directCommandRuntimes = (command, scripts) => {
+  const [executable, option, argument] = command;
+  const runtime = runtimeByExecutable.get(executable)?.(...command.slice(1));
+
+  if (runtime) {
+    return [runtime];
+  }
+
+  // Referenced scripts are discovered separately under their owning boundary.
+  if (executable === "pnpm" && option === "run" && Object.hasOwn(scripts, argument)) {
+    return [];
+  }
+
+  throw new Error(`unclassified runtime command: ${command.join(" ")}`);
+};
+
+export const packageCommandRuntimes = (expression, scripts) => [
+  ...new Set(shellCommands(expression).flatMap((words) => commandRuntimes(words, scripts))),
+];
 
 export const runtimeAlignmentErrors = function runtimeAlignmentErrors(boundaries, occurrences) {
   const owners = new Map();
