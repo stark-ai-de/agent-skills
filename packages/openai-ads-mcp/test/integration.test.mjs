@@ -525,9 +525,17 @@ test(
     try {
       await openResponses(call, [app, second], open);
 
-      for (let attempt = 0; pending.length < 6 && attempt < 100; attempt += 1) {
+      const waitForPending = async (remaining = 100) => {
+        if (pending.length >= 6 || remaining === 0) {
+          return;
+        }
+
         await waitForTimeout(10);
-      }
+
+        return waitForPending(remaining - 1);
+      };
+
+      await waitForPending();
 
       const pendingCount = pending.length;
       const { status } = await call(second);
