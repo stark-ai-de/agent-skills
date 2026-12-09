@@ -118,25 +118,14 @@ const PNG_CHUNK_HANDLERS = new Map(
     },
 
     PLTE({ length }, state) {
-      checkPalette(length, {
-        seenPlte: state.seenPlte,
-        seenIdat: state.seenIdat,
-        colorType: state.colorType,
-        bitDepth: state.bitDepth,
-      });
+      checkPalette(length, state);
 
       state.paletteEntries = length / 3;
       state.seenPlte = true;
     },
 
     tRNS({ length }, state) {
-      checkTransparency(length, {
-        seenTrns: state.seenTrns,
-        seenIdat: state.seenIdat,
-        colorType: state.colorType,
-        seenPlte: state.seenPlte,
-        paletteEntries: state.paletteEntries,
-      });
+      checkTransparency(length, state);
 
       state.seenTrns = true;
     },
@@ -160,27 +149,9 @@ const PNG_CHUNK_HANDLERS = new Map(
     },
 
     fcTL({ data }, state, { limits }) {
-      checkFrameOrder(
-        data,
-        {
-          seenActl: state.seenActl,
-          frameCount: state.frameCount,
-          currentFrameHasData: state.currentFrameHasData,
-          expectedSequence: state.expectedSequence,
-        },
-        limits,
-      );
+      checkFrameOrder(data, state, limits);
       state.expectedSequence += 1;
-      checkFrameBounds(
-        data,
-        {
-          width: state.width,
-          height: state.height,
-          frameCount: state.frameCount,
-          seenIdat: state.seenIdat,
-        },
-        limits,
-      );
+      checkFrameBounds(data, state, limits);
 
       state.frameCount += 1;
       state.currentFrameHasData = false;
