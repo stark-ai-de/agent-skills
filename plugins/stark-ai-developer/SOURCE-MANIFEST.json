@@ -2451,10 +2451,10 @@
       "sha256": "1cdfd11102f828862c459c0841f061ba2f0d08f8fa756ee05fbe8e33466364e1"
     },
     {
-      "byteLength": 7493,
+      "byteLength": 7528,
       "mode": "0644",
       "path": "skills/codex-memory-curator/scripts/scan-memory-risks.mjs",
-      "sha256": "6989804377e9902e52fe1e445385d8b33d5179a3b0a43966e9f00a4829308e83"
+      "sha256": "cc2525b5466769b1edf36299a1a3d0a7b4f14dfec0c0d0226922975f4aa194c5"
     },
     {
       "byteLength": 2490,
@@ -4263,5 +4263,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "97aebfa78cbc9a1fcf12a6fdf5a2b8d807c89dc92b4f5d129f7e2d57e0348f12"
+  "treeHash": "eaeab3b00c4eab39a90ee324811ff888d5e41f360495a4974675b18271a80b15"
 }

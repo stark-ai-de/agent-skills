@@ -29,11 +29,11 @@ const redact = function redact(line) {
       /(?<prefix>\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential|private key)\b[^`'"]{0,60}[`'"])[^`'"]+(?<closingQuote>[`'"])/gi,
       "$<prefix>[REDACTED]$<closingQuote>",
     )
-    .replaceAll(/-----BEGIN [^-]*PRIVATE KEY-----/gi, "[REDACTED_PRIVATE_KEY_BEGIN]")
-    .replaceAll(/-----END [^-]*PRIVATE KEY-----/gi, "[REDACTED_PRIVATE_KEY_END]")
-    .replaceAll(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[REDACTED_EMAIL]")
-    .replaceAll(/(?<prefix>\/home\/)[^\s`'"]+/gi, "$<prefix>[REDACTED_PATH]")
-    .replaceAll(/(?<prefix>\/Users\/)[^\s`'"]+/gi, "$<prefix>[REDACTED_PATH]");
+    .replaceAll(/(?i:-----BEGIN [^-]*PRIVATE )[Kk](?i:EY-----)/gu, "[REDACTED_PRIVATE_KEY_BEGIN]")
+    .replaceAll(/(?i:-----END [^-]*PRIVATE )[Kk](?i:EY-----)/gu, "[REDACTED_PRIVATE_KEY_END]")
+    .replaceAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/gu, "[REDACTED_EMAIL]")
+    .replaceAll(/(?<prefix>\/(?i:home)\/)[^\s`'"]+/gu, "$<prefix>[REDACTED_PATH]")
+    .replaceAll(/(?<prefix>\/(?i:User)[Ss]\/)[^\s`'"]+/gu, "$<prefix>[REDACTED_PATH]");
 };
 
 const trimLine = function trimLine(line) {
