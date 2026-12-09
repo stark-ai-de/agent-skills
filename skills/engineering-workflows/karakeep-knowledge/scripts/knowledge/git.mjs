@@ -76,6 +76,7 @@ export const localFingerprints = async function localFingerprints(root, p) {
   const files = [...new Set(listed.split("\0").filter(Boolean))];
 
   const selected = files.filter((file) => eligible(p, file)).toSorted();
+
   const entries = await Array.fromAsync(selected, async (file) => {
     const full = path.join(root, file);
 
@@ -151,6 +152,7 @@ const canonicalDocuments = async function canonicalDocuments(root, p, revision) 
       "source_size",
       "Canonical document exceeds the configured content bound.",
     );
+
     return {
       key: identity("document", p.repo.id, file, "canonical"),
       kind: "document",

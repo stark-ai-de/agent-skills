@@ -402,17 +402,15 @@ export const check = async function check({ repo, config = defaultConfig() }) {
 
   const remotes = new Map(remoteEntries);
   const remoteUrls = new Set(remotes.values());
-  const candidates = [];
 
-  for (const entry of descriptor.projects) {
+  const matches = await Array.fromAsync(descriptor.projects, async (entry) => {
     object(entry, ["remote", "policy"]);
     string(entry.remote);
     string(entry.policy);
-    // Unrelated stale policies must not block collection reads in this repository.
-    // A matching missing/invalid policy remains an error, never a silent opt-out.
 
+    // Ignore stale policies for unrelated repositories. Matching policies must be valid.
     if (!remoteUrls.has(entry.remote)) {
-      continue;
+      return null;
     }
 
     const { policy: project } = await loadPolicy(entry.policy);
@@ -421,12 +419,13 @@ export const check = async function check({ repo, config = defaultConfig() }) {
       "config",
       "Project descriptor and policy source identity differ.",
     );
-    const remote = remotes.get(project.repo.remoteName);
 
-    if (entry.remote === remote) {
-      candidates.push({ ...entry, loadedPolicy: project });
-    }
-  }
+    return entry.remote === remotes.get(project.repo.remoteName)
+      ? { ...entry, loadedPolicy: project }
+      : null;
+  });
+
+  const candidates = matches.filter(Boolean);
 
   requireThat(candidates.length <= 1, "config", "Multiple project policies match the repository.");
 
