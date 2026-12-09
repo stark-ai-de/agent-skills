@@ -218,12 +218,12 @@ test("key verification failures never echo secrets; repeated failures are limite
   const f = await fixture(t);
   const first = await start(f.auth);
 
-  for (let i = 0; i < 5; i += 1) {
+  await Array.fromAsync({ length: 5 }, async () => {
     const failed = await consent(f.auth, first, { api_key: "invalid-secret-in-input" });
     assert.equal(failed.response.status, 401);
     assert.equal(failed.html.includes("invalid-secret-in-input"), false);
     assert.equal(failed.html.includes("sensitive upstream"), false);
-  }
+  });
 
   const limited = await consent(f.auth, first);
   assert.equal(limited.response.status, 429);
