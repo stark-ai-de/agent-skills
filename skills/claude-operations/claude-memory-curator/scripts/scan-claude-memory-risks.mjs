@@ -16,24 +16,24 @@ import { categoriesFor } from "./scan-risk-lines.mjs";
 // helpers retain their existing migration allowance at this entrypoint.
 function redact(line) {
   return line
-    .replaceAll(/(https?:\/\/)[^/\s:@]+:[^/\s@]+@/gi, "$1[REDACTED]@")
+    .replaceAll(/(?<prefix>https?:\/\/)[^/\s:@]+:[^/\s@]+@/gi, "$<prefix>[REDACTED]@")
     .replaceAll(
-      /\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b(\s*[:=]\s*)(["']?)[^"',\s]+(["']?)/gi,
-      "$1$2$3[REDACTED]$4",
+      /\b(?<key>api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b(?<separator>\s*[:=]\s*)(?<openingQuote>["']?)[^"',\s]+(?<closingQuote>["']?)/gi,
+      "$<key>$<separator>$<openingQuote>[REDACTED]$<closingQuote>",
     )
     .replaceAll(
-      /(\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b[^`'":=]{0,80}\b(?:is|was)\s+)([`'"]?)[^`'"\s.,;]+([`'"]?)/gi,
-      "$1$2[REDACTED]$3",
+      /(?<prefix>\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b[^`'":=]{0,80}\b(?:is|was)\s+)(?<openingQuote>[`'"]?)[^`'"\s.,;]+(?<closingQuote>[`'"]?)/gi,
+      "$<prefix>$<openingQuote>[REDACTED]$<closingQuote>",
     )
     .replaceAll(
-      /(\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential|private key)\b[^`'"]{0,60}[`'"])[^`'"]+([`'"])/gi,
-      "$1[REDACTED]$2",
+      /(?<prefix>\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential|private key)\b[^`'"]{0,60}[`'"])[^`'"]+(?<closingQuote>[`'"])/gi,
+      "$<prefix>[REDACTED]$<closingQuote>",
     )
     .replaceAll(/-----BEGIN [^-]*PRIVATE KEY-----/gi, "[REDACTED_PRIVATE_KEY_BEGIN]")
     .replaceAll(/-----END [^-]*PRIVATE KEY-----/gi, "[REDACTED_PRIVATE_KEY_END]")
     .replaceAll(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[REDACTED_EMAIL]")
-    .replaceAll(/(\/home\/)[^\s`'"]+/gi, "$1[REDACTED_PATH]")
-    .replaceAll(/(\/Users\/)[^\s`'"]+/gi, "$1[REDACTED_PATH]");
+    .replaceAll(/(?<prefix>\/home\/)[^\s`'"]+/gi, "$<prefix>[REDACTED_PATH]")
+    .replaceAll(/(?<prefix>\/Users\/)[^\s`'"]+/gi, "$<prefix>[REDACTED_PATH]");
 }
 
 function trimLine(line) {
