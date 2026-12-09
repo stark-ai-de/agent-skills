@@ -1,4 +1,4 @@
-import { finalizeRanking, validateRankingRecords, validateRankingUsage } from "./ranking-result.mjs";
+import { createRankingResult, finalizeRanking, validateRankingErrors, validateRankingRecords, validateRankingUsage } from "./ranking-result.mjs";
 import { isNonnegativeInteger, cancelBody, readResponseWithUsage, retryDelay } from "./response-body.mjs";
 import { setTimeout as delay } from "node:timers/promises";
 import { MODEL, requestBody } from "./request-body.mjs";
@@ -16,17 +16,6 @@ const RELATIONS = {
   uncertain:
     "The excerpt does not provide enough context to decide whether it relies on the old behavior.",
 };
-
-const RANKING_ERROR_REASONS = new Set([
-  "missing-or-invalid-key",
-  "sensitive-payload",
-  "retry-window-exceeds-budget",
-  "provider-busy",
-  "provider-error",
-  "transport-or-response-error",
-  "request-budget",
-  "snapshot-changed",
-]);
 
 const validateJudgment = function validateJudgment(relation, probabilities, confidence) {
   requireValue(Object.hasOwn(RELATIONS, relation), "Invalid provider answer");
@@ -78,15 +67,7 @@ export const validateRanking = function validateRanking(packet, result) {
     "Invalid ranking coverage",
   );
 
-  for (const error of result.errors) {
-    requireValue(
-      error &&
-        RANKING_ERROR_REASONS.has(error.reason) &&
-        (error.status === undefined ||
-          (Number.isInteger(error.status) && error.status >= 400 && error.status <= 599)),
-      "Invalid ranking error",
-    );
-  }
+  validateRankingErrors(result.errors);
 
   requireValue(
     (result.status === "ranked") === (coverage.pendingPairs === 0 && result.errors.length === 0),
@@ -211,28 +192,7 @@ const executeRanking = async function executeRanking(packet, options = {}) {
   const requests = buildRequests(packet);
   const apiKey = options.apiKey ?? process.env.TYPESAFE_API_KEY;
 
-  const result = {
-    schemaVersion: 1,
-    packetDigest: digest(packet),
-    snapshotDigest: packet.snapshot.digest,
-    model: MODEL,
-    status: "incomplete",
-    records: [],
-    errors: [],
-    coverage: {
-      plannedPairs: packet.candidates.length * packet.contracts.length,
-      evaluatedPairs: 0,
-      pendingPairs: packet.candidates.length * packet.contracts.length,
-    },
-    usage: {
-      attempts: 0,
-      inputTokens: 0,
-      outputTokens: 0,
-      estimatedCostUsd: 0,
-      costComplete: true,
-      elapsedMs: 0,
-    },
-  };
+  const result = createRankingResult(packet, digest(packet));
 
   if (!isPrimitiveString(apiKey) || !apiKey.trim() || /[\r\n]/u.test(apiKey)) {
     result.errors.push({ reason: "missing-or-invalid-key" });

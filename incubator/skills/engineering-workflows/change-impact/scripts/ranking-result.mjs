@@ -1,3 +1,4 @@
+import { MODEL } from "./request-body.mjs";
 import { requireValue } from "./input-contract.mjs";
 import { isNonnegativeInteger } from "./response-body.mjs";
 
@@ -69,4 +70,52 @@ export const validateRankingRecords = (packet, records, validateJudgment) => {
   }
 
   return seen.size;
+};
+
+const RANKING_ERROR_REASONS = new Set([
+  "missing-or-invalid-key",
+  "sensitive-payload",
+  "retry-window-exceeds-budget",
+  "provider-busy",
+  "provider-error",
+  "transport-or-response-error",
+  "request-budget",
+  "snapshot-changed",
+]);
+
+export const validateRankingErrors = (errors) => {
+  for (const error of errors) {
+    requireValue(
+      error &&
+        RANKING_ERROR_REASONS.has(error.reason) &&
+        (error.status === undefined ||
+          (Number.isInteger(error.status) && error.status >= 400 && error.status <= 599)),
+      "Invalid ranking error",
+    );
+  }
+};
+
+export const createRankingResult = function createRankingResult(packet, packetDigest) {
+  return {
+    schemaVersion: 1,
+    packetDigest,
+    snapshotDigest: packet.snapshot.digest,
+    model: MODEL,
+    status: "incomplete",
+    records: [],
+    errors: [],
+    coverage: {
+      plannedPairs: packet.candidates.length * packet.contracts.length,
+      evaluatedPairs: 0,
+      pendingPairs: packet.candidates.length * packet.contracts.length,
+    },
+    usage: {
+      attempts: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedCostUsd: 0,
+      costComplete: true,
+      elapsedMs: 0,
+    },
+  };
 };
