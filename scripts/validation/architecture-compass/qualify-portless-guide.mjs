@@ -18,6 +18,22 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const script = import.meta.filename;
 const fixture = fileURLToPath(new URL("portless-runtime-fixture.mjs", import.meta.url));
+const verifyUpgrade = (response, key, finish) => {
+  try {
+    assert.equal(response.statusCode, 101);
+    assert.equal(
+      response.headers["sec-websocket-accept"],
+      createHash("sha1").update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64"),
+    );
+
+    return true;
+  } catch (error) {
+    finish(error);
+
+    return false;
+  }
+};
+
 const args = process.argv.slice(2);
 
 const lookup = (_host, options, callback) =>
@@ -300,15 +316,7 @@ if (parentNamespace) {
       ownedSockets.add(socket);
       socket.once("close", () => ownedSockets.delete(socket));
 
-      try {
-        assert.equal(response.statusCode, 101);
-        assert.equal(
-          response.headers["sec-websocket-accept"],
-          createHash("sha1").update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64"),
-        );
-      } catch (error) {
-        finish(error);
-
+      if (!verifyUpgrade(response, key, finish)) {
         return;
       }
 

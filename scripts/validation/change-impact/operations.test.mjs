@@ -362,7 +362,7 @@ export const runOperationsChecks = async function runOperationsChecks() {
 
       const script = [
         `import { createFixture } from ${JSON.stringify(moduleUrl)};
-import { loadCases } from ${JSON.stringify(new URL("./evaluation-datasets.mjs", import.meta.url).href)};`,
+import { loadCases } from ${JSON.stringify(new URL("evaluation-datasets.mjs", import.meta.url).href)};`,
         `createFixture(loadCases().cases[0], ${JSON.stringify(output)});`,
       ].join("\n");
 
