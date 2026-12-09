@@ -259,27 +259,27 @@ test("public OAuth endpoints accept only allowlisted browser POST preflights", a
 test("allowed browser origins can preflight and call modern MCP with required metadata headers", async (t) => {
   const { application: app, calls } = await fixture(t);
 
-  const requestedHeaders = [
-    "authorization",
-    "content-type",
-    "mcp-protocol-version",
-    "mcp-method",
-    "mcp-name",
-  ];
+  await t.test("preflight permits all MCP metadata headers", async () => {
+    const requestedHeaders = [
+      "authorization",
+      "content-type",
+      "mcp-protocol-version",
+      "mcp-method",
+      "mcp-name",
+    ];
 
-  const allowed = await preflight(app, "/mcp", { headers: requestedHeaders.join(", ") });
+    const allowed = await preflight(app, "/mcp", { headers: requestedHeaders.join(", ") });
 
-  assert.equal(allowed.status, 204);
-  assert.equal(allowed.headers.get("access-control-allow-origin"), browserOrigin);
+    assert.equal(allowed.status, 204);
+    assert.equal(allowed.headers.get("access-control-allow-origin"), browserOrigin);
 
-  const allowedHeaders = allowed.headers
-    .get("access-control-allow-headers")
-    .toLowerCase()
-    .split(/,\s*/u);
+    const allowedHeaders = allowed.headers
+      .get("access-control-allow-headers")
+      .toLowerCase()
+      .split(/,\s*/u);
 
-  for (const header of requestedHeaders) {
-    assert.ok(allowedHeaders.includes(header), header);
-  }
+    assert.deepEqual(requestedHeaders.filter((header) => !allowedHeaders.includes(header)), []);
+  });
 
   const session = await connect(app, "synthetic-advertiser-key-a", false);
 
@@ -306,13 +306,7 @@ test("allowed browser origins can preflight and call modern MCP with required me
   assert.deepEqual([mismatch.status, code], [400, -32_020]);
   assert.equal(calls.length, before);
 
-  const blocked = await app.handle(
-    new Request(`${origin}/mcp`, {
-      method: "OPTIONS",
-      headers: { origin: "https://untrusted.example", "access-control-request-method": "POST" },
-    }),
-  );
-
+  const blocked = await preflight(app, "/mcp", { origin: "https://untrusted.example" });
   assert.equal(blocked.status, 403);
   assert.equal(blocked.headers.get("access-control-allow-origin"), null);
 });
