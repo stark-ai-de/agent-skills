@@ -196,6 +196,45 @@ export const findBrowser = function findBrowser(configured = null) {
   return probeBrowserVersion(browser) ? browser : null;
 };
 
+const prepareRasterization = (args) => {
+  const input = fs.realpathSync(args.input);
+  const inputStat = fs.statSync(input);
+
+  if (!inputStat.isFile() || inputStat.size <= 0 || inputStat.size > MAX_SVG_BYTES) {
+    throw new Error(`input must be a nonempty SVG no larger than ${MAX_SVG_BYTES} bytes`);
+  }
+
+  if (path.extname(input).toLowerCase() !== ".svg") {
+    throw new Error("input must end in .svg");
+  }
+
+  const source = new TextDecoder("utf-8", { fatal: true }).decode(fs.readFileSync(input));
+  const inspection = inspectThemedSvg(source);
+
+  const requestedOutput = path.resolve(args.output);
+
+  if (path.extname(requestedOutput).toLowerCase() !== ".png") {
+    throw new Error("output must end in .png");
+  }
+
+  const outputParent = fs.realpathSync(path.dirname(requestedOutput));
+  const output = path.join(outputParent, path.basename(requestedOutput));
+
+  if (fs.existsSync(output)) {
+    throw new Error(`refusing to replace existing output: ${output}`);
+  }
+
+  const browser = findBrowser(args.browser || process.env.SVG_RASTER_BROWSER);
+
+  if (!browser) {
+    throw new Error(
+      "the pinned browser must be an absolute executable path to Chrome, Chromium, or Edge",
+    );
+  }
+
+  return { source, inspection, outputParent, output, browser };
+};
+
 const main = function main() {
   let args;
 
@@ -229,41 +268,7 @@ const main = function main() {
   let browserProfile = null;
 
   try {
-    const input = fs.realpathSync(args.input);
-    const inputStat = fs.statSync(input);
-
-    if (!inputStat.isFile() || inputStat.size <= 0 || inputStat.size > MAX_SVG_BYTES) {
-      throw new Error(`input must be a nonempty SVG no larger than ${MAX_SVG_BYTES} bytes`);
-    }
-
-    if (path.extname(input).toLowerCase() !== ".svg") {
-      throw new Error("input must end in .svg");
-    }
-
-    const source = new TextDecoder("utf-8", { fatal: true }).decode(fs.readFileSync(input));
-    const inspection = inspectThemedSvg(source);
-
-    const requestedOutput = path.resolve(args.output);
-
-    if (path.extname(requestedOutput).toLowerCase() !== ".png") {
-      throw new Error("output must end in .png");
-    }
-
-    const outputParent = fs.realpathSync(path.dirname(requestedOutput));
-    const output = path.join(outputParent, path.basename(requestedOutput));
-
-    if (fs.existsSync(output)) {
-      throw new Error(`refusing to replace existing output: ${output}`);
-    }
-
-    const browser = findBrowser(args.browser || process.env.SVG_RASTER_BROWSER);
-
-    if (!browser) {
-      throw new Error(
-        "the pinned browser must be an absolute executable path to Chrome, Chromium, or Edge",
-      );
-    }
-
+    const { source, inspection, outputParent, output, browser } = prepareRasterization(args);
     stagingDirectory = fs.mkdtempSync(path.join(outputParent, ".themed-svg-raster-"));
     const stagedSvg = path.join(stagingDirectory, "input.svg");
     const stagedPng = path.join(stagingDirectory, "output.png");
