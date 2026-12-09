@@ -23,6 +23,17 @@ const buttonTag = html.match(/<button\b[^>]*id="load-note"[^>]*>/u)?.[0];
 
 assert.ok(buttonTag, "the example must contain its load button");
 
+const createResultElement = () => {
+  const result = { textContent: "" };
+  Object.defineProperty(result, "innerHTML", {
+    set() {
+      assert.fail("render returned text without interpreting HTML");
+    },
+  });
+
+  return result;
+};
+
 const mount = function mount(options = {}) {
   const { sdk = true, callable = true, throws = false } = options;
   const initData = Object.hasOwn(options, "initData") ? options.initData : "synthetic-init-data";
@@ -38,12 +49,7 @@ const mount = function mount(options = {}) {
     },
   };
 
-  const result = { textContent: "" };
-  Object.defineProperty(result, "innerHTML", {
-    set() {
-      assert.fail("render returned text without interpreting HTML");
-    },
-  });
+  const result = createResultElement();
   const webApp = { initData, Serverless: {} };
 
   if (callable) {

@@ -72,43 +72,47 @@ server.on("connection", (socket) => {
   socket.once("close", () => sockets.delete(socket));
 });
 
-server.on("upgrade", (request, socket, head) => {
-  if (configuration) {
-    if (!configuration.ws) {
-      socket.destroy();
+const forwardUpgrade = (request, socket, head) => {
+  if (!configuration.ws) {
+    socket.destroy();
 
-      return;
+    return;
+  }
+
+  const upstream = https.request(new URL(request.url, configuration.target), {
+    headers: headers(request),
+    lookup,
+  });
+
+  upstream.on("upgrade", (incoming, remote, upstreamHead) => {
+    sockets.add(remote);
+    remote.once("close", () => sockets.delete(remote));
+    const fields = Object.entries(incoming.headers).map(([key, value]) => `${key}: ${value}`);
+    socket.write(`HTTP/1.1 101 Switching Protocols\r\n${fields.join("\r\n")}\r\n\r\n`);
+
+    if (upstreamHead.length) {
+      socket.write(upstreamHead);
     }
 
-    const upstream = https.request(new URL(request.url, configuration.target), {
-      headers: headers(request),
-      lookup,
-    });
+    if (head.length) {
+      remote.write(head);
+    }
 
-    upstream.on("upgrade", (incoming, remote, upstreamHead) => {
-      sockets.add(remote);
-      remote.once("close", () => sockets.delete(remote));
-      const fields = Object.entries(incoming.headers).map(([key, value]) => `${key}: ${value}`);
-      socket.write(`HTTP/1.1 101 Switching Protocols\r\n${fields.join("\r\n")}\r\n\r\n`);
+    remote.pipe(socket).pipe(remote);
+    remote.on("error", () => socket.destroy());
+    socket.on("error", () => remote.destroy());
+  });
+  upstream.on("response", (incoming) => {
+    socket.end(`HTTP/1.1 ${incoming.statusCode} Forwarding failed\r\nConnection: close\r\n\r\n`);
+    incoming.resume();
+  });
+  upstream.on("error", () => socket.destroy());
+  upstream.end();
+};
 
-      if (upstreamHead.length) {
-        socket.write(upstreamHead);
-      }
-
-      if (head.length) {
-        remote.write(head);
-      }
-
-      remote.pipe(socket).pipe(remote);
-      remote.on("error", () => socket.destroy());
-      socket.on("error", () => remote.destroy());
-    });
-    upstream.on("response", (incoming) => {
-      socket.end(`HTTP/1.1 ${incoming.statusCode} Forwarding failed\r\nConnection: close\r\n\r\n`);
-      incoming.resume();
-    });
-    upstream.on("error", () => socket.destroy());
-    upstream.end();
+server.on("upgrade", (request, socket, head) => {
+  if (configuration) {
+    forwardUpgrade(request, socket, head);
 
     return;
   }
