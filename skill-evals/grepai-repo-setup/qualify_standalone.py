@@ -10,7 +10,7 @@ import tempfile
 import threading
 import time
 
-SOURCE = Path(__file__).resolve().parents[2] / "incubator/skills/engineering-workflows/grepai-repo-setup/scripts/standalone.py"
+SOURCE = Path(__file__).resolve().parents[2] / "skills/engineering-workflows/grepai-repo-setup/scripts/standalone.py"
 spec = importlib.util.spec_from_file_location("standalone", SOURCE)
 setup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(setup)

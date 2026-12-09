@@ -4,9 +4,10 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
-SOURCE = Path(__file__).resolve().parents[2] / "incubator/skills/engineering-workflows/grepai-repo-setup/scripts/standalone.py"
+SOURCE = Path(__file__).resolve().parents[2] / "skills/engineering-workflows/grepai-repo-setup/scripts/standalone.py"
 spec = importlib.util.spec_from_file_location("standalone", SOURCE)
 standalone = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(standalone)
@@ -40,6 +41,35 @@ class StandaloneTests(unittest.TestCase):
         self.assertEqual(file.stat().st_mode & 0o777, 0o600)
         self.assertEqual(self.prepare(apply=True)["status"], "existing")
         self.assertEqual(file.read_bytes(), contents)
+
+    def test_apply_preserves_configuration_created_during_native_init(self):
+        directory = self.repo / ".grepai"
+        competing = (
+            b"embedder: {provider: ollama, model: bge-m3, dimensions: 512}\n"
+            b"store: {backend: gob}\n"
+        )
+        run = subprocess.run
+
+        def run_with_competing_init(command, *args, **kwargs):
+            if command[:2] != ["grepai", "init"]:
+                return run(command, *args, **kwargs)
+
+            directory.mkdir()
+            (directory / "config.yaml").write_bytes(competing)
+
+            native_directory = Path(kwargs["cwd"]) / ".grepai"
+            if native_directory != directory:
+                native_directory.mkdir()
+                (native_directory / "config.yaml").write_bytes(competing)
+                (native_directory / ".gitignore").write_text("*\n")
+            return subprocess.CompletedProcess(command, 0)
+
+        with patch.object(standalone.subprocess, "run", side_effect=run_with_competing_init):
+            with self.assertRaisesRegex(ValueError, "appeared during setup"):
+                self.prepare(apply=True)
+
+        self.assertEqual((directory / "config.yaml").read_bytes(), competing)
+        self.assertEqual(list(self.repo.glob(".grepai-setup-*")), [])
 
     def test_shared_owner_and_symlink_configuration_are_preserved(self):
         self.workspace.write_text(standalone.yaml.safe_dump({"workspaces": {"shared": {"projects": [{"name": "fixture", "path": str(self.repo)}]}}}))

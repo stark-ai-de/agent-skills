@@ -5,8 +5,7 @@ license: Apache-2.0
 metadata:
   author: stark-ai-de
   category: engineering-workflows
-  version: "0.2.0"
-  internal: true
+  version: "0.2.1"
 ---
 
 # GrepAI repository setup
@@ -41,8 +40,7 @@ metadata:
 
 - Select **setup** for explicit onboarding and **doctor** for health checks or failures.
 - Announce the selected route.
-- For a bare or ambiguous invocation, show both choices in that order and resolve the ambiguity before acting.
-- An options request only shows the choices.
+- For a bare, ambiguous or options request, list standalone setup, shared setup and doctor in that order. Resolve ambiguous intent before acting. An options request only shows the choices.
 
 - First identify the adopted owner.
 - An exact registration in a managed shared workspace takes precedence over missing local provider settings.
@@ -56,9 +54,11 @@ metadata:
    storage; no Qdrant, Greppy or personal dotfiles are required. Existing model,
    collection, services and configuration remain with their current owners.
 2. Preview `python3 scripts/standalone.py --repo /absolute/root`. With setup
-   authority, add `--apply`. It uses native initialization only for a new config,
-   sets the BGE-M3 dimension and additive private/generated-file exclusions, and
-   leaves existing configurations untouched. It never starts a watcher or model.
+   authority, add `--apply`. The helper initializes a new configuration in a
+   temporary directory, sets the BGE-M3 dimension and exclusions, and installs
+   it only when the target is free. If another setup creates `.grepai`, report
+   the conflict and preserve its contents. Start the watcher and model only in
+   the later steps that qualify them.
 3. Verify the model digest and actual 1024-dimensional output before authorized
    indexing. Review exclusions, nested roots and symlinks; newly created file
    symlinks are an upstream limitation. Start only the adopted root's watcher.
@@ -105,7 +105,7 @@ metadata:
 ## Scripts
 
 - `scripts/standalone.py` previews fresh local configuration; `--apply` invokes native initialization and hardens only that new config.
-- It uses Python 3.11+ and PyYAML.
+- It uses Python 3.11+, PyYAML, Git and GNU coreutils `mv` on Linux.
 - All installation, indexing, MCP and shared-workspace operations use native tools.
 
 ## Output format

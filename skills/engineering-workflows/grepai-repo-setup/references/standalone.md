@@ -1,7 +1,7 @@
 # Fresh standalone Linux setup
 
 - This path works without Greppy, Qdrant, a sibling source checkout or personal dotfiles.
-- Initial targets are NixOS/WSL2 and Ubuntu 24.04 x86-64. The candidate stays in the incubator until the full fresh-machine and fresh-client checks pass.
+- This guide covers NixOS/WSL2 and Ubuntu 24.04 x86-64. Verify the pinned versions and project-scoped search on the target environment before indexing private code.
 
 ## Install through the host owner
 
@@ -20,12 +20,12 @@ flowchart TB
 - Use Nix-managed Python with PyYAML and the existing Ollama service.
 - Do not install another imperative copy over a declarative package.
 
-- On Ubuntu, install Git, Python 3.12 with PyYAML and Ollama through the selected package/service owner.
+- On Ubuntu, use Git, GNU coreutils, Python 3.12 with PyYAML, and Ollama through the selected package/service owner.
 - For the native GrepAI 1.1.0 x86-64 binary, download [`grepai_1.1.0_linux_amd64.tar.gz`](https://github.com/yoanbernabeu/grepai/releases/download/v1.1.0/grepai_1.1.0_linux_amd64.tar.gz) to a temporary directory.
 - Its SHA-256 is `f95efe79687c686563e45fa5c6380195847aa7897c6ee3e1ab328d4b4f24fa30`, verified against upstream release metadata.
 - Check before extracting and installing the executable in the adopted bin directory; inspect `grepai version` and `grepai init --help`.
 - Never pipe a downloaded installer into a shell or overwrite another owner's executable.
-- Pin the independently selected Ollama version too.
+- The Ubuntu workflow uses [Ollama 0.40.3](https://github.com/ollama/ollama/releases/tag/v0.40.3). Verify the release asset digest before installing through the host owner.
 
 ## Prepare and qualify one project
 
@@ -33,11 +33,13 @@ flowchart TB
    `.grepaiignore`, nested repositories and symlinks. Use shared onboarding if an
    existing owner already registers this root. A linked worktree needs an explicit
    inheritance decision; the helper refuses to guess.
-2. For a new configuration, run the bundled `scripts/standalone.py --repo ROOT`
-   preview, then `--apply` within setup authority. Native initialization may
-   update Git ignore files; review those changes. The helper preserves existing
-   config and adds private/generated exclusions only to a new config. It starts
-   neither a service nor indexing. GOB stores the index under the private `.grepai`.
+2. For a new configuration, run `python3 scripts/standalone.py --repo ROOT`
+   to preview, then add `--apply` within setup authority. The helper uses native
+   initialization in a private temporary directory and installs the completed
+   `.grepai` directory with GNU `mv --no-clobber`. It puts the ignore marker inside
+   `.grepai` and preserves existing project files. A setup collision asks the
+   operator to review the resulting owner before retrying. GOB stores the index
+   under the private `.grepai` once an authorized watcher starts.
 3. Adopt local Ollama on loopback with `OLLAMA_NO_CLOUD=1`. Pull `bge-m3` only with
    model installation authority. Require `/api/tags` to report manifest digest
    `7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab` for that model;
