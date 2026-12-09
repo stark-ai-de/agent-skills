@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 // Explicit qualification, outside offline CI: shallow checkouts may lack these
@@ -9,8 +12,8 @@ const base = "7b7962a912b5f4b086c0ad0c889f40395c51518a";
 const head = "c08079fe29df7c9ced3d86f1f7d8df3dcd67c586";
 const sourcePath = "scripts/lib/release-management.mjs";
 
-const load = async function load(revision) {
-  const source = execFileSync(
+const readSnapshot = (revision) =>
+  execFileSync(
     "git",
     [
       "--no-lazy-fetch",
@@ -31,11 +34,19 @@ const load = async function load(revision) {
     },
   );
 
-  return import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
-};
+const workspace = mkdtempSync(path.join(tmpdir(), "change-impact-witness-"));
+const require = createRequire(path.join(workspace, "witness.mjs"));
+let before;
+let after;
 
-const before = await load(base);
-const after = await load(head);
+try {
+  writeFileSync(path.join(workspace, "before.mjs"), readSnapshot(base));
+  writeFileSync(path.join(workspace, "after.mjs"), readSnapshot(head));
+  before = require("./before.mjs");
+  after = require("./after.mjs");
+} finally {
+  rmSync(workspace, { recursive: true, force: true });
+}
 
 const candidateSha = "a".repeat(40);
 const mainSha = "b".repeat(40);
