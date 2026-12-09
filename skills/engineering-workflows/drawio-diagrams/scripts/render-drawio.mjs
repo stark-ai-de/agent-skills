@@ -9,12 +9,15 @@ import { safeDiagnostic, truncateDiagnostic } from "./lib/render-command-diagnos
 
 import {
   commitRenderArtifacts,
-  createRenderStagingDirectory,
-  openRenderDirectoryBinding,
   removeRenderStagingDirectory,
   verifyCommittedRenderArtifacts,
-  verifyRenderDirectoryBinding,
 } from "./lib/transactional-render-output.mjs";
+
+import {
+  createRenderStagingDirectory,
+  openRenderDirectoryBinding,
+  verifyRenderDirectoryBinding,
+} from "./lib/render-directory-binding.mjs";
 
 import { parseRenderArgs, renderUsage } from "./lib/render-cli-arguments.mjs";
 import { inspectExecutablePrefix } from "./lib/render-executable-prefix.mjs";
