@@ -77,9 +77,10 @@ export const verifyForwardState = async function verifyForwardState({
   const comparison = await read(`${prefix}/compare/${config.abandonedSha}...${candidateSha}`);
   assert.ok(["ahead", "identical"].includes(comparison.status), "candidate must contain PR #118");
   const previous = await read(`${prefix}/releases/latest`);
-  assert.equal(previous.tag_name, `v${config.baselineVersion}`);
-  assert.equal(previous.draft, false);
-  assert.equal(previous.prerelease, false);
+  assert.deepEqual(
+    [previous.tag_name, previous.draft, previous.prerelease],
+    [`v${config.baselineVersion}`, false, false],
+  );
   const ref = await read(`${prefix}/git/ref/tags/v${config.baselineVersion}`);
 
   const { object } =
@@ -219,14 +220,8 @@ const runCli = async function runCli(argv = process.argv.slice(2)) {
 
   assert.ok(env.RUNNER_TEMP);
 
-  const require = createRequire(
-    path.join(
-      env.RUNNER_TEMP,
-      "release-please-forward",
-      "scripts/release/forward-release-tool/package.json",
-    ),
-  );
-
+  const toolRoot = path.join(env.RUNNER_TEMP, "release-please-forward");
+  const require = createRequire(path.join(toolRoot, "scripts/release/forward-release-tool/package.json"));
   const library = require("release-please");
 
   const github = await library.GitHub.create({
