@@ -11,13 +11,11 @@ import { drawioCapabilities } from "./lib/render-command.mjs";
 import { candidateAvailable } from "./lib/render-executable-permissions.mjs";
 import { cleanSmokeArtifacts, unavailableSmoke } from "./lib/render-discovery-diagnostics.mjs";
 import {
-  MAX_COMMAND_OUTPUT_CHARS as MAX_OUTPUT_CHARS,
   capabilityRedaction,
-  commandOutput,
   truncateDiagnostic as truncate,
 } from "./lib/render-command-diagnostics.mjs";
 
-import { candidateCapabilities, candidateDiagnostics, rendererSelectionReason } from "./lib/toolset-candidate-receipt.mjs";
+import { candidateCapabilities, candidateDiagnostics, rendererSelectionReason, smokeFailureDiagnostics } from "./lib/toolset-candidate-receipt.mjs";
 import { executableInfo, probeNode, probePython } from "./lib/toolset-runtime-probe.mjs";
 import { findBrowserCandidates, probeAgentBrowser } from "./lib/toolset-browser-probe.mjs";
 import {
@@ -101,13 +99,7 @@ const smokeDrawioCandidate = function smokeDrawioCandidate(command, { env = proc
       if (smoke.error || smoke.status !== 0) {
         result.status = "rejected";
         result.formats[format] = false;
-        let detail = smoke.error ? "failed" : `exited ${smoke.status}`;
-        detail = smoke.error?.code === "ETIMEDOUT" ? "timed out" : detail;
-
-        result.diagnostics.push(
-          `${format} smoke probe ${detail}`,
-          commandOutput(smoke, MAX_OUTPUT_CHARS, { stdoutFirst: true }),
-        );
+        result.diagnostics.push(...smokeFailureDiagnostics(format, smoke));
         break;
       }
 

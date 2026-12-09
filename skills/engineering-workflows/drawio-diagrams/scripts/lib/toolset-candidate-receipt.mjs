@@ -1,5 +1,5 @@
 import { drawioCapabilities } from "./render-command.mjs";
-import { capabilityRedaction } from "./render-command-diagnostics.mjs";
+import { capabilityRedaction, commandOutput, MAX_COMMAND_OUTPUT_CHARS } from "./render-command-diagnostics.mjs";
 
 const { formats: DRAWIO_FORMATS } = drawioCapabilities;
 const { redactDiagnostic } = capabilityRedaction;
@@ -45,4 +45,17 @@ export const rendererSelectionReason = (preferred, candidates) => {
   }
 
   return "No Linux-native direct executable was found";
+};
+
+export const smokeFailureDiagnostics = (format, smoke) => {
+  let detail = smoke.error ? "failed" : `exited ${smoke.status}`;
+
+  if (smoke.error?.code === "ETIMEDOUT") {
+    detail = "timed out";
+  }
+
+  return [
+    `${format} smoke probe ${detail}`,
+    commandOutput(smoke, MAX_COMMAND_OUTPUT_CHARS, { stdoutFirst: true }),
+  ];
 };
