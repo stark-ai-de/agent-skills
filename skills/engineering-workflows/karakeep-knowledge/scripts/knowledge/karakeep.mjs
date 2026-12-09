@@ -103,7 +103,7 @@ const rememberCursor = function rememberCursor(cursor, seen, message) {
 const requestOptions = (key, { method, body, signal }) => ({
   method,
   redirect: "manual",
-  signal: signal,
+  signal,
   headers: {
     Accept: "application/json",
     Authorization: `Bearer ${key}`,
