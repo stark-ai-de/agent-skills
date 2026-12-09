@@ -17,7 +17,7 @@ import { applyOrder } from "./apply-dependencies.mjs";
 import { planItem } from "./plan-item.mjs";
 import { appendRetirements } from "./plan-retirement.mjs";
 import { readReviewedPlan, validateApplyPlan } from "./apply-plan-validation.mjs";
-import { loadReceipt } from "./apply-receipt.mjs";
+import { completeApplyReceipt, loadReceipt } from "./apply-receipt.mjs";
 import { applyItem } from "./apply-current.mjs";
 import { reconcileUncertain } from "./apply-recovery.mjs";
 import { validateIntentLineage } from "./intent-lineage.mjs";
@@ -258,26 +258,7 @@ export const apply = async function apply({
 
     await Array.fromAsync(orderedItems, (item) => applyItem(item, applyContext));
 
-    const complete = Object.values(receipt.results).every(
-      (r) => r.status === "verified" || r.status === "proposal",
-    );
-
-    receipt.status = complete ? "complete" : "pending";
-    receipt.updatedAt = now();
-
-    if (complete) {
-      store.checkpoints[p.id] = {
-        revision: inspection.source.canonical,
-        local: inspection.source.local,
-        completedAt: now(),
-        operation: data.operation,
-      };
-    }
-
-    await saveStore(p, store);
-    await writeJson(receiptFile, receipt);
-
-    return { status: receipt.status, operation: data.operation, results: receipt.results };
+    return await completeApplyReceipt({ receipt, store, policy: p, inspection, data, receiptFile, saveStore });
   } finally {
     await release();
   }

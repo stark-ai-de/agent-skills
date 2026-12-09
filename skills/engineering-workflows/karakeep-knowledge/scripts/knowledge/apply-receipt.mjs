@@ -138,3 +138,26 @@ export const recordAttempt = async (item, current, record, { policy: p, receipt,
   await saveStore(p, store);
   await writeJson(receiptFile, receipt);
 };
+
+export const completeApplyReceipt = async ({ receipt, store, policy: p, inspection, data, receiptFile, saveStore }) => {
+  const complete = Object.values(receipt.results).every(
+    (r) => r.status === "verified" || r.status === "proposal",
+  );
+
+  receipt.status = complete ? "complete" : "pending";
+  receipt.updatedAt = now();
+
+  if (complete) {
+    store.checkpoints[p.id] = {
+      revision: inspection.source.canonical,
+      local: inspection.source.local,
+      completedAt: now(),
+      operation: data.operation,
+    };
+  }
+
+  await saveStore(p, store);
+  await writeJson(receiptFile, receipt);
+
+  return { status: receipt.status, operation: data.operation, results: receipt.results };
+};
