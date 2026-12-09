@@ -118,13 +118,8 @@ const normalizedItems = async function normalizedItems({
     );
   }
 
-  const items = [];
-
   const context = { inspection, policy: p, store, operation, runDir, url };
-
-  for (const input of intent.items) {
-    items.push(await normalizeItem(input, context));
-  }
+  const items = await Array.fromAsync(intent.items, (input) => normalizeItem(input, context));
 
   requireThat(
     new Set(items.map((x) => x.key)).size === items.length,
@@ -169,26 +164,24 @@ export const plan = async function plan({
   const operation = randomUUID();
 
   const items = await normalizedItems({ inspection, intent, policy: p, store, operation, runDir });
-  const operations = [];
-
   const planContext = { store, api, inventory, url, runDir };
+  const operations = await Array.fromAsync(items, (item) => planItem(item, planContext));
 
-  for (const item of items) {
-    operations.push(await planItem(item, planContext));
-  }
   // A partial selection does not retire other selected knowledge. Only verified disappearance does.
-
   if (p.scope === "project" && inspection.source.verified) {
-    for (const [key, record] of Object.entries(store.entries)) {
+    const retirements = await Array.fromAsync(Object.entries(store.entries), ([key, record]) => {
       const item = retirementItem(key, record, { policy: p, items, inspection });
 
       if (!item) {
-        continue;
+        return null;
       }
 
       items.push(item);
-      operations.push(await planRetirement(item, record, api));
-    }
+
+      return planRetirement(item, record, api);
+    });
+
+    operations.push(...retirements.filter(Boolean));
   }
 
   preparePlanDependencies({ items, store, operations, inspection });
