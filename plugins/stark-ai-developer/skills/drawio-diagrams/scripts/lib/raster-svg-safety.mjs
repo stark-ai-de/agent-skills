@@ -169,14 +169,14 @@ const inspectRasterElement = function inspectRasterElement({ name, attributes },
     throw new Error(`SVG contains an unsupported active content element: ${elementName}`);
   }
 
-  for (const [rawName, value] of attributes) {
+  const inspectAttribute = (rawName, value) => {
     const attributeName = localName(rawName);
 
     if (String(rawName).toLowerCase() === "xml:base") {
       throw new Error("SVG xml:base is not supported for rasterization");
     }
 
-    if (attributeName.startsWith("on") && attributeName.length > 2) {
+    if (/^on[\s\S]/u.test(attributeName)) {
       throw new Error(`SVG contains an event handler attribute: ${rawName}`);
     }
 
@@ -205,6 +205,10 @@ const inspectRasterElement = function inspectRasterElement({ name, attributes },
         context,
       });
     }
+  };
+
+  for (const [rawName, value] of attributes) {
+    inspectAttribute(rawName, value);
   }
 };
 
