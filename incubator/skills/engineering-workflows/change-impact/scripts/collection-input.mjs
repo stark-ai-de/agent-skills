@@ -37,3 +37,54 @@ export const validateCollectedEvidence = (contracts, documents) => {
     }
   }
 };
+
+export const contentOmission = (buffers, sensitive) => {
+  if (buffers.some((bytes) => bytes.includes(0) || !Buffer.from(bytes.toString("utf-8")).equals(bytes))) {
+    return "binary";
+  }
+
+  return buffers.some((bytes) => sensitive(bytes.toString("utf-8"))) ? "sensitive-content" : null;
+};
+
+export const appendCandidateExcerpts = (item, content, { limits, candidates, omissions }, { hash, digest }) => {
+  const { path: file } = item;
+  const lines = content.split("\n");
+
+  let context = "current";
+
+  if (/(?:^|\/)(?:history|archive|changelog)(?:[/.]|$)/iu.test(file)) {
+    context = "historical";
+  } else if (/@generated|DO NOT EDIT|auto-generated/iu.test(content.slice(0, 1000))) {
+    context = "generated";
+  }
+
+  for (let start = 0; start < lines.length; start += limits.chunkLines) {
+    const excerpt = lines.slice(start, start + limits.chunkLines).join("\n");
+
+    if (!excerpt.trim()) {
+      continue;
+    }
+
+    if (candidates.length >= limits.maxCandidates || Buffer.byteLength(excerpt) > 8000) {
+      omissions.push({
+        path: file,
+        startLine: start + 1,
+        reason: candidates.length >= limits.maxCandidates ? "candidate-budget" : "long-lines",
+      });
+      continue;
+    }
+
+    const endLine = Math.min(start + limits.chunkLines, lines.length);
+    candidates.push({
+      id: digest([file, start + 1, endLine, item.after]).slice(0, 24),
+      path: file,
+      startLine: start + 1,
+      endLine,
+      fileHash: item.after,
+      contentHash: hash(excerpt),
+      content: excerpt,
+      changed: item.before !== item.after,
+      context,
+    });
+  }
+};

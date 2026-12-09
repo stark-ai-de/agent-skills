@@ -1,6 +1,6 @@
 import { excluded, inScope, readWorktreeFile } from "./worktree-file.mjs";
 import fs from "node:fs";
-import { collectionGit, validateCollectedEvidence } from "./collection-input.mjs";
+import { appendCandidateExcerpts, collectionGit, contentOmission, validateCollectedEvidence } from "./collection-input.mjs";
 import { createHash } from "node:crypto";
 
 import { integer, relative, requireValue, text } from "./input-contract.mjs";
@@ -214,13 +214,10 @@ export const collect = function collect(input) {
     manifest.push(item);
     const buffers = [before, after].filter(Boolean);
 
-    if (buffers.some((b) => b.includes(0) || !Buffer.from(b.toString("utf-8")).equals(b))) {
-      omissions.push({ path: file, reason: "binary" });
-      continue;
-    }
+    const omission = contentOmission(buffers, sensitive);
 
-    if (buffers.some((b) => sensitive(b.toString("utf-8")))) {
-      omissions.push({ path: file, reason: "sensitive-content" });
+    if (omission) {
+      omissions.push({ path: file, reason: omission });
       continue;
     }
 
@@ -238,46 +235,7 @@ export const collect = function collect(input) {
       continue;
     }
 
-    const content = after.toString("utf-8");
-    const lines = content.split("\n");
-
-    for (let start = 0; start < lines.length; start += limits.chunkLines) {
-      const excerpt = lines.slice(start, start + limits.chunkLines).join("\n");
-
-      if (!excerpt.trim()) {
-        continue;
-      }
-
-      if (candidates.length >= limits.maxCandidates || Buffer.byteLength(excerpt) > 8000) {
-        omissions.push({
-          path: file,
-          startLine: start + 1,
-          reason: candidates.length >= limits.maxCandidates ? "candidate-budget" : "long-lines",
-        });
-        continue;
-      }
-
-      const endLine = Math.min(start + limits.chunkLines, lines.length);
-      let context = "current";
-
-      if (/(?:^|\/)(?:history|archive|changelog)(?:[/.]|$)/iu.test(file)) {
-        context = "historical";
-      } else if (/@generated|DO NOT EDIT|auto-generated/iu.test(content.slice(0, 1000))) {
-        context = "generated";
-      }
-
-      candidates.push({
-        id: digest([file, start + 1, endLine, item.after]).slice(0, 24),
-        path: file,
-        startLine: start + 1,
-        endLine,
-        fileHash: item.after,
-        contentHash: hash(excerpt),
-        content: excerpt,
-        changed: item.before !== item.after,
-        context,
-      });
-    }
+    appendCandidateExcerpts(item, after.toString("utf-8"), { limits, candidates, omissions }, { hash, digest });
   }
 
   validateCollectedEvidence(contracts, documents);
