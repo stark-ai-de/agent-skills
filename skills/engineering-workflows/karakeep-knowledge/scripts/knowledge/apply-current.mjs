@@ -1,10 +1,9 @@
 import { readBookmarkInventory } from "./bookmark-reads.mjs";
 import { attach } from "./bookmark-memberships.mjs";
 import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
-import { writeJson } from "./state.mjs";
 import { verifyCodeRecord } from "./code-records.mjs";
-import { delta, fields, projectMembership, section, splitNote } from "./managed-provenance.mjs";
-import { saveAppliedItem, saveApplyFailure } from "./apply-receipt.mjs";
+import { delta, fields, section, splitNote } from "./managed-provenance.mjs";
+import { recordAttempt, saveAppliedItem, saveApplyFailure } from "./apply-receipt.mjs";
 import { verifyDependencies } from "./apply-dependencies.mjs";
 import {
   pendingRecovery,
@@ -61,8 +60,6 @@ const requireWrite = function requireWrite(p, kind) {
     "The policy has no qualified bookmark write capability.",
   );
 };
-
-const existingAttempt = (record) => (record?.owned ? "update" : "reuse");
 
 const recoverCurrentItem = async (item, record, current, { data, resuming, receipt, api }) => {
   const pending = pendingRecovery(record, data.operation, resuming);
@@ -133,31 +130,7 @@ const createBookmark = async (item, state, { policy: p, api, data, store, saveSt
   }
 };
 
-export const applyItem = async function applyItem(item, context) {
-  const {
-    data,
-    inspection,
-    store,
-    api,
-    freshSources,
-    policy: p,
-    receipt,
-    receiptFile,
-    codeDeadline,
-    saveStore,
-  } = context;
-
-  const op = data.operations.find((x) => x.key === item.key);
-  requireThat(op, "plan", "Missing planned operation.");
-
-  if (["proposal", "conflict", "needs_agent"].includes(op.status)) {
-    receipt.results[item.key] = { status: op.status, reason: op.reason };
-
-    return;
-  }
-
-  const record = store.entries[item.key];
-
+const dependenciesFor = (item, op, { codeDeadline, policy: p, data, inspection, store, api, freshSources }) => {
   const checkDeadline = () =>
     requireThat(
       Date.now() < codeDeadline,
@@ -165,13 +138,15 @@ export const applyItem = async function applyItem(item, context) {
       "Code-record run reached its time bound; resume remaining work.",
     );
 
-  const checkDependencies = async () => {
+  return async () => {
     checkDeadline();
     await verifyCodeRecord(item, p);
     await verifyDependencies(item, op, { data, inspection, store, api, freshSources });
     checkDeadline();
   };
+};
 
+const verifyBeforeRead = async (item, record, { receipt, store, policy: p, data }, checkDependencies) => {
   try {
     await checkDependencies();
   } catch (error) {
@@ -187,6 +162,35 @@ export const applyItem = async function applyItem(item, context) {
       operation: data.operation,
     };
 
+    return false;
+  }
+
+  return true;
+};
+
+export const applyItem = async function applyItem(item, context) {
+  const {
+    data,
+    store,
+    api,
+    policy: p,
+    receipt,
+  } = context;
+
+  const op = data.operations.find((x) => x.key === item.key);
+  requireThat(op, "plan", "Missing planned operation.");
+
+  if (["proposal", "conflict", "needs_agent"].includes(op.status)) {
+    receipt.results[item.key] = { status: op.status, reason: op.reason };
+
+    return;
+  }
+
+  const record = store.entries[item.key];
+
+  const checkDependencies = dependenciesFor(item, op, context);
+
+  if (!(await verifyBeforeRead(item, record, context, checkDependencies))) {
     return;
   }
 
@@ -212,20 +216,7 @@ export const applyItem = async function applyItem(item, context) {
   const previous = record;
   validateRemoteState(item, op, record, { current, receipt });
 
-  const attempt = current ? existingAttempt(record) : "create";
-
-  receipt.results[item.key] = { status: "attempting", id: current?.id ?? null };
-  store.entries[item.key] = {
-    ...record,
-    kind: item.kind,
-    ...projectMembership(record, p),
-    uncertain: true,
-    failure: null,
-    attempt,
-    operation: data.operation,
-  };
-  await saveStore(p, store);
-  await writeJson(receiptFile, receipt);
+  await recordAttempt(item, current, record, context);
 
   const state = {
     current,

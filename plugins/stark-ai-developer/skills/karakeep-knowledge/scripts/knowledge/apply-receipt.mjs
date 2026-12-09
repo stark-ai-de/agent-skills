@@ -120,3 +120,21 @@ export const saveApplyFailure = async (
   await saveStore(p, store);
   await writeJson(receiptFile, receipt);
 };
+
+export const recordAttempt = async (item, current, record, { policy: p, receipt, store, data, saveStore, receiptFile }) => {
+  const existingAction = record?.owned ? "update" : "reuse";
+  const attempt = current ? existingAction : "create";
+
+  receipt.results[item.key] = { status: "attempting", id: current?.id ?? null };
+  store.entries[item.key] = {
+    ...record,
+    kind: item.kind,
+    ...projectMembership(record, p),
+    uncertain: true,
+    failure: null,
+    attempt,
+    operation: data.operation,
+  };
+  await saveStore(p, store);
+  await writeJson(receiptFile, receipt);
+};
