@@ -237,6 +237,33 @@ const grade = function grade(id, directory) {
   };
 };
 
+const selftest = () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-fixture-"));
+
+  try {
+    for (const [id, fixture] of Object.entries(cases)) {
+      const dir = path.join(temp, id);
+      prepare(id, dir);
+      const result = grade(id, dir);
+
+      if (result.testsPassed === !!fixture.red) {
+        throw new Error(`Wrong baseline ${id}`);
+      }
+
+      if (
+        fixture.simplify &&
+        (result.status !== "needs_semantic_review" || result.simplified !== null)
+      ) {
+        throw new Error(`Unassessed simplification ${id}`);
+      }
+
+      console.log(`${id}: baseline ${result.testsPassed ? "GREEN" : "RED"} as designed`);
+    }
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+};
+
 const [op, ...args] = process.argv.slice(2);
 
 try {
@@ -260,30 +287,7 @@ try {
     console.log(JSON.stringify(result, null, 2));
     process.exitCode = result.status === "needs_semantic_review" ? 3 : Number(!result.passed);
   } else if (op === "selftest") {
-    const temp = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-fixture-"));
-
-    try {
-      for (const [id, fixture] of Object.entries(cases)) {
-        const dir = path.join(temp, id);
-        prepare(id, dir);
-        const result = grade(id, dir);
-
-        if (result.testsPassed === !!fixture.red) {
-          throw new Error(`Wrong baseline ${id}`);
-        }
-
-        if (
-          fixture.simplify &&
-          (result.status !== "needs_semantic_review" || result.simplified !== null)
-        ) {
-          throw new Error(`Unassessed simplification ${id}`);
-        }
-
-        console.log(`${id}: baseline ${result.testsPassed ? "GREEN" : "RED"} as designed`);
-      }
-    } finally {
-      fs.rmSync(temp, { recursive: true, force: true });
-    }
+    selftest();
   } else {
     throw new Error(
       "Usage: list|selftest|prepare --case ID --out NEW_DIR|grade --case ID --dir DIR",
