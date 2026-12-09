@@ -1,3 +1,4 @@
+import { validateSnapshot } from "./snapshot-validation.mjs";
 import { readJson, readPrivate } from "./state.mjs";
 import { hash } from "./content-identity.mjs";
 import { inside, requireThat } from "./knowledge-input.mjs";
@@ -77,6 +78,8 @@ export const validateApplyPlan = function validateApplyPlan(data, normalized, co
 };
 
 export const readReviewedPlan = async (planFile, expectPlan, { policy: p, digest: policyDigest }) => {
+  inside(p.stateRoot, planFile);
+  requireThat(p.writeEnabled, "policy", "Collection writes are disabled by the policy.");
   const raw = await readPrivate(planFile);
   requireThat(
     hash(raw) === expectPlan,
@@ -99,6 +102,8 @@ export const readReviewedPlan = async (planFile, expectPlan, { policy: p, digest
     "needs_replan",
     "Source inspection or agent intent changed.",
   );
+
+  await validateSnapshot(inspection.source, p);
 
   return { data, inspection, intent };
 };

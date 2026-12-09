@@ -205,10 +205,7 @@ export const apply = async function apply({
   const grant = await loadPolicy(policyFile);
   const p = grant.policy;
 
-  inside(p.stateRoot, planFile);
-  requireThat(p.writeEnabled, "policy", "Collection writes are disabled by the policy.");
   const { data, inspection, intent } = await readReviewedPlan(planFile, expectPlan, grant);
-  await validateSnapshot(inspection.source, p);
   const release = await lock(p, recoverLock);
 
   const receiptFile = path.join(locations(p).operations, `${data.operation}.json`);
