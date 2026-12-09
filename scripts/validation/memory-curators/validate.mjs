@@ -1,4 +1,4 @@
-import { runClaudeScannerContract } from "./scan-contract.mjs";
+import { runMemoryScannerContract } from "./scan-contract.mjs";
 import { runClaudeCandidateContract } from "./claude-inventory-cases.mjs";
 import { runConfigDiscoveryContract } from "./config-input-cases.mjs";
 import { verifyScannerOutput } from "./scanner-output-cases.mjs";
@@ -2419,7 +2419,7 @@ try {
   fail(`Memory scanner output validation failed: ${error.message}`);
 }
 
-runClaudeScannerContract();
+runMemoryScannerContract();
 
 if (errors.length > 0) {
   console.error("Memory curator validation failed:");

@@ -41,56 +41,34 @@ const riskRules = [
   {
     category: "sensitive",
     pattern:
-      /(?-i:\b)(?:token|secret|password|passwd|api[_-]?key|private key|credential|client[_-]?secret|access[_-]?token|refresh[_-]?token|bearer)(?-i:\b)/iu,
+      /\b(?:token|secret|password|passwd|api[_-]?key|private key|credential|client[_-]?secret|access[_-]?token|refresh[_-]?token|bearer)\b/u,
   },
   {
     category: "absolute-language",
-    pattern: /\b(?:always|never|must|required|forbidden)\b/iu,
+    pattern: /\b(?:always|never|must|required|forbidden)\b/u,
   },
   {
     category: "temporary",
-    pattern: /\b(?:branch|temporary|one-off|todo|debug|old branch|migration branch|workaround)\b/iu,
+    pattern: /\b(?:branch|temporary|one-off|todo|debug|old branch|migration branch|workaround)\b/u,
   },
   {
     category: "repo-specific",
     pattern:
-      /\b(?:apps[\\/]|packages[\\/]|pnpm|npm run|yarn|bun|turbo|workspace|repo|repository|pr #|issue #)\b/iu,
+      /\b(?:apps[\\/]|packages[\\/]|pnpm|npm run|yarn|bun|turbo|workspace|repo|repository|pr #|issue #)\b/u,
   },
   {
     category: "local-environment",
-    pattern: /\b(?:localhost|127\.0\.0\.1|\/home\/|\/users\/|[a-z]:\\|wsl|\.env)\b/iu,
+    pattern: /\b(?:localhost|127\.0\.0\.1|\/home\/|\/users\/|[a-z]:\\|wsl|\.env)\b/u,
   },
   {
     category: "config",
-    pattern: /\b(?:settings\.json|mcp\.json|cli-config\.json|\.cursor|\.vscode|cursor-agent)\b/iu,
+    pattern: /\b(?:settings\.json|mcp\.json|cli-config\.json|\.cursor|\.vscode|cursor-agent)\b/u,
   },
 ];
 
 export const categoriesFor = function categoriesFor(line) {
-  return riskRules.flatMap(({ pattern, category }) => (pattern.test(line) ? [category] : []));
-};
+  // Preserve the original ASCII-only ignore-case matching and word boundaries.
+  const asciiLine = line.replaceAll(/\P{ASCII}/gu, "\uFFFD").toLowerCase();
 
-export const redactFindingLine = function redactFindingLine(line) {
-  const normalized = line
-    .replaceAll(/(?<scheme>https?:\/\/)[^/\s:@]+:[^/\s@]+@/giu, "$<scheme>[REDACTED]@")
-    .replaceAll(
-      /(?-i:\b)(?<key>api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)(?-i:\b)(?<separator>\s*[:=]\s*)(?<openingQuote>["']?)[^"',\s]+(?<closingQuote>["']?)/giu,
-      "$<key>$<separator>$<openingQuote>[REDACTED]$<closingQuote>",
-    )
-    .replaceAll(
-      /(?<prefix>(?-i:\b)(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)(?-i:\b)[^`'":=]{0,80}(?-i:\b)(?:is|was)\s+)(?<openingQuote>[`'"]?)[^`'"\s.,;]+(?<closingQuote>[`'"]?)/giu,
-      "$<prefix>$<openingQuote>[REDACTED]$<closingQuote>",
-    )
-    .replaceAll(
-      /(?<prefix>(?-i:\b)(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential|private key)(?-i:\b)[^`'"]{0,60}[`'"])[^`'"]+(?<closingQuote>[`'"])/giu,
-      "$<prefix>[REDACTED]$<closingQuote>",
-    )
-    .replaceAll(/-----BEGIN [^-]*PRIVATE KEY-----/giu, "[REDACTED_PRIVATE_KEY_BEGIN]")
-    .replaceAll(/-----END [^-]*PRIVATE KEY-----/giu, "[REDACTED_PRIVATE_KEY_END]")
-    .replaceAll(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/giu, "[REDACTED_EMAIL]")
-    .replaceAll(/(?<homePrefix>\/home\/)[^\s`'"]+/giu, "$<homePrefix>[REDACTED_PATH]")
-    .replaceAll(/(?<homePrefix>\/Users\/)[^\s`'"]+/giu, "$<homePrefix>[REDACTED_PATH]")
-    .trim();
-
-  return normalized.length <= 360 ? normalized : `${normalized.slice(0, 360)} ... [truncated]`;
+  return riskRules.flatMap(({ pattern, category }) => (pattern.test(asciiLine) ? [category] : []));
 };

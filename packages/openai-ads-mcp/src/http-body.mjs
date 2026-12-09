@@ -1,4 +1,7 @@
 import { HttpError } from "./http-utils.mjs";
+import { z } from "zod";
+
+const objectValue = z.object({});
 
 const validateBodyHeaders = (request, limit) => {
   const encoding = request.headers.get("content-encoding");
@@ -66,19 +69,10 @@ export const readBoundedBody = async (request, limit = 2_097_152) => {
   }
 };
 
-const hasChildren = (value) => {
-  if (!value || Object(value) !== value) {
-    return false;
-  }
-
-  try {
-    Function.prototype.toString.call(value);
-
-    return false;
-  } catch {
-    return true;
-  }
-};
+const hasChildren = (value) =>
+  Boolean(value) &&
+  Object(value) === value &&
+  (Array.isArray(value) || objectValue.safeParse(value).success);
 
 export const withinDepth = (value, maximum = 48) => {
   const remaining = [[value, 0]];

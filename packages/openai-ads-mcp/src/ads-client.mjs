@@ -5,8 +5,10 @@ import { createOperationFinisher } from "./ads-operation-result.mjs";
 import { createResponseDecoder } from "./ads-response.mjs";
 import { createAdsRequest } from "./ads-transport.mjs";
 import { createExecutor } from "./ads-execute.mjs";
+import { z } from "zod";
 
 const secretField = /(?:^|_)(?:api_?key|password|secret|token|authorization|cookie)(?:_|$)/u;
+const objectValue = z.object({});
 
 export class AdsClientError extends Error {
   constructor(code, message, { status, uncertain = false, details } = {}) {
@@ -46,19 +48,9 @@ const isSecretField = (name) =>
       .replaceAll(/[A-Z]/gu, (letter) => letter.toLowerCase()),
   );
 
-const isRecord = (value) => {
-  if (!value || Object(value) !== value) {
-    return false;
-  }
-
-  try {
-    Function.prototype.toString.call(value);
-
-    return false;
-  } catch {
-    return true;
-  }
-};
+// Validate the container without replacing it: schema output strips unknown keys.
+const isRecord = (value) =>
+  Boolean(value) && Object(value) === value && objectValue.safeParse(value).success;
 
 export const sanitize = (value, secrets = [], depth = 0) => {
   if (depth > 40) {
