@@ -1,3 +1,4 @@
+import { encodeBackupManifest } from "./backup-manifest.mjs";
 import { reconcileBackupTree, scanAnchoredBackupTree } from "./backup-tree-reconciliation.mjs";
 import {
   enterBackupRoot,
@@ -418,24 +419,7 @@ const createBackup = function createBackup(
     assertStorageCustody(storage, repo);
     const storageLocator = toManifestPath(path.join(storageLocatorRoot, backupId));
 
-    const manifestFiles = plan.map(({ destination, sha256: hash, size, source }) => ({
-      destination,
-      sha256: hash,
-      size,
-      source,
-    }));
-
-    const manifest = {
-      schemaVersion: 1,
-      mode,
-      storagePolicy: "outside-git-worktree",
-      backupId,
-      storageLocator,
-      fileCount: plan.length,
-      files: manifestFiles,
-    };
-
-    const manifestContent = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
+    const manifestContent = encodeBackupManifest({ backupId, mode, plan, storageLocator });
     writeExclusiveFile(
       manifestName,
       {
