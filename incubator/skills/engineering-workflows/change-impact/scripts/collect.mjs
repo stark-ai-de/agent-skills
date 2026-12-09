@@ -61,7 +61,7 @@ const validateContracts = (contracts) => {
 };
 
 export const collect = function collect(input) {
-  requireValue(input && typeof input === "object", "Expected collection request");
+  requireValue(Object(input) === input, "Expected collection request");
   const root = fs.realpathSync(text(input.root, "repository root"));
 
   const git = collectionGit(root, () => gitSubprocessEnv({

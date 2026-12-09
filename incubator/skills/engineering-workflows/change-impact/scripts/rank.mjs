@@ -112,7 +112,7 @@ export const buildRequests = function buildRequests(packet) {
 
 export const validateResponse = function validateResponse(value, request) {
   requireValue(
-    value?.model === MODEL && value.answers && typeof value.answers === "object",
+    value?.model === MODEL && Object(value.answers) === value.answers,
     "Invalid provider envelope",
   );
   requireValue(
