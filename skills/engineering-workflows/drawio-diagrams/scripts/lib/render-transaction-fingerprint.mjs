@@ -1,40 +1,7 @@
-import { createHash } from "node:crypto";
+import { descriptorDigest } from "./render-descriptor-digest.mjs";
 import { constants } from "node:fs";
 
 import { sameArtifactSnapshot, sameInstalledArtifact } from "./render-artifact-identity.mjs";
-
-const IO_BUFFER_BYTES = 64 * 1024;
-const MAX_RENDER_ARTIFACT_BYTES = 256 * 1024 * 1024;
-
-const descriptorDigest = function descriptorDigest(handle, size, operations) {
-  if (!Number.isSafeInteger(size) || size < 0 || size > MAX_RENDER_ARTIFACT_BYTES) {
-    throw new Error("installed render artifact size exceeds the fingerprint limit");
-  }
-
-  const digest = createHash("sha256");
-  const buffer = Buffer.allocUnsafe(Math.min(IO_BUFFER_BYTES, size));
-  let position = 0;
-
-  while (position < size) {
-    const requested = Math.min(buffer.length, size - position);
-    const bytesRead = operations.readSync(handle, buffer, 0, requested, position);
-
-    if (!Number.isInteger(bytesRead) || bytesRead <= 0 || bytesRead > requested) {
-      throw new Error("installed render artifact changed while it was fingerprinted");
-    }
-
-    digest.update(buffer.subarray(0, bytesRead));
-    position += bytesRead;
-  }
-
-  const probe = Buffer.allocUnsafe(1);
-
-  if (operations.readSync(handle, probe, 0, 1, size) !== 0) {
-    throw new Error("installed render artifact grew while it was fingerprinted");
-  }
-
-  return digest.digest("hex");
-};
 
 const openFingerprint = function openFingerprint(file, operations, description) {
   try {
@@ -45,6 +12,8 @@ const openFingerprint = function openFingerprint(file, operations, description) 
     throw new Error(`${description} could not be opened safely: ${file}`, { cause: error });
   }
 };
+
+const isRegularArtifact = (stat) => !stat.isSymbolicLink?.() && stat.isFile?.();
 
 const inspectArtifact = (file, operations, failure) => {
   try {
@@ -57,18 +26,16 @@ const inspectArtifact = (file, operations, failure) => {
 const verifyReadSnapshot = (
   file,
   operations,
-  { descriptorBefore, descriptorAfter, expectedIdentity },
+  { descriptorBefore, descriptorAfter },
   description,
 ) => {
   const pathAfter = inspectArtifact(file, operations, `${description} path disappeared`);
 
   if (
     !descriptorAfter.isFile?.() ||
-    pathAfter.isSymbolicLink?.() ||
-    !pathAfter.isFile?.() ||
+    !isRegularArtifact(pathAfter) ||
     !sameArtifactSnapshot(descriptorBefore, descriptorAfter) ||
-    !sameArtifactSnapshot(descriptorAfter, pathAfter) ||
-    (expectedIdentity && !sameInstalledArtifact(expectedIdentity, pathAfter))
+    !sameArtifactSnapshot(descriptorAfter, pathAfter)
   ) {
     throw new Error(`${description} changed while it was fingerprinted: ${file}`);
   }
@@ -77,7 +44,7 @@ const verifyReadSnapshot = (
 export const fingerprintArtifact = function fingerprintArtifact(file, operations, description) {
   const pathBefore = inspectArtifact(file, operations, `${description} could not be inspected`);
 
-  if (pathBefore.isSymbolicLink?.() || !pathBefore.isFile?.()) {
+  if (!isRegularArtifact(pathBefore)) {
     throw new Error(`${description} is not a regular non-symlink file: ${file}`);
   }
 
@@ -139,11 +106,7 @@ export const verifyStagedArtifact = function verifyStagedArtifact(item, operatio
     });
   }
 
-  if (
-    current.isSymbolicLink?.() ||
-    !current.isFile?.() ||
-    !sameArtifactSnapshot(item.expectedIdentity, current)
-  ) {
+  if (!isRegularArtifact(current) || !sameArtifactSnapshot(item.expectedIdentity, current)) {
     throw new Error(`validated render artifact changed before commit: ${item.staged}`);
   }
 };
@@ -163,11 +126,7 @@ export const verifyInstalledArtifact = function verifyInstalledArtifact(item, op
     "installed render artifact identity could not be verified",
   );
 
-  if (
-    pathBefore.isSymbolicLink?.() ||
-    !pathBefore.isFile?.() ||
-    !sameInstalledArtifact(item.expectedIdentity, pathBefore)
-  ) {
+  if (!isRegularArtifact(pathBefore) || !sameInstalledArtifact(item.expectedIdentity, pathBefore)) {
     throw new Error(`installed render artifact has an unexpected identity: ${item.destination}`);
   }
 
@@ -189,7 +148,7 @@ export const verifyInstalledArtifact = function verifyInstalledArtifact(item, op
     verifyReadSnapshot(
       item.destination,
       operations,
-      { descriptorBefore, descriptorAfter, expectedIdentity: item.expectedIdentity },
+      { descriptorBefore, descriptorAfter },
       "installed render artifact",
     );
 
