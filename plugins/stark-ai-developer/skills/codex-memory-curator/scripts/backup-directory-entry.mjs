@@ -124,3 +124,27 @@ export const restoreOriginalWorkingDirectory = function restoreOriginalWorkingDi
     "original working directory",
   );
 };
+
+export const visitScrubDirectory = (name, { before, parentStat }, visit) => {
+  const childPath = path.resolve(name);
+  process.chdir(name);
+
+  try {
+    const current = fs.statSync(".", { bigint: true });
+
+    if (
+      !sameIdentity(before, current) ||
+      !sameIdentity(current, fs.lstatSync(childPath, { bigint: true }))
+    ) {
+      throw new Error(`scrub directory identity changed: ${childPath}`);
+    }
+
+    visit();
+  } finally {
+    process.chdir("..");
+  }
+
+  if (!sameIdentity(parentStat, fs.statSync(".", { bigint: true }))) {
+    throw new Error("scrub parent identity changed");
+  }
+};

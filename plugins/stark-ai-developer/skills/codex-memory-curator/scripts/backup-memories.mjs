@@ -5,6 +5,7 @@ import {
   enterBackupRoot,
   enterDirectory,
   restoreOriginalWorkingDirectory,
+  visitScrubDirectory,
 } from "./backup-directory-entry.mjs";
 import { findGitWorktreeRoot, rejectBackupRootWithinMemories } from "./backup-root-boundaries.mjs";
 import {
@@ -254,27 +255,7 @@ const scrubTaskOwnedFiles = function scrubTaskOwnedFiles(taskOwnedFiles) {
       }
 
       if (before.isDirectory()) {
-        const childPath = path.resolve(entry.name);
-        process.chdir(entry.name);
-
-        try {
-          const current = fs.statSync(".", { bigint: true });
-
-          if (
-            !sameIdentity(before, current) ||
-            !sameIdentity(current, fs.lstatSync(childPath, { bigint: true }))
-          ) {
-            throw new Error(`scrub directory identity changed: ${childPath}`);
-          }
-
-          visit();
-        } finally {
-          process.chdir("..");
-        }
-
-        if (!sameIdentity(parentStat, fs.statSync(".", { bigint: true }))) {
-          throw new Error("scrub parent identity changed");
-        }
+        visitScrubDirectory(entry.name, { before, parentStat }, visit);
 
         continue;
       }
