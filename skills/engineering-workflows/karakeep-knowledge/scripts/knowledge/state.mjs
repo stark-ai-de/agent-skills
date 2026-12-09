@@ -5,10 +5,16 @@ import { randomUUID } from "node:crypto";
 import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
 
 export const noLinks = async function noLinks(file) {
-  let current = path.parse(path.resolve(file)).root;
+  const resolved = path.resolve(file);
+  const { root } = path.parse(resolved);
+  const parts = resolved.slice(root.length).split(path.sep).filter(Boolean);
 
-  for (const part of path.resolve(file).slice(current.length).split(path.sep).filter(Boolean)) {
-    current = path.join(current, part);
+  const inspect = async (parent, index) => {
+    if (index === parts.length) {
+      return;
+    }
+
+    const current = path.join(parent, parts[index]);
 
     try {
       const stats = await fs.lstat(current);
@@ -25,7 +31,11 @@ export const noLinks = async function noLinks(file) {
 
       throw error;
     }
-  }
+
+    return inspect(current, index + 1);
+  };
+
+  return inspect(root, 0);
 };
 
 export const readPrivate = async function readPrivate(file, max = 128 * 1024 * 1024) {
