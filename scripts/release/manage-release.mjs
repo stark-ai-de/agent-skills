@@ -8,7 +8,7 @@ import {
 import { spawnSync } from "node:child_process";
 import { handoffArchiveLines, verifyHandoffRelease } from "./release-handoff-archives.mjs";
 import fs from "node:fs";
-import { resolveApprovalProvenance } from "./release-approval-provenance.mjs";
+import { readApprovalRun, resolveApprovalProvenance } from "./release-approval-provenance.mjs";
 import { setupCheck } from "./release-setup-check.mjs";
 import path from "node:path";
 import process from "node:process";
@@ -23,7 +23,6 @@ import {
 import { resolveTagCommit } from "../lib/github-release-reconciliation.mjs";
 import { releaseSubjectAsset } from "../lib/release-asset-observation.mjs";
 import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
-import { approvalRunErrors } from "../lib/release-approval.mjs";
 import { githubRepositorySlug, readRepoPackage } from "../lib/release-package-metadata.mjs";
 import { nextVersion } from "../lib/release-please-version.mjs";
 import { selectOpenAiReleaseRoute } from "../lib/openai-release-handoff.mjs";
@@ -158,26 +157,7 @@ const approve = function approve(repository, argv) {
     throw new Error("approve requires numeric --run-id");
   }
 
-  const run = ghJson(["api", `repos/${repository}/actions/runs/${runId}`]);
-
-  if (!/^[0-9a-f]{40}$/u.test(run?.head_sha)) {
-    throw new Error("Refusing deployment approval: run SHA is invalid");
-  }
-
-  const main = ghJson(["api", `repos/${repository}/branches/main`]);
-  const mainSha = main?.commit?.sha;
-
-  if (!/^[0-9a-f]{40}$/u.test(mainSha)) {
-    throw new Error("Refusing deployment approval: main SHA is invalid");
-  }
-
-  const comparison = ghJson(["api", `repos/${repository}/compare/${run.head_sha}...${mainSha}`]);
-  const containment = { branch: main, comparison };
-  const runErrors = approvalRunErrors(run, containment);
-
-  if (runErrors.length > 0) {
-    throw new Error(`Refusing deployment approval: ${runErrors.join("; ")}`);
-  }
+  const run = readApprovalRun(repository, runId, ghJson);
 
   const { candidate, recovery } = resolveApprovalProvenance(
     { repository, run, recoverySha },

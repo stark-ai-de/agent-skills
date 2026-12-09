@@ -1,5 +1,5 @@
 import path from "node:path";
-import { isRecoveryApproval } from "../lib/release-approval.mjs";
+import { approvalRunErrors, isRecoveryApproval } from "../lib/release-approval.mjs";
 
 export const resolveApprovalProvenance = (
   { repository, run, recoverySha },
@@ -58,4 +58,29 @@ export const resolveApprovalProvenance = (
   }
 
   return { candidate, recovery };
+};
+
+export const readApprovalRun = (repository, runId, ghJson) => {
+  const run = ghJson(["api", `repos/${repository}/actions/runs/${runId}`]);
+
+  if (!/^[0-9a-f]{40}$/u.test(run?.head_sha)) {
+    throw new Error("Refusing deployment approval: run SHA is invalid");
+  }
+
+  const main = ghJson(["api", `repos/${repository}/branches/main`]);
+  const mainSha = main?.commit?.sha;
+
+  if (!/^[0-9a-f]{40}$/u.test(mainSha)) {
+    throw new Error("Refusing deployment approval: main SHA is invalid");
+  }
+
+  const comparison = ghJson(["api", `repos/${repository}/compare/${run.head_sha}...${mainSha}`]);
+  const containment = { branch: main, comparison };
+  const runErrors = approvalRunErrors(run, containment);
+
+  if (runErrors.length > 0) {
+    throw new Error(`Refusing deployment approval: ${runErrors.join("; ")}`);
+  }
+
+  return run;
 };
