@@ -256,7 +256,7 @@ const renderStagedArtifacts = ({ drawio, pageArgs, childInput, childStagedPng, c
   return { pngIdentity, svgIdentity };
 };
 
-const main = function main() {
+const readRenderRequest = () => {
   let args;
 
   try {
@@ -281,13 +281,17 @@ const main = function main() {
 
   const drawioDiscovery = findDrawio({ details: true });
   const drawioCandidate = drawioDiscovery.selected;
-  const drawio = drawioCandidate?.command || null;
 
   if (!drawioCandidate || !supportsDescriptorAnchoredChild(drawioCandidate)) {
     reportUnavailableRenderer(drawioDiscovery, candidateAvailable, supportsDescriptorAnchoredChild);
     process.exit(1);
   }
 
+  return { args, inputPath, drawio: drawioCandidate.command };
+};
+
+const main = function main() {
+  const { args, inputPath, drawio } = readRenderRequest();
   const lightPng = `${inputPath}.png`;
   const darkSvg = `${inputPath.replace(/\.drawio$/iu, "")}.dark.svg`;
   const pageArgs = args.pageIndex ? ["--page-index", String(args.pageIndex)] : [];
@@ -295,13 +299,25 @@ const main = function main() {
   const stagedSvgName = path.basename(darkSvg);
   let parentBinding;
   let stagingBinding;
-  let preserveStagingDirectory = true;
   let cleanupAttempted = false;
+
+  const cleanupFailedRender = (error) => {
+    if ([error?.preserveStagingDirectory, cleanupAttempted, !parentBinding, !stagingBinding].some(Boolean)) {
+      return;
+    }
+
+    try {
+      removeRenderStagingDirectory(stagingBinding, parentBinding, [stagedPngName, stagedSvgName]);
+    } catch (cleanupError) {
+      console.error(
+        `render staging directory could not be removed safely and was retained: ${safeDiagnostic(cleanupError.message)}`,
+      );
+    }
+  };
 
   try {
     parentBinding = openRenderDirectoryBinding(path.dirname(inputPath));
     stagingBinding = createRenderStagingDirectory(parentBinding);
-    preserveStagingDirectory = false;
 
     const verifyBindings = () => {
       verifyRenderDirectoryBinding(parentBinding, { description: "render output parent" });
@@ -350,9 +366,7 @@ const main = function main() {
       expectedStagingIdentity: stagingBinding,
     });
 
-    ({ preserveStagingDirectory } = commitResult);
-
-    if (!preserveStagingDirectory) {
+    if (!commitResult.preserveStagingDirectory) {
       cleanupAttempted = true;
       removeRenderStagingDirectory(stagingBinding, parentBinding, [stagedPngName, stagedSvgName]);
       // Unlinking the private hard links is itself an adversarial boundary. The
@@ -368,22 +382,10 @@ const main = function main() {
       console.log(`replacement recovery directory: ${stagingBinding.lexicalPath}`);
     }
   } catch (error) {
-    preserveStagingDirectory = !stagingBinding || Boolean(error?.preserveStagingDirectory);
     console.error(error.message);
     process.exitCode = 1;
 
-    if (!preserveStagingDirectory && !cleanupAttempted && parentBinding && stagingBinding) {
-      cleanupAttempted = true;
-
-      try {
-        removeRenderStagingDirectory(stagingBinding, parentBinding, [stagedPngName, stagedSvgName]);
-      } catch (cleanupError) {
-        preserveStagingDirectory = true;
-        console.error(
-          `render staging directory could not be removed safely and was retained: ${safeDiagnostic(cleanupError.message)}`,
-        );
-      }
-    }
+    cleanupFailedRender(error);
   } finally {
     if (stagingBinding) {
       fs.closeSync(stagingBinding.handle);
