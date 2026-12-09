@@ -161,6 +161,7 @@ export const collect = function collect(input) {
     }
 
     const full = path.join(root, file);
+
     if (!worktreePathExists(root, file)) {
       return null;
     }
@@ -193,6 +194,7 @@ export const collect = function collect(input) {
       if (opened.size > limits.maxFileBytes) {
         throw new Error("large-file");
       }
+
       return readBoundedFile(fd, limits.maxFileBytes);
     } finally {
       fs.closeSync(fd);

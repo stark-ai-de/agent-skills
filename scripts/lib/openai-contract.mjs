@@ -198,6 +198,7 @@ const validateMcpSubmission = function validateMcpSubmission(root, submission, e
     ) {
       errors.push("listing.mcpSubmission.review commerce fields are invalid");
     }
+
     validateUrl(
       review.demo_recording_url,
       "listing.mcpSubmission.review.demo_recording_url",

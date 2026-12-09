@@ -64,12 +64,14 @@ const prepareGeneratedRelease = function prepareGeneratedRelease(root, version =
   if (options.packageExtra) {
     rootPackage.scripts = { unexpected: "true" };
   }
+
   writeJson(root, "package.json", rootPackage);
   const manifest = { ".": version };
 
   if (options.manifestExtra) {
     manifest.unexpected = version;
   }
+
   writeJson(root, ".release-please-manifest.json", manifest);
   fs.writeFileSync(path.join(root, "CHANGELOG.md"), releaseChangelog(version, options));
 };
@@ -95,7 +97,7 @@ assert.equal(config["bump-patch-for-minor-pre-major"], false);
 
 assert.equal(config["draft-pull-request"], true);
 
-assert.equal(config["pull-request-title-pattern"], "chore(release): release ${version}");
+assert.equal(config["pull-request-title-pattern"], `chore(release): release \${version}`);
 
 assert.equal(config.label, "autorelease: pending");
 
@@ -1150,9 +1152,12 @@ assert.match(
       ...recoveryComparison,
       ahead_by: PRE_PUBLICATION_RECOVERY_MAX_COMMITS + 1,
       total_commits: PRE_PUBLICATION_RECOVERY_MAX_COMMITS + 1,
-      commits: Array.from({ length: PRE_PUBLICATION_RECOVERY_MAX_COMMITS }, (_, index) => ({
-        sha: String(index + 1).repeat(40),
-      })).concat({ sha: recoveryCandidateSha }),
+      commits: [
+        ...Array.from({ length: PRE_PUBLICATION_RECOVERY_MAX_COMMITS }, (_, index) => ({
+          sha: String(index + 1).repeat(40),
+        })),
+        { sha: recoveryCandidateSha },
+      ],
     },
   }).join(";"),
   /exceeds the reviewed bound/u,
