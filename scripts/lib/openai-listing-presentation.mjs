@@ -59,3 +59,31 @@ export const checkListingAssets = (root, plugin, { isMapping, contrastRatio }, e
     validatePngAsset(root, asset, `listing.plugin.assets.${label}`, errors);
   }
 };
+
+export const checkListingTextLengths = (plugin, errors) => {
+  for (const [field, maximum] of [
+    ["displayName", 30],
+    ["shortDescription", 30],
+    ["longDescription", 4000],
+    ["developerName", 80],
+  ]) {
+    const value = plugin[field];
+
+    if (Object(value) === value || String(value) !== value || value.length > maximum) {
+      errors.push(`listing.plugin.${field} must be at most ${maximum} characters`);
+    }
+  }
+};
+
+export const checkGermanTranslation = (translations, isMapping, errors) => {
+  const german = isMapping(translations) ? translations["de-DE"] : null;
+
+  if (
+    !isMapping(german) ||
+    ![[german.subtitle, 30], [german.description, 4000]].every(
+      ([value, maximum]) => hasText(value) && value.length <= maximum,
+    )
+  ) {
+    errors.push("listing.mcpSubmission.publication.translations.de-DE is invalid");
+  }
+};

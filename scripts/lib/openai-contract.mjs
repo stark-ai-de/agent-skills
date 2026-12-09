@@ -10,7 +10,7 @@ import { pluginIdentity } from "./release-descriptor.mjs";
 import { packageAuthorName, readRepoPackage } from "./release-package-metadata.mjs";
 import { reviewCaseErrors } from "./openai-review-cases.mjs";
 import { validateReadmeListingShield } from "./openai-listing-assets.mjs";
-import { checkListingAssets } from "./openai-listing-presentation.mjs";
+import { checkGermanTranslation, checkListingAssets, checkListingTextLengths } from "./openai-listing-presentation.mjs";
 import { validateUrl } from "./openai-listing-url.mjs";
 import { readOpenAiListing } from "./openai-listing.mjs";
 import { PORTAL_GLYPHS } from "./openai-directory-policy.mjs";
@@ -227,18 +227,7 @@ const validateMcpSubmission = function validateMcpSubmission(root, submission, e
     errors.push("listing.mcpSubmission.publication.countries must contain ISO country codes");
   }
 
-  if (
-    !isMapping(publication.translations) ||
-    !isMapping(publication.translations["de-DE"]) ||
-    asString(publication.translations["de-DE"].subtitle) === undefined ||
-    !publication.translations["de-DE"].subtitle.trim() ||
-    publication.translations["de-DE"].subtitle.length > 30 ||
-    asString(publication.translations["de-DE"].description) === undefined ||
-    !publication.translations["de-DE"].description.trim() ||
-    publication.translations["de-DE"].description.length > 4000
-  ) {
-    errors.push("listing.mcpSubmission.publication.translations.de-DE is invalid");
-  }
+  checkGermanTranslation(publication.translations, isMapping, errors);
 };
 
 export const validateOpenAiListing = function validateOpenAiListing(root) {
@@ -291,21 +280,7 @@ export const validateOpenAiListing = function validateOpenAiListing(root) {
     }
   }
 
-  if (asString(plugin.displayName) === undefined || plugin.displayName.length > 30) {
-    errors.push("listing.plugin.displayName must be at most 30 characters");
-  }
-
-  if (asString(plugin.shortDescription) === undefined || plugin.shortDescription.length > 30) {
-    errors.push("listing.plugin.shortDescription must be at most 30 characters");
-  }
-
-  if (asString(plugin.longDescription) === undefined || plugin.longDescription.length > 4000) {
-    errors.push("listing.plugin.longDescription must be at most 4000 characters");
-  }
-
-  if (asString(plugin.developerName) === undefined || plugin.developerName.length > 80) {
-    errors.push("listing.plugin.developerName must be at most 80 characters");
-  }
+  checkListingTextLengths(plugin, errors);
 
   try {
     if (!allowedCategories(root).has(plugin.category)) {
