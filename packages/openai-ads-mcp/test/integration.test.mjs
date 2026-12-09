@@ -8,7 +8,7 @@ import { MCP_REQUEST_BYTES, MCP_RESPONSE_BYTES, ADS_RESPONSE_BYTES } from "../sr
 import { createNodeServer } from "../src/server.mjs";
 import { countLeases, createTestStore } from "./helpers/database.mjs";
 
-import { fixture, waitForPendingCampaigns } from "./helpers/integration.mjs";
+import { deferLeaseAcquisition, fixture, waitForPendingCampaigns } from "./helpers/integration.mjs";
 import {
   integrationAuthorization,
   assertProtectedResourceDiscovery,
@@ -639,30 +639,11 @@ test(
   { timeout: 5000 },
   async (t) => {
     const database = await createTestStore(t);
-    const { promise: gate, resolve: resumeAcquire } = Promise.withResolvers();
 
-    const { promise: acquiredPromise, resolve: acquired } = Promise.withResolvers();
-
-    let releases = 0;
-    const { promise: releasedPromise, resolve: released } = Promise.withResolvers();
+    const { store, resumeAcquire, acquiredPromise, releasedPromise, releaseCount } =
+      deferLeaseAcquisition(database);
 
     let upstream = 0;
-
-    const store = {
-      ...database.store,
-      async acquireLease(input) {
-        const id = await database.store.acquireLease(input);
-        acquired();
-        await gate;
-
-        return id;
-      },
-      async releaseLease(id) {
-        releases += 1;
-        await database.store.releaseLease(id);
-        released();
-      },
-    };
 
     const app = await createApplication({
       config: deadlineConfig,
@@ -689,7 +670,7 @@ test(
       assert.equal(await countLeases(database), 1);
       resumeAcquire();
       await releasedPromise;
-      assert.equal(releases, 1);
+      assert.equal(releaseCount(), 1);
       assert.equal(upstream, 0);
       assert.equal(await countLeases(database), 0);
     } finally {

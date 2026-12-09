@@ -41,3 +41,30 @@ export const waitForPendingCampaigns = async (pending, remaining = 100) => {
 
   return waitForPendingCampaigns(pending, remaining - 1);
 };
+
+export const deferLeaseAcquisition = (database) => {
+  const { promise: gate, resolve: resumeAcquire } = Promise.withResolvers();
+
+  const { promise: acquiredPromise, resolve: acquired } = Promise.withResolvers();
+
+  let releases = 0;
+  const { promise: releasedPromise, resolve: released } = Promise.withResolvers();
+
+  const store = {
+    ...database.store,
+    async acquireLease(input) {
+      const id = await database.store.acquireLease(input);
+      acquired();
+      await gate;
+
+      return id;
+    },
+    async releaseLease(id) {
+      releases += 1;
+      await database.store.releaseLease(id);
+      released();
+    },
+  };
+
+  return { store, resumeAcquire, acquiredPromise, releasedPromise, releaseCount: () => releases };
+};
