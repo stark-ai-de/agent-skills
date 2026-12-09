@@ -304,7 +304,7 @@ export function releaseRecoverySubjectErrors(origin, candidate) {
     }
     const keys = Object.keys(document.subjects ?? {})
       .toSorted()
-      .filter((key) => key !== "focus" && key !== "ads");
+      .filter((key) => !Object.hasOwn(document.optionalPlugins ?? {}, key));
     if (JSON.stringify(keys) !== JSON.stringify([...expected.profileKeys].sort())) {
       errors.push(`${label} subject membership does not match release tag profile`);
     }

@@ -361,69 +361,20 @@ jobs:
           path: release-origin-subjects
           skip-decompress: true
 
-      - name: Check candidate focus membership
-        id: candidate-focus
-        if: ${{ hashFiles('release-subjects/release-subject.json') != '' }}
-        run: echo "selected=$(jq -r '.subjects.focus != null' release-subjects/release-subject.json)" >> "$GITHUB_OUTPUT"
-
-      - name: Download candidate focus build
-        if: steps.candidate-focus.outputs.selected == 'true'
-        uses: actions/download-artifact@v8
+      - name: Download selected candidate plugins
+        uses: ./.github/actions/download-selected-plugins
         with:
-          name: focus-plugin.zip
-          repository: ${{ github.repository }}
+          directory: release-subjects
           run-id: ${{ steps.validate-receipt.outputs.run_id }}
           github-token: ${{ github.token }}
-          path: release-subjects
-          skip-decompress: true
 
-      - name: Check origin focus membership
-        id: origin-focus
+      - name: Download selected recovery origin plugins
         if: ${{ hashFiles('release-origin-subjects/release-subject.json') != '' && needs.publication-trigger.outputs.recovery_candidate == 'true' }}
-        run: echo "selected=$(jq -r '.subjects.focus != null' release-origin-subjects/release-subject.json)" >> "$GITHUB_OUTPUT"
-
-      - name: Download origin focus build
-        if: steps.origin-focus.outputs.selected == 'true'
-        uses: actions/download-artifact@v8
+        uses: ./.github/actions/download-selected-plugins
         with:
-          name: focus-plugin.zip
-          repository: ${{ github.repository }}
+          directory: release-origin-subjects
           run-id: ${{ needs.publication-trigger.outputs.origin_validate_run_id }}
           github-token: ${{ github.token }}
-          path: release-origin-subjects
-          skip-decompress: true
-
-      - name: Check candidate ads membership
-        id: candidate-ads
-        if: ${{ hashFiles('release-subjects/release-subject.json') != '' }}
-        run: echo "selected=$(jq -r '.subjects.ads != null' release-subjects/release-subject.json)" >> "$GITHUB_OUTPUT"
-
-      - name: Download candidate ads build
-        if: steps.candidate-ads.outputs.selected == 'true'
-        uses: actions/download-artifact@v8
-        with:
-          name: ads-plugin.zip
-          repository: ${{ github.repository }}
-          run-id: ${{ steps.validate-receipt.outputs.run_id }}
-          github-token: ${{ github.token }}
-          path: release-subjects
-          skip-decompress: true
-
-      - name: Check origin ads membership
-        id: origin-ads
-        if: ${{ hashFiles('release-origin-subjects/release-subject.json') != '' && needs.publication-trigger.outputs.recovery_candidate == 'true' }}
-        run: echo "selected=$(jq -r '.subjects.ads != null' release-origin-subjects/release-subject.json)" >> "$GITHUB_OUTPUT"
-
-      - name: Download origin ads build
-        if: steps.origin-ads.outputs.selected == 'true'
-        uses: actions/download-artifact@v8
-        with:
-          name: ads-plugin.zip
-          repository: ${{ github.repository }}
-          run-id: ${{ needs.publication-trigger.outputs.origin_validate_run_id }}
-          github-token: ${{ github.token }}
-          path: release-origin-subjects
-          skip-decompress: true
 
       - name: 🔐 Verify hosted release subjects
         id: subject-identity
@@ -654,37 +605,12 @@ jobs:
           path: release-subjects
           skip-decompress: true
 
-      - name: Check candidate focus membership
-        id: candidate-focus
-        if: ${{ hashFiles('release-subjects/release-subject.json') != '' }}
-        run: echo "selected=$(jq -r '.subjects.focus != null' release-subjects/release-subject.json)" >> "$GITHUB_OUTPUT"
-
-      - name: Download candidate focus build
-        if: steps.candidate-focus.outputs.selected == 'true'
-        uses: actions/download-artifact@v8
+      - name: Download selected candidate plugins
+        uses: ./.github/actions/download-selected-plugins
         with:
-          name: focus-plugin.zip
-          repository: ${{ github.repository }}
+          directory: release-subjects
           run-id: ${{ needs.release-readiness.outputs.validate_run_id }}
           github-token: ${{ github.token }}
-          path: release-subjects
-          skip-decompress: true
-
-      - name: Check candidate ads membership
-        id: candidate-ads
-        if: ${{ hashFiles('release-subjects/release-subject.json') != '' }}
-        run: echo "selected=$(jq -r '.subjects.ads != null' release-subjects/release-subject.json)" >> "$GITHUB_OUTPUT"
-
-      - name: Download candidate ads build
-        if: steps.candidate-ads.outputs.selected == 'true'
-        uses: actions/download-artifact@v8
-        with:
-          name: ads-plugin.zip
-          repository: ${{ github.repository }}
-          run-id: ${{ needs.release-readiness.outputs.validate_run_id }}
-          github-token: ${{ github.token }}
-          path: release-subjects
-          skip-decompress: true
 
       - name: 🔐 Verify release subjects before publication
         id: subject-identity
@@ -930,20 +856,23 @@ jobs:
             --subject-file release-subjects/release-subject.json \
             --github-output "$GITHUB_OUTPUT"
 
-      - name: Reconcile OpenAI Focus handoff
-        if: ${{ success() && steps.candidate-focus.outputs.selected == 'true' && steps.reconciliation-apply.outputs.release_published == 'true' }}
+      - name: Reconcile selected OpenAI plugin handoffs
+        if: ${{ success() && steps.reconciliation-apply.outputs.release_published == 'true' }}
         env:
           GH_TOKEN: ${{ steps.release-label-token.outputs.token }}
           RELEASE_SHA: ${{ needs.release-readiness.outputs.release_sha }}
           RELEASE_TAG: v${{ needs.release-readiness.outputs.version }}
         run: |
           set -euo pipefail
-          bun --bun scripts/release/reconcile-openai-plugin-issue.mjs apply \
+          jq -r '.optionalPlugins // {} | keys[]' release-subjects/release-subject.json |
+          while IFS= read -r product; do
+            bun --bun scripts/release/reconcile-openai-plugin-issue.mjs apply \
             --repository "$GITHUB_REPOSITORY" \
             --tag "$RELEASE_TAG" \
             --release-sha "$RELEASE_SHA" \
-            --profile focus \
+            --profile "$product" \
             --subject-file release-subjects/release-subject.json
+          done
 
       - name: Reconcile historical OpenAI handoff
         if: ${{ success() && needs.release-readiness.outputs.subject_set == 'legacy' && steps.reconciliation-apply.outputs.release_published == 'true' }}

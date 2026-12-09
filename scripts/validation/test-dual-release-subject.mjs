@@ -1,3 +1,4 @@
+import { assertRegisteredPlugin } from "./registered-plugin-fixture.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -258,8 +259,7 @@ try {
     "steps.assets.outputs.published_openai_sha": tools.sha256,
     "steps.assets.outputs.published_skills_only_sha": skills.sha256,
     "steps.assets.outputs.published_portable_sha": portable.sha256,
-    "steps.assets.outputs.published_focus_sha": "",
-    "steps.assets.outputs.published_ads_sha": "",
+    "steps.assets.outputs.optional_plugin_receipts": "[]",
     "steps.attestation.outputs.status": "verified",
     "steps.verifier.outputs.verifier_sha": "b".repeat(40),
     "steps.verifier.outputs.verifier_ref":
@@ -450,6 +450,7 @@ try {
   invalid((d) => {
     d.openaiSkillsOnlyProfile.listingUrl = openaiProfile.listingUrl;
   }, "portal targets must remain distinct");
+  await assertRegisteredPlugin({ directory, doc, errors });
   assertOptionalSubjects({ directory, doc, errors, root });
 } finally {
   fs.rmSync(directory, { recursive: true, force: true });

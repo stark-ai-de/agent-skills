@@ -295,8 +295,7 @@ attested. The reconciler creates annotated tag objects and refs through the
 authenticated GitHub Git API; checkout credentials are never persisted.
 `v0.20.1` is the explicit legacy two-asset boundary; `v0.21.0` through
 `v0.31.0` require the historical three assets. From `v0.32.0` the four direct
-assets form the required set. Release-subject schema 3 adds the selected Focus
-and Ads ZIPs to that set. For a historical two-ZIP release, an exact mutable release
+assets form the required set. Release-subject schema 3 adds the selected plugin ZIPs to that set. For a historical two-ZIP release, an exact mutable release
 may accept a missing validated JSON without a valid ZIP attestation only when both exact
 ZIP assets have creation timestamps strictly before publication; after upload,
 the JSON timestamp must be strictly later. Equal, missing, or invalid timestamps
@@ -340,8 +339,8 @@ job polls for up to ten minutes at 15-second intervals. It checks the annotated
 tag and exact release commit, the selected assets and their subject-bound
 digests, successful exact-tag Post-release Evidence after the latest release
 mutation, final Release Please labels, and both duplicate-free Developer OpenAI
-handoffs. When a published release includes Focus, Publish creates one handoff
-issue for its plugin version with the ZIP link and SHA-256. Upload that ZIP in
+handoffs. For each selected OpenAI plugin, Publish creates one handoff
+issue per version with its ZIP link and SHA-256. Upload that ZIP in
 the OpenAI portal. The post-release receipt identifies all selected archives.
 It has no write permissions and does not use the `release` environment. A red
 completion job does not roll back an already-published release: repair or retry

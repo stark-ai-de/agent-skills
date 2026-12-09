@@ -31,13 +31,6 @@ const MULTI_PROFILE_ARCHIVE_SUBJECTS = [
   },
   LEGACY_ARCHIVE_SUBJECTS[1],
 ];
-const OPTIONAL_ARCHIVE_SUBJECTS = ["FOCUS", "ADS"].map((key) => ({
-  name: `${key.toLowerCase()}-plugin.zip`,
-  sha256: `${key}_SHA`,
-  bytes: `${key}_BYTES`,
-  publishedSha256: `PUBLISHED_${key}_SHA`,
-}));
-
 const LIFECYCLE_OPERATIONS = ["add", "enable", "disable", "update", "remove"];
 
 function envValue(name, fallback = "") {
@@ -83,9 +76,7 @@ function archiveArtifacts(packageStatus, role = "generated") {
     ? MULTI_PROFILE_ARCHIVE_SUBJECTS
     : LEGACY_ARCHIVE_SUBJECTS;
 
-  const optional = OPTIONAL_ARCHIVE_SUBJECTS.filter(({ sha256 }) => envValue(sha256));
-
-  return [...subjects, ...optional].map(({ name, sha256, bytes, publishedSha256 }) => {
+  const required = subjects.map(({ name, sha256, bytes, publishedSha256 }) => {
     const publishedDigest = envValue(publishedSha256);
 
     return {
@@ -96,6 +87,10 @@ function archiveArtifacts(packageStatus, role = "generated") {
       ...(publishedDigest && { publishedSha256: publishedDigest }),
     };
   });
+
+  const optional = JSON.parse(envValue("OPTIONAL_PLUGIN_RECEIPTS", "[]"));
+
+  return [...required, ...optional.map((subject) => ({ ...subject, role }))];
 }
 
 function archiveSubjects(artifacts) {

@@ -31,6 +31,7 @@ import {
   renderOpenAiSubmissionChecklist,
 } from "../lib/openai-worksheet.mjs";
 import { validateReleaseSubjectDocument } from "../lib/release-subject-validation.mjs";
+import { optionalProducts } from "../lib/optional-release-products.mjs";
 import { compareReleaseVersions } from "../lib/release-version-policy.mjs";
 import { RELEASE_SUBJECT_SCHEMA_PATH } from "../lib/release-subject.mjs";
 
@@ -233,11 +234,11 @@ function handoffReason(focus, previousVersion) {
 
 function selectHandoffSubject(subject, profileId) {
   const subjects = subject.subjects ?? {};
-  if (profileId === "focus") {
-    const selected = (subject.optionalPlugins ?? {}).focus;
-    const selectedArchive = subjects.focus;
+  if (Object.hasOwn(optionalProducts, profileId)) {
+    const selected = (subject.optionalPlugins ?? {})[profileId];
+    const selectedArchive = subjects[profileId];
     if (!selected || !selectedArchive) {
-      throw new Error("Focus was not selected for this release");
+      throw new Error(`${profileId} was not selected for this release`);
     }
     return { selected, selectedArchive };
   }
@@ -272,10 +273,11 @@ export function buildOpenAiReleasePlan({
   profileId,
 }) {
   assertPublicListing(listing);
-  const focus = profileId === "focus";
+  const focus = Object.hasOwn(optionalProducts, profileId);
   if (
     subject.schemaVersion >= 2 &&
-    !["existing-skills-only", "new-remote", "focus"].includes(profileId)
+    !focus &&
+    !["existing-skills-only", "new-remote"].includes(profileId)
   ) {
     throw new Error("A multi-profile handoff requires an explicit selected profile");
   }
@@ -367,17 +369,20 @@ export function buildOpenAiReleasePlan({
   };
 }
 
-function focusHandoffListing(releaseSha) {
-  const { name, version, displayName, publisher } = readJsonAtCommit(
-    releaseSha,
-    "plugins/stark-ai-focus.source.json",
-  );
-  return { plugin: { name, version, displayName }, publisher: { legalName: publisher } };
+function optionalHandoffListing(releaseSha, product) {
+  const descriptor = readJsonAtCommit(releaseSha, product.descriptor);
+  const { name, version, displayName } = descriptor;
+  return {
+    plugin: { name, version, displayName },
+    publisher: { legalName: descriptor[product.publisherField] },
+  };
 }
 
 function readHandoffListing(options, releases) {
-  if (options.profileId === "focus") {
-    return { listing: focusHandoffListing(options.releaseSha) };
+  if (Object.hasOwn(optionalProducts, options.profileId)) {
+    return {
+      listing: optionalHandoffListing(options.releaseSha, optionalProducts[options.profileId]),
+    };
   }
   const listingPath = pluginArtifactPaths(process.cwd()).listing;
   const releaseSource = readJsonAtCommit(options.releaseSha, PLUGIN_SOURCE_PATH);

@@ -47,6 +47,7 @@ import { recoverySubjectSetForVersion } from "../release/verify-prepublication-r
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const releaseImpactScript = path.join(repositoryRoot, "scripts/release/check-release-intent.mjs");
 const releaseValidationScript = path.join(repositoryRoot, "scripts/release/validate-release.mjs");
+
 const triggerClassifier = path.join(
   repositoryRoot,
   "scripts/release/classify-release-please-trigger.mjs",
@@ -290,7 +291,7 @@ const mixedChangelog = [
   "",
 ].join("\n");
 assert.deepEqual([...changelogReleaseVersions(mixedChangelog)], ["0.21.0", "0.20.1"]);
-assert.match(extractChangelogReleaseNotes(mixedChangelog, "0.21.0"), /release automation/);
+assert.match(extractChangelogReleaseNotes(mixedChangelog, "0.21.0"), /release automation/u);
 assert.match(extractChangelogReleaseNotes(mixedChangelog, "0.20.1"), /Baseline/);
 assert.ok(splitChangelogSections(mixedChangelog).has("Unreleased"));
 assert.deepEqual(changelogReleaseOrder(mixedChangelog), ["0.21.0", "0.20.1"]);
@@ -1891,14 +1892,12 @@ assert.ok(
   "trusted main and merged release PRs must be verified before creating a write token",
 );
 
-assert.equal(occurrences(validateWorkflow, /^\s+archive: false$/gm), 6);
-for (const asset of releaseAssetNamesForTag("v0.39.0", {
-  optionalPlugins: { focus: true, ads: true },
-})) {
+assert.equal(occurrences(validateWorkflow, /^\s+archive: false$/gm), 4);
+for (const asset of releaseAssetNamesForTag("v0.39.0")) {
   assert.match(validateWorkflow, new RegExp(`name: ${asset.replace(".", "\\.")}`));
 }
-assert.equal(occurrences(publishWorkflow, /actions\/download-artifact@v8/g), 21);
-assert.equal(occurrences(publishWorkflow, /^\s+skip-decompress: true$/gm), 21);
+assert.match(validateWorkflow, /name: optional-plugin-zips/);
+assert.match(publishWorkflow, /uses: \.\/\.github\/actions\/download-selected-plugins/u);
 assert.match(publishWorkflow, /environment: release[\s\S]*RELEASE_ENVIRONMENT: release/);
 assert.doesNotMatch(publishWorkflow, /mark_latest|mark-latest/);
 assert.match(

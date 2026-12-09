@@ -4,11 +4,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { optionalProducts } from "../lib/optional-release-products.mjs";
 import { publishedReleaseSource } from "../lib/published-release-source.mjs";
 import { verifyReleaseSubjectAttestation } from "../lib/release-subject-attestation.mjs";
 
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
-const products = ["focus", "ads"];
 
 const gh = (args) => execFileSync("gh", args, { maxBuffer: 8 * 1024 * 1024 });
 
@@ -52,7 +52,7 @@ const readPreviousSubject = (repository, release, sourceRevision) => {
 };
 
 const previousPlugin = (release, document, key) => {
-  const asset = release.assets.find(({ name }) => name === `${key}-plugin.zip`);
+  const asset = release.assets.find(({ name }) => name === optionalProducts[key].archive);
   const record = document.optionalPlugins?.[key];
 
   if (!asset && !record) {
@@ -70,7 +70,7 @@ const previousPlugin = (release, document, key) => {
   return { ...record, revision: document.sourceRevision.commit };
 };
 
-export const previousSubjects = (repository) => {
+export const previousSubjects = (repository, products = Object.keys(optionalProducts)) => {
   const pages = JSON.parse(
     gh(["api", "--paginate", "--slurp", `repos/${repository}/releases?per_page=100`]),
   );

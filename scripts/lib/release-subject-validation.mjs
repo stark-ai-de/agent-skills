@@ -180,8 +180,16 @@ export function validateReleaseSubjectDocument(
     }
   }
 
-  for (const key of ["focus", "ads"]) {
-    if (Boolean(document.subjects[key]) !== Boolean(document.optionalPlugins?.[key])) {
+  for (const key of Object.keys(document.subjects).filter(
+    (name) => !["openai", "openaiSkillsOnly", "portable"].includes(name),
+  )) {
+    if (!document.optionalPlugins?.[key] || document.subjects[key].name !== `${key}-plugin.zip`) {
+      errors.push(`Optional plugin and archive membership must match for ${key}`);
+    }
+  }
+
+  for (const key of Object.keys(document.optionalPlugins ?? {})) {
+    if (!Object.hasOwn(document.subjects, key)) {
       errors.push(`Optional plugin and archive membership must match for ${key}`);
     }
   }

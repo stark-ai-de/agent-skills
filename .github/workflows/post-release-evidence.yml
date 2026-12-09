@@ -112,8 +112,8 @@ jobs:
                 "${asset_names_file}" >/dev/null; then
               asset_patterns+=(--pattern release-subject.json)
             fi
-            for name in focus-plugin.zip ads-plugin.zip; do
-              if [ -f "release-subjects/$name" ]; then asset_patterns+=(--pattern "$name"); fi
+            for optional_zip in release-subjects/*-plugin.zip; do
+              if [ -f "$optional_zip" ]; then asset_patterns+=(--pattern "${optional_zip##*/}"); fi
             done
             if ! gh release download "${RELEASE_TAG}" \
                 --repo "$GITHUB_REPOSITORY" \
@@ -158,8 +158,8 @@ jobs:
             else
               archives+=(published-assets/openai.zip)
             fi
-            for name in focus-plugin.zip ads-plugin.zip; do
-              if [ -f "release-subjects/$name" ]; then archives+=("published-assets/$name"); fi
+            for optional_zip in release-subjects/*-plugin.zip; do
+              if [ -f "$optional_zip" ]; then archives+=("published-assets/${optional_zip##*/}"); fi
             done
             for archive in "${archives[@]}"; do
               gh attestation verify "$archive" \
@@ -192,8 +192,7 @@ jobs:
           PUBLISHED_OPENAI_SHA: ${{ steps.assets.outputs.published_openai_sha }}
           PUBLISHED_SKILLS_ONLY_SHA: ${{ steps.assets.outputs.published_skills_only_sha }}
           PUBLISHED_PORTABLE_SHA: ${{ steps.assets.outputs.published_portable_sha }}
-          PUBLISHED_FOCUS_SHA: ${{ steps.assets.outputs.published_focus_sha }}
-          PUBLISHED_ADS_SHA: ${{ steps.assets.outputs.published_ads_sha }}
+          OPTIONAL_PLUGIN_RECEIPTS: ${{ steps.assets.outputs.optional_plugin_receipts }}
           ATTESTATION_STATUS: ${{ steps.attestation.outputs.status }}
           VERIFIER_SHA: ${{ steps.verifier.outputs.verifier_sha }}
           VERIFIER_REF: ${{ steps.verifier.outputs.verifier_ref }}
@@ -203,18 +202,6 @@ jobs:
           SOURCE_REF: refs/heads/main
         run: |
           set -euo pipefail
-          release_subject='{}'
-          if [ -s release-subjects/release-subject.json ]; then
-            release_subject=$(cat release-subjects/release-subject.json)
-          fi
-          FOCUS_SHA=$(jq -r '.subjects.focus.sha256 // empty' <<< "$release_subject")
-          export FOCUS_SHA
-          FOCUS_BYTES=$(jq -r '.subjects.focus.bytes // empty' <<< "$release_subject")
-          export FOCUS_BYTES
-          ADS_SHA=$(jq -r '.subjects.ads.sha256 // empty' <<< "$release_subject")
-          export ADS_SHA
-          ADS_BYTES=$(jq -r '.subjects.ads.bytes // empty' <<< "$release_subject")
-          export ADS_BYTES
           RECEIPT_TAG="${RELEASE_TAG}" \
             SOURCE_COMMIT="${RELEASE_SHA}" \
             EVENT_NAME="${EVENT_NAME}" \

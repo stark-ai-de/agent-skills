@@ -204,23 +204,28 @@ jobs:
           bun --bun scripts/release/optional-plugin-subjects.mjs merge --directory "$directory" --candidates "$CANDIDATES" >> "$GITHUB_OUTPUT"
           bun --bun scripts/release/validate-release-subject.mjs --directory "$directory" --source-revision "$GITHUB_SHA" --status pass
 
-      - name: Upload optional Focus subject
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.selected-subjects.outputs.focus == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: focus-plugin.zip
-          path: ${{ runner.temp }}/release-subjects/focus-plugin.zip
-          archive: false
-          if-no-files-found: error
+      - name: Stage selected plugin ZIPs
+        id: optional-zips
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          directory="$RUNNER_TEMP/release-subjects"
+          mkdir -p "$RUNNER_TEMP/optional-zips"
+          jq -r '. as $subject | (.optionalPlugins // {} | keys[]) as $key | $subject.subjects[$key].name' "$directory/release-subject.json" |
+            while IFS= read -r name; do
+              cp -- "$directory/$name" "$RUNNER_TEMP/optional-zips/"
+            done
+          echo "selected=$(jq -r 'has("optionalPlugins")' "$directory/release-subject.json")" >> "$GITHUB_OUTPUT"
 
-      - name: Upload optional Ads subject
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.selected-subjects.outputs.ads == 'true'
+      - name: Upload selected plugin ZIPs
+        if: steps.optional-zips.outputs.selected == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: ads-plugin.zip
-          path: ${{ runner.temp }}/release-subjects/ads-plugin.zip
-          archive: false
+          name: optional-plugin-zips
+          path: ${{ runner.temp }}/optional-zips/
           if-no-files-found: error
+          overwrite: true
+          retention-days: 90
 
       - name: ⬆️ Upload hosted OpenAI Tools subject
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}

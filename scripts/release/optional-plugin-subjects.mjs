@@ -4,46 +4,25 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
+import { optionalProducts as products } from "../lib/optional-release-products.mjs";
 import { checkReleaseVersion } from "../lib/release-version-policy.mjs";
 
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 import { previousSubjects } from "./previous-plugin-subjects.mjs";
 
-const products = {
-  focus: {
-    endpoint: "https://focus-mcp.stark-ai.de/mcp",
-    entries: async (endpoint) => {
-      const { buildFocusEntries } = await import("../plugin/package-focus-plugin.mjs");
-
-      return buildFocusEntries({ channel: "public", target: "openai", endpoint });
-    },
-  },
-  ads: {
-    endpoint: "https://stark-ai-ads-mcp.vercel.app/mcp",
-    entries: async (serverUrl) => {
-      const { buildAdsPluginEntries } = await import("../plugin/package-ads-plugin.mjs");
-
-      return buildAdsPluginEntries({ serverUrl }).entries;
-    },
-  },
-};
-
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
-const sources = Object.fromEntries(
-  Object.keys(products).map((key) => [
-    key,
-    JSON.parse(readFileSync(`plugins/stark-ai-${key}.source.json`)),
-  ]),
-);
+const readDescriptor = (key) => JSON.parse(readFileSync(products[key].descriptor));
 
 const eligibleProducts = () =>
-  Object.keys(products).filter(
-    (key) =>
-      Boolean(sources[key].review.demo_recording_url) &&
-      (key !== "focus" ||
-        sources[key].skills.every((name) => existsSync(`skills/productivity/${name}/SKILL.md`))),
-  );
+  Object.keys(products).filter((key) => {
+    const source = readDescriptor(key);
+
+    return (
+      Boolean(source.review.demo_recording_url) &&
+      (products[key].admitted?.(source, existsSync) ?? true)
+    );
+  });
 
 export const changedSubject = (baseline, candidate) =>
   checkReleaseVersion(
@@ -66,23 +45,15 @@ const hasChangedInputs = (key, baseline) => {
     stdio: "inherit",
   });
 
-  const descriptor = sources[key];
+  const { descriptor, inputs: productInputs } = products[key];
 
   const inputs = [
     "LICENSE",
     "pnpm-lock.yaml",
     "scripts/lib",
-    `scripts/plugin/package-${key}-plugin.mjs`,
-    `plugins/stark-ai-${key}.source.json`,
-    `plugins/stark-ai-${key}.source.schema.json`,
-    ...(key === "focus"
-      ? [
-          "scripts/focus-profiles/generate.mjs",
-          "scripts/plugin/focus-package-content.mjs",
-          "plugins/assets/stark-ai-focus",
-          ...descriptor.skills.map((name) => `skills/productivity/${name}`),
-        ]
-      : [descriptor.skill.source, ...Object.values(descriptor.assets)]),
+    descriptor,
+    descriptor.replace(/\.json$/u, ".schema.json"),
+    ...productInputs(readDescriptor(key)),
   ];
 
   return Boolean(
@@ -98,21 +69,21 @@ const hasChangedInputs = (key, baseline) => {
 
 const plan = ({ repository }) => {
   const eligibleKeys = eligibleProducts();
-  const baselines = eligibleKeys.length ? previousSubjects(repository) : {};
+  const baselines = eligibleKeys.length ? previousSubjects(repository, eligibleKeys) : {};
   const candidates = eligibleKeys.filter((key) => hasChangedInputs(key, baselines[key]));
 
   console.log(JSON.stringify({ candidates, baselines }));
 };
 
-const build = async ({ product, baselines, directory }) => {
+export const buildOptionalSubject = async ({ product, baselines, directory }) => {
   if (!eligibleProducts().includes(product)) {
     throw new Error("Plugin is not eligible");
   }
 
-  const { endpoint, entries: load } = products[product];
+  const { archive: name, endpoint, entries: load } = products[product];
   const entries = await load(endpoint);
   const bytes = encodeZipStoreV1(entries);
-  const descriptor = sources[product];
+  const descriptor = readDescriptor(product);
 
   const payload = entries.filter(
     ({ path: entryPath }) => !/^source-manifest\.json$/iu.test(entryPath),
@@ -133,7 +104,6 @@ const build = async ({ product, baselines, directory }) => {
     return;
   }
 
-  const name = `${product}-plugin.zip`;
   writeFileSync(path.join(directory, name), bytes);
 
   writeFileSync(
@@ -145,7 +115,7 @@ const build = async ({ product, baselines, directory }) => {
   );
 };
 
-const merge = ({ candidates, directory }) => {
+export const mergeOptionalSubjects = ({ candidates, directory }) => {
   const file = path.join(directory, "release-subject.json");
   const document = JSON.parse(readFileSync(file, "utf-8"));
 
@@ -186,7 +156,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     },
   });
 
-  const commands = { plan, build, merge };
+  const commands = { plan, build: buildOptionalSubject, merge: mergeOptionalSubjects };
 
   if (!Object.hasOwn(commands, operation)) {
     throw new Error("Expected plan, build or merge");

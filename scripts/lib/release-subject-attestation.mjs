@@ -41,7 +41,11 @@ const validateMembership = (document) => {
 
   if (
     (document.schemaVersion === 2 && selected.length > 0) ||
-    selected.some((key) => key !== "focus" && key !== "ads") ||
+    selected.some(
+      (key) =>
+        !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u.test(key) ||
+        document.subjects?.[key]?.name !== `${key}-plugin.zip`,
+    ) ||
     JSON.stringify(Object.keys(document.subjects ?? {}).toSorted()) !== JSON.stringify(expected)
   ) {
     throw new Error("Attested release subject membership mismatch");

@@ -1,1 +1,1 @@
-export { default } from "../../packages/focus-mcp/api/openai-challenge.ts";
+export { default } from "../../packages/focus-mcp/dist/handlers/challenge.js";

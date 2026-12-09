@@ -11,27 +11,6 @@ export const workflowStepBlock = (workflow, stepName) => {
   return workflow.slice(start, next === -1 ? workflow.length : next);
 };
 
-const optionalReceiptInputs = (selected, step) => {
-  const outputs = {};
-  const optional = { FOCUS_SHA: "", ADS_SHA: "", PUBLISHED_FOCUS_SHA: "", PUBLISHED_ADS_SHA: "" };
-
-  for (const key of selected) {
-    const digest = (key === "focus" ? "2" : "3").repeat(64);
-    optional[`${key.toUpperCase()}_SHA`] = digest;
-    optional[`${key.toUpperCase()}_BYTES`] = "512";
-    outputs[`published_${key}_sha`] = digest;
-  }
-
-  for (const key of ["PUBLISHED_FOCUS_SHA", "PUBLISHED_ADS_SHA"]) {
-    const output = /steps\.assets\.outputs\.(?<output>[a-z_]+)/u.exec(step.env[key] ?? "")?.groups
-      ?.output;
-
-    optional[key] = outputs[output] ?? "";
-  }
-
-  return optional;
-};
-
 export const assertOptionalReceiptEnvironment = ({ workflow, environment, renderFixture }) => {
   const { jobs } = loadYaml(workflow);
 
@@ -39,7 +18,12 @@ export const assertOptionalReceiptEnvironment = ({ workflow, environment, render
     .flatMap(({ steps }) => steps)
     .find(({ id }) => id === "receipt");
 
-  for (const selected of [["focus"], ["ads"], ["focus", "ads"]]) {
+  assert.match(
+    step.env.OPTIONAL_PLUGIN_RECEIPTS,
+    /steps\.assets\.outputs\.optional_plugin_receipts/u,
+  );
+
+  for (const selected of [["focus"], ["ads"], ["focus", "ads", "fixture"]]) {
     const receipt = renderFixture("post_release_archive", {
       ...environment,
       RECEIPT_TAG: "v0.32.0",
@@ -51,7 +35,14 @@ export const assertOptionalReceiptEnvironment = ({ workflow, environment, render
       PUBLISHED_OPENAI_SHA: environment.OPENAI_SHA,
       PUBLISHED_PORTABLE_SHA: environment.PORTABLE_SHA,
       PUBLISHED_SKILLS_ONLY_SHA: "4".repeat(64),
-      ...optionalReceiptInputs(selected, step),
+      OPTIONAL_PLUGIN_RECEIPTS: JSON.stringify(
+        selected.map((key) => ({
+          name: `${key}-plugin.zip`,
+          bytes: 512,
+          sha256: "2".repeat(64),
+          publishedSha256: "2".repeat(64),
+        })),
+      ),
     });
 
     for (const key of selected) {

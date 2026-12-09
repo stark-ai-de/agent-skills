@@ -48,7 +48,7 @@ assert.ok(plan.body.includes(assetUrl));
 
 assert.throws(
   () => buildOpenAiReleasePlan({ ...context, subject: { schemaVersion: 2, subjects: {} } }),
-  /Focus was not selected/u,
+  /focus was not selected/u,
 );
 
 assert.throws(

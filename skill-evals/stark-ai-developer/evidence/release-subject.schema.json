@@ -76,36 +76,11 @@
         },
         "openaiSkillsOnly": {
           "$ref": "#/$defs/archiveSubject"
-        },
-        "focus": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/archiveSubject"
-            },
-            {
-              "type": "object",
-              "properties": {
-                "name": {
-                  "const": "focus-plugin.zip"
-                }
-              }
-            }
-          ]
-        },
-        "ads": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/archiveSubject"
-            },
-            {
-              "type": "object",
-              "properties": {
-                "name": {
-                  "const": "ads-plugin.zip"
-                }
-              }
-            }
-          ]
+        }
+      },
+      "patternProperties": {
+        "^(?!(?:openai|openaiSkillsOnly|portable)$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
+          "$ref": "#/$defs/archiveSubject"
         }
       }
     },
@@ -126,42 +101,23 @@
       "type": "object",
       "minProperties": 1,
       "additionalProperties": false,
-      "properties": {
-        "focus": {
+      "patternProperties": {
+        "^(?!(?:openai|portable)$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
           "type": "object",
           "additionalProperties": false,
           "required": ["pluginId", "version", "endpoint", "contentSha256"],
           "properties": {
             "pluginId": {
-              "const": "stark-ai-focus"
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
             },
             "version": {
               "type": "string",
               "pattern": "^\\d+\\.\\d+\\.\\d+$"
             },
             "endpoint": {
-              "const": "https://focus-mcp.stark-ai.de/mcp"
-            },
-            "contentSha256": {
               "type": "string",
-              "pattern": "^[a-f0-9]{64}$"
-            }
-          }
-        },
-        "ads": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["pluginId", "version", "endpoint", "contentSha256"],
-          "properties": {
-            "pluginId": {
-              "const": "stark-ai-ads"
-            },
-            "version": {
-              "type": "string",
-              "pattern": "^\\d+\\.\\d+\\.\\d+$"
-            },
-            "endpoint": {
-              "const": "https://stark-ai-ads-mcp.vercel.app/mcp"
+              "pattern": "^https://"
             },
             "contentSha256": {
               "type": "string",

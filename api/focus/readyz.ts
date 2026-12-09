@@ -1,1 +1,1 @@
-export { default } from "../../packages/focus-mcp/api/readyz.ts";
+export { default } from "../../packages/focus-mcp/dist/handlers/readyz.js";

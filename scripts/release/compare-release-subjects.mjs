@@ -8,6 +8,7 @@ import { HISTORICAL_RELEASES, RELEASE_SUBJECT_FILE, sha256File } from "../lib/re
 import { validateReleaseSubjectFile } from "../lib/release-subject-validation.mjs";
 
 const repositoryRoot = process.cwd();
+
 const SUBJECT_KEYS = [
   ["openai", "published_openai_sha"],
   ["portable", "published_portable_sha"],
@@ -205,6 +206,12 @@ try {
           );
         }
       }
+      output.optional_plugin_receipts = JSON.stringify(
+        Object.keys(validation.document.optionalPlugins ?? {}).map((key) => ({
+          ...validation.document.subjects[key],
+          publishedSha256: output[`published_${key}_sha`],
+        })),
+      );
       if (currentThreeAsset) {
         const publishedSubjectPath = path.join(publishedDir, RELEASE_SUBJECT_FILE);
         if (!usableFile(publishedSubjectPath)) {

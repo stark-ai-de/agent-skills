@@ -101,7 +101,7 @@ export const assertOptionalSubjects = ({ directory, doc, errors, root }) => {
       "openai-skills-only.zip",
       "openai-tools.zip",
       "portable.zip",
-      ...candidates.map((product) => `${product}-plugin.zip`),
+      ...candidates.toSorted().map((product) => `${product}-plugin.zip`),
       "release-subject.json",
     ]);
   }

@@ -1,1 +1,1 @@
-export { default } from "../../packages/focus-mcp/api/mcp.ts";
+export { default } from "../../packages/focus-mcp/dist/handlers/mcp.js";
