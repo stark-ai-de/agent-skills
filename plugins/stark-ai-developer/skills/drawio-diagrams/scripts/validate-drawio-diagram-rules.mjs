@@ -1,5 +1,10 @@
 #!/usr/bin/env node
-import { svgPointPairs, svgPointsHaveArea } from "./lib/embedded-svg-points.mjs";
+import {
+  svgHasBounds,
+  svgHasNamespace,
+  svgPointPairs,
+  svgPointsHaveArea,
+} from "./lib/embedded-svg-points.mjs";
 import {
   SPLIT_SVG_DATA_URI_RE,
   hasComponentIcon,
@@ -387,24 +392,7 @@ const isValidEmbeddedImage = function isValidEmbeddedImage(source) {
     return false;
   }
 
-  const namespace = root.attrs.xmlns;
-
-  const viewBox = String(root.attrs.viewBox || root.attrs.viewbox || "")
-    .trim()
-    .split(/[\s,]+/u)
-    .map(Number);
-
-  const hasBounds =
-    (viewBox.length === 4 &&
-      viewBox.every(Number.isFinite) &&
-      viewBox.slice(2).every((dimension) => dimension > 0)) ||
-    (svgNumber(root.attrs.width) > 0 && svgNumber(root.attrs.height) > 0);
-
-  return (
-    (!namespace || namespace === "http://www.w3.org/2000/svg") &&
-    hasBounds &&
-    svgHasRenderableGraphic(root)
-  );
+  return svgHasNamespace(root.attrs) && svgHasBounds(root.attrs) && svgHasRenderableGraphic(root);
 };
 
 const USAGE = "Usage: node scripts/validate-drawio-diagram-rules.mjs path/to/file.drawio";
