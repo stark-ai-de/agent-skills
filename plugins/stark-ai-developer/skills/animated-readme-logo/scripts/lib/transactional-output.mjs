@@ -320,33 +320,16 @@ export const replaceOutputsAtomically = function replaceOutputsAtomically(
     return { preserveStageDirectories: true, retainedRecovery: true };
   }
 
-  // Preflight the complete recovery set before deleting any link. A changed backup or
-  // an in-place write through any public hard link must retain every recovery copy.
+  // Preflight all installed links before deletion. Transactions with backups returned above.
   try {
     assertDirectoryBindings(operations, state);
 
     for (const item of state) {
-      if (!item.installedByLink) {
-        continue;
-      }
-
       verifyOutputPair(
         item,
         [item.stagedPath, item.destinationPath],
         "installed output content changed before staged-link cleanup",
       );
-    }
-
-    for (const item of state) {
-      if (!item.backedUp) {
-        continue;
-      }
-
-      const backupSnapshot = regularFileSnapshot(operations, item.backupPath);
-
-      if (!sameSnapshot(backupSnapshot, item.backupSnapshot)) {
-        throw new Error("prior-output backup content changed before cleanup");
-      }
     }
   } catch {
     throw recoveryRequired(
@@ -357,10 +340,6 @@ export const replaceOutputsAtomically = function replaceOutputsAtomically(
   // Recheck immediately before each removal as well. Any mismatch or filesystem error
   // retains the paths that remain for deliberate manual recovery.
   for (const item of state) {
-    if (!item.installedByLink) {
-      continue;
-    }
-
     try {
       assertDirectoryBindings(operations, state);
       verifyOutputPair(
