@@ -1,12 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
-import {
-  DEFAULT_OPTIONS,
-  parseReaderInput,
-  readerInputSchema,
-  readerOutputSchema,
-} from "../src/contracts.ts";
+import { parseReaderInput, readerInputSchema, readerOutputSchema } from "../src/input-contract.ts";
+import { DEFAULT_OPTIONS } from "../src/reader-options.ts";
 
 test("applies exact defaults without changing source bytes", () => {
   const parsed = parseReaderInput({ markdown: "a\r\nü" });

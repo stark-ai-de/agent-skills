@@ -1,5 +1,5 @@
-import { resolveOptions } from "../contracts.js";
-import type { ReaderInput, ReaderOptions, ReaderResult } from "../contracts.js";
+import { resolveOptions } from "../reader-options.js";
+import type { ReaderInput, ReaderOptions, ReaderResult } from "../reader-options.js";
 
 type Caller = (
   args: { markdown: string; options: ReaderOptions },

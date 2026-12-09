@@ -1,4 +1,4 @@
-import type { ReaderInput, ReaderResult } from "../contracts.js";
+import type { ReaderInput, ReaderResult } from "../reader-options.js";
 import { MAX_MARKDOWN_BYTES } from "../limits.js";
 import { input, output, success } from "../schema.js";
 
