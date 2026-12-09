@@ -1,3 +1,4 @@
+import { writeGreppyFixtureConfig } from "./helper-fixture-data.mjs";
 import { status } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/collection-status.mjs";
 import { captureCodeSource, sanitizeCodeRemote, normalizeCodeRecord } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/code-records.mjs";
 import { fixture } from "./helper-fixture.mjs";
@@ -1641,19 +1642,7 @@ if (args.includes("--help")) {
 `,
       { mode: 0o700 },
     );
-    await writeJson(configFile, {
-      knowledgeRoot: path.dirname(path.dirname(helper)),
-      codePolicy: f.policyFile,
-      componentsFile,
-      stateRoot,
-      codexExecutable: runner,
-      agent: {
-        enabled: true,
-        cooldownSeconds: 3600,
-        model: "adopted-fixture-model",
-        executableSha256: hash(await fs.readFile(runner)),
-      },
-    });
+    await writeGreppyFixtureConfig({ configFile, policyFile: f.policyFile, componentsFile, stateRoot, runner, knowledgeRoot: path.dirname(path.dirname(helper)) });
 
     const run = async () => {
       const { stdout } = await exec(process.execPath, [adapter, "--config", configFile]);

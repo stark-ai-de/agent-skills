@@ -1,3 +1,4 @@
+import { hash } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/content-identity.mjs";
 import * as fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -112,4 +113,20 @@ export const createFixtureData = async function createFixtureData(root, server, 
   };
 
   return addFixtureMethods(f);
+};
+
+export const writeGreppyFixtureConfig = async ({ configFile, policyFile, componentsFile, stateRoot, runner, knowledgeRoot }) => {
+  await writeJson(configFile, {
+    knowledgeRoot,
+    codePolicy: policyFile,
+    componentsFile,
+    stateRoot,
+    codexExecutable: runner,
+    agent: {
+      enabled: true,
+      cooldownSeconds: 3600,
+      model: "adopted-fixture-model",
+      executableSha256: hash(await fs.readFile(runner)),
+    },
+  });
 };
