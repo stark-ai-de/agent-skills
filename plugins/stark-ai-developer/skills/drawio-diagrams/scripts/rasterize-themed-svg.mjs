@@ -235,7 +235,7 @@ const main = function main() {
   let stagingDirectory = null;
   let browserProfile = null;
 
-  try {
+  const render = () => {
     const { source, inspection, outputParent, output } = prepareRasterization(args);
 
     const browser = findBrowser(args.browser || process.env.SVG_RASTER_BROWSER);
@@ -264,6 +264,10 @@ const main = function main() {
     publishNoClobber(stagedPng, output);
     console.log(`fixed theme: ${inspection.theme}`);
     console.log(`PNG: ${output}`);
+  };
+
+  try {
+    render();
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
