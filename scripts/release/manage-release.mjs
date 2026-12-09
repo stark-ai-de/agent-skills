@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 import { handoffArchiveLines, verifyHandoffRelease } from "./release-handoff-archives.mjs";
 import fs from "node:fs";
 import { readApprovalRun, resolveApprovalProvenance } from "./release-approval-provenance.mjs";
+import { showReleaseStatus } from "./release-status.mjs";
 import { setupCheck } from "./release-setup-check.mjs";
 import path from "node:path";
 import process from "node:process";
@@ -75,42 +76,6 @@ const runWorkflow = function runWorkflow(repository, workflow, fields = []) {
 
   commandResult("gh", args);
   console.log(`Dispatched ${workflow} with ref main.`);
-};
-
-const status = function status(repository) {
-  const release = ghJson([
-    "release",
-    "list",
-    "--repo",
-    repository,
-    "--limit",
-    "5",
-    "--json",
-    "tagName,isLatest,isDraft,publishedAt",
-  ]);
-
-  const workflows = {};
-
-  for (const workflow of [
-    "release-please.yml",
-    "publish-release.yml",
-    "post-release-evidence.yml",
-  ]) {
-    workflows[workflow] = ghJson([
-      "run",
-      "list",
-      "--repo",
-      repository,
-      "--workflow",
-      workflow,
-      "--limit",
-      "3",
-      "--json",
-      "databaseId,status,conclusion,headSha,event,createdAt,url",
-    ]);
-  }
-
-  console.log(JSON.stringify({ repository, release, workflows }, null, 2));
 };
 
 const impact = function impact(argv) {
@@ -301,7 +266,7 @@ try {
 
   switch (command) {
     case "status": {
-      status(repository);
+      showReleaseStatus(repository, ghJson);
       break;
     }
 
@@ -352,7 +317,7 @@ try {
       const file = argument(argv, "--evidence-file");
       const evidence = file ? JSON.parse(fs.readFileSync(path.resolve(file), "utf-8")) : {};
 
-      if (!evidence || typeof evidence !== "object" || Array.isArray(evidence)) {
+      if (Object(evidence) !== evidence || Array.isArray(evidence)) {
         throw new Error("Route evidence must be a JSON object");
       }
 

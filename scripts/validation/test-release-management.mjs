@@ -2057,8 +2057,8 @@ assert.match(
 );
 
 const managerScript = read("scripts/release/manage-release.mjs");
-assert.match(managerScript, /tagName,isLatest,isDraft,publishedAt/);
-assert.doesNotMatch(managerScript, /tagName,isLatest,isDraft,publishedAt,url/);
+assert.match(read("scripts/release/release-status.mjs"), /tagName,isLatest,isDraft,publishedAt/);
+assert.doesNotMatch(read("scripts/release/release-status.mjs"), /tagName,isLatest,isDraft,publishedAt,url/);
 assert.match(managerScript, /repos\/\$\{repository\}\/releases\/latest/);
 assert.doesNotMatch(managerScript, /"assets,isLatest,isDraft,url"/);
 assert.match(managerScript, /displayTitle,status,conclusion,headBranch,event,createdAt,url/);

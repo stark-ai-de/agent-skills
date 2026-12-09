@@ -148,9 +148,9 @@ assert.match(
 const managerScript = read("scripts/release/manage-release.mjs");
 const completionTransport = read("scripts/release/release-completion-github.mjs");
 
-assert.match(managerScript, /tagName,isLatest,isDraft,publishedAt/u);
+assert.match(read("scripts/release/release-status.mjs"), /tagName,isLatest,isDraft,publishedAt/u);
 
-assert.doesNotMatch(managerScript, /tagName,isLatest,isDraft,publishedAt,url/u);
+assert.doesNotMatch(read("scripts/release/release-status.mjs"), /tagName,isLatest,isDraft,publishedAt,url/u);
 
 assert.match(managerScript, /repos\/\$\{repository\}\/releases\/latest/u);
 
