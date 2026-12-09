@@ -28,6 +28,16 @@ const ICON_WRAPPER_SELECTORS = new Map([
 
 export const SPLIT_SVG_DATA_URI_RE = /(?:^|;)image=data:image\/svg\+xml;base64,/iu;
 
+const isMxGraphIcon = (styleName, style) => {
+  if (!styleName.startsWith("mxgraph.")) {
+    return false;
+  }
+
+  const selector = ICON_WRAPPER_SELECTORS.get(styleName);
+
+  return selector ? Boolean(style[selector]) : !NON_ICON_MXGRAPH_STENCILS.test(styleName);
+};
+
 const isIconLike = function isIconLike(cell, isValidEmbeddedImage) {
   if (cell.attrs.vertex !== "1") {
     return false;
@@ -53,13 +63,7 @@ const isIconLike = function isIconLike(cell, isValidEmbeddedImage) {
     return true;
   }
 
-  if (!styleName.startsWith("mxgraph.")) {
-    return false;
-  }
-
-  const selector = ICON_WRAPPER_SELECTORS.get(styleName);
-
-  return selector ? Boolean(cell.style[selector]) : !NON_ICON_MXGRAPH_STENCILS.test(styleName);
+  return isMxGraphIcon(styleName, cell.style);
 };
 
 export const isImageCell = function isImageCell(cell) {
