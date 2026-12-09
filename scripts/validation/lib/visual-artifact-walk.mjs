@@ -68,24 +68,14 @@ export const walkFiles = function walkFiles(dir, predicate, options = {}) {
 
 const DEFAULT_ARTIFACT_TOTAL_BYTES = 256 * 1024 * 1024;
 
-export const listArtifacts = function listArtifacts(
-  dir,
-  {
-    cwd = process.cwd(),
-    maxDepth = DEFAULT_WALK_LIMITS.maxDepth,
-    maxEntries = DEFAULT_WALK_LIMITS.maxEntries,
-    maxFiles = DEFAULT_WALK_LIMITS.maxFiles,
-    maxTotalBytes = DEFAULT_ARTIFACT_TOTAL_BYTES,
-  } = {},
-) {
-  const requestedBase = path.resolve(cwd, dir);
+const resolveArtifactRoot = (requestedBase) => {
   let requestedStat;
 
   try {
     requestedStat = fs.lstatSync(requestedBase);
   } catch (error) {
     if (error.code === "ENOENT") {
-      return [];
+      return null;
     }
 
     throw error;
@@ -99,7 +89,25 @@ export const listArtifacts = function listArtifacts(
     throw new Error("artifacts path must be a directory");
   }
 
-  const base = fs.realpathSync(requestedBase);
+  return fs.realpathSync(requestedBase);
+};
+
+export const listArtifacts = function listArtifacts(
+  dir,
+  {
+    cwd = process.cwd(),
+    maxDepth = DEFAULT_WALK_LIMITS.maxDepth,
+    maxEntries = DEFAULT_WALK_LIMITS.maxEntries,
+    maxFiles = DEFAULT_WALK_LIMITS.maxFiles,
+    maxTotalBytes = DEFAULT_ARTIFACT_TOTAL_BYTES,
+  } = {},
+) {
+  const base = resolveArtifactRoot(path.resolve(cwd, dir));
+
+  if (base === null) {
+    return [];
+  }
+
   const totalByteLimit = positiveLimit(maxTotalBytes, "maxTotalBytes");
   let totalBytes = 0;
 
