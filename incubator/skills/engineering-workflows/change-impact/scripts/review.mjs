@@ -155,19 +155,6 @@ const validateQueuePreferences = (packet, requiredPaths, preferredCandidateIds) 
   );
 };
 
-const orderReviewPairs = (preferences) => (a, b) => {
-  const order = [
-    Number(b.mandatory) - Number(a.mandatory),
-    (preferences.get(a.candidate.id) ?? Infinity) - (preferences.get(b.candidate.id) ?? Infinity),
-    (b.ranking?.priority ?? -1) - (a.ranking?.priority ?? -1),
-    a.candidate.path.localeCompare(b.candidate.path),
-    a.candidate.startLine - b.candidate.startLine,
-    a.contractId.localeCompare(b.contractId),
-  ].find(Boolean);
-
-  return order ?? 0;
-};
-
 const queueReceipt = (packet, ranking, { items, pending, resolvedPairs }) => {
   const contracts = packet.contracts.filter((contract) =>
     items.some((item) => item.contractId === contract.id),
@@ -236,7 +223,18 @@ export const queue = function queue(input) {
   const preferences = new Map(preferredCandidateIds.map((id, index) => [id, index]));
   const pending = pendingReviewPairs(packet, { done, mandatory, evidenceCandidates, records });
 
-  pending.sort(orderReviewPairs(preferences));
+  pending.sort((a, b) => {
+    const order = [
+      Number(b.mandatory) - Number(a.mandatory),
+      (preferences.get(a.candidate.id) ?? Infinity) - (preferences.get(b.candidate.id) ?? Infinity),
+      (b.ranking?.priority ?? -1) - (a.ranking?.priority ?? -1),
+      a.candidate.path.localeCompare(b.candidate.path),
+      a.candidate.startLine - b.candidate.startLine,
+      a.contractId.localeCompare(b.contractId),
+    ].find(Boolean);
+
+    return order ?? 0;
+  });
 
   const items = pending.slice(0, limit);
 
