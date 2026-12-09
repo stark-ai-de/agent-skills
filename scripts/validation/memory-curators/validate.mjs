@@ -2250,7 +2250,7 @@ for (const curator of curators) {
   if (fs.existsSync(path.join(root, expectedReportRelative))) {
     const expectedReport = read(expectedReportRelative);
 
-    for (const marker of [
+    const requiredMarkers = [
       "Manifest reconciliation and unmatched paths",
       "New paths (`created-no-preimage`) and rollback",
       "Portable storage locator (`user-state/.../<backup-id>` or `external-root/<alias>/<backup-id>`)",
@@ -2259,10 +2259,10 @@ for (const curator of curators) {
       "Backup integrity result",
       "Storage policy / root safety (`outside-git-worktree`)",
       "| Changed path | Backup destination | Bytes | SHA-256 | Verification |",
-    ]) {
-      if (!expectedReport.includes(marker)) {
-        fail(`${expectedReportRelative}: missing receipt marker ${JSON.stringify(marker)}`);
-      }
+    ];
+
+    for (const marker of requiredMarkers.filter((required) => !expectedReport.includes(required))) {
+      fail(`${expectedReportRelative}: missing receipt marker ${JSON.stringify(marker)}`);
     }
   }
 
@@ -2292,10 +2292,12 @@ for (const curator of curators) {
   }
 
   if (curator.runtime === "codex") {
-    for (const file of filesBelow(path.join(root, curator.dir))) {
-      if (fs.readFileSync(file, "utf-8").includes("write_proposed_file_when_schema_unknown")) {
-        fail(`${path.relative(root, file)}: stale unknown-schema write flag is forbidden`);
-      }
+    const staleFiles = filesBelow(path.join(root, curator.dir)).filter((file) =>
+      fs.readFileSync(file, "utf-8").includes("write_proposed_file_when_schema_unknown"),
+    );
+
+    for (const file of staleFiles) {
+      fail(`${path.relative(root, file)}: stale unknown-schema write flag is forbidden`);
     }
   }
 
