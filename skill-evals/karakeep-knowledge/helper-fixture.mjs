@@ -1,5 +1,7 @@
+import assert from "node:assert/strict";
+import { inspect } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/reconcile.mjs";
 import { captureCodeSource } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/code-records.mjs";
-import { writeJson } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/state.mjs";
+import { readJson, writeJson } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/state.mjs";
 import { createFixtureData } from "./helper-fixture-data.mjs";
 import { createTestServer } from "./helper-server.mjs";
 import * as fs from "node:fs/promises";
@@ -100,4 +102,25 @@ export const codeFixture = async function codeFixture(t, exec) {
   f.code = () => sampleCodeRecord(f.p);
 
   return f;
+};
+
+export const inspectBranchDrafts = async (f, repo, g) => {
+  await g("switch", "-c", "feature-one");
+  await fs.writeFile(path.join(repo, "README.md"), "Draft one.");
+  const inspection = path.join(f.run, "inspection.json");
+  await inspect({ repo, policy: f.policyFile, out: inspection });
+  const data = await readJson(inspection);
+  assert.equal(data.source.documents.length, 2);
+  assert.equal(
+    data.source.documents.find((x) => x.channel === "canonical").text,
+    "Canonical knowledge.",
+  );
+  const draft = data.source.documents.find((x) => x.channel === "draft");
+  assert.equal(draft.text, "Draft one.");
+  await g("switch", "-c", "feature-two");
+  await inspect({ repo, policy: f.policyFile, out: inspection });
+  const second = await readJson(inspection);
+  assert.notEqual(draft.key, second.source.documents.find((x) => x.channel === "draft").key);
+
+  return { inspection, second };
 };

@@ -1,7 +1,7 @@
 import { assertDependentWritesBlocked, prepareDependencySource, seedGitRemote, writeGreppyFixtureConfig } from "./helper-fixture-data.mjs";
 import { status } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/collection-status.mjs";
 import { captureCodeSource, sanitizeCodeRemote, normalizeCodeRecord } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/code-records.mjs";
-import { codeFixture, fixture } from "./helper-fixture.mjs";
+import { codeFixture, fixture, inspectBranchDrafts } from "./helper-fixture.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
@@ -10,7 +10,6 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import {
-  inspect,
   plan,
   apply,
   resume,
@@ -279,22 +278,7 @@ test("canonical and branch drafts stay separate; stale snapshots are rejected", 
   f.p.repo = { id: "example/repo", remote, branch: "main", include: ["README.md"], exclude: [] };
   f.p.revision = "2";
   await f.savePolicy();
-  await g("switch", "-c", "feature-one");
-  await fs.writeFile(path.join(repo, "README.md"), "Draft one.");
-  const inspection = path.join(f.run, "inspection.json");
-  await inspect({ repo, policy: f.policyFile, out: inspection });
-  const data = await readJson(inspection);
-  assert.equal(data.source.documents.length, 2);
-  assert.equal(
-    data.source.documents.find((x) => x.channel === "canonical").text,
-    "Canonical knowledge.",
-  );
-  const draft = data.source.documents.find((x) => x.channel === "draft");
-  assert.equal(draft.text, "Draft one.");
-  await g("switch", "-c", "feature-two");
-  await inspect({ repo, policy: f.policyFile, out: inspection });
-  const second = await readJson(inspection);
-  assert.notEqual(draft.key, second.source.documents.find((x) => x.channel === "draft").key);
+  const { inspection, second } = await inspectBranchDrafts(f, repo, g);
 
   await t.test("apply rejects a changed draft before writing", async () => {
     const items = second.source.documents.map((d) => ({
