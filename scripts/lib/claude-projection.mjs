@@ -1,3 +1,4 @@
+import { ok } from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -51,9 +52,7 @@ export const validateClaudeProjection = function validateClaudeProjection({
   try {
     const stat = fs.lstatSync(targetRoot);
 
-    if (!stat.isDirectory() || stat.isSymbolicLink()) {
-      throw new Error("expected regular staging directory");
-    }
+    ok(stat.isDirectory(), "expected regular staging directory");
 
     const manifest = JSON.parse(
       fs.readFileSync(path.join(targetRoot, ".claude-plugin/plugin.json"), "utf-8"),
