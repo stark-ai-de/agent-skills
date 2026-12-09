@@ -1,3 +1,4 @@
+import { runKarakeepNetworkCases } from "./network-karakeep-cases.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { scanNetworkSource } from "../lib/network-endpoint-policy.mjs";
@@ -115,53 +116,7 @@ for (const prefix of ["canonical", "portable"]) {
 
 console.log("Karakeep fixed loopback defaults stay scoped to their owning helpers.");
 
-const knowledgeTransport = fs.readFileSync(
-  new URL(
-    "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/karakeep.mjs",
-    import.meta.url,
-  ),
-  "utf-8",
-);
-
-for (const prefix of ["canonical", "portable"]) {
-  const label = `${prefix}/karakeep-knowledge/scripts/knowledge/karakeep.mjs`;
-  assert.deepEqual(scanNetworkSource(knowledgeTransport, label), []);
-
-  for (const unsafe of [
-    knowledgeTransport.replace('["localhost", "127.0.0.1", "[::1]"]', '["unexpected.example"]'),
-    knowledgeTransport.replace('redirect: "manual"', 'redirect: "follow"'),
-    knowledgeTransport.replace('!route.includes("..")', "true"),
-    knowledgeTransport.replace(
-      "this.address = origin(auth.address)",
-      "this.address = auth.address",
-    ),
-    knowledgeTransport.replace('route.startsWith("/api/v1/")', 'route.startsWith("/")'),
-    knowledgeTransport.replace("!u.username", "true"),
-    knowledgeTransport.replace("!u.password", "true"),
-    `${knowledgeTransport}\nfetch(destination)`,
-    `${knowledgeTransport}\nrequest(destination)`,
-    `${knowledgeTransport}\nhttps.request(destination)`,
-    `${knowledgeTransport}\nconst endpoint = "https://unexpected.example";`,
-  ]) {
-    assert.ok(
-      scanNetworkSource(unsafe, label).length > 0,
-      "loopback guard drift and extra calls must fail",
-    );
-  }
-
-  for (const other of [
-    label.replace("karakeep-knowledge", "other-skill"),
-    label.replace("/karakeep.mjs", "/other.mjs"),
-    label.replace(`${prefix}/`, "external/"),
-  ]) {
-    assert.ok(
-      scanNetworkSource(knowledgeTransport, other).length > 0,
-      "REST exception must stay in its exact transport module",
-    );
-  }
-}
-
-console.log("Karakeep loopback REST declaration and rejection fixtures passed.");
+runKarakeepNetworkCases();
 
 for (const prefix of ["canonical", "portable"]) {
   for (const relative of [

@@ -1,3 +1,5 @@
+import { reviewKarakeepNetworkSource } from "./karakeep-network-policy.mjs";
+
 const NETWORK_CALL_PATTERNS = [
   /\b(?:fetch|axios|got|request)\s*\(/u,
   /\b(?:http|https)\.request\s*\(/u,
@@ -73,8 +75,14 @@ const endpointIsDeclared = function endpointIsDeclared(endpoint, relative) {
   );
 };
 
-export const scanNetworkSource = function scanNetworkSource(text, relative) {
-  const errors = [];
+export const scanNetworkSource = function scanNetworkSource(text, relative, relatedSources = {}) {
+  // The split client keeps its exact owner, origin, route and method contracts.
+  // Related sources come only from the same canonical or portable skill directory.
+  const { source: reviewedSource, errors } = reviewKarakeepNetworkSource(
+    text,
+    relative,
+    relatedSources,
+  );
 
   const sessionTransport =
     /^(?:canonical|portable)\/jev-capability-advisor\/scripts\/https_transport\.py$/u.test(
@@ -90,45 +98,11 @@ export const scanNetworkSource = function scanNetworkSource(text, relative) {
   // All other call patterns and endpoint strings are still scanned below.
   let apiText =
     sessionTransport && fixedTarget
-      ? text.replaceAll(
+      ? reviewedSource.replaceAll(
           /\bconnection\.request\(\s*(?<quote>['"])POST\k<quote>,\s*API_PATH,\s*body=body,\s*headers=\{/gu,
           "reviewed_provider_call({",
         )
-      : text;
-
-  const karakeepTransport =
-    /^(?:canonical|portable)\/karakeep-knowledge\/scripts\/knowledge\/karakeep\.mjs$/u.test(
-      relative,
-    );
-
-  const loopbackGuards = [
-    '["http:", "https:"].includes(u.protocol)',
-    '["localhost", "127.0.0.1", "[::1]"].includes(u.hostname)',
-    "!u.username",
-    "!u.password",
-    'u.pathname === "/"',
-    "!u.search",
-    "!u.hash",
-    "this.address = origin(auth.address)",
-    'route.startsWith("/api/v1/") && !route.includes("..")',
-  ].every((guard) => text.includes(guard));
-
-  // This exact module owns the reviewed, policy-bound loopback REST client.
-  // Mask only its wrapper and single fetch shape; additional calls still fail.
-  // Proxy handling belongs to the host; environment flags are not origin guards.
-  // Guard-drift fixtures complement runtime origin/credential tests, not a sandbox.
-  if (karakeepTransport && loopbackGuards) {
-    apiText = apiText
-      .replace(
-        /\basync request\(route, \{ method = "GET", body \} = \{\}\)/u,
-        'async reviewedRequest(route, { method = "GET", body } = {})',
-      )
-      .replaceAll(/\bthis\.request\(/gu, "this.reviewedRequest(")
-      .replace(
-        /\bfetch\(this\.address \+ route, \{\s*method,\s*redirect: "manual",/u,
-        'reviewedLoopbackCall(this.address + route, { method, redirect: "manual",',
-      );
-  }
+      : reviewedSource;
 
   const reportFile = reportOwner(relative);
 

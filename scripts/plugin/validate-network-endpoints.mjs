@@ -14,7 +14,19 @@ const scanFile = function scanFile(absolute, relative, errors) {
     return;
   }
 
-  errors.push(...scanNetworkSource(fs.readFileSync(absolute, "utf-8"), relative));
+  const relatedSources = {};
+
+  if (
+    /^(?:canonical|portable)\/karakeep-knowledge\/scripts\/knowledge\/(?:karakeep|connection-credentials|bookmark-memberships|bookmark-reads)\.mjs$/u.test(
+      relative,
+    )
+  ) {
+    for (const name of ["karakeep.mjs", "connection-credentials.mjs"]) {
+      relatedSources[name] = fs.readFileSync(path.join(path.dirname(absolute), name), "utf-8");
+    }
+  }
+
+  errors.push(...scanNetworkSource(fs.readFileSync(absolute, "utf-8"), relative, relatedSources));
 };
 
 const scanTrackedSkill = function scanTrackedSkill(root, entry, label, errors) {
