@@ -1,3 +1,5 @@
+import { git } from "./git.mjs";
+import { hash } from "./content-identity.mjs";
 import * as fs from "node:fs/promises";
 import path from "node:path";
 import { object, string, requireThat } from "./knowledge-input.mjs";
@@ -78,4 +80,32 @@ export const readCodeSource = async (file, maxBytes) => {
   }
 
   return bytes;
+};
+
+export const validateCodeLineRange = (selection) => {
+  requireThat(
+    Number.isInteger(selection.startLine) &&
+      Number.isInteger(selection.endLine) &&
+      selection.startLine >= 1 &&
+      selection.endLine >= selection.startLine &&
+      selection.endLine - selection.startLine <= 500,
+    "code_lines",
+    "Invalid or oversized code line range.",
+  );
+};
+
+export const committedCodeRevision = async (root, file, fileHash) => {
+  const revisionResult = await git(root, ["rev-parse", "HEAD"]);
+  const revision = revisionResult.trim();
+  let committed = false;
+
+  try {
+    committed =
+      hash(await git(root, ["show", `${revision}:${file}`], { bytes: true })) ===
+      fileHash;
+  } catch {
+    /* Untracked and newly staged sources are local drafts. */
+  }
+
+  return committed ? revision : null;
 };

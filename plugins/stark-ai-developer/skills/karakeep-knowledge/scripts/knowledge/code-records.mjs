@@ -1,5 +1,5 @@
 import { isString } from "./input-shape.mjs";
-import { readCodeSource, selectCodeRepository } from "./code-source-selection.mjs";
+import { committedCodeRevision, readCodeSource, selectCodeRepository, validateCodeLineRange } from "./code-source-selection.mjs";
 import path from "node:path";
 import * as fs from "node:fs/promises";
 import { hash, identity } from "./content-identity.mjs";
@@ -191,15 +191,7 @@ export const captureCodeSource = async function captureCodeSource(p, selection) 
   Object.assign(base, await codeProvenance(repo.path, file));
   const content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   const lines = content.split("\n");
-  requireThat(
-    Number.isInteger(selection.startLine) &&
-      Number.isInteger(selection.endLine) &&
-      selection.startLine >= 1 &&
-      selection.endLine >= selection.startLine &&
-      selection.endLine - selection.startLine <= 500,
-    "code_lines",
-    "Invalid or oversized code line range.",
-  );
+  validateCodeLineRange(selection);
 
   if (selection.endLine > lines.length) {
     return {
@@ -214,26 +206,17 @@ export const captureCodeSource = async function captureCodeSource(p, selection) 
     };
   }
 
-  const revisionResult = await git(repo.path, ["rev-parse", "HEAD"]);
-  const revision = revisionResult.trim();
-  let committed = false;
-
-  try {
-    committed =
-      hash(await git(repo.path, ["show", `${revision}:${selection.file}`], { bytes: true })) ===
-      hash(bytes);
-  } catch {
-    /* Untracked and newly staged sources are local drafts. */
-  }
+  const fileHash = hash(bytes);
+  const revision = await committedCodeRevision(repo.path, selection.file, fileHash);
 
   return {
     ...base,
     startLine: selection.startLine,
     endLine: selection.endLine,
-    fileHash: hash(bytes),
+    fileHash,
     excerptHash: hash(lines.slice(selection.startLine - 1, selection.endLine).join("\n")),
-    revision: committed ? revision : null,
-    sourceMode: committed ? "commit" : "local-draft",
+    revision,
+    sourceMode: revision ? "commit" : "local-draft",
     lifecycle: "current",
   };
 };
