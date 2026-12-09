@@ -1,4 +1,4 @@
-import { reconcileBackupTree } from "./backup-tree-reconciliation.mjs";
+import { reconcileBackupTree, scanAnchoredBackupTree } from "./backup-tree-reconciliation.mjs";
 import {
   enterBackupRoot,
   enterDirectory,

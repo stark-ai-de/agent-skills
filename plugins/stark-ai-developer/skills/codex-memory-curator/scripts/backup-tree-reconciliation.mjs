@@ -51,7 +51,7 @@ const recordFile = (name, relativePath, files) => {
   }
 };
 
-const scanAnchoredBackupTree = function scanAnchoredBackupTree() {
+export const scanAnchoredBackupTree = function scanAnchoredBackupTree() {
   const tree = { directories: new Map(), files: new Map() };
 
   const visit = function visit(relativeDirectory) {
