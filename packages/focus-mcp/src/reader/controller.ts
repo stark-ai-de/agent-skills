@@ -1,12 +1,7 @@
 import { resolveOptions } from "../reader-options.js";
 import type { ReaderInput, ReaderOptions, ReaderResult } from "../reader-options.js";
 
-import type {
-  Caller,
-  ReaderEdit,
-  ReaderNotification,
-  ReaderSnapshot,
-} from "./controller-contract.js";
+import type { Caller, ReaderEdit, ReaderNotification, ReaderSnapshot } from "./controller-contract.js";
 
 export const invalidReaderRequest = Symbol("invalid Reader request");
 
