@@ -64,3 +64,15 @@ export const installRenderArtifacts = (state, operations, verifyStaging) => {
     verifyStaging();
   }
 };
+
+export const verifyRenderBackups = (state, operations, verifyStaging) => {
+  for (const item of state) {
+    if (!item.backedUp) {
+      continue;
+    }
+
+    verifyStaging();
+    verifyBackupArtifact(item, operations);
+    verifyStaging();
+  }
+};

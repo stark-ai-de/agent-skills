@@ -1,6 +1,7 @@
 import {
   backupRenderDestinations,
   installRenderArtifacts,
+  verifyRenderBackups,
 } from "./render-artifact-installation.mjs";
 import nodePath from "node:path";
 import {
@@ -10,7 +11,6 @@ import {
 } from "./render-directory-binding.mjs";
 
 import {
-  verifyBackupArtifact,
   verifyInstalledArtifact,
   verifyStagedArtifact,
 } from "./render-transaction-fingerprint.mjs";
@@ -150,6 +150,40 @@ export const verifyCommittedRenderArtifacts = function verifyCommittedRenderArti
   }
 };
 
+const recoverRenderCommit = (state, operations, verifyStaging, error) => {
+  let stagingTrusted = true;
+
+  try {
+    verifyStaging();
+  } catch {
+    stagingTrusted = false;
+  }
+
+  const hasInstalledOrRacedOutput = state.some((item) => item.installed || item.backupRace);
+  let restoreIncomplete = false;
+
+  if (stagingTrusted && !hasInstalledOrRacedOutput) {
+    restoreIncomplete = restoreBackups(state, operations, verifyStaging);
+  }
+
+  const preserveStagingDirectory =
+    !stagingTrusted ||
+    hasInstalledOrRacedOutput ||
+    restoreIncomplete ||
+    state.some((item) => item.backedUp);
+
+  if (preserveStagingDirectory) {
+    throw new RenderCommitError(
+      "render output commit was interrupted; partial outputs, staged files, and backups were retained for manual recovery",
+      { cause: error, preserveStagingDirectory: true },
+    );
+  }
+
+  throw new RenderCommitError("validated render outputs could not be committed", {
+    cause: error,
+  });
+};
+
 export const commitRenderArtifacts = function commitRenderArtifacts(
   artifacts,
   stagingDir,
@@ -185,56 +219,16 @@ export const commitRenderArtifacts = function commitRenderArtifacts(
     backupRenderDestinations(state, operations, verifyStaging);
     installRenderArtifacts(state, operations, verifyStaging);
 
-    for (const item of state) {
-      if (!item.backedUp) {
-        continue;
-      }
-
-      verifyStaging();
-      verifyBackupArtifact(item, operations);
-      verifyStaging();
-    }
+    verifyRenderBackups(state, operations, verifyStaging);
 
     // Backup reads can race writes through an already-published hard link, so
     // they must finish before the definitive all-output pass. No filesystem
     // operation may run in this helper after the final public digest completes.
     verifyStaging();
 
-    for (const item of state) {
-      verifyInstalledArtifact(item, operations);
-    }
+    verifyCommittedRenderArtifacts(state, { operations });
   } catch (error) {
-    let stagingTrusted = true;
-
-    try {
-      verifyStaging();
-    } catch {
-      stagingTrusted = false;
-    }
-
-    const hasInstalledOrRacedOutput = state.some((item) => item.installed || item.backupRace);
-    let restoreIncomplete = false;
-
-    if (stagingTrusted && !hasInstalledOrRacedOutput) {
-      restoreIncomplete = restoreBackups(state, operations, verifyStaging);
-    }
-
-    const preserveStagingDirectory =
-      !stagingTrusted ||
-      hasInstalledOrRacedOutput ||
-      restoreIncomplete ||
-      state.some((item) => item.backedUp);
-
-    if (preserveStagingDirectory) {
-      throw new RenderCommitError(
-        "render output commit was interrupted; partial outputs, staged files, and backups were retained for manual recovery",
-        { cause: error, preserveStagingDirectory: true },
-      );
-    }
-
-    throw new RenderCommitError("validated render outputs could not be committed", {
-      cause: error,
-    });
+    recoverRenderCommit(state, operations, verifyStaging, error);
   }
 
   const backupPaths = state.filter((item) => item.backedUp).map((item) => item.backup);
