@@ -50,12 +50,7 @@ export const pluginSource = function pluginSource(text) {
 };
 
 export const isOpenAiProfileOnlyChange = function isOpenAiProfileOnlyChange(base, current) {
-  if (
-    !base ||
-    !current ||
-    !isDeepStrictEqual(base.skills, current.skills) ||
-    isDeepStrictEqual(base.openai?.profiles, current.openai?.profiles)
-  ) {
+  if (!base || !current || isDeepStrictEqual(base.openai?.profiles, current.openai?.profiles)) {
     return false;
   }
 
