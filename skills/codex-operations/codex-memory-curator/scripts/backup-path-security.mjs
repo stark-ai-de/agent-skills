@@ -60,10 +60,11 @@ export const secureOpenFlags = function secureOpenFlags(
   label,
   { directory, nonBlocking } = {},
 ) {
+  // Callers supply access and creation flags; these three flags occupy distinct bits.
   let flags = base;
 
   if (Number.isInteger(noFollowFlag)) {
-    flags |= noFollowFlag;
+    flags += noFollowFlag;
   }
 
   if (nonBlocking) {
@@ -71,11 +72,11 @@ export const secureOpenFlags = function secureOpenFlags(
       throw new TypeError(`${label} cannot be opened safely because O_NONBLOCK is unavailable`);
     }
 
-    flags |= nonBlockFlag;
+    flags += nonBlockFlag;
   }
 
   if (directory && Number.isInteger(directoryFlag)) {
-    flags |= directoryFlag;
+    flags += directoryFlag;
   }
 
   return flags;

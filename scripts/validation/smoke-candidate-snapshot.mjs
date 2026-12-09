@@ -97,7 +97,7 @@ const openCandidate = function openCandidate(
     );
   }
 
-  const openFlags = fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK;
+  const openFlags = fs.constants.O_RDONLY + fs.constants.O_NOFOLLOW + fs.constants.O_NONBLOCK;
   testOnlyOnSnapshotEvent?.({
     candidatePath: expected.candidatePath,
     openFlags,

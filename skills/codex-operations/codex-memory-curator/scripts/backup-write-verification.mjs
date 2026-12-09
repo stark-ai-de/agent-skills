@@ -1,7 +1,11 @@
 import fs from "node:fs";
 
 export const statIdentity = function statIdentity(stat) {
-  return `${stat.dev}:${stat.ino}:${stat.mode & BigInt(fs.constants.S_IFMT)}`;
+  // POSIX mode encodes the file type above the lowest four octal digits.
+  const mode = stat.mode % 0o200000n;
+  const fileType = mode - (mode % 0o10000n);
+
+  return `${stat.dev}:${stat.ino}:${fileType}`;
 };
 
 export const statVersion = function statVersion(stat) {
