@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import process from "node:process";
-import { MODEL } from "./rank.mjs";
+import { MODEL } from "./request-body.mjs";
 
 const supportsNode = function supportsNode(version) {
   const [major, minor] = version.split(".").map(Number);

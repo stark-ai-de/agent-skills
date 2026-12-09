@@ -1,5 +1,5 @@
 import Ajv2020 from "ajv/dist/2020.js";
-import { MODEL } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/rank.mjs";
+import { MODEL } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/request-body.mjs";
 
 const isString = new Ajv2020().compile({ type: "string" });
 

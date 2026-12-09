@@ -10,7 +10,7 @@ import {
   queue,
   report,
 } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/review.mjs";
-import { MODEL } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/rank.mjs";
+import { MODEL } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/request-body.mjs";
 import {
   createFixture,
 } from "./evaluate.mjs";

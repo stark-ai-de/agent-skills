@@ -1,3 +1,4 @@
+import { MODEL } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/request-body.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -5,7 +6,6 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { collect } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/collect.mjs";
 import {
-  MODEL,
   buildRequests,
   probe,
   rank,

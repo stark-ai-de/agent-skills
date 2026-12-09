@@ -1,10 +1,9 @@
 import { cancelBody, readResponseWithUsage, retryDelay } from "./response-body.mjs";
 import { setTimeout as delay } from "node:timers/promises";
-import { requestBody } from "./request-body.mjs";
+import { MODEL, requestBody } from "./request-body.mjs";
 import { digest, sensitive, verifyPacket } from "./collect.mjs";
 import { integer, isNonnegativeInteger, requireValue } from "./input-contract.mjs";
 
-export const MODEL = "jev-1.13.0";
 const ENDPOINT = "https://api.typesafe.ai/v1/systemone";
 
 const RELATIONS = {

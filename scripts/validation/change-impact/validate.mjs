@@ -1,3 +1,4 @@
+import { MODEL } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/request-body.mjs";
 import { runHardeningChecks } from "./hardening.test.mjs";
 import { runOperationsChecks } from "./operations.test.mjs";
 import assert from "node:assert/strict";
@@ -11,7 +12,6 @@ import {
   verifyPacket,
 } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/collect.mjs";
 import {
-  MODEL,
   buildRequests,
   rank,
   validateResponse,

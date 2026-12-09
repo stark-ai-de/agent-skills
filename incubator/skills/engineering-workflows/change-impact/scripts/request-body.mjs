@@ -1,3 +1,5 @@
+export const MODEL = "jev-1.13.0";
+
 export const requestBody = function requestBody(batch, model, relations) {
   return {
     model,
