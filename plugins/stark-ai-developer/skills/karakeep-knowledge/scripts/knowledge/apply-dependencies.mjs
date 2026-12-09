@@ -1,3 +1,4 @@
+import { inOrder } from "./in-order.mjs";
 import { hash } from "./content-identity.mjs";
 import { requireThat } from "./knowledge-input.mjs";
 
@@ -84,3 +85,8 @@ export const verifyDependency = async function verifyDependency(dependency, cont
     "Original input no longer matches its planned complete-content hash.",
   );
 };
+
+export const verifyDependencies = (item, operation, context) =>
+  inOrder(boundDependencies(item, operation), (dependency) =>
+    verifyDependency(dependency, context),
+  );

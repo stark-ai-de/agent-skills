@@ -3255,16 +3255,16 @@
       "sha256": "fc2bf2d7dfc4de8e716fafa1d6e685319f855def8ee9c9a7bf204402a4b717ee"
     },
     {
-      "byteLength": 9198,
+      "byteLength": 8946,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/apply-current.mjs",
-      "sha256": "e0e568af146fc7e54d7e2d08c7e9431ac1d3556dd2b3ae7272c1cecda5e40d7c"
+      "sha256": "8dae28e8d98652d7716ba02901014963d8970a04d3f8deef878a82cac0a56f0b"
     },
     {
-      "byteLength": 2930,
+      "byteLength": 3147,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/apply-dependencies.mjs",
-      "sha256": "185e8f23b4948b6230c9c08a78073d2f6e4faccbe2faf1b6047ca7fcd23b6c7a"
+      "sha256": "50c115d4856ad789bf3c8027112bd933d61f13f38b72123ae43a8db674f71be4"
     },
     {
       "byteLength": 2562,
@@ -3279,10 +3279,10 @@
       "sha256": "e56f41b1190ab25e81fafe47b1087a3ec70115f6940822dfd3219fe6c6062de8"
     },
     {
-      "byteLength": 5352,
+      "byteLength": 5363,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/apply-recovery.mjs",
-      "sha256": "45cbadfb011956700c4c7dc6e1da19840546c9c093c22a30caec15e9e350189c"
+      "sha256": "1c070cbda54c906e9d1723b7e5b2ccf17f66afc0044f2dbbde6fdcd6100099ef"
     },
     {
       "byteLength": 13210,
@@ -3313,6 +3313,12 @@
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/git.mjs",
       "sha256": "f39c28bb7dc6c4eaf9f6d119d3faefb66ca55399681245b1dc1898d9942653d8"
+    },
+    {
+      "byteLength": 182,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/in-order.mjs",
+      "sha256": "7c712b266db3acfb7451ef0b105020e2c57a9c909e0a50ae598b2099823358a3"
     },
     {
       "byteLength": 87,
@@ -3393,10 +3399,10 @@
       "sha256": "78193f397f514721dbff8a15700a062e53f1d9cf82ce4a31f1778eef356ebe5c"
     },
     {
-      "byteLength": 1316,
+      "byteLength": 1486,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/snapshot-validation.mjs",
-      "sha256": "ff3311fe0334f9f416eae943dea80ca08e83187cc3fa3ab017890cca81271f35"
+      "sha256": "71a127ee7ac71d4bd308eb7665760fbb68339ae1daea98a314aa3ebf30636289"
     },
     {
       "byteLength": 1255,
@@ -4119,5 +4125,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "f4f186eefebbb8eaffab8e0a5ddc3759c3af459e1aea8fd0c4f33bc06765f13e"
+  "treeHash": "078d3cdd0c5dc566997c9e751099f135e1be696110e1c314c20f0fb04aa17dc0"
 }

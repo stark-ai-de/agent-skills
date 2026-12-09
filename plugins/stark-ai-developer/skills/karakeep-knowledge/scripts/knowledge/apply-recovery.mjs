@@ -1,3 +1,4 @@
+import { inOrder } from "./in-order.mjs";
 import { hash } from "./content-identity.mjs";
 import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
 import { fields, projectMembership, section, splitNote } from "./managed-provenance.mjs";
@@ -158,12 +159,12 @@ const recordReconciliation = function recordReconciliation(item, previous, curre
   };
 };
 
-export const reconcileUncertain = async function reconcileUncertain(items, context) {
-  for (const item of items) {
+export const reconcileUncertain = (items, context) =>
+  inOrder(items, async (item) => {
     const previous = context.store.entries[item.key];
 
     if (!previous?.uncertain || previous.operation !== context.operation) {
-      continue;
+      return;
     }
 
     const current = await recoveryCurrent(item, previous, context);
@@ -173,9 +174,9 @@ export const reconcileUncertain = async function reconcileUncertain(items, conte
         status: "uncertain",
         reason: "Creation outcome remains ambiguous; no replay was attempted.",
       };
-      continue;
+
+      return;
     }
 
     recordReconciliation(item, previous, current, context);
-  }
-};
+  });

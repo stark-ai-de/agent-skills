@@ -1,6 +1,22 @@
+import { inOrder } from "./in-order.mjs";
 import { eligible, git, localFingerprints, repository } from "./git.mjs";
 import { hash } from "./content-identity.mjs";
 import { requireThat } from "./knowledge-input.mjs";
+
+const validateCanonicalDocument = async (document, s, p) => {
+  requireThat(
+    s.verified && document.revision === s.canonical && eligible(p, document.path),
+    "canonical",
+    "Invalid canonical source evidence.",
+  );
+
+  requireThat(
+    hash(await git(s.root, ["show", `${document.revision}:${document.path}`], { bytes: true })) ===
+      document.contentHash,
+    "needs_replan",
+    "Canonical source bytes changed.",
+  );
+};
 
 export const validateSnapshot = async function validateSnapshot(s, p) {
   if (p.scope === "collection") {
@@ -26,19 +42,7 @@ export const validateSnapshot = async function validateSnapshot(s, p) {
     "Local inputs changed after inspection.",
   );
 
-  for (const document of s.documents.filter((entry) => entry.channel === "canonical")) {
-    requireThat(
-      s.verified && document.revision === s.canonical && eligible(p, document.path),
-      "canonical",
-      "Invalid canonical source evidence.",
-    );
+  const canonicalDocuments = s.documents.filter((entry) => entry.channel === "canonical");
 
-    requireThat(
-      hash(
-        await git(s.root, ["show", `${document.revision}:${document.path}`], { bytes: true }),
-      ) === document.contentHash,
-      "needs_replan",
-      "Canonical source bytes changed.",
-    );
-  }
+  await inOrder(canonicalDocuments, (document) => validateCanonicalDocument(document, s, p));
 };

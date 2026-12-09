@@ -4,7 +4,7 @@ import { writeJson } from "./state.mjs";
 import { verifyCodeRecord } from "./code-records.mjs";
 import { delta, fields, projectMembership, section, splitNote } from "./managed-provenance.mjs";
 import { sourceEvidence } from "./source-evidence.mjs";
-import { boundDependencies, verifyDependency } from "./apply-dependencies.mjs";
+import { verifyDependencies } from "./apply-dependencies.mjs";
 import {
   pendingRecovery,
   recoveredOwnership,
@@ -59,14 +59,6 @@ const requireWrite = function requireWrite(p, kind) {
     "capability",
     "The policy has no qualified bookmark write capability.",
   );
-};
-
-const verifyDependencies = async function verifyDependencies(item, op, context) {
-  const dependencies = boundDependencies(item, op);
-
-  for (const dependency of dependencies) {
-    await verifyDependency(dependency, context);
-  }
 };
 
 export const applyItem = async function applyItem(item, context) {
