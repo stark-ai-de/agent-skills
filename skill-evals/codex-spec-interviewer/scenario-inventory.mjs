@@ -54,6 +54,26 @@ const inspectScenarioFields = (scenario, errors) => {
   }
 };
 
+const inspectScenarioCases = (cases, errors) => {
+  const ids = new Set();
+
+  for (const scenario of cases) {
+    if (!scenario.id || ids.has(scenario.id)) {
+      errors.push("interviewer scenario IDs must be present and unique");
+    }
+
+    ids.add(scenario.id);
+
+    inspectScenarioFields(scenario, errors);
+  }
+
+  for (const id of requiredScenarioIds) {
+    if (!ids.has(id)) {
+      errors.push(`interviewer scenario inventory missing ${id}`);
+    }
+  }
+};
+
 export const inspectScenarioInventory = (root, targetNames, errors) => {
   const matrixPath = path.join(root, "skill-evals/codex-spec-interviewer/approval-scenarios.json");
 
@@ -69,22 +89,7 @@ export const inspectScenarioInventory = (root, targetNames, errors) => {
       );
     }
 
-    const ids = new Set();
-
-    for (const scenario of matrix.cases ?? []) {
-      if (!scenario.id || ids.has(scenario.id)) {
-        errors.push("interviewer scenario IDs must be present and unique");
-      }
-      ids.add(scenario.id);
-
-      inspectScenarioFields(scenario, errors);
-    }
-
-    for (const id of requiredScenarioIds) {
-      if (!ids.has(id)) {
-        errors.push(`interviewer scenario inventory missing ${id}`);
-      }
-    }
+    inspectScenarioCases(matrix.cases ?? [], errors);
   } catch (error) {
     errors.push(`interviewer scenario inventory invalid: ${error.message}`);
   }
