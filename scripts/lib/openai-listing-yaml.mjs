@@ -1,3 +1,5 @@
+import { validSkillProducts } from "./openai-skill-products.mjs";
+
 const ALLOWED_INTERFACE_KEYS = new Set([
   "display_name",
   "short_description",
@@ -44,13 +46,7 @@ const checkInterface = (value, label, isMapping, errors) => {
   }
 };
 
-const validProducts = (products) =>
-  Array.isArray(products) &&
-  products.length > 0 &&
-  products.every((product) => ["CHAT", "CODEX"].includes(product)) &&
-  new Set(products).size === products.length;
-
-const checkPolicy = (value, label, isMapping, errors) => {
+const checkPolicy = (value, label, errors, { isMapping, requireProducts }) => {
   if (!isMapping(value)) {
     errors.push(`${label} must be a mapping`);
 
@@ -59,7 +55,7 @@ const checkPolicy = (value, label, isMapping, errors) => {
 
   checkKeys(value, ALLOWED_POLICY_KEYS, label, errors);
 
-  if (!validProducts(value.products)) {
+  if (!validSkillProducts(value.products, requireProducts)) {
     errors.push(`${label}.products must contain unique CHAT/CODEX values`);
   }
 
@@ -82,9 +78,9 @@ const checkDependencies = (value, label, isMapping, errors) => {
   }
 };
 
-export const checkYamlSections = (metadata, label, isMapping, errors) => {
+export const checkYamlSections = (metadata, label, errors, { isMapping, requireProducts = true }) => {
   checkInterface(metadata.interface, `${label} interface`, isMapping, errors);
-  checkPolicy(metadata.policy, `${label} policy`, isMapping, errors);
+  checkPolicy(metadata.policy, `${label} policy`, errors, { isMapping, requireProducts });
 
   if (metadata.dependencies !== undefined) {
     checkDependencies(metadata.dependencies, `${label} dependencies`, isMapping, errors);

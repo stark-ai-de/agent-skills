@@ -14,19 +14,9 @@ import { checkGermanTranslation, checkListingAssets, checkListingTextLengths } f
 import { validateUrl } from "./openai-listing-url.mjs";
 import { readOpenAiListing } from "./openai-listing.mjs";
 import { PORTAL_GLYPHS } from "./openai-directory-policy.mjs";
-import { validSkillProducts } from "./openai-skill-products.mjs";
+import { checkYamlSections } from "./openai-listing-yaml.mjs";
 
 
-const ALLOWED_INTERFACE_KEYS = new Set([
-  "display_name",
-  "short_description",
-  "icon_small",
-  "icon_large",
-  "brand_color",
-  "default_prompt",
-]);
-
-const ALLOWED_POLICY_KEYS = new Set(["products", "allow_implicit_invocation"]);
 // ISO 3166-1 alpha-2 assignments. Intl.DisplayNames also accepts regions such
 // as EU and returns "Unknown Region" for ZZ, so it cannot validate countries.
 
@@ -92,73 +82,7 @@ export const validateOpenAiYaml = function validateOpenAiYaml(root, entry, { req
     }
   }
 
-  if (isMapping(metadata.interface)) {
-    for (const key of Object.keys(metadata.interface)) {
-      if (!ALLOWED_INTERFACE_KEYS.has(key)) {
-        errors.push(`${entry.source}/agents/openai.yaml interface has unsupported key ${key}`);
-      }
-    }
-
-    if (
-      asString(metadata.interface.display_name) === undefined ||
-      !metadata.interface.display_name.trim()
-    ) {
-      errors.push(`${entry.source}/agents/openai.yaml interface.display_name is required`);
-    }
-
-    if (
-      asString(metadata.interface.short_description) === undefined ||
-      metadata.interface.short_description.length < 25 ||
-      metadata.interface.short_description.length > 64
-    ) {
-      errors.push(
-        `${entry.source}/agents/openai.yaml interface.short_description must be 25-64 characters`,
-      );
-    }
-
-    if (
-      asString(metadata.interface.default_prompt) === undefined ||
-      !metadata.interface.default_prompt.trim()
-    ) {
-      errors.push(`${entry.source}/agents/openai.yaml interface.default_prompt is required`);
-    }
-  } else {
-    errors.push(`${entry.source}/agents/openai.yaml interface must be a mapping`);
-  }
-
-  if (isMapping(metadata.policy)) {
-    for (const key of Object.keys(metadata.policy)) {
-      if (!ALLOWED_POLICY_KEYS.has(key)) {
-        errors.push(`${entry.source}/agents/openai.yaml policy has unsupported key ${key}`);
-      }
-    }
-
-    if (!validSkillProducts(metadata.policy.products, requireProducts)) {
-      errors.push(
-        `${entry.source}/agents/openai.yaml policy.products must contain unique CHAT/CODEX values`,
-      );
-    }
-
-    if (![true, false].includes(metadata.policy.allow_implicit_invocation)) {
-      errors.push(
-        `${entry.source}/agents/openai.yaml policy.allow_implicit_invocation must be boolean`,
-      );
-    }
-  } else {
-    errors.push(`${entry.source}/agents/openai.yaml policy must be a mapping`);
-  }
-
-  const { dependencies } = metadata;
-
-  if (dependencies !== undefined && (!isMapping(dependencies) || !Array.isArray(dependencies.tools))) {
-    errors.push(`${entry.source}/agents/openai.yaml dependencies.tools must be an array`);
-  }
-
-  if (isMapping(dependencies)) {
-    for (const key of Object.keys(dependencies).filter((field) => field !== "tools")) {
-      errors.push(`${entry.source}/agents/openai.yaml dependencies has unsupported key ${key}`);
-    }
-  }
+  checkYamlSections(metadata, `${entry.source}/agents/openai.yaml`, errors, { isMapping, requireProducts });
 
   if (JSON.stringify(metadata).includes("Narrow trigger")) {
     errors.push(`${entry.source}/agents/openai.yaml contains unsupported Narrow trigger policy`);
