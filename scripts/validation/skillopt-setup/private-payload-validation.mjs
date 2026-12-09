@@ -25,7 +25,6 @@ export const walk = function walk(dir) {
 export const validateNoPrivatePayload = function validateNoPrivatePayload({
   root,
   skillRoot,
-  assertNotIncludes,
 }) {
   const forbidden = ["sk-tek", "codex-oauth", "agent-system.svc", "refresh_token"];
 
@@ -54,5 +53,11 @@ export const validateNoPrivatePayload = function validateNoPrivatePayload({
     for (const { pattern, label } of forbiddenPatterns) {
       assert.doesNotMatch(text, pattern, `${rel}: unexpected ${label}`);
     }
+  }
+};
+
+export const assertNotIncludes = function assertNotIncludes(name, text, needle) {
+  if (text.includes(needle)) {
+    assert.fail(`${name}: unexpected content ${JSON.stringify(needle)}`);
   }
 };

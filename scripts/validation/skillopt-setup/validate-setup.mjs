@@ -6,7 +6,7 @@ import {
 import { validateVisualChildReport, validateVisualOutcome } from "./visual-rollout-assertions.mjs";
 import { validateTimeoutOutcome } from "./rollout-timeout-assertions.mjs";
 import { validateProviderTargetRollout } from "./provider-rollout-assertions.mjs";
-import { validateNoPrivatePayload, walk } from "./private-payload-validation.mjs";
+import { assertNotIncludes, validateNoPrivatePayload, walk } from "./private-payload-validation.mjs";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import fs from "node:fs";
@@ -80,12 +80,6 @@ const assertFile = function assertFile(file) {
 const assertIncludes = function assertIncludes(name, text, needle) {
   if (!text.includes(needle)) {
     fail(`${name}: expected output/content to include ${JSON.stringify(needle)}`);
-  }
-};
-
-const assertNotIncludes = function assertNotIncludes(name, text, needle) {
-  if (text.includes(needle)) {
-    fail(`${name}: unexpected content ${JSON.stringify(needle)}`);
   }
 };
 
@@ -1115,7 +1109,7 @@ validateBenchmarkAssertions(root, { walk, assertFile });
 
 validateAdoptionSafety(root, skillRoot, assertIncludes);
 
-validateNoPrivatePayload({ root, skillRoot, assertNotIncludes });
+validateNoPrivatePayload({ root, skillRoot });
 
 validateGatewayConfigHardening(root, skillRoot);
 
