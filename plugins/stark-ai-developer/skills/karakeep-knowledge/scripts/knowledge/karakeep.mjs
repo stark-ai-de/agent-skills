@@ -233,69 +233,6 @@ export class Karakeep {
 
     return { text, contentHash: hash(text), version, available: text.trim().length > 0 };
   }
-  async validateLists(ids) {
-    for (const id of ids) {
-      const list = await this.request(`/api/v1/lists/${remoteId(id)}`);
-      requireThat(
-        list.id === id && list.type === "manual" && list.public === false,
-        "list",
-        "Policy list must be an accessible private manual list.",
-      );
-    }
-  }
-  async memberships(id) {
-    const result = await this.request(`/api/v1/bookmarks/${remoteId(id)}/lists`);
-    requireThat(Array.isArray(result.lists), "api", "Unsupported membership response.");
-
-    return result.lists.map((x) => x.id);
-  }
-  async attach(
-    id,
-    listIds,
-    tags,
-    operations,
-    beforeWrite = async () => {
-      // Callers may omit the pre-write hook.
-    },
-  ) {
-    const existing = await this.memberships(id);
-
-    for (const list of listIds.filter((x) => !existing.includes(x))) {
-      requireThat(
-        operations.includes("membership"),
-        "policy",
-        "List membership is not authorized.",
-      );
-      await beforeWrite();
-      await this.request(`/api/v1/lists/${remoteId(list)}/bookmarks/${remoteId(id)}`, {
-        method: "PUT",
-      });
-    }
-
-    const bookmark = await this.get(id);
-    const names = new Set((bookmark.tags || []).map((t) => t.name));
-
-    const missing = tags.filter((t) => !names.has(t));
-
-    if (missing.length) {
-      requireThat(operations.includes("tag"), "policy", "Tag attachment is not authorized.");
-      await beforeWrite();
-      await this.request(`/api/v1/bookmarks/${remoteId(id)}/tags`, {
-        method: "POST",
-        body: { tags: missing.map((tagName) => ({ tagName })) },
-      });
-    }
-
-    const lists = await this.memberships(id);
-    const after = await this.get(id);
-
-    requireThat(
-      listIds.every((listId) => lists.includes(listId)) &&
-        tags.every((t) => (after.tags || []).some((x) => x.name === t)),
-      "readback",
-      "Membership or tag readback did not match.",
-    );
-  }
 }
 
 export const connect = async function connect(p) {

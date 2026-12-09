@@ -1,3 +1,4 @@
+import { attach } from "./bookmark-memberships.mjs";
 import path from "node:path";
 import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
 import { writeJson } from "./state.mjs";
@@ -249,11 +250,14 @@ export const applyItem = async function applyItem(item, context) {
     }
 
     phase = "attachments";
-    await api.attach(
+    await attach(
+      api,
       current.id,
-      p.listIds,
-      p.tags[item.kind] ?? [],
-      p.operations,
+      {
+        listIds: p.listIds,
+        tags: p.tags[item.kind] ?? [],
+        operations: p.operations,
+      },
       checkDependencies,
     );
     phase = "source_read";

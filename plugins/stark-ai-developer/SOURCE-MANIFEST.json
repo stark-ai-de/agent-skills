@@ -3273,10 +3273,10 @@
       "sha256": "fc2bf2d7dfc4de8e716fafa1d6e685319f855def8ee9c9a7bf204402a4b717ee"
     },
     {
-      "byteLength": 8946,
+      "byteLength": 9056,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/apply-current.mjs",
-      "sha256": "8dae28e8d98652d7716ba02901014963d8970a04d3f8deef878a82cac0a56f0b"
+      "sha256": "b3bf6196346d7a4272acce42d179e190c56e914fc343c70474791bbfe0fba669"
     },
     {
       "byteLength": 3147,
@@ -3301,6 +3301,12 @@
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/apply-recovery.mjs",
       "sha256": "1c070cbda54c906e9d1723b7e5b2ccf17f66afc0044f2dbbde6fdcd6100099ef"
+    },
+    {
+      "byteLength": 2071,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/bookmark-memberships.mjs",
+      "sha256": "1e94a4e6a9d7a537703bbaebd05af7367d0d3dabf6b90a0a2235e113884ba31b"
     },
     {
       "byteLength": 13210,
@@ -3375,10 +3381,10 @@
       "sha256": "37fe70f9170965241b898155ea0df4238dfce579fd3681ce05d970820015e1e0"
     },
     {
-      "byteLength": 8456,
+      "byteLength": 6520,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/karakeep.mjs",
-      "sha256": "dc2f24f089acca627c67b8e5ced7cf45b42cbab95f08a4ebbd750a9f99acfd46"
+      "sha256": "08d31b7812843a3ee0fe9fed8f29c1c7e64ddd0eb285e259c70c6d32e32a83a7"
     },
     {
       "byteLength": 1479,
@@ -3417,10 +3423,10 @@
       "sha256": "e4ca2e94fd33108b5c3d33d2707a34994649b9429251c720c8d2ee840b6572f5"
     },
     {
-      "byteLength": 16466,
+      "byteLength": 16528,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/reconcile.mjs",
-      "sha256": "78193f397f514721dbff8a15700a062e53f1d9cf82ce4a31f1778eef356ebe5c"
+      "sha256": "7b8eb1cdfccfd96f8d32d3c45ab4dffe60644c6ab443c80a2c86fe479b5ca822"
     },
     {
       "byteLength": 1486,
@@ -4149,5 +4155,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "ce71d10ac16a579845fa0e5dea10fd88d3048b4d993a646085f96ad05965dc35"
+  "treeHash": "900d9df99153ae5caaddef6641edb3fbdc4233d11df1b71bd1f65c513a4eeab5"
 }

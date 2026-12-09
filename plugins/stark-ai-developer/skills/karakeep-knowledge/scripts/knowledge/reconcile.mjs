@@ -1,3 +1,4 @@
+import { validateLists } from "./bookmark-memberships.mjs";
 import path from "node:path";
 import os from "node:os";
 import { randomUUID } from "node:crypto";
@@ -59,7 +60,7 @@ export const inspect = async function inspect({ repo, policy: policyFile, out, o
   if (!offline) {
     const api = await connect(p);
     inventory = await api.inventory();
-    await api.validateLists(p.listIds);
+    await validateLists(api, p.listIds);
     lists = p.listIds;
     accountVerified = true;
   }
@@ -264,7 +265,7 @@ export const apply = async function apply({
     const store = await loadStore(p);
     const api = await connect(p);
 
-    await api.validateLists(p.listIds);
+    await validateLists(api, p.listIds);
 
     const normalized = await normalizedItems({
       inspection,
