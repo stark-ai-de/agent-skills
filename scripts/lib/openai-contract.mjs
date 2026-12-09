@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import { isIP } from "node:net";
 import path from "node:path";
 
 import { load as parseYaml } from "js-yaml";
@@ -9,14 +8,13 @@ import { loadActiveSnapshotFacts } from "./contract-snapshots.mjs";
 import { pluginIdentity } from "./release-descriptor.mjs";
 import { packageAuthorName, readRepoPackage } from "./release-package-metadata.mjs";
 import { reviewCaseErrors } from "./openai-review-cases.mjs";
-import { assertInside } from "./projection-paths.mjs";
+import { validateReadmeListingShield } from "./openai-listing-assets.mjs";
+import { checkListingAssets } from "./openai-listing-presentation.mjs";
+import { validateUrl } from "./openai-listing-url.mjs";
 import { readOpenAiListing } from "./openai-listing.mjs";
 import { PORTAL_GLYPHS } from "./openai-directory-policy.mjs";
 import { validSkillProducts } from "./openai-skill-products.mjs";
 
-const SAFE_HEX = /^#[0-9A-Fa-f]{6}$/u;
-const CHATGPT_PLUGIN_BADGE_PATH = "docs/assets/chatgpt-plugin-badge.svg";
-const SAFE_RELATIVE_PATH = /^(?!\/)(?!.*\\)(?!.*(?:^|\/)\.{1,2}(?:\/|$)).+$/u;
 
 const ALLOWED_INTERFACE_KEYS = new Set([
   "display_name",
@@ -39,10 +37,6 @@ const ISO_3166_ALPHA_2 = new Set(
 
 function isMapping(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function relativePathIsSafe(value) {
-  return typeof value === "string" && SAFE_RELATIVE_PATH.test(value);
 }
 
 export function allowedCategories(root) {
@@ -74,131 +68,6 @@ function contrastRatio(first, second) {
   const darker = Math.min(luminance(first), luminance(second));
 
   return (lighter + 0.05) / (darker + 0.05);
-}
-
-function validateReadmeListingShield(root, version, errors) {
-  const badgePath = path.join(root, CHATGPT_PLUGIN_BADGE_PATH);
-  let badge;
-
-  try {
-    badge = fs.readFileSync(badgePath, "utf-8");
-  } catch {
-    errors.push(`${CHATGPT_PLUGIN_BADGE_PATH} is missing`);
-
-    return;
-  }
-
-  const labels = [...badge.matchAll(/<text\b[^>]*>([^<]*)<\/text>/gu)].map((match) => match[1]);
-  const accessibleName = `ChatGPT plugin ${version}`;
-
-  if (
-    !labels.includes("ChatGPT") ||
-    !labels.includes(version) ||
-    !badge.includes(`aria-label="${accessibleName}"`) ||
-    !badge.includes(`<title>${accessibleName}</title>`)
-  ) {
-    errors.push(
-      `${CHATGPT_PLUGIN_BADGE_PATH} must show ChatGPT and listing.plugin.version ${version}`,
-    );
-  }
-}
-
-function isPrivateAddress(hostname) {
-  const host = hostname.replace(/^\[|\]$/gu, "").toLowerCase();
-  const version = isIP(host);
-  if (version === 4) {
-    const octets = host.split(".").map(Number);
-    return (
-      octets[0] === 0 ||
-      octets[0] === 10 ||
-      octets[0] === 127 ||
-      (octets[0] === 100 && octets[1] >= 64 && octets[1] <= 127) ||
-      (octets[0] === 169 && octets[1] === 254) ||
-      (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31) ||
-      (octets[0] === 192 && octets[1] === 168) ||
-      (octets[0] === 198 && octets[1] >= 18 && octets[1] <= 19) ||
-      octets[0] >= 224
-    );
-  }
-  if (version === 6) {
-    return (
-      host === "::" ||
-      host === "::1" ||
-      host.startsWith("fc") ||
-      host.startsWith("fd") ||
-      host.startsWith("fe8") ||
-      host.startsWith("fe9") ||
-      host.startsWith("fea") ||
-      host.startsWith("feb")
-    );
-  }
-  return (
-    host === "localhost" ||
-    host.endsWith(".local") ||
-    host.endsWith(".internal") ||
-    host.endsWith(".intranet") ||
-    host.endsWith(".home.arpa")
-  );
-}
-
-function validateUrl(value, label, errors) {
-  let parsed;
-  try {
-    parsed = new URL(value);
-  } catch {
-    errors.push(`${label} must be a valid HTTPS URL`);
-    return;
-  }
-  if (
-    parsed.protocol !== "https:" ||
-    parsed.username ||
-    parsed.password ||
-    parsed.search ||
-    parsed.hash ||
-    !parsed.hostname ||
-    isPrivateAddress(parsed.hostname)
-  ) {
-    errors.push(`${label} must be a public HTTPS URL without credentials, query, or fragment`);
-  }
-}
-
-function validatePngAsset(root, relativePath, label, errors) {
-  if (!relativePathIsSafe(relativePath)) {
-    errors.push(`${label} must be a safe repository-relative path`);
-    return;
-  }
-  const assetPath = path.resolve(root, relativePath);
-  try {
-    assertInside(root, assetPath);
-  } catch {
-    errors.push(`${label} escapes the repository root or contains a symlinked component`);
-    return;
-  }
-  let stat;
-  try {
-    stat = fs.lstatSync(assetPath);
-  } catch {
-    errors.push(`${label} does not exist: ${relativePath}`);
-    return;
-  }
-  if (!stat.isFile() || stat.isSymbolicLink()) {
-    errors.push(`${label} must be a regular file: ${relativePath}`);
-    return;
-  }
-  if (stat.size > 5 * 1024 * 1024) {
-    errors.push(`${label} exceeds 5 MiB`);
-  }
-  const bytes = fs.readFileSync(assetPath);
-  const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  if (!bytes.subarray(0, 8).equals(pngSignature) || bytes.length < 24) {
-    errors.push(`${label} must be a PNG`);
-    return;
-  }
-  const width = bytes.readUInt32BE(16);
-  const height = bytes.readUInt32BE(20);
-  if (width !== height || width < 48 || width > 4096) {
-    errors.push(`${label} must be square and between 48 and 4096 pixels`);
-  }
 }
 
 export function validateOpenAiYaml(root, entry, { requireProducts = true } = {}) {
@@ -433,42 +302,7 @@ export function validateOpenAiListing(root) {
     errors.push("listing.plugin.longDescription exceeds the top-level description limit");
   }
 
-  for (const [key, value] of Object.entries(plugin.urls ?? {})) {
-    validateUrl(value, `listing.plugin.urls.${key}`, errors);
-  }
-  for (const requiredUrl of [
-    "website",
-    "privacyPolicy",
-    "termsOfService",
-    "support",
-    "security",
-    "chatgptPlugin",
-  ]) {
-    if (!plugin.urls?.[requiredUrl]) errors.push(`listing.plugin.urls.${requiredUrl} is required`);
-  }
-  if (
-    !isMapping(plugin.brandColors) ||
-    !SAFE_HEX.test(plugin.brandColors.light) ||
-    !SAFE_HEX.test(plugin.brandColors.dark)
-  ) {
-    errors.push("listing.plugin.brandColors must contain six-digit light and dark hex values");
-  } else {
-    if (contrastRatio(plugin.brandColors.light, "#FFFFFF") < 2) {
-      errors.push("listing.plugin.brandColors.light does not meet white contrast");
-    }
-    if (contrastRatio(plugin.brandColors.dark, "#212121") < 2) {
-      errors.push("listing.plugin.brandColors.dark does not meet dark contrast");
-    }
-  }
-  const assets = isMapping(plugin.assets) ? plugin.assets : {};
-  for (const requiredAsset of ["logo", "composerIcon"]) {
-    if (typeof assets[requiredAsset] !== "string" || !assets[requiredAsset].trim()) {
-      errors.push(`listing.plugin.assets.${requiredAsset} is required`);
-    }
-  }
-  for (const [label, asset] of Object.entries(assets)) {
-    validatePngAsset(root, asset, `listing.plugin.assets.${label}`, errors);
-  }
+  checkListingAssets(root, plugin, { isMapping, contrastRatio }, errors);
 
   if (!isMapping(listing.publisher) || typeof listing.publisher.legalName !== "string") {
     errors.push("listing.publisher.legalName is required");
