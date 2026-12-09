@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>stark AI Focus · Modi und Profile</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f3ee;color:#192e29;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:clamp(18px,4vw,48px)}
+header,.brand{display:flex;align-items:center;gap:14px}header img{width:62px}h1{font-size:clamp(30px,5vw,54px);letter-spacing:-.05em;line-height:1.04;margin:0}
+h2{font-size:23px;margin:32px 0 12px}h3{font-size:19px;margin:0}p{margin:6px 0 0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+article{background:white;border:1px solid #c5cfc7;border-radius:12px;padding:17px}
+.routes article{background:#193e35;color:white;border:0}
+.flow{display:flex;align-items:center;gap:12px;font-weight:650;margin:18px 0;color:#315d50}
+.flow::after{content:"";height:1px;background:#a7bab1;flex:1}
+.profiles{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+.brand{height:56px;margin-bottom:12px}.brand img{display:block;max-height:54px;max-width:160px}
+ul{padding-left:19px;margin:8px 0 0}li+li{margin-top:5px}
+footer{font-size:13px;margin-top:22px;color:#42574f}a{color:inherit}
+@media(max-width:650px){.profiles,.grid{grid-template-columns:1fr}.brand{height:auto}.brand img{max-height:42px}}
+</style>
+<main>
+<header><img src="../../plugins/assets/stark-ai-focus/logo.png" alt=""><h1>stark AI Focus</h1></header>
+<h2>Wie soll die Antwort aussehen?</h2>
+<div class="grid routes">
+<article><h3>Auto</h3><p>Focus wählt die Darstellung für die jeweilige Antwort.</p></article>
+<article><h3>Manuell</h3><p>Ein Profil gezielt wählen, auf Wunsch nur für eine Antwort.</p></article>
+<article><h3>Normal / Aus</h3><p>Gewöhnliche Prosa. Die unabhängigen Optionen unten bleiben erhalten.</p></article>
+</div>
+<p class="flow">↓ Profilauswahl bei Auto oder Manuell</p>
+<div class="profiles">
+<article><a class="brand" href="https://github.com/ayghri/i-have-adhd"><img src="https://raw.githubusercontent.com/ayghri/i-have-adhd/08ef2113990e2578f5f3097763211f0d53dc0f87/logo.png" alt="Logo von I Have ADHD"></a><h3>I Have ADHD</h3><p>Gliedert Antworten in überschaubare Abschnitte. Auto nutzt das Profil für gewöhnliche Anfragen und ausführliche Erklärungen.</p></article>
+<article><a class="brand" href="https://github.com/JuliusBrussee/caveman"><img src="https://raw.githubusercontent.com/JuliusBrussee/caveman/41d4d9afb04a62a4ced3285326998b44895493b1/docs/assets/caveman-logo-banner.png" alt="Logo des Caveman-Projekts"></a>
+<h3>Caveman-Familie</h3><ul><li><b>Caveman</b> · Knappe Antworten auf kurze technische Fragen.</li><li><b>Ultracave</b> · Stärker verdichtet. Auto kann es für komplexe Berichte von Unteragenten wählen, wenn die Belege erhalten bleiben.</li><li><b>Megacave</b> · Klassisches Chinesisch. Nur ausdrücklich wählbar.</li></ul></article>
+</div>
+<p>Bei Unklarheit oder sicherheitskritischen Fragen verwendet Auto normale Prosa. Für einfache Statusberichte genügt die strukturierte Übergabe. Dokumente folgen ihrem Zielformat.</p>
+<h2>Unabhängig von der Darstellung</h2>
+<div class="grid">
+<article><a class="brand" href="https://github.com/DietrichGebert/ponytail"><img src="https://raw.githubusercontent.com/DietrichGebert/ponytail/ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10/assets/logo.png" alt="Logo von Ponytail"></a><h3>Ponytail</h3><p>Programmierstil für eine ausdrücklich gewählte Aufgabe. Standardmäßig aus.</p><p><b>lite · full · ultra</b></p></article>
+<article><h3>Bionic Reading</h3><p>Hebt Wortanfänge im Antworttext hervor. Wiederverwendbare Dokumente behalten ihre gewöhnliche Markdown-Fassung.</p></article>
+<article><h3>Focus Reader</h3><p>Öffnet oder formatiert eine ausgewählte Passage. Die Einstellung für spätere Antworten bleibt erhalten.</p></article>
+</div>
+<footer><b>Status</b> zeigt den wirksamen Modus. <b>Optionen</b> listet die Auswahl. <b>Reset</b> hebt die lokale Überschreibung auf. Die verlinkten Logos kennzeichnen die jeweiligen Ursprungsprojekte.</footer>
+</main>
+</html>
