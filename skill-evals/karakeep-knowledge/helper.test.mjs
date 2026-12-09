@@ -514,8 +514,7 @@ test("recovery never adopts a known reused bookmark from an operation marker", a
   const before = f.writes.length;
   const result = await resume({ policy: f.policyFile, operation: r.planned.operation });
 
-  assert.equal(result.status, "pending");
-  assert.equal(f.writes.length, before);
+  assert.deepEqual([result.status, f.writes.length], ["pending", before]);
   const store = await loadStore(f.p);
   assert.equal(store.entries[identity("source", url)].owned, false);
   assert.equal(b.title, "Human title");
@@ -1394,8 +1393,8 @@ test("code provenance strips remote credentials and captures branch/license evid
 test("review conventions separate unknown license, changed assessment, rename and retirement", async (t) => {
   const f = await codeFixture(t);
   const original = await f.code();
-  const clean = await normalizeCodeRecord(original, f.p, { entries: {} });
-  assert.match(clean.text, /Lizenzbeleg: unknown/u);
+  const { text } = await normalizeCodeRecord(original, f.p, { entries: {} });
+  assert.match(text, /Lizenzbeleg: unknown/u);
   await f.prepareAndApply([original]);
   const [remote] = [...f.objects.values()];
   remote.note = `Human approval of original source only\n${remote.note}`;
@@ -1409,8 +1408,7 @@ test("review conventions separate unknown license, changed assessment, rename an
   rebound.codeRecord.selection.file = "renamed.js";
   rebound.codeRecord.source = await captureCodeSource(f.p, rebound.codeRecord.selection);
   await f.prepareAndApply([rebound]);
-  assert.equal(f.objects.size, 1);
-  assert.match(remote.content.text, /Review-Konvention: draft/u);
+  assert.deepEqual([f.objects.size, /Review-Konvention: draft/u.test(remote.content.text)], [1, true]);
   rebound.codeRecord.assessmentSourceHash = "a".repeat(64);
   await assert.rejects(
     normalizeCodeRecord(rebound, f.p, { entries: {} }),
@@ -1487,8 +1485,7 @@ greppyTest(
     };
 
     const first = await run();
-    assert.equal(first.status, "complete");
-    assert.equal(first.changed, 1);
+    assert.deepEqual([first.status, first.changed], ["complete", 1]);
     const [bookmark] = f.objects.values();
     assert.equal(splitNote(bookmark.note).meta.kind, "code-record");
     assert.deepEqual([...f.members.get(bookmark.id)], ["list1"]);
