@@ -220,9 +220,8 @@ const runCli = async function runCli(argv = process.argv.slice(2)) {
 
   assert.ok(env.RUNNER_TEMP);
 
-  const toolRoot = path.join(env.RUNNER_TEMP, "release-please-forward");
-  const require = createRequire(path.join(toolRoot, "scripts/release/forward-release-tool/package.json"));
-  const library = require("release-please");
+  const toolManifest = path.join(env.RUNNER_TEMP, "release-please-forward/scripts/release/forward-release-tool/package.json");
+  const library = createRequire(toolManifest)("release-please");
 
   const github = await library.GitHub.create({
     owner: "stark-ai-de",
