@@ -3,8 +3,8 @@ import {
   buildAdsPluginEntries,
   parseAdsPluginArgs,
   validateAdsPluginArchive,
-  validateAdsPluginSource,
 } from "./package-ads-plugin.mjs";
+import { validateAdsPluginSource } from "./ads-plugin-source.mjs";
 
 try {
   const args = parseAdsPluginArgs(process.argv.slice(2), { validation: true });

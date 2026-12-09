@@ -7,12 +7,11 @@ import test from "node:test";
 
 import { unzipSync } from "fflate";
 import {
-  ADS_PLUGIN_SOURCE,
   buildAdsPluginEntries,
   packageAdsPlugin,
   validateAdsPluginArchive,
-  validateAdsPluginSource,
 } from "../plugin/package-ads-plugin.mjs";
+import { ADS_PLUGIN_SOURCE, validateAdsPluginSource } from "../plugin/ads-plugin-source.mjs";
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 
 const themeAssets = [
