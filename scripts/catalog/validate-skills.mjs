@@ -28,6 +28,7 @@ const validateSkillRoot = function validateSkillRoot(skillRoot) {
   const skillRecords = skillFiles
     .map((file) => validateSkillFile(file, skillRoot, context))
     .filter(Boolean);
+
   validateCategoryReadmes(skillRoot, skillRecords, { root, errors });
   validateScripts(walk(skillRoot.dir), skillRoot, { root, warnings });
 

@@ -290,9 +290,11 @@ test("hostile edited strings stay inert and rendering is deterministic after reo
 
 test("bundled browser runtime parses and its CSP hash matches the rendered bytes", async () => {
   const output = await renderReport(exampleReport("r20"));
+
   const scripts = [
     ...output.html.matchAll(/<script(?:\s[^>]*)?>(?<contents>[\s\S]*?)<\/script>/gu),
   ];
+
   assert.equal(scripts.length, 2);
   const [, browserScript] = scripts;
   const { contents: runtime } = browserScript.groups;

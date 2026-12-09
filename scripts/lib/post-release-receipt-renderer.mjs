@@ -40,16 +40,19 @@ const renderPreRelease = function renderPreRelease() {
 const renderPostRelease = function renderPostRelease() {
   const tag = envValue("RECEIPT_TAG");
   const historical = tag === "v0.19.1";
+
   const { packageStatus, assetStatus, attestationStatus } = statusesForRelease(
     historical,
     envValue,
   );
+
   const { status, reason } = releaseOutcome(
     historical,
     packageStatus,
     assetStatus,
     attestationStatus,
   );
+
   const counts = releaseCheckCounts([packageStatus, assetStatus, attestationStatus]);
 
   const blockers = [

@@ -133,6 +133,7 @@ const countCases = ({ root, cases, starter, manifestPath }, errors) => {
       { root, id, entry, starter, manifestPath, read, json, sha256 },
       errors,
     );
+
     passed += counts.passed;
     total += counts.total;
   }

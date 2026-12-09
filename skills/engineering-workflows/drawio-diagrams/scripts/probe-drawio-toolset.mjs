@@ -32,12 +32,14 @@ const MAX_SPAWN_OUTPUT_CHARS = 64 * 1024;
 const MAX_CANDIDATES = 12;
 const SMOKE_TIMEOUT_MS = 5000;
 const SCHEMA_VERSION = 1;
+
 const {
   drawioHelp,
   formatCapabilities,
   formats: DRAWIO_FORMATS,
   validateSmokeArtifact,
 } = drawioCapabilities;
+
 const SMOKE_DRAWIO_SOURCE = `<mxfile host="app.diagrams.net"><diagram name="Capability probe"><mxGraphModel dx="800" dy="600" grid="1" gridSize="8" page="1" pageScale="1" pageWidth="827" pageHeight="1169"><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="probe" value="Capability probe" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="40" y="40" width="180" height="60" as="geometry"/></mxCell></root></mxGraphModel></diagram></mxfile>`;
 
 export const parseArgs = function parseArgs(argv) {

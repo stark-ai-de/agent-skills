@@ -8,6 +8,7 @@ const { MODEL } = studyIdentity;
 export const nextSkillComparison = function nextSkillComparison(report) {
   const { studies, source, matched, hidden, development, series, parity, revision } =
     validateNextSkillReport(report);
+
   const cohorts = buildCohorts(studies, series);
 
   return {

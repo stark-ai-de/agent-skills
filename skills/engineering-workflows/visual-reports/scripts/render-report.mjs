@@ -105,6 +105,7 @@ export const validateReport = function validateReport(report) {
 
 const sectionHtml = function sectionHtml(s, i, report, { topicHeading, omitHeading } = {}) {
   const heading = topicHeading ? "h3" : "h2";
+
   const headingHtml = omitHeading
     ? ""
     : `<${heading}>${icon(s.icon)}${escape(s.title)}</${heading}>`;

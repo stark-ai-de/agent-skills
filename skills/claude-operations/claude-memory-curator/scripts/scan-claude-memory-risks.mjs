@@ -38,7 +38,9 @@ function redact(line) {
 
 function trimLine(line) {
   const normalized = line.trim();
+
   if (normalized.length <= 360) return normalized;
+
   return `${normalized.slice(0, 360)} ... [truncated]`;
 }
 

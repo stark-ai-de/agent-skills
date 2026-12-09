@@ -360,6 +360,7 @@ const openAiHandoff = function openAiHandoff(repository, tag) {
   const stateChangedAt = releaseStateChangedAt({ ...release, assets: releaseAssets }, required);
   const tagIdentity = remoteTagIdentity(repository, tag);
   const subjectAsset = releaseAssets.find((asset) => asset?.name === "release-subject.json");
+
   const subject = subjectAsset
     ? releaseSubjectAsset(repository, subjectAsset, commandResult)
     : null;

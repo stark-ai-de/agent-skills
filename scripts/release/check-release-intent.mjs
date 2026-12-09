@@ -25,8 +25,10 @@ const semverPattern = /^\d+\.\d+\.\d+$/;
 
 function parseArgs(argv) {
   const args = { githubOutput: false, headRef: null };
+
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
+
     if (arg === "--base-ref") {
       args.baseRef = argv[index + 1];
       index += 1;
@@ -39,6 +41,7 @@ function parseArgs(argv) {
       throw new Error(`Unknown argument: ${arg}`);
     }
   }
+
   return args;
 }
 
@@ -57,6 +60,7 @@ function git(args, allowFailure = false) {
 
 function readCurrentFile(file) {
   const full = path.join(root, file);
+
   return fs.existsSync(full) ? fs.readFileSync(full, "utf8") : null;
 }
 
@@ -78,7 +82,9 @@ function readTargetFile(file, headRef) {
 
 function changedFiles(baseRef, headRef) {
   const args = ["diff", "--name-only", "--no-renames", "--diff-filter=ACDMRT", baseRef];
+
   if (headRef) args.push(headRef);
+
   return git(args)
     .split("\n")
     .map((file) => file.trim())
@@ -88,6 +94,7 @@ function changedFiles(baseRef, headRef) {
 
 function jsonValue(text, selector) {
   if (!text) return null;
+
   try {
     return selector(JSON.parse(text));
   } catch {
@@ -97,6 +104,7 @@ function jsonValue(text, selector) {
 
 function jsonDocument(text) {
   if (!text) return null;
+
   try {
     return JSON.parse(text);
   } catch {
@@ -107,8 +115,10 @@ function jsonDocument(text) {
 function jsonDiffChangesOnlyKey(baseText, currentText, key) {
   const base = jsonDocument(baseText);
   const current = jsonDocument(currentText);
+
   if (!base || !current || !Object.hasOwn(base, key) || !Object.hasOwn(current, key)) return false;
   current[key] = base[key];
+
   return isDeepStrictEqual(current, base);
 }
 
@@ -135,17 +145,20 @@ function isOpenAiProfileOnlyChange(base, current) {
   const normalized = structuredClone(current);
   normalized.openai = { ...normalized.openai, profiles: base.openai?.profiles };
   normalized.outputs = { ...normalized.outputs, openaiArchive: base.outputs?.openaiArchive };
+
   return isDeepStrictEqual(normalized, base);
 }
 
 function metadataVersion(text) {
   if (!text) return null;
   const frontmatter = text.match(/^---\n([\s\S]*?)\n---/)?.[1];
+
   return frontmatter?.match(/^\s+version:\s*["']?([^"'\n]+)["']?$/m)?.[1]?.trim() ?? null;
 }
 
 function changedSkillFile(changedFile) {
   const match = changedFile.match(/^((?:skills|incubator\/skills)\/[^/]+\/[^/]+)\//);
+
   return match ? `${match[1]}/SKILL.md` : null;
 }
 
@@ -165,18 +178,22 @@ function validateChangedSkills(files, baseRef, headRef, errors, reasons) {
     const currentText = readTargetFile(skillFile, headRef);
     const baseVersion = metadataVersion(baseText);
     const currentVersion = metadataVersion(currentText);
+
     if (!baseText && currentText) {
       if (!currentVersion || !semverPattern.test(currentVersion)) {
         errors.push(`${skillFile}: new skills must set metadata.version with x.y.z semver`);
       } else {
         reasons.push(`${skillFile} added at ${currentVersion}`);
       }
+
       continue;
     }
+
     if (baseText && !currentText) {
       reasons.push(`${skillFile} removed`);
       continue;
     }
+
     if (!baseVersion || !currentVersion || !semverPattern.test(currentVersion)) {
       errors.push(`${skillFile}: changed skills require metadata.version with x.y.z semver`);
     } else if (
@@ -200,11 +217,14 @@ function validateBundledPlugin(files, baseRef, headRef, errors, reasons) {
   const current = pluginSource(readTargetFile(descriptor, headRef));
   const bundledChanged = hasBundledSkillImpact(files, base, current);
   const descriptorChanged = files.includes(descriptor);
+
   if (bundledChanged && !descriptorChanged) {
     errors.push(`${descriptor} must increase its version when a bundled skill changes`);
   }
+
   if (!descriptorChanged) return;
   const profileOnlyChange = !bundledChanged && isOpenAiProfileOnlyChange(base, current);
+
   if (
     !profileOnlyChange &&
     (!base?.version ||
@@ -220,6 +240,7 @@ function validateBundledPlugin(files, baseRef, headRef, errors, reasons) {
     if (!profileOnlyChange || base.version !== current.version)
       reasons.push(`${descriptor} version changed from ${base.version} to ${current.version}`);
   }
+
   validateOpenAiProfileVersions(base, current, { bundledChanged, errors, reasons });
 }
 
@@ -235,6 +256,7 @@ if (!args.baseRef || /^0+$/.test(args.baseRef)) {
 
 let contractKind = "none";
 let releaseVersion = "";
+
 if (errors.length === 0) {
   const files = changedFiles(args.baseRef, args.headRef);
   const basePackageText = readGitFile(args.baseRef, "package.json");
@@ -246,10 +268,13 @@ if (errors.length === 0) {
   const baseManifestVersion = manifestVersion(baseManifestText);
   const currentManifestVersion = manifestVersion(currentManifestText);
   const packageChanged = basePackageVersion !== currentPackageVersion;
+
   const manifestChanged =
     baseManifestVersion !== null && baseManifestVersion !== currentManifestVersion;
+
   if (baseManifestVersion === null) {
     const currentManifest = jsonDocument(currentManifestText);
+
     if (
       currentManifestVersion !== basePackageVersion ||
       !currentManifest ||
@@ -278,14 +303,17 @@ if (errors.length === 0) {
   }
 
   const generatedRelease = packageChanged || manifestChanged || addedVersions.length > 0;
+
   if (generatedRelease) {
     contractKind = "release-pr";
     releaseVersion = currentPackageVersion ?? "";
+
     if (!packageChanged || !manifestChanged || addedVersions.length !== 1) {
       errors.push(
         "Generated release PRs must update package.json, .release-please-manifest.json, and exactly one CHANGELOG.md release section together",
       );
     }
+
     if (
       !currentPackageVersion ||
       !semverPattern.test(currentPackageVersion) ||
@@ -297,11 +325,13 @@ if (errors.length === 0) {
         `package.json version must increase from ${basePackageVersion ?? "(missing)"}; got ${currentPackageVersion ?? "(missing)"}`,
       );
     }
+
     if (!automatedReleaseVersionSupported(currentPackageVersion)) {
       errors.push(
         `Generated release versions must be ${FIRST_AUTOMATED_RELEASE_VERSION} or newer; got ${currentPackageVersion ?? "(missing)"}`,
       );
     }
+
     if (
       basePackageVersion === "0.20.1" &&
       currentPackageVersion !== FIRST_AUTOMATED_RELEASE_VERSION
@@ -310,29 +340,37 @@ if (errors.length === 0) {
         `The first generated release after 0.20.1 must be ${FIRST_AUTOMATED_RELEASE_VERSION}; got ${currentPackageVersion ?? "(missing)"}`,
       );
     }
+
     if (baseManifestVersion !== basePackageVersion) {
       errors.push("The base Release Please manifest and package.json versions must match");
     }
+
     if (currentManifestVersion !== currentPackageVersion) {
       errors.push("The generated Release Please manifest and package.json versions must match");
     }
+
     if (!jsonDiffChangesOnlyKey(basePackageText, currentPackageText, "version")) {
       errors.push("Generated release PRs may change only package.json version");
     }
+
     if (!jsonDiffChangesOnlyKey(baseManifestText, currentManifestText, ".")) {
       errors.push("Generated release PRs may change only the root manifest version");
     }
+
     if (addedVersions.length === 1 && addedVersions[0] !== currentPackageVersion) {
       errors.push(
         `CHANGELOG.md added ${addedVersions[0]}, but the generated package version is ${currentPackageVersion ?? "(missing)"}`,
       );
     }
+
     if (currentSections.get("Unreleased") !== baseSections.get("Unreleased")) {
       errors.push("Generated release PRs must preserve the existing Unreleased section");
     }
+
     if (changelogReleaseOrder(currentChangelog)[0] !== currentPackageVersion) {
       errors.push("The generated release must be the newest CHANGELOG.md release heading");
     }
+
     if (
       addedVersions.length !== 1 ||
       removeChangelogReleaseSection(currentChangelog, addedVersions[0]) !== baseChangelog
@@ -341,27 +379,33 @@ if (errors.length === 0) {
         "Generated release PRs may only insert one new CHANGELOG.md release section; all existing bytes must remain unchanged",
       );
     }
+
     if (JSON.stringify(files) !== JSON.stringify([...GENERATED_RELEASE_FILES])) {
       errors.push(
         `Generated release PRs may change only ${GENERATED_RELEASE_FILES.join(", ")}; got ${files.join(", ")}`,
       );
     }
+
     reasons.push(`generated catalog release ${currentPackageVersion ?? "(missing)"}`);
   } else {
     if (baseManifestVersion !== null && files.includes(".release-please-manifest.json")) {
       errors.push("Feature PRs must not change .release-please-manifest.json");
     }
+
     if (files.includes("CHANGELOG.md")) {
       errors.push("Feature PRs must not change the root CHANGELOG.md");
     }
+
     validateChangedSkills(files, args.baseRef, args.headRef, errors, reasons);
     validateBundledPlugin(files, args.baseRef, args.headRef, errors, reasons);
+
     if (reasons.length > 0) contractKind = "feature";
   }
 }
 
 if (errors.length > 0) {
   console.error("Release impact check failed:");
+
   for (const error of errors) console.error(`- ${error}`);
   process.exit(1);
 }
@@ -373,7 +417,9 @@ const output = {
   release_version: releaseVersion,
   release_reasons: reasons.join("; "),
 };
+
 if (args.githubOutput) writeGithubOutput(output);
+
 if (contractKind === "none") {
   console.log("No release impact detected.");
 } else {

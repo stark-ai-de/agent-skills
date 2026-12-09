@@ -60,9 +60,11 @@ test("responsive comparison labels retain escaped option conditions and complete
   report.sections.push(section);
   report.sources.push(...comparison.sources);
   const { html, json, markdown } = await renderReport(report);
+
   const {
     groups: { body },
   } = html.match(/<table class="comparison">[\s\S]*?<tbody>(?<body>[\s\S]*?)<\/tbody>/u);
+
   const label = `${section.data.options[0].label} · Requires an &quot;annual&quot; contract &amp; &lt;approval&gt;`;
   assert.equal(
     body.split(`data-label="${label}"`).length - 1,
@@ -73,9 +75,11 @@ test("responsive comparison labels retain escaped option conditions and complete
   assert.doesNotMatch(body, /data-label="[^"]* · "/u);
   assert.deepEqual(extractReport(html), report);
   assert.deepEqual(JSON.parse(json), report);
+
   const {
     groups: { contents },
   } = markdown.match(/(?<fence>`{3,})json\n(?<contents>[\s\S]*?)\n\k<fence>/u);
+
   const snapshot = JSON.parse(contents);
   assert.deepEqual(snapshot, { current: report, original: report });
 });

@@ -645,10 +645,10 @@
       "sha256": "f1e1152c20355d19f9bf630d575feac5e2542181a7a82e5eac37e71b2cac79c4"
     },
     {
-      "byteLength": 16075,
+      "byteLength": 16076,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/lib/transactional-output.mjs",
-      "sha256": "f435af881730cce5d5f390c6f3668c2a207c384468cd1638c19d25f7846b7614"
+      "sha256": "f186b67dacb9b0b4d9add2d566e951c3918a02d1e1eb675af49924a350ae5f0f"
     },
     {
       "byteLength": 81730,
@@ -2409,10 +2409,10 @@
       "sha256": "1cdfd11102f828862c459c0841f061ba2f0d08f8fa756ee05fbe8e33466364e1"
     },
     {
-      "byteLength": 7191,
+      "byteLength": 7193,
       "mode": "0644",
       "path": "skills/codex-memory-curator/scripts/scan-memory-risks.mjs",
-      "sha256": "eb62068779407ac2ad42e2b291c391fc9f343c516d93046ec573e032b9e7738d"
+      "sha256": "90add39b68137c547092aa860d227838b8a70ce6c929cc5880b9b9363f15ceed"
     },
     {
       "byteLength": 2490,
@@ -2961,10 +2961,10 @@
       "sha256": "a167874d4fcfe416520e6e2ff822cb98e2afae9f6e3e9d7b5f418d72a6779383"
     },
     {
-      "byteLength": 13163,
+      "byteLength": 13165,
       "mode": "0755",
       "path": "skills/drawio-diagrams/scripts/probe-drawio-toolset.mjs",
-      "sha256": "2136c3a3cfe51a4804faaeddcf1f1a34de74fe0c66d1f8dd49657fab1078b42d"
+      "sha256": "18f3e78eef17d31cf88434082ecea50e1799c710714ba010408dc34f5d9da822"
     },
     {
       "byteLength": 8383,
@@ -4023,10 +4023,10 @@
       "sha256": "dbed4c642fd73b207a7a3bc5b090111e88475cff850be3501eb8da829cabda4b"
     },
     {
-      "byteLength": 6034,
+      "byteLength": 6035,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/render-report.mjs",
-      "sha256": "bcd912595b50ee40c623d594c36797814ea1f42534e308d60baecd9a2343df53"
+      "sha256": "e1e1c040f87fee7be0ff6e60fbaaa0f161d8b00a6cf0260bf5ccff85bcd48d77"
     },
     {
       "byteLength": 2427,
@@ -4059,10 +4059,10 @@
       "sha256": "99f2449ec3737361cf1e52b3337f90f462fde937716e46976e07e374aa372acb"
     },
     {
-      "byteLength": 9693,
+      "byteLength": 9694,
       "mode": "0644",
       "path": "skills/visual-reports/tests/browser-delivery.mjs",
-      "sha256": "604446313830ac9629ad698876ac42e7e574f7562cefa29ee2b3d0a89b815218"
+      "sha256": "8f459be671507c92db8725ef6f8013f7e750c857daef5a0c67ade35e11a9d17c"
     },
     {
       "byteLength": 15887,
@@ -4113,16 +4113,16 @@
       "sha256": "59dd21ae3fc5857fe55c798db6f10fdca3ee60ad712efbcb340ece434128c233"
     },
     {
-      "byteLength": 12215,
+      "byteLength": 12217,
       "mode": "0644",
       "path": "skills/visual-reports/tests/report-state.test.mjs",
-      "sha256": "56521401d6f3b8d39699d78eb22eb751f7623b706eff679fb16f787f9baad076"
+      "sha256": "2c4c91b88892eb13adb18cf8ed929d89eca52e0e2d18234404542c37e509b669"
     },
     {
-      "byteLength": 6863,
+      "byteLength": 6867,
       "mode": "0644",
       "path": "skills/visual-reports/tests/topics.test.mjs",
-      "sha256": "110e2627cad9aa61b9d80830df8e0366420b5ce2cfe2043d3e8e154a11b154b5"
+      "sha256": "ac317502491182ec136780618e4049766bea9dab27fb665a1268369626d890c3"
     },
     {
       "byteLength": 1014,
@@ -4161,5 +4161,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "e68b7d125c1ef6dcfb35db3d9916fda5f4fb1d318cb555fcef8dabd8458c3fb8"
+  "treeHash": "fb93bac542d7800583a3407feef941bd1cb5f8a1bd41b65c1275f1459aec1527"
 }

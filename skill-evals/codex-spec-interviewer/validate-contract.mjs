@@ -47,6 +47,7 @@ const inspectVerificationRecords = (text, compact, errors) => {
   }
 
   const approval = text.split(/^## User verification\n/m)[1]?.split(/^## /m)[0] ?? "";
+
   if (/^[-*] (?:Spec saved|Spec persistence|ADR persistence):/m.test(approval)) {
     errors.push("actual persistence belongs outside the approval record");
   }
@@ -58,15 +59,19 @@ export const inspectTemplateRecords = (text, compact = false) => {
 
   const sections = [...text.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
   const opening = compact ? "Goal" : "Review at a glance";
+
   if (sections[0] !== opening) {
     errors.push(`template must open with ${opening}`);
   }
+
   if (compact && sections.includes("Review at a glance")) {
     errors.push("compact template uses Goal as its only review opening");
   }
+
   if (new Set(sections).size !== sections.length) {
     errors.push("duplicate top-level template section");
   }
+
   return errors;
 };
 
@@ -79,12 +84,14 @@ export function inspectPortableMetadata(data) {
 function filesUnder(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = path.join(dir, entry.name);
+
     return entry.isDirectory() ? filesUnder(file) : [file];
   });
 }
 
 export function inspectCodexVisualContract(skill, adapter) {
   const errors = [];
+
   for (const [text, pattern, message] of [
     [skill, /optional native interactive visualizations/i, "optional visualization entry"],
     [adapter, /current host.*(?:callable|exposed)/i, "current host capability"],
@@ -95,13 +102,16 @@ export function inspectCodexVisualContract(skill, adapter) {
     [adapter, /(?:unknown|unverified).*render/i, "render verification boundary"],
   ])
     if (!pattern.test(text)) errors.push(message);
+
   return errors;
 }
 
 function inspectLifecycleContracts(root) {
   const errors = [];
+
   const lifecycles = hosts.map((host) => {
     const dir = path.join(root, "skills", `${host}-operations`, `${host}-spec-interviewer`);
+
     return fs.readFileSync(path.join(dir, "references/workflow-details.md"), "utf8");
   });
 
@@ -122,23 +132,28 @@ function inspectLifecycleContracts(root) {
 
 export function validateInterviewerContracts(root) {
   const errors = inspectLifecycleContracts(root);
+
   for (const host of hosts) {
     const dir = path.join(root, "skills", `${host}-operations`, `${host}-spec-interviewer`);
     const rel = path.relative(root, dir);
     const skill = fs.readFileSync(path.join(dir, "SKILL.md"), "utf8");
+
     try {
       const metadata = load(skill.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "") ?? {};
       errors.push(...inspectPortableMetadata(metadata).map((error) => `${rel}: ${error}`));
     } catch (error) {
       errors.push(`${rel}: invalid metadata: ${error.message}`);
     }
+
     if (host === "codex") {
       const adapter = fs.readFileSync(path.join(dir, "references/host-adapters.md"), "utf8");
       errors.push(...inspectCodexVisualContract(skill, adapter).map((e) => `${rel}: ${e}`));
     }
+
     for (const file of filesUnder(dir).filter((file) => file.endsWith(".md"))) {
       const text = fs.readFileSync(file, "utf8");
       const fileRel = path.relative(root, file);
+
       if (/spec-template\.(?:compact|standard|deep)\.md$/.test(file)) {
         errors.push(
           ...inspectTemplateRecords(text, file.endsWith("compact.md")).map(
@@ -146,18 +161,23 @@ export function validateInterviewerContracts(root) {
           ),
         );
       }
+
       for (const match of text.matchAll(/\[[^\]]*\]\(([^\s)]+\.md)(?:#[^)]*)?\)/g)) {
         if (/^https?:/.test(match[1])) continue;
         const destination = path.resolve(path.dirname(file), match[1]);
+
         if (!destination.startsWith(`${dir}${path.sep}`) || !fs.existsSync(destination)) {
           errors.push(`${fileRel}: unresolved or non-local skill reference ${match[1]}`);
         }
       }
     }
   }
+
   const matrixPath = path.join(root, "skill-evals/codex-spec-interviewer/approval-scenarios.json");
+
   try {
     const matrix = JSON.parse(fs.readFileSync(matrixPath, "utf8"));
+
     if (
       matrix.schema_version !== 1 ||
       JSON.stringify(matrix.targets) !== JSON.stringify(targetNames)
@@ -166,15 +186,19 @@ export function validateInterviewerContracts(root) {
         "interviewer scenario matrix must target all three runtime variants with schema 1",
       );
     }
+
     const ids = new Set();
+
     for (const scenario of matrix.cases ?? []) {
       if (!scenario.id || ids.has(scenario.id))
         errors.push("interviewer scenario IDs must be present and unique");
       ids.add(scenario.id);
+
       for (const key of ["context", "prompt", "answer_card"]) {
         if (typeof scenario[key] !== "string" || !scenario[key].trim())
           errors.push(`${scenario.id}: missing ${key}`);
       }
+
       for (const key of ["required", "forbidden"]) {
         if (
           !Array.isArray(scenario[key]) ||
@@ -185,12 +209,14 @@ export function validateInterviewerContracts(root) {
         }
       }
     }
+
     for (const id of requiredScenarioIds) {
       if (!ids.has(id)) errors.push(`interviewer scenario inventory missing ${id}`);
     }
   } catch (error) {
     errors.push(`interviewer scenario inventory invalid: ${error.message}`);
   }
+
   return errors;
 }
 
@@ -203,8 +229,10 @@ export function testInterviewerContractChecks() {
     ),
     [],
   );
+
   const valid =
     "## Review at a glance\n\n## User verification\n\n- Reviewed revision:\n\n## Artifact plan\n\n- Spec persistence: pending\n";
+
   assert.deepEqual(inspectTemplateRecords(valid), []);
   assert.notDeepEqual(inspectTemplateRecords(valid.replace("## Review at a glance\n\n", "")), []);
   assert.notDeepEqual(inspectTemplateRecords(`## Goal\n\n${valid}`), []);
@@ -227,6 +255,7 @@ export function testInterviewerContractChecks() {
     }),
     [],
   );
+
   for (const key of hostOnlyKeys)
     assert.notDeepEqual(inspectPortableMetadata({ name: "sample", [key]: true }), []);
   console.log(

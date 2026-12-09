@@ -155,6 +155,7 @@ try {
   try {
     const firstBuild = buildIsolated(firstRoot, repositoryRoot);
     const secondBuild = buildIsolated(secondRoot, repositoryRoot);
+
     const { checksums, differences } = compareArchiveBuilds(
       firstBuild.archives,
       secondBuild.archives,

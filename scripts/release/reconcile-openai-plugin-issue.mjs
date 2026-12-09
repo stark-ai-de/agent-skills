@@ -114,6 +114,7 @@ export const buildOpenAiReleasePlan = function buildOpenAiReleasePlan({
   });
 
   const marker = openAiIssueMarker(listing.plugin.name, currentVersion);
+
   const existingPlan = resolveExistingIssuePlan({
     issues,
     marker,

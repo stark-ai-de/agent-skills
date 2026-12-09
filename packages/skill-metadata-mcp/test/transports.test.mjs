@@ -157,6 +157,7 @@ test("OpenAI challenge requires configuration and returns the configured value",
       404,
     );
     process.env.OPENAI_APPS_CHALLENGE = "test-challenge\n";
+
     const challenge = await handler(
       new Request("https://example.test/.well-known/openai-apps-challenge"),
     );
@@ -238,11 +239,13 @@ test(
       child.stdin.write(
         `${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`,
       );
+
       const {
         result: { tools },
       } = await call("tools/list", {});
 
       assert.equal(tools.length, 2);
+
       const {
         result: { structuredContent },
       } = await call("tools/call", { name: "validate_skill_metadata", arguments: input });

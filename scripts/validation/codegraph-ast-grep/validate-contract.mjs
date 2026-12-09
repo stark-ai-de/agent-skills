@@ -14,6 +14,7 @@ import { scenarioInventory } from "./scenario-lineage-contract.mjs";
 
 const { currentContractCases, currentContractPassed, currentContractFailed } =
   historicalContractSummary;
+
 const { capturedBehaviorCases, capturedBehaviorAssertions } = historicalBehaviorSummary;
 const { requiredEvalCases, legacyCaseLineage } = scenarioInventory;
 
@@ -63,6 +64,7 @@ const [
   astGrepPath,
   extensionPath,
 ] = runtimePaths;
+
 const skill = runtime.get(skillPath);
 const setup = runtime.get(setupPath);
 const update = runtime.get(updatePath);
@@ -91,6 +93,7 @@ requirePattern(skillPath, skill, /version:\s*"0\.4\.0"/u, "metadata.version must
 const workflowSection = /## Workflow selection(?<body>[\s\S]*?)(?=\n## Inputs to inspect)/u.exec(
   skill,
 );
+
 const expectedWorkflows = ["setup", "update", "doctor"];
 
 const listedWorkflows = workflowSection

@@ -696,6 +696,7 @@ const referenceMarkdown = referenceEntries
 
 const tripletPattern =
   /^(?<stem>ac-adr-(?<id>\d{3})-(?<slug>[a-z0-9]+(?:-[a-z0-9]+)*))\.(?<variant>short|long|guide)\.md$/u;
+
 const records = [];
 
 for (const fileName of referenceMarkdown) {
@@ -850,6 +851,7 @@ for (const record of records) {
 }
 
 const decisionLocks = readDecisionLocks({ decisionLockFile, relative, readRegularFile, fail });
+
 const decisionLineage = readDecisionLineage({
   decisionLineageFile,
   relative,
@@ -1006,9 +1008,11 @@ validateSupersession(canonicalRecords, "public", fail);
 const catalogText = readRegularFile(catalogFile);
 const catalogRel = relative(catalogFile);
 const expectedTripletNames = new Set(records.map((record) => path.basename(record.file)));
+
 const catalogLinks = [...catalogText.matchAll(/\[[^\]]+\]\((?<link>[^)\s]+)\)/gu)].map(
   (match) => match[1],
 );
+
 const catalogAdrLinks = catalogLinks.filter((link) => link.startsWith("ac-adr-"));
 const catalogInternalLinks = catalogLinks.filter((link) => link.startsWith("internal-adr-"));
 
@@ -1156,7 +1160,9 @@ for (const currentFile of [
     }
   }
 }
+
 const lifecycleGuide = readRegularFile(lifecycleGuidePath);
+
 for (const required of [
   "Reuse a prior approval of the same version/scope",
   "A mode toggle alone is not content approval.",

@@ -144,6 +144,7 @@ test("standalone artifact starts authenticated daemon and viewer without produce
   });
 
   assert.equal(registration.status, 200);
+
   const {
     data: { token: clientToken },
   } = await registration.json();

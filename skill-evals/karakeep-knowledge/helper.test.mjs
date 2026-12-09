@@ -1394,9 +1394,11 @@ test("code provenance strips remote credentials and captures branch/license evid
     normalizeCodeRecord(item, f.p, { entries: {} }),
     (e) => e.code === "needs_replan",
   );
+
   const {
     codeRecord: { source: newSource },
   } = await f.code();
+
   assert.notDeepEqual(newSource, oldSource);
 });
 
@@ -1603,9 +1605,11 @@ greppyTest(
   "Greppy gates the assessor and consumes an invalid event once without blocking maintenance",
   async (t) => {
     const f = await codeFixture(t);
+
     const {
       codeRecord: { source, ...record },
     } = await f.code();
+
     const configFile = path.join(f.root, "workspace.json");
     const stateRoot = path.join(f.root, "greppy-state");
     const componentsFile = path.join(f.root, "components.json");
@@ -1711,9 +1715,11 @@ if (args.includes("--help")) {
     const { unchanged } = await run();
     assert.equal(unchanged, 1);
     await assertStartCount(1);
+
     const {
       "repo-one": { reason },
     } = await readJson(checkpoint);
+
     assert.equal(reason, "code_scope");
     assert.equal(args[args.indexOf("--model") + 1], "adopted-fixture-model");
     await writeJson(path.join(stateRoot, "queue/repo-one.json"), {

@@ -255,6 +255,7 @@ test("metadata declares fixed clients, S256 and resource-specific OAuth; unknown
   const authorizationResponse = await auth.handle(
     new Request(`${origin}/.well-known/oauth-authorization-server`),
   );
+
   const authorization = await authorizationResponse.json();
 
   assert.equal(authorization.issuer, origin);
@@ -266,6 +267,7 @@ test("metadata declares fixed clients, S256 and resource-specific OAuth; unknown
   const protectedResourceResponse = await auth.handle(
     new Request(`${origin}/.well-known/oauth-protected-resource/mcp`),
   );
+
   const protectedResource = await protectedResourceResponse.json();
 
   assert.equal(protectedResource.resource, resource);

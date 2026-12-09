@@ -182,6 +182,7 @@ const sameDirectoryChain = function sameDirectoryChain(left, right) {
 const assertDirectoryBindings = function assertDirectoryBindings(operations, state) {
   for (const item of state) {
     const currentStaged = directoryChainSnapshot(operations, nodePath.dirname(item.staged));
+
     const currentDestination = directoryChainSnapshot(
       operations,
       nodePath.dirname(item.destination),

@@ -3249,9 +3249,11 @@ if (format === "png") {
     const replacedDarkBytes = readFileSync(darkOutput);
     const replacementResult = runFakeRenderer("success");
     const replacementOutput = `${replacementResult.stdout || ""}${replacementResult.stderr || ""}`;
+
     const recoveryMatch = replacementOutput.match(
       /^replacement recovery directory: (?<directory>.+)$/mu,
     );
+
     const recoveryDirectory = recoveryMatch?.[1]?.trim();
 
     if (

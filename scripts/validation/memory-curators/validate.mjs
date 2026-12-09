@@ -402,6 +402,7 @@ const runBackupContract = async function runBackupContract(curator) {
       codex: codexMarkerFiles,
       cursor: cursorMarkerFiles,
     };
+
     const markerFile = markerFilesByRuntime[curator.runtime]?.[marker];
 
     const markerSource = markerFile

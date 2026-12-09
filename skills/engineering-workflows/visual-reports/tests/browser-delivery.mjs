@@ -111,6 +111,7 @@ try {
   mixed.sections.push(promptFixture.sections[0]);
   mixed.sources.push(...promptFixture.sources);
   const reports = [...recipes.map((r) => exampleReport(r.id)), mixed];
+
   const { files, fileChecks, noScriptChecks } = await checkOfflineFiles({
     directory,
     reports,

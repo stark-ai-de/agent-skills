@@ -216,10 +216,12 @@ if (errors.length === 0) {
 
   if (args.baseRef) {
     runImpactValidation(args.baseRef, args.headRef);
+
     const basePackageVersion = releaseDocumentVersion(
       readGitFile(args.baseRef, "package.json"),
       "version",
     );
+
     checkRelease = basePackageVersion !== currentPackageVersion;
   }
 
