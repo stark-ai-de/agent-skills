@@ -171,7 +171,7 @@ assert.match(read("scripts/release/release-handoff-archives.mjs"), /JSON\.string
 
 assert.match(read("scripts/release/release-handoff-archives.mjs"), /tagIdentity\.annotated === true/u);
 
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /subject\?\.sourceRevision\?\.commit === tagIdentity\.commit/u);
+assert.match(read("scripts/release/release-handoff-archives.mjs"), /commit === tagIdentity\.commit/u);
 
 assert.match(read("scripts/release/release-setup-check.mjs"), /\.github\/workflows\/publish-release\.yml/u);
 

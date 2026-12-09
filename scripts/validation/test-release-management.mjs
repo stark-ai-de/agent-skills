@@ -2070,7 +2070,7 @@ assert.match(
 );
 assert.match(read("scripts/release/release-handoff-archives.mjs"), /JSON\.stringify\(assetNames\) !== JSON\.stringify\(required\)/);
 assert.match(read("scripts/release/release-handoff-archives.mjs"), /tagIdentity\.annotated === true/);
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /subject\?\.sourceRevision\?\.commit === tagIdentity\.commit/);
+assert.match(read("scripts/release/release-handoff-archives.mjs"), /commit === tagIdentity\.commit/);
 assert.match(read("scripts/release/release-setup-check.mjs"), /\.github\/workflows\/publish-release\.yml/);
 assert.match(managerScript, /pending_deployments/);
 assert.match(read("scripts/release/release-setup-check.mjs"), /repos\/\$\{repository\}\/labels\?per_page=100/);

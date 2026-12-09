@@ -86,12 +86,18 @@ export const handoffArchiveLines = ({ repository, tag, subject, releaseAssets, r
   return handoffLines;
 };
 
-const matchesReleaseSubject = (subject, tagIdentity, tag) =>
-  tagIdentity.annotated === true &&
-  subject?.sourceRevision?.commit === tagIdentity.commit &&
-  subject?.sourceRevision?.state === "clean" &&
-  subject?.releaseVersion === tag.slice(1) &&
-  subject?.status === "pass";
+const matchesReleaseSubject = (subject, tagIdentity, tag) => {
+  const { sourceRevision, releaseVersion, status } = subject ?? {};
+  const { commit, state } = sourceRevision ?? {};
+
+  return (
+    tagIdentity.annotated === true &&
+    commit === tagIdentity.commit &&
+    state === "clean" &&
+    releaseVersion === tag.slice(1) &&
+    status === "pass"
+  );
+};
 
 export const verifyHandoffRelease = ({
   release,
