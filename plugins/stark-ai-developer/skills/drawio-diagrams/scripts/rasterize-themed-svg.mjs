@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { ok } from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -84,10 +85,7 @@ const cssDeclarations = function cssDeclarations(style) {
     } else if (character === "(") {
       parentheses += 1;
     } else if (character === ")") {
-      if (parentheses === 0) {
-        throw new Error("SVG root style contains malformed CSS syntax");
-      }
-
+      ok(parentheses > 0, "SVG root style contains malformed CSS syntax");
       parentheses -= 1;
     } else if (character === ";" && parentheses === 0) {
       declarations.push(source.slice(start, index));
@@ -95,9 +93,8 @@ const cssDeclarations = function cssDeclarations(style) {
     }
   }
 
-  if (quote || parentheses !== 0) {
-    throw new Error("SVG root style contains malformed CSS syntax");
-  }
+  ok(quote === null, "SVG root style contains malformed CSS syntax");
+  ok(parentheses === 0, "SVG root style contains malformed CSS syntax");
 
   declarations.push(source.slice(start));
 
@@ -209,7 +206,7 @@ const prepareRasterization = (args) => {
   return { source, inspection, outputParent, output };
 };
 
-const main = function main() {
+const readRasterArguments = () => {
   let args;
 
   try {
@@ -219,13 +216,13 @@ const main = function main() {
     console.error(USAGE);
     process.exitCode = 2;
 
-    return;
+    return null;
   }
 
   if (args.help) {
     console.log(USAGE);
 
-    return;
+    return null;
   }
 
   if (!args.input || !args.output || (!args.browser && !process.env.SVG_RASTER_BROWSER)) {
@@ -235,6 +232,16 @@ const main = function main() {
     console.error(USAGE);
     process.exitCode = 2;
 
+    return null;
+  }
+
+  return args;
+};
+
+const main = function main() {
+  const args = readRasterArguments();
+
+  if (!args) {
     return;
   }
 
