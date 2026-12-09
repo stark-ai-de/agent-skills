@@ -98,6 +98,24 @@ export const report = function report(input) {
   };
 };
 
+const requiredEvidenceCandidates = (packet) => {
+  const evidenceCandidates = new Set();
+
+  for (const contract of packet.contracts) {
+    for (const evidence of contract.evidence.filter((entry) => entry.side === "after")) {
+      const candidates = packet.candidates.filter((candidate) => candidate.path === evidence.path);
+      const matches = candidates.filter((candidate) => candidate.content.includes(evidence.quote));
+
+      // Ambiguous or cross-chunk quotes retain conservative whole-file coverage.
+      for (const candidate of matches.length === 1 ? matches : candidates) {
+        evidenceCandidates.add(candidate.id);
+      }
+    }
+  }
+
+  return evidenceCandidates;
+};
+
 export const queue = function queue(input) {
   const {
     packet,
@@ -128,19 +146,7 @@ export const queue = function queue(input) {
     "Invalid preferred candidate IDs",
   );
   const mandatory = new Set(requiredPaths);
-  const evidenceCandidates = new Set();
-
-  for (const contract of packet.contracts) {
-    for (const evidence of contract.evidence.filter((entry) => entry.side === "after")) {
-      const candidates = packet.candidates.filter((candidate) => candidate.path === evidence.path);
-      const matches = candidates.filter((candidate) => candidate.content.includes(evidence.quote));
-
-      // Ambiguous or cross-chunk quotes retain conservative whole-file coverage.
-      for (const candidate of matches.length === 1 ? matches : candidates) {
-        evidenceCandidates.add(candidate.id);
-      }
-    }
-  }
+  const evidenceCandidates = requiredEvidenceCandidates(packet);
 
   const done = new Set(
     rows
