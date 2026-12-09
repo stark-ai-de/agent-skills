@@ -1,3 +1,4 @@
+import { reconcileBackupTree } from "./backup-tree-reconciliation.mjs";
 import {
   enterBackupRoot,
   enterDirectory,
@@ -10,12 +11,7 @@ import {
   walkRegularFiles,
 } from "./backup-source-paths.mjs";
 import { usage, fail, output, testCheckpoint } from "./backup-cli-support.mjs";
-import {
-  readStableDescriptor,
-  sameIdentity,
-  statIdentity,
-  writeAndVerifyBackup,
-} from "./backup-write-verification.mjs";
+import { sameIdentity, statIdentity, writeAndVerifyBackup } from "./backup-write-verification.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -30,7 +26,6 @@ import {
 import {
   assertPathSnapshot,
   capturePathSnapshot,
-  openStableRegularFile,
   secureOpenFlags,
 } from "./backup-path-security.mjs";
 import {
@@ -227,110 +222,6 @@ const ascendToBackupRoot = function ascendToBackupRoot(directoryStack, backup) {
 
   if (!sameIdentity(fs.statSync(".", { bigint: true }), backup.stat)) {
     throw new Error(`could not return to anchored backup root: ${backup.path}`);
-  }
-};
-
-const scanAnchoredBackupTree = function scanAnchoredBackupTree() {
-  const tree = { directories: new Map(), files: new Map() };
-
-  const visit = function visit(relativeDirectory) {
-    const parentStat = fs.statSync(".", { bigint: true });
-
-    const entries = fs
-      .readdirSync(".", { withFileTypes: true })
-      .toSorted((left, right) => left.name.localeCompare(right.name));
-
-    for (const entry of entries) {
-      const relativePath = relativeDirectory ? `${relativeDirectory}/${entry.name}` : entry.name;
-      const before = fs.lstatSync(entry.name, { bigint: true });
-
-      if (before.isSymbolicLink()) {
-        throw new Error(`backup reconciliation found symlink: ${relativePath}`);
-      }
-
-      if (before.isDirectory()) {
-        const childPath = path.resolve(entry.name);
-        process.chdir(entry.name);
-
-        try {
-          const current = fs.statSync(".", { bigint: true });
-          const after = fs.lstatSync(childPath, { bigint: true });
-
-          if (!sameIdentity(before, current) || !sameIdentity(after, current)) {
-            throw new Error(`backup directory changed during reconciliation: ${relativePath}`);
-          }
-
-          tree.directories.set(relativePath, statIdentity(current));
-          visit(relativePath);
-        } finally {
-          process.chdir("..");
-        }
-
-        if (!sameIdentity(parentStat, fs.statSync(".", { bigint: true }))) {
-          throw new Error(`backup parent changed during reconciliation: ${relativeDirectory}`);
-        }
-
-        continue;
-      }
-
-      if (!before.isFile()) {
-        throw new Error(`backup reconciliation found unsupported entry: ${relativePath}`);
-      }
-
-      let opened;
-
-      try {
-        opened = openStableRegularFile(path.resolve(entry.name), "backup reconciliation");
-        const content = readStableDescriptor(opened, "backup reconciliation");
-        const after = fs.fstatSync(opened.descriptor, { bigint: true });
-        tree.files.set(relativePath, {
-          identity: statIdentity(after),
-          sha256: sha256(content),
-          size: content.length,
-        });
-      } finally {
-        if (opened?.descriptor !== undefined) {
-          fs.closeSync(opened.descriptor);
-        }
-      }
-    }
-  };
-
-  visit("");
-
-  return tree;
-};
-
-const reconcileBackupTree = function reconcileBackupTree(directoryObservations, fileObservations) {
-  const tree = scanAnchoredBackupTree();
-  const expectedDirectories = [...directoryObservations.keys()].toSorted();
-  const actualDirectories = [...tree.directories.keys()].toSorted();
-  const expectedFiles = [...fileObservations.keys()].toSorted();
-  const actualFiles = [...tree.files.keys()].toSorted();
-
-  if (expectedDirectories.join("\n") !== actualDirectories.join("\n")) {
-    throw new Error("backup directory set differs from recorded observations");
-  }
-
-  if (expectedFiles.join("\n") !== actualFiles.join("\n")) {
-    throw new Error("backup file set differs from recorded observations");
-  }
-
-  for (const [relativePath, identity] of directoryObservations) {
-    if (tree.directories.get(relativePath) !== identity) {
-      throw new Error(`backup directory identity differs: ${relativePath}`);
-    }
-  }
-
-  for (const [relativePath, expected] of fileObservations) {
-    const actual = tree.files.get(relativePath);
-
-    if (
-      !actual ||
-      ["identity", "size", "sha256"].some((field) => actual[field] !== expected[field])
-    ) {
-      throw new Error(`backup leaf differs from recorded observation: ${relativePath}`);
-    }
   }
 };
 
