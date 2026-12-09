@@ -298,6 +298,27 @@ if (parentNamespace) {
     return promise;
   };
 
+  const waitForProxy = async (proxy, probe) => {
+    for (let attempt = 0; attempt < 150; attempt += 1) {
+      if (proxy.exitCode !== null || proxy.signalCode !== null) {
+        throw new Error(`Isolated proxy exited: ${diagnostics.get(proxy)}`);
+      }
+
+      if (fs.existsSync(caPath)) {
+        try {
+          await request(probe);
+          return;
+        } catch {
+          /* Await owned proxy readiness. */
+        }
+      }
+
+      await waitForTimeout(100);
+    }
+
+    assert.fail("Owned HTTPS proxy did not become ready");
+  };
+
   try {
     const reserve = net.createServer();
     const listening = once(reserve, "listening");
@@ -335,27 +356,7 @@ if (parentNamespace) {
     );
 
     const probe = `https://api.fixture.localhost:${port}`;
-    let ready = false;
-
-    for (let attempt = 0; attempt < 150; attempt += 1) {
-      if (proxy.exitCode !== null || proxy.signalCode !== null) {
-        throw new Error(`Isolated proxy exited: ${diagnostics.get(proxy)}`);
-      }
-
-      if (fs.existsSync(caPath)) {
-        try {
-          await request(probe);
-          ready = true;
-          break;
-        } catch {
-          /* Await owned proxy readiness. */
-        }
-      }
-
-      await waitForTimeout(100);
-    }
-
-    assert.ok(ready, "Owned HTTPS proxy did not become ready");
+    await waitForProxy(proxy, probe);
     const api = await service("api");
     const sibling = await service("sibling");
     command("alias", "api.fixture", String(api.port));
