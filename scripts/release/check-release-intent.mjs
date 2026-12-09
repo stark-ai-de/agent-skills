@@ -1,19 +1,15 @@
 #!/usr/bin/env node
 import { changedFiles, git, readGitFile, readTargetFile } from "./release-intent-inputs.mjs";
 import fs from "node:fs";
+import { validateBundledPlugin } from "./release-intent-bundle.mjs";
 import { validateChangedSkills } from "./release-intent-skills.mjs";
 import {
-  isOpenAiProfileOnlyChange,
   jsonDiffChangesOnlyKey,
   manifestVersion,
   packageVersion,
   pluginSource,
 } from "./release-intent-documents.mjs";
-import {
-  compareSemver,
-  hasBundledSkillImpact,
-  validateOpenAiProfileVersions,
-} from "../lib/release-profile-impact.mjs";
+import { compareSemver } from "../lib/release-profile-impact.mjs";
 
 import {
   changelogReleaseOrder,
@@ -55,39 +51,6 @@ function writeGithubOutput(values) {
   if (!process.env.GITHUB_OUTPUT) return;
   const lines = Object.entries(values).map(([key, value]) => `${key}=${value}`);
   fs.appendFileSync(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`);
-}
-
-function validateBundledPlugin(files, baseRef, headRef, errors, reasons) {
-  const descriptor = "plugins/stark-ai-developer.source.json";
-  const base = pluginSource(readGitFile(baseRef, descriptor));
-  const current = pluginSource(readTargetFile(descriptor, headRef));
-  const bundledChanged = hasBundledSkillImpact(files, base, current);
-  const descriptorChanged = files.includes(descriptor);
-
-  if (bundledChanged && !descriptorChanged) {
-    errors.push(`${descriptor} must increase its version when a bundled skill changes`);
-  }
-
-  if (!descriptorChanged) return;
-  const profileOnlyChange = !bundledChanged && isOpenAiProfileOnlyChange(base, current);
-
-  if (
-    !profileOnlyChange &&
-    (!base?.version ||
-      !current?.version ||
-      !semverPattern.test(base.version) ||
-      !semverPattern.test(current.version) ||
-      compareSemver(current.version, base.version) <= 0)
-  ) {
-    errors.push(
-      `${descriptor} version must increase from ${base?.version ?? "(missing)"} to a higher semver; got ${current?.version ?? "(missing)"}`,
-    );
-  } else {
-    if (!profileOnlyChange || base.version !== current.version)
-      reasons.push(`${descriptor} version changed from ${base.version} to ${current.version}`);
-  }
-
-  validateOpenAiProfileVersions(base, current, { bundledChanged, errors, reasons });
 }
 
 const args = parseArgs(process.argv.slice(2));
@@ -243,7 +206,7 @@ if (errors.length === 0) {
     }
 
     validateChangedSkills(files, args, { errors, reasons });
-    validateBundledPlugin(files, args.baseRef, args.headRef, errors, reasons);
+    validateBundledPlugin(files, args, { errors, reasons });
 
     if (reasons.length > 0) contractKind = "feature";
   }
