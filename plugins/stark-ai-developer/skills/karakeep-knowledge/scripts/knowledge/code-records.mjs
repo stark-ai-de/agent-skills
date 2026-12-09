@@ -1,6 +1,6 @@
 import { codeRecordReviewState, renderCodeRecordNote } from "./code-record-note.mjs";
 import { isString } from "./input-shape.mjs";
-import { committedCodeRevision, readCodeSource, selectCodeRepository, validateCodeLineRange } from "./code-source-selection.mjs";
+import { committedCodeRevision, missingCodeSource, readCodeSource, selectCodeRepository, validateCodeLineRange } from "./code-source-selection.mjs";
 import path from "node:path";
 import * as fs from "node:fs/promises";
 import { hash, identity } from "./content-identity.mjs";
@@ -161,16 +161,7 @@ export const captureCodeSource = async function captureCodeSource(p, selection) 
     requestedEndLine: selection.endLine,
   };
 
-  const missing = {
-    ...base,
-    startLine: null,
-    endLine: null,
-    fileHash: null,
-    excerptHash: null,
-    revision: null,
-    sourceMode: "missing",
-    lifecycle: "retired",
-  };
+  const missing = missingCodeSource(base);
 
   if (["retired", "excluded"].includes(repo.status)) {
     return missing;
@@ -187,8 +178,7 @@ export const captureCodeSource = async function captureCodeSource(p, selection) 
 
   requireThat(gitRoot.trim() === repo.path, "code_source", "Code root must be an actual Git root.");
   Object.assign(base, await codeProvenance(repo.path, file));
-  const content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  const lines = content.split("\n");
+  const lines = new TextDecoder("utf-8", { fatal: true }).decode(bytes).split("\n");
   validateCodeLineRange(selection);
 
   if (selection.endLine > lines.length) {

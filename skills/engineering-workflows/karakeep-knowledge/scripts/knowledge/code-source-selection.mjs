@@ -113,3 +113,14 @@ export const committedCodeRevision = async (root, file, fileHash) => {
 
   return committed ? revision : null;
 };
+
+export const missingCodeSource = (base) => ({
+    ...base,
+    startLine: null,
+    endLine: null,
+    fileHash: null,
+    excerptHash: null,
+    revision: null,
+    sourceMode: "missing",
+    lifecycle: "retired",
+});
