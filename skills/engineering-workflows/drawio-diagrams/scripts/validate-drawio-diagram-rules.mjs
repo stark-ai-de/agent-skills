@@ -1,5 +1,11 @@
 #!/usr/bin/env node
 import {
+  SPLIT_SVG_DATA_URI_RE,
+  hasComponentIcon,
+  isDecorativeEdge,
+  isImageCell,
+} from "./lib/diagram-icon-rules.mjs";
+import {
   svgLocalName,
   svgNumber,
   svgStyle,
@@ -16,35 +22,6 @@ import { extractModels } from "./lib/drawio-models.mjs";
 import { parseCells } from "./lib/drawio-cells.mjs";
 import { inspectEdge } from "./lib/drawio-segment-clipping.mjs";
 
-const SEMANTIC_ICON_TOKENS = new Set([
-  "actor",
-  "cloud",
-  "collate",
-  "cylinder",
-  "cylinder3d",
-  "database",
-  "document",
-  "ellipse",
-  "folder",
-  "hexagon",
-  "note",
-  "parallelogram",
-  "process",
-  "rhombus",
-  "tape",
-  "triangle",
-  "umlactor",
-]);
-
-const NON_ICON_MXGRAPH_STENCILS =
-  /(?<prefix>^|[._])(?<shape>container|group|label|line|partialrectangle|rect|rectangle|swimlane|table)(?<suffix>[._]|$)/u;
-
-const ICON_WRAPPER_SELECTORS = new Map([
-  ["mxgraph.aws4.resourceicon", "resIcon"],
-  ["mxgraph.kubernetes.icon2", "prIcon"],
-]);
-
-const SPLIT_SVG_DATA_URI_RE = /(?:^|;)image=data:image\/svg\+xml;base64,/iu;
 const MAX_EMBEDDED_IMAGE_BYTES = 2 * 1024 * 1024;
 const MAX_EMBEDDED_PNG_DIMENSION = 32_768;
 const MAX_EMBEDDED_PNG_DECODED_BYTES = 64 * 1024 * 1024;
@@ -522,80 +499,6 @@ const isValidEmbeddedImage = function isValidEmbeddedImage(source) {
 
 const USAGE = "Usage: node scripts/validate-drawio-diagram-rules.mjs path/to/file.drawio";
 
-const isIconLike = function isIconLike(cell) {
-  if (cell.attrs.vertex !== "1") {
-    return false;
-  }
-
-  const rawStyle = cell.attrs.style || "";
-
-  const flags = new Set(
-    rawStyle
-      .split(";")
-      .filter((token) => token && !token.includes("="))
-      .map((token) => token.toLowerCase()),
-  );
-
-  const styleName = (cell.style.shape || "").toLowerCase();
-  flags.add(styleName);
-
-  if (flags.has("image")) {
-    return !SPLIT_SVG_DATA_URI_RE.test(rawStyle) && isValidEmbeddedImage(cell.style.image || "");
-  }
-
-  if ([...flags].some((flag) => SEMANTIC_ICON_TOKENS.has(flag))) {
-    return true;
-  }
-
-  if (!styleName.startsWith("mxgraph.")) {
-    return false;
-  }
-
-  const selector = ICON_WRAPPER_SELECTORS.get(styleName);
-
-  return selector ? Boolean(cell.style[selector]) : !NON_ICON_MXGRAPH_STENCILS.test(styleName);
-};
-
-const isImageCell = function isImageCell(cell) {
-  const styleName = (cell.style.shape || "").toLowerCase();
-
-  if (styleName === "image") {
-    return true;
-  }
-
-  return (cell.attrs.style || "")
-    .split(";")
-    .some((token) => token.trim().toLowerCase() === "image");
-};
-
-const hasComponentIcon = function hasComponentIcon(component, cells) {
-  if (isIconLike(component)) {
-    return true;
-  }
-
-  const componentId = component.attrs.id;
-
-  return cells.some(
-    (cell) =>
-      componentId &&
-      cell.attrs.parent === componentId &&
-      cell.style.dataRole === "icon" &&
-      isIconLike(cell),
-  );
-};
-
-const isDecorativeEdge = function isDecorativeEdge(cell) {
-  const id = cell.attrs.id || "";
-  const value = (cell.attrs.value || "").toLowerCase();
-  const role = (cell.style.dataRole || cell.style.semantic || "").toLowerCase();
-
-  return (
-    ["decorative-", "legend-"].some((prefix) => id.startsWith(prefix)) ||
-    ["decorative", "legend", "false"].includes(role) ||
-    ["decorative", "legend"].some((marker) => value.includes(marker))
-  );
-};
-
 const cellRef = function cellRef(page, id) {
   return `${page.name}:${id || "?"}`;
 };
@@ -660,7 +563,7 @@ const validatePage = function validatePage(page) {
     if (
       cell.attrs.vertex === "1" &&
       cell.style.dataRole === "component" &&
-      !hasComponentIcon(cell, cells)
+      !hasComponentIcon(cell, cells, isValidEmbeddedImage)
     ) {
       warnings.push(
         `WARN  [${cellRef(page, id)}] component has no icon/logo; use an icon-like native/service shape or add a dataRole=icon child`,
