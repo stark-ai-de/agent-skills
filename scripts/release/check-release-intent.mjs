@@ -78,7 +78,7 @@ function readTargetFile(file, headRef) {
 }
 
 function changedFiles(baseRef, headRef) {
-  const args = ["diff", "--name-only", "--diff-filter=ACDMRT", baseRef];
+  const args = ["diff", "--name-only", "--no-renames", "--diff-filter=ACDMRT", baseRef];
   if (headRef) args.push(headRef);
   return git(args)
     .split("\n")
