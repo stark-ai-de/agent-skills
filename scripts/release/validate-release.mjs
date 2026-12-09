@@ -171,7 +171,7 @@ const validateReleaseDiff = function validateReleaseDiff(baseRef, headRef, relea
     const baseProps = parseSkillText(baseText, skillFile, errors);
     const currentProps = parseSkillText(currentText, skillFile, errors);
 
-    if (!baseProps || !currentProps) {
+    if (![baseProps, currentProps].every(Boolean)) {
       continue;
     }
 

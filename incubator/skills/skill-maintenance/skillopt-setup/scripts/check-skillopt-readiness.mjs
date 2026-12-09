@@ -49,7 +49,7 @@ const skillRoot = path.resolve(import.meta.dirname, "..");
 
 
 const generatedDataFreshness = function generatedDataFreshness(skillPath, skillName, configInfo) {
-  if (!skillPath || !skillName) {
+  if (![skillPath, skillName].every(Boolean)) {
     return {
       status: "blocked",
       variant: null,
