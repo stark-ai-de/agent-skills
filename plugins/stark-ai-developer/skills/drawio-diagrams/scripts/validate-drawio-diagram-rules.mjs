@@ -43,17 +43,6 @@ const SVG_NON_RENDERING = new Set([
   "symbol",
 ]);
 
-const SVG_RENDERED_ELEMENTS = new Set([
-  "path",
-  "rect",
-  "circle",
-  "ellipse",
-  "line",
-  "polyline",
-  "polygon",
-  "text",
-]);
-
 const SVG_DIMENSIONS = new Map([
   ["rect", ["width", "height"]],
   ["circle", ["r"]],
@@ -293,12 +282,9 @@ const svgHasRenderableGraphic = function svgHasRenderableGraphic(root) {
     if (
       style.display === "none" ||
       ["hidden", "collapse"].includes(style.visibility) ||
-      svgZeroOpacity(style.opacity)
+      svgZeroOpacity(style.opacity) ||
+      (SVG_NON_RENDERING.has(name) && !(referenced && name === "symbol"))
     ) {
-      return false;
-    }
-
-    if (SVG_NON_RENDERING.has(name) && !(referenced && name === "symbol")) {
       return false;
     }
 
@@ -312,30 +298,25 @@ const svgHasRenderableGraphic = function svgHasRenderableGraphic(root) {
 
     const dimensions = SVG_DIMENSIONS.get(name);
 
-    if (dimensions?.every((attribute) => svgNumber(node.attrs[attribute]) > 0)) {
-      return paintVisible(style);
+    if (dimensions) {
+      return dimensions.every((attribute) => svgNumber(node.attrs[attribute]) > 0) && paintVisible(style);
     }
 
     if (name === "line") {
-      const start = [svgNumber(node.attrs.x1), svgNumber(node.attrs.y1)];
-      const end = [svgNumber(node.attrs.x2), svgNumber(node.attrs.y2)];
-
-      if (start[0] !== end[0] || start[1] !== end[1]) {
-        return paintVisible(style, { fill: false });
-      }
-    } else if (["polyline", "polygon"].includes(name)) {
-      const points = svgPointPairs(node.attrs.points);
-      const distinct = new Set(points.map((point) => point.join(","))).size;
-
-      if (distinct >= 2) {
-        return paintVisible(style, { fill: svgPointsHaveArea(points), stroke: true });
-      }
-    } else if (name === "text" && svgText(node).trim() && svgNumber(style["font-size"], 16) > 0) {
-      return paintVisible(style);
+      return [["x1", "x2"], ["y1", "y2"]].some(
+        ([start, end]) => svgNumber(node.attrs[start]) !== svgNumber(node.attrs[end]),
+      ) && paintVisible(style, { fill: false });
     }
 
-    if (SVG_RENDERED_ELEMENTS.has(name)) {
-      return false;
+    if (["polyline", "polygon"].includes(name)) {
+      const points = svgPointPairs(node.attrs.points);
+
+      return new Set(points.map((point) => point.join(","))).size >= 2 &&
+        paintVisible(style, { fill: svgPointsHaveArea(points), stroke: true });
+    }
+
+    if (name === "text") {
+      return Boolean(svgText(node).trim()) && svgNumber(style["font-size"], 16) > 0 && paintVisible(style);
     }
 
     return node.children.some((child) => visit(child, style, resolving));
