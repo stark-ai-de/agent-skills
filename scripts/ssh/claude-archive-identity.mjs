@@ -1,3 +1,4 @@
+import { isReleaseEvidenceString } from "../lib/release-validation-runs.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -42,7 +43,7 @@ export const compareClaudeArchiveIdentities = function compareClaudeArchiveIdent
 
     if (
       identity.schemaVersion !== 1 ||
-      typeof identity.file !== "string" ||
+      !isReleaseEvidenceString(identity.file) ||
       !identity.file.endsWith(".zip") ||
       !Number.isSafeInteger(identity.bytes) ||
       identity.bytes <= 0 ||

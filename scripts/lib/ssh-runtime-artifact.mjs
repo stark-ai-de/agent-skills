@@ -1,3 +1,4 @@
+import { isReleaseEvidenceString } from "./release-validation-runs.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { hashBytes } from "./canonical-json.mjs";
@@ -67,7 +68,7 @@ const collectArtifactFiles = function collectArtifactFiles(root) {
 const validateProvenancePin = function validateProvenancePin(pin) {
   if (
     !pin ||
-    typeof pin.version !== "string" ||
+    !isReleaseEvidenceString(pin.version) ||
     !/^[0-9]+\.[0-9]+\.[0-9]+$/u.test(pin.version) ||
     pin.sourceRepository !== SOURCE_REPOSITORY ||
     !/^[a-f0-9]{40}$/u.test(pin.sourceCommit) ||

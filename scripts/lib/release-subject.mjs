@@ -1,10 +1,12 @@
+import { isReleaseEvidenceString } from "./release-validation-runs.mjs";
+
 export const RELEASE_SUBJECT_FILE = "release-subject.json";
 
 export const HISTORICAL_RELEASES = Object.freeze({
   "v0.19.1": "35101f206b2416b2ac5a5fb7205fdd65c3f843b1",
 });
 
-export const isSha256 = (value) => typeof value === "string" && /^[a-f0-9]{64}$/u.test(value);
+export const isSha256 = (value) => isReleaseEvidenceString(value) && /^[a-f0-9]{64}$/u.test(value);
 
 const archiveSubjects = ({ openai, skillsOnly, portable, multiProfile }) => ({
   openai: {

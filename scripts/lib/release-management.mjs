@@ -1,6 +1,6 @@
 import { checkRecoveryOrigin, checkImmutableFiles } from "./release-recovery-evidence.mjs";
 import { mainCandidateContainmentErrors } from "./release-approval.mjs";
-import { successfulMainValidateRun } from "./release-validation-runs.mjs";
+import { isReleaseEvidenceString, successfulMainValidateRun } from "./release-validation-runs.mjs";
 
 export const PRE_PUBLICATION_RECOVERY_MAX_COMMITS = 4;
 
@@ -65,7 +65,7 @@ const checkRecoveryFiles = (files, errors) => {
   for (const file of files) {
     const filename = file?.filename;
 
-    if (typeof filename !== "string" || observed.has(filename)) {
+    if (!isReleaseEvidenceString(filename) || observed.has(filename)) {
       errors.push("recovery file response contains an invalid or duplicate path");
       continue;
     }

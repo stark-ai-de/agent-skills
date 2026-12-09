@@ -1,3 +1,4 @@
+import { isReleaseEvidenceString } from "../../lib/release-validation-runs.mjs";
 import { runMemoryScannerContract } from "./scan-contract.mjs";
 import { runClaudeCandidateContract } from "./claude-inventory-cases.mjs";
 import { runConfigDiscoveryContract } from "./config-input-cases.mjs";
@@ -279,7 +280,7 @@ const validateManifest = function validateManifest(curator, result, expectedMode
 
   for (const entry of manifest.files) {
     if (
-      typeof entry.destination !== "string" ||
+      !isReleaseEvidenceString(entry.destination) ||
       path.isAbsolute(entry.destination) ||
       !entry.destination.startsWith("files/")
     ) {
