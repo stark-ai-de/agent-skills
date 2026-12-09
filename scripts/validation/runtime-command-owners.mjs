@@ -72,10 +72,6 @@ export const nodeAutomationOwners = new Map([
     { surface: "ci:focus:node", requiredText: "node scripts/bionic-reading/prepare-release.mjs" },
   ],
   [
-    ".github/workflows/release-focus-plugin.yml",
-    { surface: "ci:focus:node", requiredText: "node scripts/plugin/prepare-focus-release.mjs" },
-  ],
-  [
     ".github/workflows/deploy-focus-mcp.yml",
     {
       surface: "ci:focus:node",

@@ -4,7 +4,6 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { validateQualificationRecord } from "../../../scripts/plugin/package-focus-plugin.mjs";
 import { readAttestedReceipt } from "../scripts/component-receipt.mjs";
 import { observeGitDeployment, qualifyEndpoint } from "../scripts/qualify-endpoint.mjs";
 import { READER_RESOURCE_URI } from "../src/limits.ts";
@@ -345,7 +344,7 @@ for (const { name, observe, identity } of modes) {
   });
 }
 
-test("Git observations cannot qualify plugin packaging or attested rollback", async () => {
+test("Git observations cannot substitute for attested service rollback", async () => {
   const selectedEndpoint = "https://focus-mcp.stark-ai.de/mcp";
   const gitReady = { ...ready };
   Reflect.deleteProperty(gitReady, "serviceDigest");
@@ -358,19 +357,6 @@ test("Git observations cannot qualify plugin packaging or attested rollback", as
 
   assert.equal(observation.kind, "git-deployment-observation");
   assert.equal(Object.hasOwn(observation, "serviceDigest"), false);
-
-  const qualified = await qualifyEndpoint(
-    selectedEndpoint,
-    expected,
-    fixtureRequests([], { endpoint: selectedEndpoint }),
-  );
-
-  assert.deepEqual(validateQualificationRecord(qualified), { endpoint: selectedEndpoint });
-  assert.throws(() => validateQualificationRecord(observation), /qualification evidence/u);
-  assert.throws(
-    () => validateQualificationRecord({ ...observation, serviceDigest: expected.serviceDigest }),
-    /qualification evidence/u,
-  );
 
   const directory = await mkdtemp(path.join(os.tmpdir(), "focus-git-observation-"));
   const file = path.join(directory, "observation.json");

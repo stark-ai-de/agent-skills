@@ -38,7 +38,7 @@ installations. Configure the two exact portal challenge values independently as
 1. Confirm the Vercel build is from the exact commit tested by CI and record its deployment ID.
 2. On the deployment URL, observe `/focus/mcp` with
    `packages/focus-mcp/scripts/qualify-endpoint.mjs --git-observation`, supplying that URL, the
-   deployment ID and the commit. Use `--protected` for the protected preview. The check calls both
+   deployment ID and the commit. Use `--protected` on the staged production deployment if it requires Vercel authentication. The check calls both
    Focus tools, verifies the bytes of all retained Reader resources and confirms readiness remains
    unchanged. Save the `git-deployment-observation` record. Confirm the Developer Tools inventory
    separately at `/developer/mcp`.
@@ -51,13 +51,11 @@ installations. Configure the two exact portal challenge values independently as
    alias. Check the Developer Tools route and retained aliases. If a move breaks a client, restore
    that domain to the last compatible project or deployment and repeat its public checks.
 
-Record tool schema, formatter version, Reader URI and digest from the observation alongside the
-plugin ZIP digest. A Git observation does not attest a prebuilt service archive and cannot replace
-the signed deployment qualification required by plugin packaging and rollback. Retain the protected
-service workflow and its default qualification mode with the attested `--serviceDigest` for those
-release operations. Test Chat and Work when the package or UI changes. Ads and Server Connector keep
-their existing deployments until issuer, refresh, credentials and private source boundaries are
-verified on a supported common setup.
+Record the tool schema, formatter version, Reader URI and digest in the deployment
+observation. The signed deployment qualification remains the evidence for service
+rollback. The shared catalog workflow publishes Focus ZIPs and records their
+digests in release issues. Test Chat and Work when the package or UI changes.
+Ads and Server Connector keep their existing deployments until issuer, refresh, credentials and private source boundaries are verified on a supported common setup.
 
 ## Revisit
 
