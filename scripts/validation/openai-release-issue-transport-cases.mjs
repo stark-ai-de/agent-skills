@@ -8,6 +8,15 @@ import { releaseIssueFixtures } from "./openai-release-issue-fixtures.mjs";
 const { listing, releaseSha, subject, release, previousRelease, previousSubject } =
   releaseIssueFixtures;
 
+const simulatedIssue = (number, body) => ({
+  number,
+  state: "open",
+  user: { type: "User", login: "servrox" },
+  author_association: "MEMBER",
+  body,
+  html_url: `https://github.com/example/example/issues/${number}`,
+});
+
 const simulatedGitHubTransport = function simulatedGitHubTransport({
   issuePages = [[]],
   runPages = [{ workflow_runs: [] }],
@@ -21,14 +30,7 @@ const simulatedGitHubTransport = function simulatedGitHubTransport({
     postCount += 1;
     const body = args.find((value) => value.startsWith("body="))?.slice(5) ?? "";
 
-    const issue = {
-      number: 100 + postCount,
-      state: "open",
-      user: { type: "User", login: "servrox" },
-      author_association: "MEMBER",
-      body,
-      html_url: `https://github.com/example/example/issues/${100 + postCount}`,
-    };
+    const issue = simulatedIssue(100 + postCount, body);
 
     pages.at(-1).push(issue);
 
