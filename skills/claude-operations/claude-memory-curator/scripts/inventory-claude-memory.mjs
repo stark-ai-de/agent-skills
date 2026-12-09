@@ -43,7 +43,7 @@ const readJson = function readJson(file) {
 const settingsSignals = function settingsSignals(file) {
   const data = readJson(file);
 
-  if (!data || typeof data !== "object") {
+  if (Object(data) !== data) {
     return null;
   }
 
@@ -67,7 +67,7 @@ const settingsSignals = function settingsSignals(file) {
   const objectCounts = Object.fromEntries(
     ["hooks", "permissions"].map((name) => [
       name,
-      data[name] && typeof data[name] === "object" ? Object.keys(data[name]).length : null,
+      Object(data[name]) === data[name] ? Object.keys(data[name]).length : null,
     ]),
   );
 
