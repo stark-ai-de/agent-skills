@@ -1,3 +1,4 @@
+import { unadoptedStatus } from "./collection-status.mjs";
 import { readBookmarkInventory } from "./bookmark-reads.mjs";
 import { validateLists } from "./bookmark-memberships.mjs";
 import path from "node:path";
@@ -459,32 +460,7 @@ export const check = async function check({ repo, config = defaultConfig() }) {
   requireThat(candidates.length <= 1, "config", "Multiple project policies match the repository.");
 
   if (!candidates.length) {
-    let connection = "not_configured";
-    let diagnostic;
-
-    if (descriptor.collectionPolicy) {
-      const { policy: shared } = await loadPolicy(descriptor.collectionPolicy);
-      requireThat(shared.scope === "collection", "config", "Expected a collection policy.");
-
-      try {
-        await connect(shared);
-        connection = "ready";
-      } catch (error) {
-        connection = error.code === "unreachable" ? "unreachable" : "conflict";
-        ({ diagnostic } = error);
-      }
-    }
-
-    return {
-      status: connection === "not_configured" ? "needs_setup" : connection,
-      connection,
-      sync: "not_enabled",
-      ...(diagnostic && { diagnostic }),
-      reason:
-        connection === "ready"
-          ? "Collection reads are available; repository document sync is not enabled."
-          : "Collection reads are not verified; repository document sync is not enabled.",
-    };
+    return unadoptedStatus(descriptor.collectionPolicy);
   }
 
   const policyFile = candidates[0].policy;

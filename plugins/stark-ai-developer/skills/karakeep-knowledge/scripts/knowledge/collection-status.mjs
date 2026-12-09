@@ -1,3 +1,4 @@
+import { requireThat } from "./knowledge-input.mjs";
 import os from "node:os";
 import { loadPolicy } from "./collection-policy.mjs";
 import { loadStore } from "./collection-store.mjs";
@@ -53,5 +54,34 @@ export const status = async function status({ policy: policyFile, online = false
       granted: Boolean(p.codeRecords),
       writerAuthorized: Boolean(p.codeRecords && p.writeEnabled && p.writerHost === os.hostname()),
     },
+  };
+};
+
+export const unadoptedStatus = async (collectionPolicy) => {
+  let connection = "not_configured";
+  let diagnostic;
+
+  if (collectionPolicy) {
+    const { policy: shared } = await loadPolicy(collectionPolicy);
+    requireThat(shared.scope === "collection", "config", "Expected a collection policy.");
+
+    try {
+      await connect(shared);
+      connection = "ready";
+    } catch (error) {
+      connection = error.code === "unreachable" ? "unreachable" : "conflict";
+      ({ diagnostic } = error);
+    }
+  }
+
+  return {
+    status: connection === "not_configured" ? "needs_setup" : connection,
+    connection,
+    sync: "not_enabled",
+    ...(diagnostic && { diagnostic }),
+    reason:
+      connection === "ready"
+        ? "Collection reads are available; repository document sync is not enabled."
+        : "Collection reads are not verified; repository document sync is not enabled.",
   };
 };
