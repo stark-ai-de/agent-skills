@@ -113,6 +113,7 @@ export const internalNodeOwners = new Map([
 ]);
 
 export const internalPythonOwners = new Map([
+  ["scripts/validation/skillopt-setup/readiness-command.mjs", "internal:skillopt-qualification:python"],
   ["scripts/validation/lib/visual-svg-inspection-result.mjs", "internal:visual-validators:python"],
   ["scripts/validation/lib/visual-drawio-validation.mjs", "internal:visual-validators:python"],
   [

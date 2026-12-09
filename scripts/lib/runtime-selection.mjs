@@ -7,23 +7,18 @@ const shellCommands = function shellCommands(expression) {
   let started = false;
   let quote = null;
 
-  const finishWord = () => {
+  const finishWord = (endCommand = false) => {
     if (started) {
       words.push(word);
     }
 
     word = "";
     started = false;
-  };
 
-  const finishCommand = () => {
-    finishWord();
-
-    if (words.length) {
+    if (endCommand && words.length) {
       commands.push(words);
+      words = [];
     }
-
-    words = [];
   };
 
   for (let index = 0; index < expression.length; index += 1) {
@@ -40,18 +35,16 @@ const shellCommands = function shellCommands(expression) {
     } else if (quote) {
       if (character === quote) {
         quote = null;
+      } else if (quote === '"' && /[$`]/u.test(character)) {
+        throw new Error("dynamic shell expansion has no statically selected runtime");
       } else {
-        if (quote === '"' && /[$`]/u.test(character)) {
-          throw new Error("dynamic shell expansion has no statically selected runtime");
-        }
-
         word += character;
       }
     } else if (character === '"' || character === "'") {
       quote = character;
       started = true;
     } else if (/[;|&\n]/u.test(character)) {
-      finishCommand();
+      finishWord(true);
     } else if (/\s/u.test(character)) {
       finishWord();
     } else if (/[$`()<>]/u.test(character)) {
@@ -66,7 +59,7 @@ const shellCommands = function shellCommands(expression) {
     throw new Error("unfinished shell quote");
   }
 
-  finishCommand();
+  finishWord(true);
 
   if (!commands.length) {
     throw new Error("empty shell expression");
