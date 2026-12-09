@@ -5,12 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { collect } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/collect.mjs";
-import {
-  buildRequests,
-  probe,
-  rank,
-  validateRanking,
-} from "../../../incubator/skills/engineering-workflows/change-impact/scripts/rank.mjs";
+import { buildRequests, probe, rank, validateRanking } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/rank.mjs";
 import { createFixture } from "./evaluate.mjs";
 
 const providerResponse = function providerResponse(body) {
