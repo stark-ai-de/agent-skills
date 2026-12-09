@@ -107,3 +107,16 @@ export const readReviewedPlan = async (planFile, expectPlan, { policy: p, digest
 
   return { data, inspection, intent };
 };
+
+export const readRecoveryPlan = async (p, r, digest, operation) => {
+  const raw = await readPrivate(inside(p.stateRoot, r.planFile));
+  const data = JSON.parse(raw);
+
+  requireThat(
+    hash(raw) === r.planHash && data.policyDigest === digest && data.operation === operation,
+    "needs_replan",
+    "Recovery plan or policy changed.",
+  );
+
+  return data;
+};

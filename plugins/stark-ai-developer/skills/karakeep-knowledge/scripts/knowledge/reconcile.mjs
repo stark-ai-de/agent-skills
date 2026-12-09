@@ -16,7 +16,7 @@ import { preparePlanDependencies } from "./plan-dependencies.mjs";
 import { applyOrder } from "./apply-dependencies.mjs";
 import { planItem } from "./plan-item.mjs";
 import { appendRetirements } from "./plan-retirement.mjs";
-import { readReviewedPlan, validateApplyPlan } from "./apply-plan-validation.mjs";
+import { readRecoveryPlan, readReviewedPlan, validateApplyPlan } from "./apply-plan-validation.mjs";
 import { completeApplyReceipt, loadReceipt } from "./apply-receipt.mjs";
 import { applyItem } from "./apply-current.mjs";
 import { reconcileUncertain } from "./apply-recovery.mjs";
@@ -281,14 +281,7 @@ export const resume = async function resume({
     // Reconcile an uncertain outcome without replaying stale content or memberships.
     // This establishes identity for a fresh plan even if local/remote sources advanced.
 
-    const raw = await readPrivate(inside(p.stateRoot, r.planFile));
-    const data = JSON.parse(raw);
-
-    requireThat(
-      hash(raw) === r.planHash && data.policyDigest === digest && data.operation === operation,
-      "needs_replan",
-      "Recovery plan or policy changed.",
-    );
+    const data = await readRecoveryPlan(p, r, digest, operation);
     const release = await lock(p, recoverLock);
 
     try {
