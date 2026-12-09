@@ -66,22 +66,14 @@ const cssDeclarations = function cssDeclarations(style) {
   const source = String(style || "");
   const declarations = [];
   let start = 0;
-  let quote = null;
   let parentheses = 0;
 
   for (let index = 0; index < source.length; index += 1) {
     const character = source[index];
 
-    if (quote) {
-      if (character === quote) {
-        quote = null;
-      }
-
-      continue;
-    }
-
-    if (character === '"' || character === "'") {
-      quote = character;
+    if (['"', "'"].includes(character)) {
+      index = source.indexOf(character, index + 1);
+      ok(index !== -1, "SVG root style contains malformed CSS syntax");
     } else if (character === "(") {
       parentheses += 1;
     } else if (character === ")") {
@@ -93,7 +85,6 @@ const cssDeclarations = function cssDeclarations(style) {
     }
   }
 
-  ok(quote === null, "SVG root style contains malformed CSS syntax");
   ok(parentheses === 0, "SVG root style contains malformed CSS syntax");
 
   declarations.push(source.slice(start));

@@ -3057,10 +3057,10 @@
       "sha256": "e82019b3fac877d54c1e7488dec64742ef74876d3fb539c1572928d735f6a972"
     },
     {
-      "byteLength": 8181,
+      "byteLength": 8078,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/rasterize-themed-svg.mjs",
-      "sha256": "fba3edbf608e67294f66d764b1915c7e811854e9d98d80b4ac3ec92e2eab6de6"
+      "sha256": "a5da741b53f331702d97ae56e569949c7b41188eb19b54277f78e6031d665d19"
     },
     {
       "byteLength": 12147,
@@ -4275,5 +4275,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "e1599882b1085fe4d47f0f84b348645f9154096bac3e426fb75f9d1ebd73b221"
+  "treeHash": "0f38aff333aff6283f4ef05c80da4d15c7cf6efb6d1b9d9d1a55303accdd6062"
 }
