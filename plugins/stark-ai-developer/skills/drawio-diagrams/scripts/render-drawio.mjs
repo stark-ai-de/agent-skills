@@ -247,6 +247,7 @@ const renderStagedArtifacts = ({ drawio, pageArgs, childInput, childStagedPng, c
     staged: stagedPng,
     validate: validatePng,
   });
+
   const svgIdentity = render({
     format: "svg",
     options: ["--svg-theme", "dark", "-e"],
