@@ -18,17 +18,7 @@ const { currentContractCases, currentContractPassed, currentContractFailed } =
 const { capturedBehaviorCases, capturedBehaviorAssertions } = historicalBehaviorSummary;
 const { requiredEvalCases, legacyCaseLineage } = scenarioInventory;
 
-const {
-  root,
-  skillDir,
-  errors,
-  fail,
-  requireFile,
-  requireJson,
-  requirePattern,
-  forbidPattern,
-  requireNear,
-} = contractContext;
+const { root, skillDir, errors, fail, requireFile, requireJson, requirePattern, forbidPattern, requireNear } = contractContext;
 
 const runtimePaths = [
   "skills/engineering-workflows/codegraph-ast-grep/SKILL.md",
