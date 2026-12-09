@@ -32,13 +32,9 @@ const collectArtifactFiles = function collectArtifactFiles(root) {
     for (const entry of fs.readdirSync(absolute, { withFileTypes: true })) {
       const relative = prefix + entry.name;
 
-      if (
-        !/^[a-zA-Z0-9_./-]+$/u.test(relative) ||
-        relative.split("/").some((part) => part === "." || part === "..") ||
-        relative.length > 256
-      ) {
-        fail("unsafe path");
-      }
+      ok(/^[a-zA-Z0-9_./-]+$/u.test(relative), "SSH runtime artifact: unsafe path");
+      ok(relative.length <= 256, "SSH runtime artifact: unsafe path");
+      ok(!relative.split("/").some((part) => part === "." || part === ".."), "SSH runtime artifact: unsafe path");
 
       const file = path.join(absolute, entry.name);
       const stat = fs.lstatSync(file);
@@ -46,13 +42,10 @@ const collectArtifactFiles = function collectArtifactFiles(root) {
       if (stat.isDirectory()) {
         walk(file, `${relative}/`);
       } else if (stat.isFile()) {
-        if (
-          stat.size > 24 * 1024 * 1024 ||
-          (total += stat.size) > 64 * 1024 * 1024 ||
-          actual.size >= 1000
-        ) {
-          fail("payload exceeds limits");
-        }
+        ok(stat.size <= 24 * 1024 * 1024, "SSH runtime artifact: payload exceeds limits");
+        total += stat.size;
+        ok(total <= 64 * 1024 * 1024, "SSH runtime artifact: payload exceeds limits");
+        ok(actual.size < 1000, "SSH runtime artifact: payload exceeds limits");
 
         actual.set(relative, fs.readFileSync(file));
       } else {
