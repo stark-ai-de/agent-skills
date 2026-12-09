@@ -1,0 +1,48 @@
+stark AI Focus 0.1.5 — private ChatGPT rehearsal
+
+Edited still frames from genuine interactions in Microsoft Edge. These observations use the separate private Reader connection. Both Chat and Work were exercised through that connection. Exact-release ZIP acceptance and the operating-system clipboard paste still require verification.
+
+00:00:00  Auto profile
+In the private ChatGPT test, Auto selects Caveman. Bionic Reading is off.
+
+00:00:07  Manual profile
+After the switch to I Have ADHD, the response groups three ways to organize notes for a fictional field trip.
+
+00:00:14  Independent Bionic Reading
+Bionic Reading is now on. The same manual profile remains active. The response emphasizes the beginnings of words.
+
+00:00:21  Format a passage
+The supplied sentence returns with prefix emphasis. The Reader stays closed.
+
+00:00:28  Preserve Markdown
+With the passage supplied as a literal code block, prose is emphasized. The inline command and link target are preserved.
+
+00:00:35  Formatting disabled
+With formatting disabled, the response contains the original sentence without prefix emphasis.
+
+00:00:41  Unicode in the Reader
+The original view shows the selected German passage. The umlauts, punctuation and ampersand are preserved.
+
+00:00:47  Formatted view
+The formatted view emphasizes word prefixes while preserving the wording.
+
+00:00:53  Adjust emphasis
+Increasing the prefix ratio to 90 percent changes the emphasized portions of the English passage.
+
+00:00:59  Opening settings
+The default 50 percent view is shown here. In the interaction test, Reset restored the opening ratio and original prefix lengths.
+
+00:01:05  Copy formatted Markdown
+In this session, Copy formatted Markdown displayed the manual copy field. It contains the complete sentence with literal double asterisks.
+
+00:01:13  Reader in Work
+After choosing Work, the same private connection renders the selected text. Original, prefix adjustment and Reset were exercised in this mode.
+
+00:01:20  No passage provided
+ChatGPT asks for the passage. No Reader view opens.
+
+00:01:26  External URL without a passage
+ChatGPT explains that Focus has no webpage-fetching tool and asks the user to paste the passage.
+
+00:01:33  Unsupported ratio
+The service rejects a ratio of 1.5. The response reports the error and leaves the value unchanged.

@@ -15,6 +15,7 @@ const LEGACY_ARCHIVE_SUBJECTS = [
     publishedSha256: "PUBLISHED_PORTABLE_SHA",
   },
 ];
+
 const MULTI_PROFILE_ARCHIVE_SUBJECTS = [
   {
     name: "openai-skills-only.zip",
@@ -30,15 +31,24 @@ const MULTI_PROFILE_ARCHIVE_SUBJECTS = [
   },
   LEGACY_ARCHIVE_SUBJECTS[1],
 ];
+const OPTIONAL_ARCHIVE_SUBJECTS = ["FOCUS", "ADS"].map((key) => ({
+  name: `${key.toLowerCase()}-plugin.zip`,
+  sha256: `${key}_SHA`,
+  bytes: `${key}_BYTES`,
+  publishedSha256: `PUBLISHED_${key}_SHA`,
+}));
+
 const LIFECYCLE_OPERATIONS = ["add", "enable", "disable", "update", "remove"];
 
 function envValue(name, fallback = "") {
   const value = process.env[name];
+
   return value === undefined || value === "" ? fallback : value;
 }
 
 function envInteger(name, fallback = 0) {
   const value = Number.parseInt(envValue(name), 10);
+
   return Number.isInteger(value) ? value : fallback;
 }
 
@@ -65,19 +75,25 @@ function nonClientLifecycle(reason) {
 }
 
 function archiveArtifacts(packageStatus, role = "generated") {
-  if (!["pass", "not_applicable"].includes(packageStatus)) return [];
+  if (!["pass", "not_applicable"].includes(packageStatus)) {
+    return [];
+  }
 
   const subjects = isMultiProfileReleaseTag(envValue("RECEIPT_TAG"))
     ? MULTI_PROFILE_ARCHIVE_SUBJECTS
     : LEGACY_ARCHIVE_SUBJECTS;
-  return subjects.map(({ name, sha256, bytes, publishedSha256 }) => {
+
+  const optional = OPTIONAL_ARCHIVE_SUBJECTS.filter(({ sha256 }) => envValue(sha256));
+
+  return [...subjects, ...optional].map(({ name, sha256, bytes, publishedSha256 }) => {
     const publishedDigest = envValue(publishedSha256);
+
     return {
       name,
       role,
       sha256: envValue(sha256),
       bytes: envInteger(bytes),
-      ...(publishedDigest ? { publishedSha256: publishedDigest } : {}),
+      ...(publishedDigest && { publishedSha256: publishedDigest }),
     };
   });
 }
@@ -101,6 +117,7 @@ function archiveAttestation(status, artifacts) {
     status,
     subjects: status === "verified" ? archiveSubjects(artifacts) : [],
   };
+
   if (status === "verified") {
     Object.assign(attestation, {
       repository: envValue("REPOSITORY"),
@@ -111,6 +128,7 @@ function archiveAttestation(status, artifacts) {
       predicateType: "https://slsa.dev/provenance/v1",
     });
   }
+
   return attestation;
 }
 
@@ -131,15 +149,16 @@ function archiveReceipt({
   verifier,
 }) {
   const artifacts = archiveArtifacts(packageStatus, artifactRole);
+
   return {
     ...baseReceipt(receiptType, status, evidenceClass),
     release: {
       ...archiveRelease(archiveSubjectsStatus),
-      ...(event ? { event } : {}),
+      ...(event && { event }),
     },
     artifacts,
     attestation: archiveAttestation(attestationStatus, artifacts),
-    ...(verifier ? { verifier } : {}),
+    ...(verifier && { verifier }),
     client,
     tests,
     lifecycle: lifecycleValue,
@@ -174,40 +193,50 @@ function renderPostRelease() {
   const tag = envValue("RECEIPT_TAG");
   const historical = tag === "v0.19.1";
   const requestedPackageStatus = envValue("PACKAGE_STATUS", "blocked");
+
   const packageStatus = historical
     ? requestedPackageStatus === "not_applicable"
       ? "not_applicable"
       : "blocked"
     : requestedPackageStatus;
+
   const requestedAssetStatus = envValue("ASSET_STATUS", "blocked");
+
   const assetStatus = historical
     ? requestedAssetStatus === "not_applicable"
       ? "not_applicable"
       : "blocked"
     : requestedAssetStatus;
+
   const reportedAttestationStatus = envValue("ATTESTATION_STATUS", "blocked");
+
   const attestationStatus =
     reportedAttestationStatus === "verified" && assetStatus !== "pass"
       ? "blocked"
       : reportedAttestationStatus;
+
   const blockers = [
     ...(packageStatus === "blocked" ? ["tag_bound_archive_rebuild_failed"] : []),
     ...(assetStatus === "blocked" ? ["published_release_subjects_mismatch"] : []),
     ...(attestationStatus === "blocked" ? ["tag_bound_attestation_verification_failed"] : []),
     ...(historical ? ["historical_unsigned_release_not_pre_publication_attested"] : []),
   ];
+
   const passed = [packageStatus, assetStatus, attestationStatus].filter(
     (statusValue) => statusValue === "pass" || statusValue === "verified",
   ).length;
+
   const notApplicable = [packageStatus, assetStatus, attestationStatus].filter(
     (statusValue) =>
       statusValue === "not_applicable" || statusValue === "not-pre-publication-attested",
   ).length;
+
   const historicalPass =
     historical &&
     packageStatus === "not_applicable" &&
     assetStatus === "not_applicable" &&
     attestationStatus === "not-pre-publication-attested";
+
   const status = historical
     ? historicalPass
       ? "retrospective"
@@ -254,11 +283,14 @@ function renderPostRelease() {
 
 export function renderReceipt(kind) {
   switch (kind) {
-    case "pre_release_archive":
+    case "pre_release_archive": {
       return renderPreRelease();
-    case "post_release_archive":
+    }
+    case "post_release_archive": {
       return renderPostRelease();
-    default:
+    }
+    default: {
       throw new Error(`Unknown receipt render kind: ${kind}`);
+    }
   }
 }

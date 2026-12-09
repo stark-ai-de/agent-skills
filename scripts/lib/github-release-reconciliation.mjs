@@ -1,5 +1,5 @@
 import { automatedReleaseVersionSupported } from "./release-please.mjs";
-import { RELEASE_ASSET_NAMES, releaseAssetNamesForTag } from "./release-assets.mjs";
+import { releaseAssetNamesForTag } from "./release-assets.mjs";
 
 export { RELEASE_ASSET_NAMES } from "./release-assets.mjs";
 export { RELEASE_ZIP_ASSET_NAMES } from "./release-assets.mjs";
@@ -163,9 +163,8 @@ export function planReleaseReconciliation({
 
   if (
     !Array.isArray(requiredAssetNames) ||
-    requiredAssetNames.some((name) => !RELEASE_ASSET_NAMES.includes(name)) ||
-    JSON.stringify([...requiredAssetNames].sort()) !==
-      JSON.stringify(releaseAssetNamesForTag(tag).sort())
+    !releaseAssetNamesForTag(tag).every((name) => requiredAssetNames.includes(name)) ||
+    new Set(requiredAssetNames).size !== requiredAssetNames.length
   ) {
     return blocked("invalid_required_release_assets", releasePublished);
   }

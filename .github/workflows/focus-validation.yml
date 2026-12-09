@@ -1,5 +1,15 @@
 name: Focus product checks
 on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/bionic-reading/**"
+      - "packages/focus-mcp/**"
+      - "packages/skill-metadata-mcp/**"
+      - "api/**"
+      - "vercel.json"
+      - "scripts/build-mcp-hosting.mjs"
+      - "pnpm-lock.yaml"
   pull_request:
     paths:
       - "packages/bionic-reading/**"

@@ -5,9 +5,12 @@ export const RELEASE_ZIP_ASSET_NAMES = Object.freeze([
   "portable.zip",
 ]);
 
+const OPTIONAL_PLUGIN_ARCHIVES = ["focus-plugin.zip", "ads-plugin.zip"];
+
 export const RELEASE_ASSET_NAMES = Object.freeze([
   "openai.zip",
   ...RELEASE_ZIP_ASSET_NAMES,
+  ...OPTIONAL_PLUGIN_ARCHIVES,
   "release-subject.json",
 ]);
 
@@ -20,8 +23,16 @@ export function isMultiProfileReleaseTag(tag) {
   return major > 0 || minor >= 32;
 }
 
-export function releaseAssetNamesForTag(tag) {
-  if (isMultiProfileReleaseTag(tag)) return [...RELEASE_ZIP_ASSET_NAMES, "release-subject.json"];
+export function releaseAssetNamesForTag(tag, subject) {
+  if (isMultiProfileReleaseTag(tag)) {
+    const optional = OPTIONAL_PLUGIN_ARCHIVES.filter(
+      (name) =>
+        subject?.optionalPlugins?.[name.replace("-plugin.zip", "")] ||
+        subject?.artifacts?.some((artifact) => artifact.name === name),
+    );
+
+    return [...RELEASE_ZIP_ASSET_NAMES, ...optional, "release-subject.json"];
+  }
   return LEGACY_TWO_ASSET_TAGS.has(tag)
     ? [...LEGACY_RELEASE_ZIP_ASSET_NAMES]
     : [...LEGACY_RELEASE_ZIP_ASSET_NAMES, "release-subject.json"];

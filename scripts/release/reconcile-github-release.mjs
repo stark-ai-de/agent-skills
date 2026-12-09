@@ -334,7 +334,7 @@ function readLocalSubjects(options) {
     bytes: subjectBytes.length,
   };
   subjectPaths[RELEASE_SUBJECT_FILE] = subjectFile;
-  const required = releaseAssetNamesForTag(options.tag).sort();
+  const required = releaseAssetNamesForTag(options.tag, validation.document).sort();
   if (JSON.stringify(Object.keys(subjectPaths).sort()) !== JSON.stringify(required)) {
     throw new Error("Release subject assets do not match the tag's required asset set");
   }
@@ -351,7 +351,7 @@ function readLocalSubjects(options) {
 }
 
 function observe(options, localSubjects) {
-  const requiredAssetNames = releaseAssetNamesForTag(options.tag);
+  const requiredAssetNames = Object.keys(localSubjects.subjectPaths);
   const tagIdentity = readTagIdentity(options);
   const releaseResult = readMatchingRelease(options);
   let release = null;

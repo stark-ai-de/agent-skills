@@ -1,3 +1,4 @@
+import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
@@ -1838,7 +1839,10 @@ assert.match(
   publishWorkflow,
   /name: openai-tools\.zip[\s\S]*recovery_subject_set == 'multi-profile'/,
 );
-assert.match(recoverySubjectVerifier, /releaseAssetNamesForTag\(`v\$\{releaseVersion\}`\)/);
+assert.match(
+  recoverySubjectVerifier,
+  /releaseAssetNamesForTag\(`v\$\{releaseVersion\}`, origin\.document\)/,
+);
 assert.match(
   formatIgnore,
   /^CHANGELOG\.md$/m,
@@ -1887,19 +1891,15 @@ assert.ok(
   "trusted main and merged release PRs must be verified before creating a write token",
 );
 
-assert.equal(occurrences(validateWorkflow, /^\s+archive: false$/gm), 4);
-for (const asset of [
-  "openai-skills-only.zip",
-  "openai-tools.zip",
-  "portable.zip",
-  "release-subject.json",
-]) {
+assert.equal(occurrences(validateWorkflow, /^\s+archive: false$/gm), 6);
+for (const asset of releaseAssetNamesForTag("v0.39.0", {
+  optionalPlugins: { focus: true, ads: true },
+})) {
   assert.match(validateWorkflow, new RegExp(`name: ${asset.replace(".", "\\.")}`));
 }
-assert.equal(occurrences(publishWorkflow, /actions\/download-artifact@v8/g), 15);
-assert.equal(occurrences(publishWorkflow, /^\s+skip-decompress: true$/gm), 15);
-assert.match(publishWorkflow, /^\s+environment: release$/m);
-assert.match(publishWorkflow, /^\s+RELEASE_ENVIRONMENT: release$/m);
+assert.equal(occurrences(publishWorkflow, /actions\/download-artifact@v8/g), 21);
+assert.equal(occurrences(publishWorkflow, /^\s+skip-decompress: true$/gm), 21);
+assert.match(publishWorkflow, /environment: release[\s\S]*RELEASE_ENVIRONMENT: release/);
 assert.doesNotMatch(publishWorkflow, /mark_latest|mark-latest/);
 assert.match(
   publishWorkflow,

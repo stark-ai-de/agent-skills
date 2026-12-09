@@ -361,6 +361,70 @@ jobs:
           path: release-origin-subjects
           skip-decompress: true
 
+      - name: Check candidate focus membership
+        id: candidate-focus
+        if: ${{ hashFiles('release-subjects/release-subject.json') != '' }}
+        run: echo "selected=$(jq -r '.subjects.focus != null' release-subjects/release-subject.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Download candidate focus build
+        if: steps.candidate-focus.outputs.selected == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: focus-plugin.zip
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.validate-receipt.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: release-subjects
+          skip-decompress: true
+
+      - name: Check origin focus membership
+        id: origin-focus
+        if: ${{ hashFiles('release-origin-subjects/release-subject.json') != '' && needs.publication-trigger.outputs.recovery_candidate == 'true' }}
+        run: echo "selected=$(jq -r '.subjects.focus != null' release-origin-subjects/release-subject.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Download origin focus build
+        if: steps.origin-focus.outputs.selected == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: focus-plugin.zip
+          repository: ${{ github.repository }}
+          run-id: ${{ needs.publication-trigger.outputs.origin_validate_run_id }}
+          github-token: ${{ github.token }}
+          path: release-origin-subjects
+          skip-decompress: true
+
+      - name: Check candidate ads membership
+        id: candidate-ads
+        if: ${{ hashFiles('release-subjects/release-subject.json') != '' }}
+        run: echo "selected=$(jq -r '.subjects.ads != null' release-subjects/release-subject.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Download candidate ads build
+        if: steps.candidate-ads.outputs.selected == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: ads-plugin.zip
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.validate-receipt.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: release-subjects
+          skip-decompress: true
+
+      - name: Check origin ads membership
+        id: origin-ads
+        if: ${{ hashFiles('release-origin-subjects/release-subject.json') != '' && needs.publication-trigger.outputs.recovery_candidate == 'true' }}
+        run: echo "selected=$(jq -r '.subjects.ads != null' release-origin-subjects/release-subject.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Download origin ads build
+        if: steps.origin-ads.outputs.selected == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: ads-plugin.zip
+          repository: ${{ github.repository }}
+          run-id: ${{ needs.publication-trigger.outputs.origin_validate_run_id }}
+          github-token: ${{ github.token }}
+          path: release-origin-subjects
+          skip-decompress: true
+
       - name: 🔐 Verify hosted release subjects
         id: subject-identity
         env:
@@ -581,6 +645,38 @@ jobs:
           path: release-subjects
           skip-decompress: true
 
+      - name: Check candidate focus membership
+        id: candidate-focus
+        if: ${{ hashFiles('release-subjects/release-subject.json') != '' }}
+        run: echo "selected=$(jq -r '.subjects.focus != null' release-subjects/release-subject.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Download candidate focus build
+        if: steps.candidate-focus.outputs.selected == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: focus-plugin.zip
+          repository: ${{ github.repository }}
+          run-id: ${{ needs.release-readiness.outputs.validate_run_id }}
+          github-token: ${{ github.token }}
+          path: release-subjects
+          skip-decompress: true
+
+      - name: Check candidate ads membership
+        id: candidate-ads
+        if: ${{ hashFiles('release-subjects/release-subject.json') != '' }}
+        run: echo "selected=$(jq -r '.subjects.ads != null' release-subjects/release-subject.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Download candidate ads build
+        if: steps.candidate-ads.outputs.selected == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: ads-plugin.zip
+          repository: ${{ github.repository }}
+          run-id: ${{ needs.release-readiness.outputs.validate_run_id }}
+          github-token: ${{ github.token }}
+          path: release-subjects
+          skip-decompress: true
+
       - name: 🔐 Verify release subjects before publication
         id: subject-identity
         env:
@@ -623,10 +719,7 @@ jobs:
         if: ${{ needs.release-readiness.outputs.subject_set == 'multi-profile' && steps.reconciliation.outputs.requires_attestation == 'true' && steps.reconciliation.outputs.release_published != 'true' }}
         uses: actions/attest@v4
         with:
-          subject-path: |
-            release-subjects/openai-tools.zip
-            release-subjects/openai-skills-only.zip
-            release-subjects/portable.zip
+          subject-path: release-subjects/*.zip
 
       - name: 🔏 Attest legacy release subjects
         if: ${{ needs.release-readiness.outputs.subject_set == 'legacy' && steps.reconciliation.outputs.requires_attestation == 'true' && steps.reconciliation.outputs.release_published != 'true' }}
@@ -643,7 +736,7 @@ jobs:
           RELEASE_SHA: ${{ needs.release-readiness.outputs.release_sha }}
         run: |
           set -euo pipefail
-          for archive in release-subjects/openai-tools.zip release-subjects/openai-skills-only.zip release-subjects/portable.zip; do
+          for archive in release-subjects/*.zip; do
             gh attestation verify "$archive" \
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/publish-release.yml" \
               --signer-digest "$RELEASE_SHA" \

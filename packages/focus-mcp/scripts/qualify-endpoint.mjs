@@ -9,7 +9,7 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { protectedVercelRequest } from "./protected-vercel-request.mjs";
 
 const readReady = async (endpoint, request) => {
-  const response = await request(new URL("/readyz", endpoint), {
+  const response = await request(new URL("readyz", endpoint), {
     redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });
@@ -26,9 +26,16 @@ const assertDeployment = (ready, expected) => {
   assert.match(ready.resourceDigest, /^[a-f0-9]{64}$/u);
   assert.match(expected.deploymentId, /^dpl_[a-zA-Z0-9]+$/u);
   assert.match(expected.sourceRevision, /^[a-f0-9]{40}$/u);
-  assert.match(expected.serviceDigest, /^sha256:[a-f0-9]{64}$/u);
 
-  for (const field of ["deploymentId", "sourceRevision", "serviceDigest"]) {
+  if (expected.serviceDigest) {
+    assert.match(expected.serviceDigest, /^sha256:[a-f0-9]{64}$/u);
+  }
+
+  for (const field of [
+    "deploymentId",
+    "sourceRevision",
+    ...(expected.serviceDigest ? ["serviceDigest"] : []),
+  ]) {
     assert.equal(ready[field], expected[field], `Unexpected deployed ${field}`);
   }
 };
@@ -87,7 +94,8 @@ const observeReader = async (client, ready, resources) => {
 
 export const qualifyEndpoint = async (endpoint, expected, request = fetch) => {
   const url = new URL(endpoint);
-  assert.equal(url.href, `${url.origin}/mcp`);
+  assert.ok(["/mcp", "/focus/mcp"].includes(url.pathname));
+  assert.equal(url.href, url.origin + url.pathname);
   assert.equal(url.protocol, "https:");
   const ready = await readReady(url, request);
   assertDeployment(ready, expected);
@@ -105,6 +113,11 @@ export const qualifyEndpoint = async (endpoint, expected, request = fetch) => {
 
   try {
     await client.connect(transport);
+
+    if (expected.live) {
+      return ready;
+    }
+
     const tools = await observeReader(client, ready, retained);
     assert.deepEqual(
       await readReady(url, request),
@@ -142,7 +155,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     ),
   );
 
-  const { values } = parseArgs({ options: { ...options, protected: { type: "boolean" } } });
+  const { values } = parseArgs({
+    options: { ...options, protected: { type: "boolean" }, live: { type: "boolean" } },
+  });
+
   const request = values.protected ? protectedVercelRequest(values.deploymentUrl) : fetch;
   const receipt = await qualifyEndpoint(values.endpoint, values, request);
   await writeFile(values.output, `${JSON.stringify(receipt, null, 2)}\n`, { flag: "wx" });

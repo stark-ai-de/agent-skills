@@ -67,7 +67,7 @@ function hasCurrentReport(report) {
     allowedStatus &&
     (!historical || normalized.releaseVersion === "0.19.1") &&
     isSha256(normalized.subjects.openai.sha256) &&
-    (normalized.schemaVersion !== 2 || isSha256(normalized.subjects.openaiSkillsOnly?.sha256)) &&
+    (normalized.schemaVersion < 2 || isSha256(normalized.subjects.openaiSkillsOnly?.sha256)) &&
     isSha256(normalized.subjects.portable.sha256),
   );
 }

@@ -113,6 +113,24 @@ runs:
           --report-file "$RUNNER_TEMP/release-subject-report.json"
         echo "source_sha=${RELEASE_SHA}" >> "$GITHUB_OUTPUT"
 
+    - name: Rebuild optional subjects recorded for the published tag
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RELEASE_TAG: ${{ inputs.tag }}
+        SUBJECTS_DIR: ${{ inputs.subjects-dir }}
+      run: |
+        set -euo pipefail
+        if [ ! -f scripts/release/optional-plugin-subjects.mjs ]; then exit 0; fi
+        case "$RELEASE_TAG" in v[0-9]*) ;; *) exit 1 ;; esac
+        tmp=$(mktemp -d)
+        gh release download "$RELEASE_TAG" --pattern release-subject.json --dir "$tmp"
+        candidates=$(jq -c '(.optionalPlugins // {}) | keys' "$tmp/release-subject.json")
+        for product in $(jq -r '.[]' <<< "$candidates"); do
+          node scripts/release/optional-plugin-subjects.mjs build --product "$product" --baselines '{}' --directory "$SUBJECTS_DIR"
+        done
+        node scripts/release/optional-plugin-subjects.mjs merge --directory "$SUBJECTS_DIR" --candidates "$candidates"
+
     - name: Restore the current receipt contract
       if: ${{ always() }}
       shell: bash

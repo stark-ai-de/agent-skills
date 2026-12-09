@@ -356,11 +356,11 @@ function openAiHandoff(repository, tag) {
     .map((asset) => asset?.name)
     .filter(Boolean)
     .sort();
-  const required = releaseAssetNamesForTag(tag).sort();
-  const stateChangedAt = releaseStateChangedAt({ ...release, assets: releaseAssets }, required);
   const tagIdentity = remoteTagIdentity(repository, tag);
   const subjectAsset = releaseAssets.find((asset) => asset?.name === "release-subject.json");
   const subject = subjectAsset ? releaseSubjectAsset(repository, subjectAsset) : null;
+  const required = releaseAssetNamesForTag(tag, subject).sort();
+  const stateChangedAt = releaseStateChangedAt({ ...release, assets: releaseAssets }, required);
   if (
     release.tag_name !== tag ||
     release.draft !== false ||

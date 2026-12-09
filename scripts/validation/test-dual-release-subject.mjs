@@ -19,6 +19,7 @@ import {
   evaluateReleaseCompletion,
   RELEASE_COMPLETION_ASSETS,
 } from "../lib/release-completion.mjs";
+import { assertOptionalSubjects } from "./optional-subject-fixtures.mjs";
 
 const root = process.cwd();
 const schemaPath = path.join(
@@ -447,17 +448,7 @@ try {
   invalid((d) => {
     d.openaiSkillsOnlyProfile.listingUrl = openaiProfile.listingUrl;
   }, "portal targets must remain distinct");
-  const downgraded = structuredClone(doc);
-  downgraded.schemaVersion = 1;
-  delete downgraded.subjects.openaiSkillsOnly;
-  delete downgraded.openaiSkillsOnlyProfile;
-  downgraded.subjects.openai.name = "openai.zip";
-  assert.notEqual(
-    errors(downgraded).length,
-    0,
-    "a dual-profile release cannot use the legacy subject schema",
-  );
-  console.log("Dual-profile release subject and legacy asset fixtures passed.");
+  assertOptionalSubjects({ directory, doc, errors, root });
 } finally {
   fs.rmSync(directory, { recursive: true, force: true });
 }

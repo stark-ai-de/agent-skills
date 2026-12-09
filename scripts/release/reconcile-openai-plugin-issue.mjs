@@ -317,15 +317,15 @@ export function buildOpenAiReleasePlan({
   profileId,
 }) {
   assertPublicListing(listing);
-  if (subject.schemaVersion === 2 && !["existing-skills-only", "new-remote"].includes(profileId)) {
+  if (subject.schemaVersion >= 2 && !["existing-skills-only", "new-remote"].includes(profileId)) {
     throw new Error("A multi-profile handoff requires an explicit selected profile");
   }
   const selected =
-    subject.schemaVersion === 2 && profileId === "existing-skills-only"
+    subject.schemaVersion >= 2 && profileId === "existing-skills-only"
       ? subject.openaiSkillsOnlyProfile
       : subject.openaiProfile;
   const selectedArchive =
-    subject.schemaVersion === 2 && profileId === "existing-skills-only"
+    subject.schemaVersion >= 2 && profileId === "existing-skills-only"
       ? subject.subjects?.openaiSkillsOnly
       : subject.subjects?.openai;
   const currentVersion = selected?.version ?? subject.pluginVersion;
@@ -408,7 +408,7 @@ export function buildOpenAiReleasePlan({
     pluginVersionChanged: true,
     marker,
     title:
-      subject.schemaVersion === 2 ? `${ISSUE_TITLE}: ${listing.plugin.displayName}` : ISSUE_TITLE,
+      subject.schemaVersion >= 2 ? `${ISSUE_TITLE}: ${listing.plugin.displayName}` : ISSUE_TITLE,
     body,
     pluginVersion: currentVersion,
     releaseUrl,

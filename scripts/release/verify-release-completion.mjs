@@ -131,16 +131,6 @@ export function collectReleaseCompletionObservation(expected, transport) {
       })
     : [];
   const assets = flattenPages(assetPages).map((asset) => ({ ...asset }));
-  for (const name of releaseAssetNamesForTag(expected.tag).filter((item) =>
-    item.endsWith(".zip"),
-  )) {
-    const asset = releaseAsset(assets, name);
-    if (asset && !/^sha256:[a-f0-9]{64}$/.test(asset.digest ?? "")) {
-      const bytes = transport.getBytes(`repos/${expected.repository}/releases/assets/${asset.id}`);
-      asset.observed_sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
-      asset.size = bytes.length;
-    }
-  }
 
   const subjectAsset = releaseAsset(assets, "release-subject.json");
   let subject = null;
@@ -152,6 +142,16 @@ export function collectReleaseCompletionObservation(expected, transport) {
       subject = JSON.parse(subjectBytes.toString("utf8"));
     } catch (error) {
       throw new Error(`release-subject.json is invalid JSON: ${error.message}`);
+    }
+  }
+  for (const name of releaseAssetNamesForTag(expected.tag, subject).filter((item) =>
+    item.endsWith(".zip"),
+  )) {
+    const asset = releaseAsset(assets, name);
+    if (asset && !/^sha256:[a-f0-9]{64}$/.test(asset.digest ?? "")) {
+      const bytes = transport.getBytes(`repos/${expected.repository}/releases/assets/${asset.id}`);
+      asset.observed_sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
+      asset.size = bytes.length;
     }
   }
 

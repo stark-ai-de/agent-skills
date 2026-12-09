@@ -101,15 +101,17 @@ function semanticReleaseSubject(document) {
     releaseVersion: document.releaseVersion,
     pluginVersion: document.pluginVersion,
     archiveProfile: document.archiveProfile,
-    ...(document.schemaVersion === 2
+    ...(document.schemaVersion >= 2
       ? {
           openaiProfile: document.openaiProfile,
           openaiSkillsOnlyProfile: document.openaiSkillsOnlyProfile,
         }
       : {}),
+    ...(document.schemaVersion === 3 && { optionalPlugins: document.optionalPlugins }),
     subjects: {
+      ...(document.schemaVersion === 3 && document.subjects),
       openai: document.subjects.openai,
-      ...(document.schemaVersion === 2
+      ...(document.schemaVersion >= 2
         ? { openaiSkillsOnly: document.subjects.openaiSkillsOnly }
         : {}),
       portable: document.subjects.portable,
@@ -169,7 +171,7 @@ try {
     } else {
       const mismatches = [];
       const observedAssetNames = publishedAssetNames(assetNamesFile);
-      const expectedAssetNames = releaseAssetNamesForTag(tag).sort();
+      const expectedAssetNames = releaseAssetNamesForTag(tag, validation.document).sort();
       if (
         !observedAssetNames ||
         JSON.stringify(observedAssetNames) !== JSON.stringify(expectedAssetNames)
@@ -178,8 +180,15 @@ try {
           `release assets: expected exactly ${expectedAssetNames.join(", ")}; got ${observedAssetNames?.join(", ") ?? "unavailable"}`,
         );
       }
-      for (const [key, outputName] of validation.document.schemaVersion === 2
-        ? [...SUBJECT_KEYS, MULTI_PROFILE_SUBJECT]
+      for (const [key, outputName] of validation.document.schemaVersion >= 2
+        ? [
+            ...SUBJECT_KEYS,
+            MULTI_PROFILE_SUBJECT,
+            ...Object.keys(validation.document.optionalPlugins ?? {}).map((product) => [
+              product,
+              `published_${product}_sha`,
+            ]),
+          ]
         : SUBJECT_KEYS) {
         const subject = validation.document.subjects[key];
         const publishedPath = path.join(publishedDir, subject.name);

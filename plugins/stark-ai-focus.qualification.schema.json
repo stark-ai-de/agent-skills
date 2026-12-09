@@ -68,7 +68,7 @@
     },
     "deploymentUrl": {
       "type": "string",
-      "pattern": "^https://stark-ai-focus-(?:mcp-)?[a-z0-9][a-z0-9-]*\\.vercel\\.app$"
+      "pattern": "^https://(?:stark-ai-focus-(?:mcp-)?|mcp-stark-ai-focus-)[a-z0-9][a-z0-9-]*\\.vercel\\.app$"
     },
     "deploymentId": {
       "type": "string",

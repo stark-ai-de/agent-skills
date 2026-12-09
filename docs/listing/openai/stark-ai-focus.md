@@ -24,6 +24,16 @@ Focus uses one anonymous HTTPS endpoint. The portable ZIP declares its transport
 
 See the [Focus specification](../../specs/focus-plugin-spec.md) for all acceptance fixtures. Candidate creation, domain verification, portal review and publication have distinct evidence requirements.
 
+## Catalog release and Git hosting
+
+The shared catalog release takes Focus only when its admitted package changes. Verify the archive name, plugin version and SHA-256 from the GitHub release subject before handing off the ZIP. Keep the existing anonymous MCP URL and submitted video URL until their replacements have been verified through the portal.
+
+The repository-root Vercel configuration builds separate Focus and Developer Tools functions. In a staged Git build, set the Focus rate-limit variables and allow the shared and legacy hosts. Use separate Focus and Developer Tools challenge variables. Configure the production project to stage deployments without automatically assigning production domains.
+
+Run both Focus tool calls and compare retained Reader digests before activating the deployment. The existing qualification command accepts the Vercel deployment ID and Git revision without a prebuilt archive digest. After promotion, use the same command with `--live` for MCP initialization and public readiness. Record both results with the ZIP SHA-256 and the Reader observation when applicable.
+
+Retain the protected service workflow and component publication path until the Git deployment and common release path have passed their hosted checks. Keep submitted video URLs and the existing per-host endpoints reachable during the migration.
+
 ## First public release
 
 Use the GitHub component release and its verified `focus-plugin.zip`. Its single connection must be `https://focus-mcp.stark-ai.de/mcp` with no authentication. Record the Git tag, SHA-256, deployment qualification and signed rollback beside the verified archive. The GitHub workflow prepares a draft release. After the maintainer publishes it, download the public asset and confirm its SHA-256 again.

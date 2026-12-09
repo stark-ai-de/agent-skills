@@ -112,6 +112,9 @@ jobs:
                 "${asset_names_file}" >/dev/null; then
               asset_patterns+=(--pattern release-subject.json)
             fi
+            for name in focus-plugin.zip ads-plugin.zip; do
+              if [ -f "release-subjects/$name" ]; then asset_patterns+=(--pattern "$name"); fi
+            done
             if ! gh release download "${RELEASE_TAG}" \
                 --repo "$GITHUB_REPOSITORY" \
                 "${asset_patterns[@]}" \
@@ -138,6 +141,8 @@ jobs:
           RELEASE_SHA: ${{ steps.release.outputs.release_sha }}
           PACKAGE_STATUS: ${{ steps.release.outputs.package_status }}
           ASSET_STATUS: ${{ steps.assets.outputs.status }}
+          PUBLISHED_FOCUS_SHA: ${{ steps.assets.outputs.published_focus_sha }}
+          PUBLISHED_ADS_SHA: ${{ steps.assets.outputs.published_ads_sha }}
           SKILLS_ONLY_SHA: ${{ steps.release.outputs.skills_only_sha }}
         run: |
           set -euo pipefail
@@ -155,6 +160,9 @@ jobs:
             else
               archives+=(published-assets/openai.zip)
             fi
+            for name in focus-plugin.zip ads-plugin.zip; do
+              if [ -f "release-subjects/$name" ]; then archives+=("published-assets/$name"); fi
+            done
             for archive in "${archives[@]}"; do
               gh attestation verify "$archive" \
                 --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/publish-release.yml" \
@@ -195,6 +203,18 @@ jobs:
           SOURCE_REF: refs/heads/main
         run: |
           set -euo pipefail
+          release_subject='{}'
+          if [ -s release-subjects/release-subject.json ]; then
+            release_subject=$(cat release-subjects/release-subject.json)
+          fi
+          FOCUS_SHA=$(jq -r '.subjects.focus.sha256 // empty' <<< "$release_subject")
+          export FOCUS_SHA
+          FOCUS_BYTES=$(jq -r '.subjects.focus.bytes // empty' <<< "$release_subject")
+          export FOCUS_BYTES
+          ADS_SHA=$(jq -r '.subjects.ads.sha256 // empty' <<< "$release_subject")
+          export ADS_SHA
+          ADS_BYTES=$(jq -r '.subjects.ads.bytes // empty' <<< "$release_subject")
+          export ADS_BYTES
           RECEIPT_TAG="${RELEASE_TAG}" \
             SOURCE_COMMIT="${RELEASE_SHA}" \
             EVENT_NAME="${EVENT_NAME}" \

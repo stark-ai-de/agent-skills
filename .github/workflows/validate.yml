@@ -16,7 +16,65 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
+  plugin-selection:
+    if: github.ref == 'refs/heads/main'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    outputs:
+      candidates: ${{ steps.select.outputs.candidates }}
+      baselines: ${{ steps.select.outputs.baselines }}
+    steps:
+      - uses: useblacksmith/checkout@v1
+        with:
+          persist-credentials: true
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@24.18.0
+          install: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: ".bun-version"
+      - name: Select optional plugin builds
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          plan=$(bun --bun scripts/release/optional-plugin-subjects.mjs plan --repository "$GITHUB_REPOSITORY")
+          jq -r '"candidates=\(.candidates|tojson)", "baselines=\(.baselines|tojson)"' <<< "$plan" >> "$GITHUB_OUTPUT"
+
+  optional-plugin:
+    needs: plugin-selection
+    if: needs.plugin-selection.outputs.candidates != '[]'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    strategy:
+      matrix:
+        product: ${{ fromJSON(needs.plugin-selection.outputs.candidates) }}
+    steps:
+      - uses: useblacksmith/checkout@v1
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@24.18.0
+          install: false
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: ".bun-version"
+      - name: Build optional plugin
+        env:
+          PRODUCT: ${{ matrix.product }}
+          BASELINES: ${{ needs.plugin-selection.outputs.baselines }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/optional"
+          bun --bun scripts/release/optional-plugin-subjects.mjs build --product "$PRODUCT" --baselines "$BASELINES" --directory "$RUNNER_TEMP/optional"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: optional-${{ matrix.product }}
+          path: ${{ runner.temp }}/optional/*
+          if-no-files-found: error
+
   validate:
+    needs: [plugin-selection, optional-plugin]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 30
     env:
@@ -126,6 +184,43 @@ jobs:
         with:
           subjects-dir: ${{ runner.temp }}/release-subjects
           report-file: ${{ runner.temp }}/release-subject-report.json
+
+      - name: Collect optional plugin builds
+        if: needs.optional-plugin.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: optional-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/release-subjects
+
+      - name: Verify the selected subject set
+        id: selected-subjects
+        if: github.ref == 'refs/heads/main'
+        env:
+          CANDIDATES: ${{ needs.plugin-selection.outputs.candidates }}
+        run: |
+          set -euo pipefail
+          directory="$RUNNER_TEMP/release-subjects"
+          bun --bun scripts/release/optional-plugin-subjects.mjs merge --directory "$directory" --candidates "$CANDIDATES" >> "$GITHUB_OUTPUT"
+          bun --bun scripts/release/validate-release-subject.mjs --directory "$directory" --source-revision "$GITHUB_SHA" --status pass
+
+      - name: Upload optional Focus subject
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.selected-subjects.outputs.focus == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: focus-plugin.zip
+          path: ${{ runner.temp }}/release-subjects/focus-plugin.zip
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload optional Ads subject
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.selected-subjects.outputs.ads == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ads-plugin.zip
+          path: ${{ runner.temp }}/release-subjects/ads-plugin.zip
+          archive: false
+          if-no-files-found: error
 
       - name: ⬆️ Upload hosted OpenAI Tools subject
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}

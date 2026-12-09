@@ -88,8 +88,8 @@ export function runCli(argv = process.argv.slice(2)) {
   if (origin.document && candidate.document) {
     errors.push(...releaseRecoverySubjectErrors(origin.document, candidate.document));
   }
-  for (const archive of releaseAssetNamesForTag(`v${releaseVersion}`).filter((name) =>
-    name.endsWith(".zip"),
+  for (const archive of releaseAssetNamesForTag(`v${releaseVersion}`, origin.document).filter(
+    (name) => name.endsWith(".zip"),
   )) {
     if (
       !exactFileBytesEqual(

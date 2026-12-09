@@ -111,7 +111,14 @@
             "required": ["name", "sha256"],
             "properties": {
               "name": {
-                "enum": ["openai.zip", "openai-skills-only.zip", "openai-tools.zip", "portable.zip"]
+                "enum": [
+                  "openai.zip",
+                  "openai-skills-only.zip",
+                  "openai-tools.zip",
+                  "portable.zip",
+                  "focus-plugin.zip",
+                  "ads-plugin.zip"
+                ]
               },
               "sha256": {
                 "type": "string",
@@ -621,7 +628,7 @@
         {
           "type": "array",
           "minItems": 3,
-          "maxItems": 3,
+          "maxItems": 5,
           "allOf": [
             {
               "contains": {
@@ -672,7 +679,14 @@
       "required": ["name", "role", "sha256", "bytes"],
       "properties": {
         "name": {
-          "enum": ["openai.zip", "openai-skills-only.zip", "openai-tools.zip", "portable.zip"]
+          "enum": [
+            "openai.zip",
+            "openai-skills-only.zip",
+            "openai-tools.zip",
+            "portable.zip",
+            "focus-plugin.zip",
+            "ads-plugin.zip"
+          ]
         },
         "role": {
           "enum": ["verification-subject", "publication-subject", "generated"]
