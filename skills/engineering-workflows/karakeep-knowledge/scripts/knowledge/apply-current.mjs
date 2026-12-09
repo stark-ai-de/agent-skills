@@ -4,7 +4,7 @@ import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
 import { writeJson } from "./state.mjs";
 import { verifyCodeRecord } from "./code-records.mjs";
 import { delta, fields, projectMembership, section, splitNote } from "./managed-provenance.mjs";
-import { saveAppliedItem } from "./apply-receipt.mjs";
+import { saveAppliedItem, saveApplyFailure } from "./apply-receipt.mjs";
 import { verifyDependencies } from "./apply-dependencies.mjs";
 import {
   pendingRecovery,
@@ -262,34 +262,7 @@ export const applyItem = async function applyItem(item, context) {
 
     await saveAppliedItem(item, { current, owned, previous, op }, context);
   } catch (error) {
-    const code = error instanceof KnowledgeError ? error.code : "transport";
-
-    const notApplied =
-      phase === "create_preflight" ||
-      (phase === "create_request" &&
-        (error.requestOutcome === "not_sent" ||
-          ["http_400", "http_401", "http_403", "http_429"].includes(code)));
-
-    const failure = { phase, code, outcome: notApplied ? "not_applied" : "uncertain" };
-    receipt.results[item.key] = {
-      status: notApplied ? "failed" : "uncertain",
-      id: current?.id ?? null,
-      reason: code,
-      failure,
-    };
-    store.entries[item.key] = { ...store.entries[item.key], uncertain: !notApplied, failure };
-
-    if (current) {
-      store.entries[item.key] = {
-        ...store.entries[item.key],
-        id: current.id,
-        owned,
-        fields: previous?.fields ?? null,
-      };
-    }
-
-    await saveStore(p, store);
-    await writeJson(receiptFile, receipt);
+    await saveApplyFailure(item, { error, phase, current, owned, previous }, context);
 
     if (item.kind !== "source" || phase !== "source_read") {
       throw error;

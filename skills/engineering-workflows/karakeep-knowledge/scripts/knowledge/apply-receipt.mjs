@@ -3,7 +3,7 @@ import { fields, projectMembership } from "./managed-provenance.mjs";
 import path from "node:path";
 import { now } from "./content-identity.mjs";
 import { readJson, writeJson } from "./state.mjs";
-import { requireThat } from "./knowledge-input.mjs";
+import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
 
 export const loadReceipt = async function loadReceipt({
   receiptFile,
@@ -76,6 +76,47 @@ export const saveAppliedItem = async (
     action: op.status,
     evidence,
   };
+  await saveStore(p, store);
+  await writeJson(receiptFile, receipt);
+};
+
+const classifyApplyFailure = (phase, error) => {
+  const code = error instanceof KnowledgeError ? error.code : "transport";
+
+  const notApplied =
+    phase === "create_preflight" ||
+    (phase === "create_request" &&
+      (error.requestOutcome === "not_sent" ||
+        ["http_400", "http_401", "http_403", "http_429"].includes(code)));
+
+  return { code, notApplied };
+};
+
+export const saveApplyFailure = async (
+  item,
+  { error, phase, current, owned, previous },
+  { policy: p, receipt, store, saveStore, receiptFile },
+) => {
+  const { code, notApplied } = classifyApplyFailure(phase, error);
+
+  const failure = { phase, code, outcome: notApplied ? "not_applied" : "uncertain" };
+  receipt.results[item.key] = {
+    status: notApplied ? "failed" : "uncertain",
+    id: current?.id ?? null,
+    reason: code,
+    failure,
+  };
+  store.entries[item.key] = { ...store.entries[item.key], uncertain: !notApplied, failure };
+
+  if (current) {
+    store.entries[item.key] = {
+      ...store.entries[item.key],
+      id: current.id,
+      owned,
+      fields: previous?.fields ?? null,
+    };
+  }
+
   await saveStore(p, store);
   await writeJson(receiptFile, receipt);
 };
