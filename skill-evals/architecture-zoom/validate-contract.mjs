@@ -103,6 +103,35 @@ if (zoom.startsWith("skills/")) {
 const disposable = fs.mkdtempSync(path.join(os.tmpdir(), "planning-standalone-"));
 let checkedLinks = 0;
 
+const checkStandaloneLinks = (installed, source, file) => {
+  const text = fs.readFileSync(path.join(installed, file), "utf-8");
+
+  const targets = [...text.matchAll(/\[[^\]]*\]\((?<target>[^)\s]+)\)/gu)].flatMap((match) => {
+    const [target] = match[1].split("#");
+
+    return target && !/^[A-Za-z]+:/u.test(target) ? [target] : [];
+  });
+
+  for (const target of targets) {
+    const resolved = path.resolve(
+      path.dirname(path.join(installed, file)),
+      decodeURIComponent(target),
+    );
+
+    const relative = path.relative(installed, resolved);
+    assert.ok(
+      relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative),
+      `Cross-payload reference: ${source}/${file} -> ${target}`,
+    );
+    assert.ok(
+      fs.existsSync(resolved),
+      `Broken standalone link: ${source}/${file} -> ${target}`,
+    );
+  }
+
+  return targets.length;
+};
+
 try {
   const references = {
     [compass]: [
@@ -130,31 +159,7 @@ try {
     fs.cpSync(path.join(root, source), installed, { recursive: true });
 
     for (const file of files) {
-      const text = fs.readFileSync(path.join(installed, file), "utf-8");
-
-      const targets = [...text.matchAll(/\[[^\]]*\]\((?<target>[^)\s]+)\)/gu)].flatMap((match) => {
-        const [target] = match[1].split("#");
-
-        return target && !/^[A-Za-z]+:/u.test(target) ? [target] : [];
-      });
-
-      for (const target of targets) {
-        const resolved = path.resolve(
-          path.dirname(path.join(installed, file)),
-          decodeURIComponent(target),
-        );
-
-        const relative = path.relative(installed, resolved);
-        assert.ok(
-          relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative),
-          `Cross-payload reference: ${source}/${file} -> ${target}`,
-        );
-        assert.ok(
-          fs.existsSync(resolved),
-          `Broken standalone link: ${source}/${file} -> ${target}`,
-        );
-        checkedLinks += 1;
-      }
+      checkedLinks += checkStandaloneLinks(installed, source, file);
     }
   }
 } finally {
