@@ -1,4 +1,4 @@
-import { enterDirectory } from "./backup-directory-entry.mjs";
+import { enterBackupRoot, enterDirectory } from "./backup-directory-entry.mjs";
 import { findGitWorktreeRoot, rejectBackupRootWithinMemories } from "./backup-root-boundaries.mjs";
 import {
   requireReadableDirectory,
@@ -91,23 +91,7 @@ const ensurePrivateBackupRoot = function ensurePrivateBackupRoot(
   const originalCwdStat = fs.statSync(originalCwd, { bigint: true });
 
   try {
-    const filesystemRootSnapshot = capturePathSnapshot(filesystemRoot, "filesystem root");
-    process.chdir(filesystemRoot);
-    const filesystemRootStat = fs.statSync(".", { bigint: true });
-
-    if (
-      !filesystemRootStat.isDirectory() ||
-      filesystemRootSnapshot.at(-1)?.identity !== statIdentity(filesystemRootStat)
-    ) {
-      throw new Error(`filesystem root identity changed while opening: ${filesystemRoot}`);
-    }
-
-    for (const component of components) {
-      enterDirectory(component, {
-        create: true,
-        label: "backup root",
-      });
-    }
+    enterBackupRoot(filesystemRoot, components);
 
     const storageStat = fs.statSync(".", { bigint: true });
     fs.accessSync(".", fs.constants.R_OK | fs.constants.W_OK | fs.constants.X_OK);

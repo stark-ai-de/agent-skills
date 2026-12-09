@@ -1,7 +1,8 @@
+import { capturePathSnapshot } from "./backup-path-security.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { testCheckpoint } from "./backup-cli-support.mjs";
-import { sameIdentity } from "./backup-write-verification.mjs";
+import { sameIdentity, statIdentity } from "./backup-write-verification.mjs";
 
 const unwindDirectory = (error, parentBefore, { label, name }) => {
   let unwindError;
@@ -87,5 +88,25 @@ export const enterDirectory = function enterDirectory(
   } catch (error) {
     unwindDirectory(error, parentBefore, { label, name });
     throw error;
+  }
+};
+
+export const enterBackupRoot = (filesystemRoot, components) => {
+  const filesystemRootSnapshot = capturePathSnapshot(filesystemRoot, "filesystem root");
+  process.chdir(filesystemRoot);
+  const filesystemRootStat = fs.statSync(".", { bigint: true });
+
+  if (
+    !filesystemRootStat.isDirectory() ||
+    filesystemRootSnapshot.at(-1)?.identity !== statIdentity(filesystemRootStat)
+  ) {
+    throw new Error(`filesystem root identity changed while opening: ${filesystemRoot}`);
+  }
+
+  for (const component of components) {
+    enterDirectory(component, {
+      create: true,
+      label: "backup root",
+    });
   }
 };
