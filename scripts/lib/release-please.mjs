@@ -5,6 +5,7 @@ export const GENERATED_RELEASE_FILES = Object.freeze([
 ]);
 
 const RELEASE_TITLE_PATTERN = /^chore\(release\): release \d+\.\d+\.\d+$/u;
+const matchesReleaseTitle = (title) => RELEASE_TITLE_PATTERN.test(title?.trim() ?? "");
 const MERGE_TITLE_PATTERN = /^chore\(release\): release \d+\.\d+\.\d+(?: \(#\d+\))?$/u;
 
 export const isGeneratedReleaseMerge = function isGeneratedReleaseMerge({
@@ -19,7 +20,7 @@ export const isGeneratedReleaseMerge = function isGeneratedReleaseMerge({
   }
 
   return (
-    associatedTitles.some((title) => RELEASE_TITLE_PATTERN.test(title.trim())) ||
+    associatedTitles.some(matchesReleaseTitle) ||
     MERGE_TITLE_PATTERN.test(commitTitle.trim())
   );
 };
@@ -28,10 +29,12 @@ export const generatedReleasePullRequest = function generatedReleasePullRequest(
   pullRequest,
   requireMerged = false,
 ) {
+  const { merged_at: mergedAt, base, title } = pullRequest ?? {};
+
   return Boolean(
-    (!requireMerged || pullRequest?.merged_at) &&
-    pullRequest?.base?.ref === "main" &&
-    RELEASE_TITLE_PATTERN.test(pullRequest?.title?.trim() ?? ""),
+    (!requireMerged || mergedAt) &&
+    base?.ref === "main" &&
+    matchesReleaseTitle(title),
   );
 };
 
