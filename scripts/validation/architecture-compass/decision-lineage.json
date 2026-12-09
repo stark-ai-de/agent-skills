@@ -513,22 +513,62 @@
     {
       "id": "AC-ADR-069",
       "disposition": "material",
-      "relations": [{ "type": "adapts", "sources": ["ADR-0080"] }]
+      "relations": [
+        {
+          "type": "adapts",
+          "sources": ["ADR-0080"]
+        }
+      ]
     },
     {
       "id": "AC-ADR-070",
       "disposition": "material",
-      "relations": [{ "type": "generalizes", "sources": ["ADR-0035", "ADR-0080"] }]
+      "relations": [
+        {
+          "type": "generalizes",
+          "sources": ["ADR-0035", "ADR-0080"]
+        }
+      ]
     },
     {
       "id": "AC-ADR-071",
       "disposition": "material",
-      "relations": [{ "type": "adapts", "sources": ["ADR-0081"] }]
+      "relations": [
+        {
+          "type": "adapts",
+          "sources": ["ADR-0038"]
+        }
+      ]
     },
     {
       "id": "AC-ADR-072",
+      "disposition": "independent",
+      "relations": []
+    },
+    {
+      "id": "AC-ADR-073",
+      "disposition": "independent",
+      "relations": []
+    },
+    {
+      "id": "AC-ADR-074",
       "disposition": "material",
-      "relations": [{ "type": "generalizes", "sources": ["ADR-0035", "ADR-0081"] }]
+      "relations": [
+        {
+          "type": "adapts",
+          "sources": ["ADR-0084"]
+        }
+      ]
+    },
+    {
+      "id": "AC-ADR-075",
+      "disposition": "material",
+      "relations": [
+        {
+          "type": "generalizes",
+          "sources": ["ADR-0035", "ADR-0084"]
+        }
+      ]
     }
   ]
 }

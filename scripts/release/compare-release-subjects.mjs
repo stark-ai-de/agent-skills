@@ -4,6 +4,7 @@ import path from "node:path";
 import process from "node:process";
 
 import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
+import { compareSemver } from "../lib/release-profile-impact.mjs";
 import { HISTORICAL_RELEASES, RELEASE_SUBJECT_FILE, sha256File } from "../lib/release-subject.mjs";
 import { validateReleaseSubjectFile } from "../lib/release-subject-validation.mjs";
 
@@ -81,15 +82,6 @@ function publishedAssetNames(filePath) {
   } catch {
     return null;
   }
-}
-
-function compareSemver(left, right) {
-  const leftParts = left.split(".").map(Number);
-  const rightParts = right.split(".").map(Number);
-  for (let index = 0; index < 3; index += 1) {
-    if (leftParts[index] !== rightParts[index]) return leftParts[index] - rightParts[index];
-  }
-  return 0;
 }
 
 function semanticReleaseSubject(document) {

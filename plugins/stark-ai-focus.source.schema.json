@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Focus product source descriptor",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "name",
+    "version",
+    "skills",
+    "connection",
+    "displayName",
+    "description",
+    "publisher",
+    "website",
+    "repository",
+    "support",
+    "privacyPolicy",
+    "termsOfService",
+    "listing",
+    "starters",
+    "shortDescription",
+    "review",
+    "publication"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "./stark-ai-focus.source.schema.json"
+    },
+    "name": {
+      "const": "stark-ai-focus"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "skills": {
+      "const": ["bionic-reading", "focus-mode"]
+    },
+    "connection": {
+      "const": {
+        "name": "focus",
+        "type": "streamable-http",
+        "auth": "none"
+      }
+    },
+    "displayName": {
+      "const": "stark AI Focus"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "publisher": {
+      "type": "string",
+      "minLength": 1
+    },
+    "website": {
+      "const": "https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/"
+    },
+    "repository": {
+      "const": "https://github.com/stark-ai-de/agent-skills"
+    },
+    "support": {
+      "const": "https://stark-ai-de.github.io/agent-skills/support/#focus"
+    },
+    "privacyPolicy": {
+      "const": "https://stark-ai-de.github.io/agent-skills/privacy/#focus"
+    },
+    "termsOfService": {
+      "const": "https://stark-ai-de.github.io/agent-skills/terms/#focus"
+    },
+    "chatgptPlugin": {
+      "type": "string",
+      "pattern": "^https://chatgpt[.]com/plugins/[A-Za-z0-9_-]+/?$"
+    },
+    "listing": {
+      "const": "https://github.com/stark-ai-de/agent-skills/blob/main/docs/listing/openai/stark-ai-focus.md"
+    },
+    "starters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "shortDescription": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "commerce": {
+          "const": false
+        },
+        "test_cases": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "positive": {
+              "type": "array",
+              "minItems": 5,
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  },
+                  "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  },
+                  "tools_triggered": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "expected_behavior": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                },
+                "required": ["description", "prompt", "tools_triggered", "expected_behavior"]
+              }
+            },
+            "negative": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  },
+                  "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                },
+                "required": ["description", "prompt"]
+              }
+            }
+          },
+          "required": ["positive", "negative"]
+        },
+        "demo_recording_url": {
+          "type": "string",
+          "pattern": "^https://stark-ai-developer-review\\.vercel\\.app/focus/[^/?#]+/[^/?#]+\\.mp4$",
+          "maxLength": 1024
+        }
+      },
+      "required": ["commerce", "test_cases"]
+    },
+    "publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "release_notes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "countries": {
+          "const": []
+        },
+        "translations": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "de-DE": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "subtitle": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 30
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": ["subtitle", "description"]
+            }
+          },
+          "required": ["de-DE"]
+        }
+      },
+      "required": ["release_notes", "countries", "translations"]
+    }
+  }
+}

@@ -17,26 +17,35 @@ import { fileURLToPath } from "node:url";
 
 import quality from "../../code-quality.config.mjs";
 
-const script = "quality:architecture:site";
+const targets = [
+  { root: "site", script: "quality:architecture:site", suffix: "" },
+  { root: "packages/focus-mcp", script: "quality:architecture:focus", suffix: ".js" },
+];
+
 const manifest = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf-8"));
 
 const binary = fileURLToPath(
   new URL("../../node_modules/dependency-cruiser/bin/dependency-cruiser.mjs", import.meta.url),
 );
 
-const createFixture = (context) => {
-  const directory = mkdtempSync(path.join(tmpdir(), "agent-skills-site-architecture-"));
+const createFixture = (context, target) => {
+  const directory = mkdtempSync(path.join(tmpdir(), "agent-skills-architecture-"));
   context.after(() => rmSync(directory, { force: true, recursive: true }));
-  mkdirSync(path.join(directory, "site/src"), { recursive: true });
+  const project = path.join(directory, target.root);
+  mkdirSync(path.join(project, "src"), { recursive: true });
   symlinkSync(
-    realpathSync(new URL("../../site/node_modules", import.meta.url)),
-    path.join(directory, "site/node_modules"),
+    realpathSync(new URL(`../../${target.root}/node_modules`, import.meta.url)),
+    path.join(project, "node_modules"),
     "junction",
   );
-  copyFileSync(
-    new URL("../../site/tsconfig.json", import.meta.url),
-    path.join(directory, "site/tsconfig.json"),
-  );
+
+  for (const name of ["tsconfig.json", "package.json"]) {
+    copyFileSync(
+      new URL(`../../${target.root}/${name}`, import.meta.url),
+      path.join(project, name),
+    );
+  }
+
   const config = new URL("../../.dependency-cruiser.mjs", import.meta.url).href;
   writeFileSync(
     path.join(directory, ".dependency-cruiser.mjs"),
@@ -46,12 +55,12 @@ const createFixture = (context) => {
   return directory;
 };
 
-const checkCycle = (directory, sources, status) => {
+const checkCycle = (directory, target, sources, status) => {
   for (const [file, source] of Object.entries(sources)) {
-    writeFileSync(path.join(directory, "site/src", file), source);
+    writeFileSync(path.join(directory, target.root, "src", file), source);
   }
 
-  const [command, ...args] = manifest.scripts[script].split(" ");
+  const [command, ...args] = manifest.scripts[target.script].split(" ");
 
   assert.equal(command, "depcruise", "Exercise the configured installed dependency analyzer");
 
@@ -68,31 +77,35 @@ const checkCycle = (directory, sources, status) => {
   return output;
 };
 
-test("the mandatory site extension preserves value imports and erases import-type cycles", (context) => {
-  assert.ok(
-    quality.extensions.includes(script),
-    "The full quality suite must run site architecture",
-  );
+for (const target of targets) {
+  test(`the mandatory ${target.root} extension preserves value imports and erases import-type cycles`, (context) => {
+    assert.ok(
+      quality.extensions.includes(target.script),
+      `The full quality suite must run ${target.root} architecture`,
+    );
 
-  const directory = createFixture(context);
+    const directory = createFixture(context, target);
 
-  const runtime = checkCycle(
-    directory,
-    {
-      "a.ts": 'import { b } from "./b";\nexport const a = 1;\nexport type B = typeof b;\n',
-      "b.ts": 'import { a } from "./a";\nexport const b = 2;\nexport type A = typeof a;\n',
-    },
-    1,
-  );
+    const runtime = checkCycle(
+      directory,
+      target,
+      {
+        "a.ts": `import { b } from "./b${target.suffix}";\nexport const a = 1;\nexport type B = typeof b;\n`,
+        "b.ts": `import { a } from "./a${target.suffix}";\nexport const b = 2;\nexport type A = typeof a;\n`,
+      },
+      1,
+    );
 
-  assert.match(runtime, /no-runtime-cycles/u);
+    assert.match(runtime, /no-runtime-cycles/u);
 
-  checkCycle(
-    directory,
-    {
-      "a.ts": 'import type { B } from "./b";\nexport interface A { b: B; }\n',
-      "b.ts": 'import type { A } from "./a";\nexport interface B { a: A; }\n',
-    },
-    0,
-  );
-});
+    checkCycle(
+      directory,
+      target,
+      {
+        "a.ts": `import type { B } from "./b${target.suffix}";\nexport interface A { b: B; }\n`,
+        "b.ts": `import type { A } from "./a${target.suffix}";\nexport interface B { a: A; }\n`,
+      },
+      0,
+    );
+  });
+}

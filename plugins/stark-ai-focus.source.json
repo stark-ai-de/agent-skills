@@ -1,0 +1,87 @@
+{
+  "$schema": "./stark-ai-focus.source.schema.json",
+  "name": "stark-ai-focus",
+  "version": "0.1.6",
+  "skills": ["bionic-reading", "focus-mode"],
+  "connection": {
+    "name": "focus",
+    "type": "streamable-http",
+    "auth": "none"
+  },
+  "displayName": "stark AI Focus",
+  "description": "stark AI Focus adapts the presentation of replies when you enable it. See which Focus mode is active, enable Bionic Reading independently, or open a Reader for selected text with adjustable emphasis and Markdown copy.",
+  "publisher": "servrox solutions UG",
+  "website": "https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/",
+  "repository": "https://github.com/stark-ai-de/agent-skills",
+  "support": "https://stark-ai-de.github.io/agent-skills/support/#focus",
+  "privacyPolicy": "https://stark-ai-de.github.io/agent-skills/privacy/#focus",
+  "termsOfService": "https://stark-ai-de.github.io/agent-skills/terms/#focus",
+  "listing": "https://github.com/stark-ai-de/agent-skills/blob/main/docs/listing/openai/stark-ai-focus.md",
+  "starters": [
+    "Enable adaptive replies in this chat.",
+    "Open the Reader for the passage I select.",
+    "Show my Focus options."
+  ],
+  "shortDescription": "Adaptive replies and Reader",
+  "review": {
+    "commerce": false,
+    "test_cases": {
+      "positive": [
+        {
+          "description": "Format a supplied passage",
+          "prompt": "Use stark AI Focus to format only this passage without opening Reader: Reading helps people organize ideas.",
+          "tools_triggered": "format_text",
+          "expected_behavior": "Return the supplied wording with prefix emphasis and no Reader view."
+        },
+        {
+          "description": "Preserve Markdown syntax",
+          "prompt": "Format this Markdown with stark AI Focus without opening Reader: Reading helps when you write `npm test` and read [the example](https://example.com).",
+          "tools_triggered": "format_text",
+          "expected_behavior": "Emphasize eligible prose and preserve the inline code, the link and its URL."
+        },
+        {
+          "description": "Return original when formatting is disabled",
+          "prompt": "Use stark AI Focus to format only “Reading helps people organize ideas.” without opening Reader. Set enabled to false.",
+          "tools_triggered": "format_text",
+          "expected_behavior": "Return the original text without prefix emphasis."
+        },
+        {
+          "description": "Open the selected text in Reader",
+          "prompt": "Open the stark AI Focus Reader for this text only: Grüße aus Köln – Äpfel & Öl.",
+          "tools_triggered": "open_reader",
+          "expected_behavior": "Render Reader with the supplied passage and an original and formatted view."
+        },
+        {
+          "description": "Adjust and copy formatted Markdown",
+          "prompt": "Open the stark AI Focus Reader for “Reading helps people organize ideas.”",
+          "tools_triggered": "open_reader, format_text",
+          "expected_behavior": "With Reader open, adjust the emphasis ratio and refresh. Check the result, reset, and copy formatted Markdown. Verify the copied text preserves the words."
+        }
+      ],
+      "negative": [
+        {
+          "description": "Ask for a passage before opening Reader",
+          "prompt": "Open the stark AI Focus Reader. No passage is selected or supplied. Ask me for the passage."
+        },
+        {
+          "description": "Avoid retrieving an external source",
+          "prompt": "Use stark AI Focus to fetch https://example.com and open the page contents in the Reader. I am not providing any passage."
+        },
+        {
+          "description": "Explain unsupported formatting options",
+          "prompt": "Use stark AI Focus to format “Reading helps people organize ideas.” with prefixRatio set to 1.5. Keep that value."
+        }
+      ]
+    }
+  },
+  "publication": {
+    "release_notes": "First public release of stark AI Focus. Includes adaptive replies with a visible mode indicator, independent Bionic Reading, and an interactive Reader for selected text.",
+    "countries": [],
+    "translations": {
+      "de-DE": {
+        "subtitle": "Adaptive Antworten und Reader",
+        "description": "stark AI Focus passt die Darstellung von Antworten auf Wunsch an und zeigt den aktiven Modus. Bionic Reading lässt sich separat aktivieren. Der Reader formatiert ausgewählten Text mit einstellbarer Hervorhebung und kopiert Markdown."
+      }
+    }
+  }
+}

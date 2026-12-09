@@ -3,6 +3,8 @@ packages:
   - "site"
   - "packages/skill-metadata-mcp"
   - "packages/openai-ads-mcp"
+  - "packages/bionic-reading"
+  - "packages/focus-mcp"
   - "scripts/release/forward-release-tool"
 overrides:
   vite: 8.3.6
@@ -26,6 +28,8 @@ minimumReleaseAgeExclude:
 trustPolicy: no-downgrade
 allowBuilds:
   esbuild: true
+  # Its postinstall only warns about dependent version syntax.
+  protobufjs: false
   sharp: true
 
 # Dependency Cruiser needs the JavaScript compiler API. The site keeps its own TypeScript.

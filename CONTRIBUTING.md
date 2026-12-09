@@ -41,6 +41,7 @@ metadata:
 - Do not include secrets, tokens, customer data, private repo paths, or internal hostnames.
 - Do not copy substantial text from other skill repositories.
 - Do not vendor already-published third-party skills into `skills/` or `incubator/skills/`; use project-local `npx skills` installs instead.
+- [ADR-0083](docs/adrs/0083-bundle-reviewed-focus-profile-dependencies.short.md) ([Long, canonical](docs/adrs/0083-bundle-reviewed-focus-profile-dependencies.long.md) · [Guide](docs/adrs/0083-bundle-reviewed-focus-profile-dependencies.guide.md)) covers five pinned, reviewed instruction dependencies generated as internal references only. The general copying and vendoring rules continue to apply outside this accepted exception.
 - Explicitly requested public releases may be prepared directly under `skills/`, without `metadata.internal`, under [ADR-0065](docs/adrs/0065-allow-explicit-direct-public-skill-releases.short.md) ([Long, canonical](docs/adrs/0065-allow-explicit-direct-public-skill-releases.long.md) · [Guide](docs/adrs/0065-allow-explicit-direct-public-skill-releases.guide.md)). Record maintainer acceptance, the quality/maintenance assessment and actual evidence limits. Draft or experimental candidates without public-admission approval belong in `incubator/skills/` with `metadata.internal: true`; personal and private skills belong in ignored local folders or private repositories.
 - If copying third-party material is explicitly required, verify the license and add source/license attribution before publishing.
 - Prefer read-only scripts.
@@ -89,7 +90,7 @@ Use the [Code Quality skill](skills/engineering-workflows/code-quality/SKILL.md)
 
 Use `pnpm run quality:report` to choose a cleanup target, `pnpm run quality:report -- <files>` to see original diagnostic locations, and `pnpm run quality:fix -- <files>` for deliberate shared-policy fixes. The fix command requires explicit maintained files. VS Code does not apply lint fixes on save during the migration; `lint:fix` remains the separate native correctness-only command. Follow the [daily workflow and upgrade recipes](tools/quality/README.md) to verify and permanently record reduced allowances.
 
-Extend reusable rules, defaults and tools in [servrox/code-quality](https://github.com/servrox/code-quality). Keep repository paths, frameworks, entrypoints, extensions and migration data in this repo. See [ADR-0081](docs/adrs/0081-standardize-the-shared-code-quality-workflow.short.md) ([Long, canonical](docs/adrs/0081-standardize-the-shared-code-quality-workflow.long.md) · [Guide](docs/adrs/0081-standardize-the-shared-code-quality-workflow.guide.md)). Requalify changes with a frozen install, `quality:doctor` and the required local and hosted gates.
+Extend reusable rules, defaults and tools in [servrox/code-quality](https://github.com/servrox/code-quality). Keep repository paths, frameworks, entrypoints, extensions and migration data in this repo. See [ADR-0084](docs/adrs/0084-standardize-the-shared-code-quality-workflow.short.md) ([Long, canonical](docs/adrs/0084-standardize-the-shared-code-quality-workflow.long.md) · [Guide](docs/adrs/0084-standardize-the-shared-code-quality-workflow.guide.md)). Requalify changes with a frozen install, `quality:doctor` and the required local and hosted gates.
 
 ## Pull Request Checklist
 

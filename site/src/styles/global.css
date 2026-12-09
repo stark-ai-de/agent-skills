@@ -2921,6 +2921,10 @@ main {
   color-scheme: inherit;
 }
 
+.brand-wordmark {
+  word-spacing: -0.15em;
+}
+
 .brand-ai {
   color: inherit;
 }

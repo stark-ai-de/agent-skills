@@ -8,7 +8,7 @@
 - Selected workflow: `setup`
 - Selection rationale and intent evidence:
 - Coverage: `recommended | complete`
-- Write scope: `ADR governance, confirmed receipt-location record, and supported agent instructions only`
+- Write scope: `ADR governance, confirmed receipt location, supported agent instructions, and eligible bootstrap files`
 - Planning capability: `<state - evidence>`
 - Read-only enforcement: `<state - evidence>`
 - Architecture decision status: `<not required | pending | approved | blocked>`
@@ -34,18 +34,18 @@
 - Repository evidence state: `new | evidence-empty | established`
 - Foundation eligibility and evidence:
 - Catalog path and revision/fingerprint:
-- Eligible catalog count (`Scope: target-repository`, `Adoptable: true`): `47`
-- Matrix row count: `47`
+- Eligible catalog count (`Scope: target-repository`, `Adoptable: true`): `49`
+- Matrix row count: `49`
 - Selected count (`adopt` + `adapt`): `<number from completed matrix>`
 - Not-selected count (`defer` + `reject`): `<number from completed matrix>`
-- Total disposition count (`selected` + `not-selected`): `<number; must equal 47>`
-- Count equality: `selected + not-selected = total = 47`: `pass | fail`
+- Total disposition count (`selected` + `not-selected`): `<number; must equal 49>`
+- Count equality: `selected + not-selected = total = 49`: `pass | fail`
 - Duplicate IDs: `0 | <count and IDs>`
 - Missing IDs: `0 | <count and IDs>`
 - Deferred provider ADRs, triggers, and owners:
 - Skill-runtime ADRs excluded:
 
-For a new or evidence-empty repository, the initial candidate foundation is exactly `AC-ADR-005, AC-ADR-006, AC-ADR-018, AC-ADR-019, AC-ADR-021, AC-ADR-022, AC-ADR-049`. Established repositories use target evidence for `recommended`; `complete` evaluates every Accepted target-repository decision marked adoptable.
+For a new or evidence-empty repository, the initial candidate foundation is exactly `AC-ADR-005, AC-ADR-006, AC-ADR-018, AC-ADR-019, AC-ADR-021, AC-ADR-022, AC-ADR-049`. Fresh Git repositories additionally evaluate AC-ADR-072 and AC-ADR-073 in both coverage modes. Established repositories use target evidence for `recommended`; `complete` evaluates every Accepted target-repository decision marked adoptable.
 
 Every eligible catalog ADR appears exactly once below and receives one disposition. `adopt` and `adapt` count as selected; `defer` and `reject` count as not selected. A defer requires a trigger and owner. A reject requires maintainer-confirmed rationale. Re-read the catalog and update both the rows and expected count if its eligible inventory changes; never preserve a stale hard-coded inventory silently.
 
@@ -54,6 +54,14 @@ Every eligible catalog ADR appears exactly once below and receives one dispositi
 | Path | Change | Purpose | Within authorized write scope |
 | ---- | ------ | ------- | ----------------------------- |
 |      |        |         |                               |
+
+## Repository bootstrap inventory
+
+Record exact target paths with `created`, `preserved`, `deferred`, `blocked`, or `not applicable` and the observed reason or next action. Include the five default files and README when assessed. Record editor or host activation separately.
+
+| Path | Outcome | Evidence / next action |
+| ---- | ------- | ---------------------- |
+|      |         |                        |
 
 ## Provider-to-local ADR mapping
 
@@ -112,14 +120,16 @@ Use `adopt`, `adapt`, `defer`, or `reject`. A defer names a future trigger or ow
 | AC-ADR-065   |             |                 |                     |                        |                     |
 | AC-ADR-066   |             |                 |                     |                        |                     |
 | AC-ADR-067   |             |                 |                     |                        |                     |
-| AC-ADR-071   |             |                 |                     |                        |                     |
 | AC-ADR-072   |             |                 |                     |                        |                     |
+| AC-ADR-073   |             |                 |                     |                        |                     |
+| AC-ADR-074   |             |                 |                     |                        |                     |
+| AC-ADR-075   |             |                 |                     |                        |                     |
 
-AC-ADR-001 through AC-ADR-004, AC-ADR-026, AC-ADR-036, AC-ADR-039, AC-ADR-043 through AC-ADR-046, AC-ADR-048, and AC-ADR-064 plus AC-ADR-068 are skill-runtime controls and remain outside the target adoption matrix. AC-ADR-013, AC-ADR-034, AC-ADR-040, AC-ADR-042, AC-ADR-047, AC-ADR-069, and AC-ADR-070 are superseded target decisions and remain outside the matrix. Historical runtime decisions remain outside target adoption.
+AC-ADR-001 through AC-ADR-004, AC-ADR-026, AC-ADR-036, AC-ADR-039, AC-ADR-043 through AC-ADR-046, AC-ADR-048, and AC-ADR-064, AC-ADR-068, and AC-ADR-071 are skill-runtime controls and remain outside the target adoption matrix. AC-ADR-013, AC-ADR-034, AC-ADR-040, AC-ADR-042, AC-ADR-047, AC-ADR-069, and AC-ADR-070 are superseded target decisions and remain outside the matrix. Historical runtime decisions remain outside target adoption.
 
 ## Shared quality implementation handoff
 
-Include only when AC-ADR-071 is selected. Link existing mappings and validation receipts; do not repeat them or create a second ledger.
+Include only when AC-ADR-074 is selected. Link existing mappings and validation receipts; do not repeat them or create a second ledger.
 
 - Applicability and evidence: `JavaScript/TypeScript | mixed | not applicable | unresolved`
 - Repository-native ADR mapping and accepted/conflicting authority:

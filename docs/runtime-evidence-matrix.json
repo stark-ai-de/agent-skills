@@ -10,6 +10,30 @@
   "signalValues": ["pass", "fail", "unknown", "not-applicable"],
   "boundaries": [
     {
+      "id": "focus-product-node",
+      "surfaces": ["package:root:focus-node", "ci:focus:node"],
+      "candidates": [
+        {
+          "id": "node",
+          "signals": {
+            "packageFixtures": "pass",
+            "readerBridge": "pass",
+            "nativeChatGpt": "unknown"
+          }
+        }
+      ],
+      "winner": "node",
+      "evidenceRefs": [
+        "pnpm run validate:focus-plugin",
+        "pnpm run validate:focus-mcp",
+        ".github/workflows/focus-validation.yml",
+        "skill-evals/stark-ai-focus/runs/2026-12-02-reader-browser.md"
+      ],
+      "rationale": "The Reader deploys on Node 24. Node runs the artifact packager, qualification client and release preparation. pnpm orchestrates workspace builds and Bun runs the installer fixtures.",
+      "fallbackOrder": ["node"],
+      "revisit": "Requalify when the Vercel runtime, MCP transport or archive contract changes."
+    },
+    {
       "id": "ssh-management-node-contract",
       "surfaces": ["package:root:ssh-node", "ci:ssh:node"],
       "candidates": [

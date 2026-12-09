@@ -15,7 +15,12 @@ export const sourceRoots = [
   "oxfmt.config.mjs",
 ];
 
-export const typeAwareRoots = ["site/src", "docs/listing/openai/review-video/src"];
+export const typeAwareRoots = [
+  "site/src",
+  "docs/listing/openai/review-video/src",
+  "packages/bionic-reading/src",
+  "packages/focus-mcp/src",
+];
 
 export const sourceIgnores = [
   "site/public/**",

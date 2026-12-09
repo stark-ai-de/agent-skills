@@ -13,7 +13,7 @@ Adoptable: false
 Variant: Long
 Canonical variant: Long
 Supersedes: AC-ADR-013
-Superseded by: AC-ADR-071
+Superseded by: AC-ADR-074
 Guide verified: 2026-11-28
 Gist: Require shared quality presets while retaining explicit consumer ownership, compatibility exceptions and measured migration.
 

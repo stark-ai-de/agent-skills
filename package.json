@@ -1,6 +1,6 @@
 {
   "name": "agent-skills",
-  "version": "0.37.0",
+  "version": "0.38.0",
   "private": true,
   "description": "Public Agent Skills catalog for Codex operations, Cursor operations, Claude operations, repo maintenance, skill maintenance, productivity, and engineering workflows.",
   "keywords": [
@@ -141,6 +141,10 @@
     "build:visual-reports": "bun --bun scripts/visual-reports/build.mjs",
     "validate:visual-reports": "node --test skills/engineering-workflows/visual-reports/tests/*.test.mjs",
     "validate:ads-mcp": "node --test packages/openai-ads-mcp/test/*.test.mjs",
+    "validate:bionic-reading": "node scripts/bionic-reading/sync-prompt.mjs --check && pnpm --filter @stark-ai-de/bionic-reading run typecheck && pnpm --filter @stark-ai-de/bionic-reading run test && pnpm --filter @stark-ai-de/bionic-reading run test:pack",
+    "validate:focus-mcp": "pnpm --filter @stark-ai-de/bionic-reading run build && pnpm --filter @stark-ai/focus-mcp run build && pnpm --filter @stark-ai/focus-mcp run typecheck && pnpm --filter @stark-ai/focus-mcp run test && pnpm --filter @stark-ai/focus-mcp run test:pack",
+    "validate:focus-plugin": "node --test scripts/validation/test-focus-plugin.mjs scripts/validation/test-focus-release-preparation.mjs scripts/validation/test-focus-workflows.mjs scripts/validation/test-bionic-release-preparation.mjs",
+    "package:focus-plugin": "node scripts/plugin/package-focus-plugin.mjs",
     "validate:ads-plugin": "node scripts/plugin/validate-ads-plugin.mjs && node --test scripts/validation/test-ads-plugin.mjs",
     "package:ads-plugin": "node scripts/plugin/package-ads-plugin.mjs",
     "quality:check": "code-quality check",
@@ -152,7 +156,8 @@
     "quality:doctor": "code-quality doctor",
     "quality:baseline:history": "node scripts/quality/baseline-history.mjs",
     "quality:lint:types": "node scripts/quality/lint-types.mjs",
-    "quality:architecture:site": "depcruise --config .dependency-cruiser.mjs --ts-config site/tsconfig.json --no-ignore-known --no-cache --output-type err site/src"
+    "quality:architecture:site": "depcruise --config .dependency-cruiser.mjs --ts-config site/tsconfig.json --no-ignore-known --no-cache --output-type err site/src",
+    "quality:architecture:focus": "depcruise --config .dependency-cruiser.mjs --ts-config packages/focus-mcp/tsconfig.json --no-ignore-known --no-cache --output-type err packages/focus-mcp/src"
   },
   "devDependencies": {
     "@lucide/icons": "1.59.0",

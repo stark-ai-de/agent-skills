@@ -185,13 +185,13 @@ Record staged, unstaged, untracked, ignored, and external state separately. A ne
 
 ## Bounded continuation examples
 
-| Workflow            | Portable continuation boundary                                                                                                                                                |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `setup`             | Persist only the selected repository-native governance artifacts, validate them, report mappings and dispositions, then stop.                                                 |
-| `audit`             | Inspect read-only, return prioritized findings and evidence limits, and do not repair them.                                                                                   |
-| `refactor`          | Recheck state and authority, edit only the governed paths, validate the bounded slice, then report.                                                                           |
-| `plan-refactor`     | Approve in native or conversational planning; after any required exit, persist only the approved spec plus required ADR/index artifacts, validate and report them, then stop. |
-| `plan-run-refactor` | Persist the same approved governance slice, recheck state, then implement only the unchanged approved plan.                                                                   |
+| Workflow            | Portable continuation boundary                                                                                                                                                                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setup`             | Persist the selected repository-native governance artifacts and eligible, authorized bootstrap files under AC-ADR-071. Preserve existing paths, validate the results, report ADR mappings/dispositions and separate per-file bootstrap outcomes, then stop. |
+| `audit`             | Inspect read-only, return prioritized findings and evidence limits, and do not repair them.                                                                                                                                                                 |
+| `refactor`          | Recheck state and authority, edit only the governed paths, validate the bounded slice, then report.                                                                                                                                                         |
+| `plan-refactor`     | Approve in native or conversational planning; after any required exit, persist only the approved spec plus required ADR/index artifacts, validate and report them, then stop.                                                                               |
+| `plan-run-refactor` | Persist the same approved governance slice, recheck state, then implement only the unchanged approved plan.                                                                                                                                                 |
 
 ## Split check
 
@@ -209,7 +209,7 @@ Use [AC-ADR-037](ac-adr-037-preserve-target-contracts-and-gate-gateway-extractio
 - [ChatGPT and Codex developer commands](https://learn.chatgpt.com/docs/developer-commands)
 - [ChatGPT Plugins](https://learn.chatgpt.com/docs/plugins)
 - [ChatGPT Skills and Plugins](https://learn.chatgpt.com/docs/skills-and-plugins)
-- [AC-ADR-064 workflow routing Guide](ac-adr-064-preserve-approved-scope-through-capability-aware-planning.guide.md)
+- [AC-ADR-071 workflow routing Guide](ac-adr-071-run-repository-bootstrap-during-setup.guide.md)
 
 ## Revisit
 

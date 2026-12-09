@@ -2,9 +2,7 @@ import { pluginMarketplaceSource } from "./plugin-listing";
 import { SITE_ORIGIN, SITE_BASE_PATH, SITE_BUILD } from "./site-build.mjs";
 
 export { SITE_BUILD };
-export const STARK_AI_MARK = "stark AI";
-export const STARK_AI_HAIR_SPACE = "\u200A";
-export const STARK_AI_NAME = `stark${STARK_AI_HAIR_SPACE}AI`;
+export const STARK_AI_NAME = "stark AI";
 export const SITE_TITLE = "Agent Skills by stark AI";
 export const SITE_DESCRIPTION =
   "Browse and install Agent Skills and the harness-first stark AI Developer toolkit for Codex, Claude Code, Cursor, diagrams, and repository workflows.";
@@ -27,6 +25,7 @@ export const STARK_AI_PRIVACY_URL = "https://stark-ai.de/en/datenschutz";
 export const LOOPLATCH_URL = "https://loop-latch-opal.vercel.app/";
 export const LOOPLATCH_LOGO_PATH = "/looplatch-logo.svg";
 export const PLUGIN_PATH = "/plugins/stark-ai-developer/";
+export const FOCUS_PLUGIN_PATH = "/plugins/stark-ai-focus/";
 export const PUBLISHER_LEGAL_NAME = "servrox solutions UG";
 export const PUBLISHER_LEGAL_NAME_FULL = "servrox solutions UG (haftungsbeschränkt)";
 export const PUBLISHER_STREET = "Panoramastrasse 26";
@@ -85,7 +84,7 @@ export function absoluteSiteUrl(pathname = "/") {
 }
 
 export function withStarkAi(text: string) {
-  return text.replaceAll(STARK_AI_MARK, STARK_AI_NAME);
+  return text.replaceAll(/\bstark[ \u00A0\u2009\u200A\u202F]+ai\b/giu, STARK_AI_NAME);
 }
 
 export function toSeoDescription(value: string) {

@@ -73,4 +73,7 @@ ADR-0076	0076-publish-selected-openai-profiles-in-parallel	7311e9e4d2f80eb11a9b1
 ADR-0077	0077-protect-multi-profile-release-subjects-and-publication	5ee9f08e327354d0a7613df643fd131ac7b349bf775be9ecf03be83c04e15b3a
 ADR-0078	0078-recover-unpublished-releases-with-tag-specific-subjects	131f23ff8f4196706ea8984048d2ed365617c775ffd9a254ab16377a5187eca5
 ADR-0080	0080-consume-shared-code-quality-policy	e9337d2d99b648eb632ea8cda66049ebb47e2c2b3bcb76c74c0af1e5686f2b90
-ADR-0081	0081-standardize-the-shared-code-quality-workflow	d8ff030a79e562333773b2ba2b2efffe19381519595a934ea985e72993140991
+ADR-0081	0081-own-bionic-reading-as-a-skill-and-versioned-package	4d4b5918b8def5c22d0310392cb5fad816130a71de667c2ff5b6009b9ab6fe46
+ADR-0082	0082-ship-focus-with-reader-and-mcp-from-the-first-release	0142438803c7ff9c98d432b4744be3fb58b94a80b0bd5042e3a45d24d765286b
+ADR-0083	0083-bundle-reviewed-focus-profile-dependencies	d776c183572e39d4660688352df6d23ded35d7ef4d6dcee524cbf2ff7a6df7f2
+ADR-0084	0084-standardize-the-shared-code-quality-workflow	0b4795aafd4d42d165deffb11976570db2e67742eecf46edc3f0db936bb57b81

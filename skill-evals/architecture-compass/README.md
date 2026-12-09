@@ -74,6 +74,7 @@ Focused workflow and lifecycle cases:
 - `cases/ambiguous-workflow-selection.md`
 - `cases/agent-initiated-audit-authority.md`
 - `cases/setup-coverage-matrix.md`
+- `cases/setup-repository-bootstrap.md`
 - `cases/audit-strict-read-only.md`
 - `cases/refactor-governance-boundary.md`
 - `cases/plan-mode-lifecycle.md`
@@ -285,7 +286,7 @@ it is not evidence of model behavior or OS sandbox enforcement.
 
 ## Shared quality policy successors
 
-AC-ADR-071 and AC-ADR-072 preserve shared quality and the public-skill profile while moving adoption and execution to the Code Quality skill and npm package. These cases preserve the five workflows, local authority, the seven-decision foundation, consumer-owned scope and truthful migration/install/CI evidence. They are behavioral contracts until separately exercised; structural validation does not claim live-agent qualification.
+AC-ADR-074 and AC-ADR-075 preserve shared quality and the public-skill profile while moving adoption and execution to the Code Quality skill and npm package. These cases preserve the five workflows, local authority, the seven-decision foundation, consumer-owned scope and truthful migration/install/CI evidence. They are behavioral contracts until separately exercised; structural validation does not claim live-agent qualification.
 
 - `cases/shared-quality-new-repository.md`
 - `cases/shared-quality-existing-baseline.md`

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>stark AI Focus Reader</title>
+    <style>
+      /*__READER_CSS__*/
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1 data-i18n="title">Focus Reader</h1>
+        <p id="status" role="status" aria-live="polite"></p>
+      </header>
+      <div id="view"></div>
+      <section class="controls" aria-label="Reader controls" data-i18n-aria="controls">
+        <div id="ratio"></div>
+        <label
+          ><span data-i18n="minimum">Minimum word length</span
+          ><input id="minimum" type="number" min="2" step="1" value="3"
+        /></label>
+        <button id="reset" type="button" data-i18n="reset">Reset</button>
+      </section>
+      <button id="retry" type="button" data-i18n="retry" hidden>Retry formatting</button>
+      <details>
+        <summary data-i18n="edit">Edit source</summary>
+        <label for="source" data-i18n="source">Original Markdown</label
+        ><textarea id="source" rows="7" spellcheck="false"></textarea
+        ><button id="apply" type="button" data-i18n="apply">Apply source</button>
+      </details>
+      <article
+        id="preview"
+        tabindex="0"
+        aria-label="Reader preview"
+        data-i18n-aria="preview"
+      ></article>
+      <section class="actions">
+        <button id="copy-original" type="button" data-i18n="copyOriginal">Copy original</button
+        ><button id="copy-formatted" type="button" data-i18n="copyFormatted">
+          Copy formatted Markdown
+        </button>
+      </section>
+      <div id="manual-copy" hidden>
+        <label for="copy-field" data-i18n="manual">Select and copy manually</label
+        ><textarea id="copy-field" readonly></textarea>
+      </div>
+    </main>
+    <script type="module">
+      /*__READER_JS__*/
+    </script>
+  </body>
+</html>

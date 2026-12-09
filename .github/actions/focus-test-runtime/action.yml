@@ -1,0 +1,13 @@
+name: Focus browser and counter test runtime
+description: Supply Chrome, Redis and OpenSSL for disposable Reader tests on Ubuntu.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        CHROME_BIN=$(command -v google-chrome-stable || command -v google-chrome || command -v chromium)
+        "$CHROME_BIN" --version
+        echo "CHROME_BIN=$CHROME_BIN" >> "$GITHUB_ENV"
+        sudo apt-get update -qq
+        sudo apt-get install -y --no-install-recommends redis-server redis-tools openssl

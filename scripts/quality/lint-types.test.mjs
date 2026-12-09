@@ -16,7 +16,13 @@ import { fileURLToPath } from "node:url";
 
 import quality from "../../code-quality.config.mjs";
 
-const projects = ["site", "docs/listing/openai/review-video"];
+const projects = [
+  "site",
+  "docs/listing/openai/review-video",
+  "packages/bionic-reading",
+  "packages/focus-mcp",
+];
+
 const sources = projects.map((project) => `${project}/src`);
 const wrapper = fileURLToPath(new URL("lint-types.mjs", import.meta.url));
 const binary = fileURLToPath(new URL("../bin/oxlint", import.meta.resolve("oxlint")));
@@ -157,7 +163,7 @@ test("type-only lint preserves root-relative source exclusions", (context) => {
   expectResult(run(directory), 0);
 });
 
-test("type-only lint still blocks floating promises in both maintained projects", (context) => {
+test("type-only lint still blocks floating promises in every maintained TypeScript project", (context) => {
   const directory = fixture(context);
   sample(directory, "export const probe = () => { Promise.resolve(1); };\n");
   const result = run(directory);

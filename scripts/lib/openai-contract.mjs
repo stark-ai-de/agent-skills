@@ -11,6 +11,7 @@ import { reviewCaseErrors } from "./openai-review-cases.mjs";
 import { assertInside } from "./plugin-projections.mjs";
 import { readOpenAiListing } from "./openai-projection.mjs";
 import { portalGlyphErrors } from "./openai-portal-glyph.mjs";
+import { validSkillProducts } from "./openai-skill-products.mjs";
 
 const SAFE_HEX = /^#[0-9A-Fa-f]{6}$/;
 const CHATGPT_PLUGIN_BADGE_PATH = "docs/assets/chatgpt-plugin-badge.svg";
@@ -188,7 +189,7 @@ function validatePngAsset(root, relativePath, label, errors) {
   }
 }
 
-export function validateOpenAiYaml(root, entry) {
+export function validateOpenAiYaml(root, entry, { requireProducts = true } = {}) {
   const errors = [];
   const metadataPath = path.join(root, entry.source, "agents", "openai.yaml");
   let metadata;
@@ -243,12 +244,7 @@ export function validateOpenAiYaml(root, entry) {
         errors.push(`${entry.source}/agents/openai.yaml policy has unsupported key ${key}`);
       }
     }
-    if (
-      !Array.isArray(metadata.policy.products) ||
-      metadata.policy.products.length === 0 ||
-      metadata.policy.products.some((product) => !["CHAT", "CODEX"].includes(product)) ||
-      new Set(metadata.policy.products).size !== metadata.policy.products.length
-    ) {
+    if (!validSkillProducts(metadata.policy.products, requireProducts)) {
       errors.push(
         `${entry.source}/agents/openai.yaml policy.products must contain unique CHAT/CODEX values`,
       );

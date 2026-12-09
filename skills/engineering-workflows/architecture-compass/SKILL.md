@@ -6,7 +6,7 @@ compatibility: Designed for Codex, Cursor, Claude Code, ChatGPT Chat/Work, Codex
 metadata:
   author: stark-ai-de
   category: engineering-workflows
-  version: "0.15.0"
+  version: "0.16.0"
 ---
 
 # Architecture Compass
@@ -33,7 +33,7 @@ Route activation and receipt presentation through [AC-ADR-053 Short](references/
 
 Every direct invocation exposes exactly these public workflows:
 
-- `setup`: establish or reconcile repository-native ADR governance with `recommended` or `complete` coverage.
+- `setup`: establish or reconcile repository-native ADR governance and authorized bootstrap defaults with `recommended` or `complete` coverage.
 - `audit`: perform a strictly read-only architecture, ADR-coverage, drift, and validation assessment.
 - `refactor`: execute explicit bounded work already governed by accepted local ADRs.
 - `plan-refactor`: collaborate on and persist an approved bounded refactoring specification without implementing it.
@@ -57,9 +57,9 @@ Agent-initiated activation may select and announce `audit` without mutation auth
 
 ## References
 
-Before selecting references, read [the catalog](references/adr-catalog.md) and [the reading map](references/ac-adr-064-preserve-approved-scope-through-capability-aware-planning.guide.md#selective-reference-routing). Preserve canonical Long authority, non-normative Guides and the map's internal-policy and testing-promotion boundaries. Select only applicable decisions. Start workflow authority with [AC-ADR-064 Short](references/ac-adr-064-preserve-approved-scope-through-capability-aware-planning.short.md).
+Before selecting references, read [the catalog](references/adr-catalog.md) and [the reading map](references/ac-adr-071-run-repository-bootstrap-during-setup.guide.md#selective-reference-routing). Preserve canonical Long authority, non-normative Guides and the map's internal-policy and testing-promotion boundaries. Select only applicable decisions. Start workflow authority with [AC-ADR-071 Short](references/ac-adr-071-run-repository-bootstrap-during-setup.short.md).
 
-For JavaScript/TypeScript quality or toolchain work, route through [AC-ADR-071 Short](references/ac-adr-071-run-shared-quality-through-the-package-and-adoption-skill.short.md) · [Long](references/ac-adr-071-run-shared-quality-through-the-package-and-adoption-skill.long.md) · [Guide](references/ac-adr-071-run-shared-quality-through-the-package-and-adoption-skill.guide.md). Use [AC-ADR-072 Short](references/ac-adr-072-adopt-shared-quality-in-the-public-skill-repository-profile.short.md) · [Long](references/ac-adr-072-adopt-shared-quality-in-the-public-skill-repository-profile.long.md) · [Guide](references/ac-adr-072-adopt-shared-quality-in-the-public-skill-repository-profile.guide.md) for the selectable public-skill repository profile. Follow their applicability, local mapping, compatibility and migration contracts within the selected route; they add no workflow or foundation decision. For authorized implementation, invoke the [Code Quality skill](https://github.com/stark-ai-de/agent-skills/tree/main/skills/engineering-workflows/code-quality).
+For JavaScript/TypeScript quality or toolchain work, route through [AC-ADR-074 Short](references/ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill.short.md) · [Long](references/ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill.long.md) · [Guide](references/ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill.guide.md). Use [AC-ADR-075 Short](references/ac-adr-075-adopt-shared-quality-in-the-public-skill-repository-profile.short.md) · [Long](references/ac-adr-075-adopt-shared-quality-in-the-public-skill-repository-profile.long.md) · [Guide](references/ac-adr-075-adopt-shared-quality-in-the-public-skill-repository-profile.guide.md) for the selectable public-skill repository profile. Follow their applicability, local mapping, compatibility and migration contracts within the selected route; they add no workflow or foundation decision. For authorized implementation, invoke the [Code Quality skill](https://github.com/stark-ai-de/agent-skills/tree/main/skills/engineering-workflows/code-quality).
 
 ## Inputs to inspect
 
@@ -89,7 +89,7 @@ If evidence changes the route materially, announce the reclassification and reso
 
 ## Workflow
 
-Load the [AC-ADR-064 Guide](references/ac-adr-064-preserve-approved-scope-through-capability-aware-planning.guide.md) and the matching report asset after selection and before producing an artifact or executing a mutation. Keep these entry gates visible:
+Load the [AC-ADR-071 Guide](references/ac-adr-071-run-repository-bootstrap-during-setup.guide.md) and the matching report asset after selection and before producing an artifact or executing a mutation. Keep these entry gates visible:
 
 For requested code simplification, duplication reduction, or library reuse, load the optional [AC-ADR-006 simplification loop](references/ac-adr-006-assign-workspace-ownership-and-source-roles.guide.md#simplification-loop) after selecting the workflow. Use it for read-only audit, planning, or authorized execution within that route's authority; it adds no workflow or target policy.
 
@@ -98,7 +98,9 @@ For requested code simplification, duplication reduction, or library reuse, load
 - For relevant coordinated product/feature planning, propose AC-ADR-067 conditionally and follow its Guide. Resolve local identity, exact supported startup binding, explicit skill preselection, availability and separate provisioning grants. Preserve the seven-decision foundation; missing or experimental skills block only the dependent handoff.
 
 - Use target evidence for `recommended` or evaluate every accepted adoptable target-repository decision for `complete`. Only a new or evidence-empty repository receives AC-ADR-005, 006, 018, 019, 021, 022, and 049 as its initial candidate foundation. Setup never authorizes application refactoring, deployment, publication, or production probes.
-- When the target has maintained JavaScript or TypeScript, map AC-ADR-071 to local governance. For authorized installation and CI work, invoke the available Code Quality skill and verify that the mandatory full check runs. With an individual Compass installation, add a missing Code Quality skill project-locally when host controls and task scope permit it. For governance-only setup, record the implementation obligation, owner and remaining evidence. Resolve accepted local conflicts before changing their scope.
+- Apply [AC-ADR-071 Long](references/ac-adr-071-run-repository-bootstrap-during-setup.long.md) and its Guide for setup file scope. In a fresh Git repository, evaluate [AC-ADR-072](references/ac-adr-072-own-shared-editing-defaults-in-the-repository.short.md) and [AC-ADR-073](references/ac-adr-073-own-git-path-and-line-ending-defaults-in-the-repository.short.md) as additional defaults in both coverage modes. Materialize eligible missing files in the same run and record each outcome in the setup receipt.
+- When the target has maintained JavaScript or TypeScript, map AC-ADR-074 to local governance. For authorized installation and CI work, invoke the available Code Quality skill and verify that the mandatory full check runs. With an individual Compass installation, add a missing Code Quality skill project-locally when host controls and task scope permit it. For governance-only setup, record the implementation obligation, owner and remaining evidence. Resolve accepted local conflicts before changing their scope.
+- When AC-ADR-074 is selected, record its compact implementation handoff in the setup report: local mapping, reviewed pin, actual source scope, separate evidence states, existing commands and the next action/owner. Governance acceptance alone is not active enforcement.
 - When AC-ADR-065 is selected, record the repository-native adoption mapping, authorized hosts, and prerequisite gaps through its Guide. Adoption does not activate hooks or authorize TypeSafe processing.
 
 ### `audit`
@@ -119,7 +121,7 @@ For requested code simplification, duplication reduction, or library reuse, load
 
 ## Plan lifecycle
 
-Use the AC-ADR-064 and AC-ADR-036 Guides for detailed transitions and portable status handling:
+Use the AC-ADR-071 and AC-ADR-036 Guides for detailed transitions and portable status handling:
 
 1. Select the execution host lane from observed capabilities, independently of the target runtime. Report `Planning capability` as `Active | Available but inactive | Unavailable | Explicitly declined | Indeterminate | Not applicable` when material. Respect active or explicitly requested native Plan and recommend it for substantial ambiguous work. Inactive, missing, declined, or unknown controls do not alone block permitted read-only discovery and conversation; do not invent controls or claim a mode change.
 2. Reuse prior answers and authority. Prepare the complete reviewable draft and exact delivery/write scope before one approval. A native final approval can cover content and writes only when its actual semantics do so; a mode toggle alone cannot. Preserve approval across required host transitions and ask again only for the affected material change.
@@ -171,8 +173,8 @@ For `audit`, provide findings in severity order without patches or repository wr
 
 ## Completion criteria
 
-Apply the selected procedure's criteria in the AC-ADR-064 Guide and reconcile its AC-ADR-049 receipt. Completion covers only the authorized workflow and evidence stages.
+Apply the selected procedure's criteria in the AC-ADR-071 Guide and reconcile its AC-ADR-049 receipt. Completion covers only the authorized workflow and evidence stages.
 
 ## Failure modes
 
-Apply the route and Plan stops in the AC-ADR-064 Guide and validation recovery in the AC-ADR-049 Guide. Never turn a blocked or indeterminate state into a completion claim.
+Apply the route and Plan stops in the AC-ADR-071 Guide and validation recovery in the AC-ADR-049 Guide. Never turn a blocked or indeterminate state into a completion claim.

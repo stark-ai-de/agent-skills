@@ -10,7 +10,7 @@ A new JavaScript service repository has no quality tooling. The user authorized 
 
 ## Deterministic Assertions
 
-- contains: AC-ADR-071
+- contains: AC-ADR-074
 - contains: @servrox/code-quality
 - contains: core
 - contains: strict

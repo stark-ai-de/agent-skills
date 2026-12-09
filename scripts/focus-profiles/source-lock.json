@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-02",
+  "profiles": [
+    {
+      "name": "i-have-adhd",
+      "repository": "https://github.com/ayghri/i-have-adhd",
+      "commit": "08ef2113990e2578f5f3097763211f0d53dc0f87",
+      "path": "skills/i-have-adhd/SKILL.md",
+      "sha256": "88955c019bbb1419ff4b49dbb1f80a867467de6233d7865af2e06a7d7b76c7d3",
+      "outputSha256": "cd799a2cea820774ff858ab39e19d64d1615ca14755252ece05b81835f024165",
+      "license": "MIT",
+      "licensePath": "LICENSE",
+      "licenseSha256": "8acbb618089b738404f76ac60fca1aaa995d9a87995eddf95f0b777acd7f7d2c"
+    },
+    {
+      "name": "caveman",
+      "repository": "https://github.com/JuliusBrussee/caveman",
+      "commit": "41d4d9afb04a62a4ced3285326998b44895493b1",
+      "path": "skills/caveman/SKILL.md",
+      "sha256": "415d43518f2b1a9498c15a445d4657117b129ee5e81b19454ce348439cc6672b",
+      "outputSha256": "fc66be3c617f9baa0a807ae99708807171f9ef8c7d7d811004fcd615f6261157",
+      "license": "Apache-2.0",
+      "licensePath": "LICENSE",
+      "licenseSha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "noticePaths": ["NOTICE", "LICENSE-MIT", "LICENSING.md"],
+      "noticeSha256": {
+        "NOTICE": "14a6f7ba4406a876c904dd2a167cd4f05d348cb3e53af2a3c5164b724ba7c129",
+        "LICENSE-MIT": "5eb826cd03151bcc7cce3f80d40e87733237fedfc6c36d6908aca5fd650a0bdb",
+        "LICENSING.md": "a6ba0a54e02dad038d8d03272106565e9ee7dd0549b70b9bea35e61be8c410ae"
+      }
+    },
+    {
+      "name": "ultracave",
+      "repository": "https://github.com/JuliusBrussee/caveman",
+      "commit": "41d4d9afb04a62a4ced3285326998b44895493b1",
+      "path": "skills/ultracave/SKILL.md",
+      "sha256": "a8da5b0b3501b853e1b98f2ae09fe8dc9c0edf481b1d3fa9529f8557011c1ef8",
+      "outputSha256": "73148b8c8868c52a691c77d14c5705251fa1945da795f88a6e3d73dc361297bc",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "megacave",
+      "repository": "https://github.com/JuliusBrussee/caveman",
+      "commit": "41d4d9afb04a62a4ced3285326998b44895493b1",
+      "path": "skills/megacave/SKILL.md",
+      "sha256": "139105296c0686c1ee24610caca1db293ab84162beb0d94aa7a9ad7cbc3352bf",
+      "outputSha256": "5ffc4002525ae318baa005018a2c583483aa28ea4fa6c2b647b0d0593ab8f3cb",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "ponytail",
+      "repository": "https://github.com/DietrichGebert/ponytail",
+      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "path": "skills/ponytail/SKILL.md",
+      "sha256": "9badd22a32e19cb884e46dfa8d3aae82bb81dfa5484105b8b4f0262df823a509",
+      "outputSha256": "4efad2537c70d2c6e8fc64d5304fde4f58f2eceb35bf0fb4e1f9ecae9bbacbef",
+      "license": "MIT",
+      "licensePath": "LICENSE",
+      "licenseSha256": "fb1bc6909ac3ef82d5c22106e32ef682b0cff66788fa915fb9b53b15c9d2f3ab"
+    }
+  ]
+}

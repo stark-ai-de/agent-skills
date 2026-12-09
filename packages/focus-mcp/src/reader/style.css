@@ -1,0 +1,151 @@
+:root {
+  color-scheme: light dark;
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+  --accent: #339cff;
+  --surface: light-dark(#f3f3f3, #181818);
+  --reader-border: light-dark(#dfdfdf, #393939);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: CanvasText;
+  background: Canvas;
+}
+main {
+  max-width: 62rem;
+  margin: auto;
+  padding: 1rem;
+}
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+h1 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+#status {
+  min-height: 1.5rem;
+  margin: 0;
+}
+fieldset,
+details,
+.controls,
+.actions {
+  margin-block: 0.75rem;
+}
+.view-toggle {
+  border: 0;
+  padding: 0;
+  display: flex;
+  gap: 1rem;
+}
+.controls,
+.actions {
+  display: flex;
+  align-items: end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.controls label {
+  display: grid;
+  gap: 0.25rem;
+}
+input,
+textarea,
+button {
+  font: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin-block: 0.35rem;
+  padding: 0.6rem;
+}
+#preview {
+  min-height: 8rem;
+  overflow-wrap: anywhere;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, CanvasText 25%, Canvas);
+  border-radius: 0.65rem;
+  background: var(--surface);
+}
+#preview pre {
+  overflow: auto;
+}
+#preview table {
+  border-collapse: collapse;
+  display: block;
+  overflow: auto;
+}
+#preview th,
+#preview td {
+  border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas);
+  padding: 0.35rem;
+}
+.image-alt,
+.raw-html {
+  opacity: 0.8;
+  font-style: italic;
+}
+button:disabled,
+input:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 34rem) {
+  .controls,
+  .actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .controls label,
+  button {
+    width: 100%;
+  }
+}
+
+main {
+  max-width: 46rem;
+}
+.view-toggle {
+  width: fit-content;
+  gap: 0;
+  padding: 4px;
+  border-radius: 999px;
+  background: light-dark(#ededed, #303030);
+}
+.view-toggle label {
+  position: relative;
+  padding: 5px 13px;
+  border-radius: 999px;
+}
+.view-toggle label:has(:checked) {
+  background: light-dark(#ffffff, #414141);
+}
+.view-toggle input {
+  position: absolute;
+  opacity: 0;
+}
+.view-toggle label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+#preview,
+textarea,
+#minimum {
+  border: 1px solid var(--reader-border);
+  border-radius: 12px;
+}
+[hidden] {
+  display: none !important;
+}

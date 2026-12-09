@@ -13,7 +13,7 @@ Adoptable: false
 Variant: Guide
 Canonical variant: Long
 Supersedes: AC-ADR-040
-Superseded by: AC-ADR-072
+Superseded by: AC-ADR-075
 Guide verified: 2026-11-28
 Gist: Retain independent public-skill stack choices and require the shared quality policy on applicable source.
 

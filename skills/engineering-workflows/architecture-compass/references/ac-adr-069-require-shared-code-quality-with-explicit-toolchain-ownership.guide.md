@@ -13,7 +13,7 @@ Adoptable: false
 Variant: Guide
 Canonical variant: Long
 Supersedes: AC-ADR-013
-Superseded by: AC-ADR-071
+Superseded by: AC-ADR-074
 Guide verified: 2026-11-28
 Gist: Require shared quality presets while retaining explicit consumer ownership, compatibility exceptions and measured migration.
 
@@ -23,9 +23,9 @@ Variants: [Short](ac-adr-069-require-shared-code-quality-with-explicit-toolchain
 
 This guide is non-normative. Read Long for obligations; use this sequence within the selected workflow and existing target authority.
 
-Contents: [Applicability](#applicability-and-local-mapping) · [Installation](#install-the-reviewed-package) · [Configuration](#configure-one-policy-owner) · [Ownership](#shared-policy-and-consumer-extensions) · [Migration](#qualify-compatibility-and-migrate-existing-debt) · [Toolchain](#typescript-package-runtime-and-build-ownership) · [Proof](#proof-and-update-checklist).
+Contents: [Applicability](#applicability-and-local-mapping) · [Installation](#install-the-reviewed-package) · [Configuration](#configure-one-policy-owner) · [Ownership](#shared-policy-and-consumer-extensions) · [Shared commands](#use-the-shared-quality-commands) · [Migration](#qualify-compatibility-and-migrate-existing-debt) · [Toolchain](#typescript-package-runtime-and-build-ownership) · [Proof](#proof-and-update-checklist) · [Editor integration](#editor-integration).
 
-This superseded guide records the earlier preset-only integration. For current setup, repair, updates and daily commands, follow [the AC-ADR-071 Guide](ac-adr-071-run-shared-quality-through-the-package-and-adoption-skill.guide.md), which routes adoption through the Code Quality skill. Record the resulting implementation handoff in the existing setup report; do not create another evidence ledger.
+This superseded guide records the earlier preset-only integration. For current setup, repair, updates and daily commands, follow [the AC-ADR-074 Guide](ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill.guide.md), which routes adoption through the Code Quality skill. Record the resulting implementation handoff in the existing setup report; do not create another evidence ledger.
 
 ### Applicability and local mapping
 
@@ -130,6 +130,12 @@ These optional analyses are selected from repository evidence; their package exp
 
 The reviewed modularity defaults are eight top-level functions, five explicit ESM exports or CommonJS object properties, and 300 physical lines per file (500 for test/spec files). They are team policy and syntax-based signals, not proof of cohesion. Change a reusable threshold or fix a missed syntax case upstream with failing/passing fixtures and the package's verification gate. Keep a deliberate package entrypoint exception local and exact, preserving unrelated function/file limits. Adopt the resulting published npm version and lockfile only after consumer fixtures prove the rule executes and each exception stays bounded.
 
+### Use the shared quality commands
+
+With a reviewed release or commit whose CLI help documents the built-in `--scope all`, use the maintained-source workflow in the [Code Quality skill](https://github.com/stark-ai-de/agent-skills/tree/main/skills/engineering-workflows/code-quality#daily-commands). The package owns the standard commands and the fallback scope. Each consumer owns its maintained lint and format roots, native exclusions and custom scopes. A configured `scopes.all` takes precedence.
+
+Use unscoped `quality:check` for the full suite and required CI. Named scopes, explicit paths and changed-file checks cover lint and formatting only, including `--scope all`. Run `quality:fix` explicitly for authorized lint and format fixes, then rerun the full check. Reconcile script collisions and callers before applying the preview, preserving required wrapper checks. Keep a required manifest pin when wiring the script, and use only commands and tool versions supported by that pin. The Git pin in the installation example above belongs to the legacy workflow.
+
 ### Qualify compatibility and migrate existing debt
 
 Before Oxc adoption, inventory current rules, parsers, plugins, processors, resolvers, formatting, inline suppressions, editors and CI exit behavior. Preserve their required coverage. Record an existing/current owner, required capability, evidenced gap, chosen shared policy, exact exception if needed, local ADR impact and focused proof. A technically unsupported file remains covered by its current owner or explicitly unqualified; a green empty scan is not evidence.
@@ -154,6 +160,7 @@ Use the target's `packageManager`, workspace membership and one lockfile. In an 
 
 - Resolve npm `latest` during the authorized update, inspect the selected stable release's packed/installed exports and publication source, and verify exact version/peer pins, one frozen lockfile and no implicit runtime installation.
 - Run actual lint/format commands over all declared maintained source boundaries, compiler checks, framework/build checks and applicable behavior tests.
+- In a disposable consumer, run the generated `quality:fix` and a focused fix. Verify the changed files against the declared roots and native ignores.
 - Exercise a real forbidden source example and an allowed example; for migrations also prove new findings, increasing metrics, malformed reports and process failures reject through the wrapper.
 - Verify compatibility exceptions, generated/vendor exclusions, entrypoints and framework scopes explicitly.
 - Record local and hosted CI evidence separately with exact candidate, commands, source scope, tool/config/lockfile identity and limitations.
@@ -171,3 +178,7 @@ Use the target's `packageManager`, workspace membership and one lockfile. In an 
 - [npm package-version immutability](https://docs.npmjs.com/policies/unpublish/)
 - [Oxc configuration](https://oxc.rs/docs/guide/usage/linter/config.html)
 - [pnpm frozen installs](https://pnpm.io/cli/install)
+
+## Editor integration
+
+The [editing-default ADR](ac-adr-072-own-shared-editing-defaults-in-the-repository.short.md) supplies the generic workspace files through the [Setup procedure](ac-adr-071-run-repository-bootstrap-during-setup.guide.md#setup-procedure). If shared JavaScript or TypeScript quality integration is authorized, verify which formatter owns each language and which config the consumer actually loads. With Oxfmt adopted, recommend the Oxc extension and select it only for the confirmed language scopes. Preserve existing workspace settings and save actions unless an authorized change resolves their ownership. An extension recommendation or editor setting does not prove that the local formatter or required CI gate ran.

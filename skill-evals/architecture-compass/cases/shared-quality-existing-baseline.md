@@ -10,7 +10,7 @@ An established TypeScript repository has an accepted shared-quality adoption and
 
 ## Deterministic Assertions
 
-- contains: AC-ADR-071
+- contains: AC-ADR-074
 - contains: correctness
 - contains: numeric
 - contains: regression

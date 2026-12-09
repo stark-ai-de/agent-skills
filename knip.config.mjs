@@ -9,6 +9,7 @@ export default {
       entry: [
         // Direct CLI entrypoints launched by publishing workflows or qualification scripts.
         "scripts/catalog/validate-skills.mjs",
+        "scripts/focus-profiles/build.mjs",
         "scripts/plugin/validate-{bundles,network-endpoints,plugin-evals,release-descriptor}.mjs",
         "scripts/release/{prepare-release-subjects,resolve-release-tag}.mjs",
         "scripts/repo/validate-scripts.mjs",
@@ -36,6 +37,29 @@ export default {
       ],
     },
     site: { entry: ["scripts/*.mjs"], project: ["src/**/*", "scripts/*.mjs", "*.config.mjs"] },
+    "packages/bionic-reading": {
+      entry: ["src/index.ts", "src/pi.ts", "src/cli.ts", "scripts/*.mjs", "test/*.test.{ts,mjs}"],
+      project: ["{src,scripts,test}/**/*.{ts,mjs}"],
+      // Only the Pi extension imports its host; the formatter and CLI keep that peer optional.
+      ignoreDependencies: ["@earendil-works/pi-coding-agent"],
+    },
+    "packages/focus-mcp": {
+      entry: [
+        "api/*.ts",
+        "src/index.ts",
+        "src/server.ts",
+        "src/format-worker.ts",
+        "src/reader/app.ts",
+        "src/reader/style.css",
+        "scripts/*.mjs",
+        "test/*.test.ts",
+      ],
+      project: ["{api,src,scripts,test}/**/*.{ts,mjs,css}"],
+      // The API shims load the TypeScript service after compilation.
+      paths: { "../dist/http.js": ["./src/http.ts"] },
+      // Deployment installs its separately pinned native CLI through install-vercel-cli.sh.
+      ignoreBinaries: ["vercel"],
+    },
     "packages/openai-ads-mcp": {
       entry: ["api/*.mjs", "test/*.test.mjs"],
       // Build copies src/vercel.mjs to the dist entry resolved by the API shim.

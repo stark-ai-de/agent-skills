@@ -8,33 +8,11 @@ import {
   runtimeAlignmentErrors,
 } from "../lib/runtime-selection.mjs";
 
+import { nodeAutomationOwners, productRootCommands } from "./runtime-command-owners.mjs";
+
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const errors = [];
 const nativeRootScripts = new Set(["format", "format:check", "lint", "lint:fix"]);
-const adsRootCommands = new Map([
-  [
-    "validate:ads-mcp",
-    {
-      command: "node --test packages/openai-ads-mcp/test/*.test.mjs",
-      surface: "package:root:ads-mcp-node",
-    },
-  ],
-  [
-    "validate:ads-plugin",
-    {
-      command:
-        "node scripts/plugin/validate-ads-plugin.mjs && node --test scripts/validation/test-ads-plugin.mjs",
-      surface: "package:root:ads-plugin-node",
-    },
-  ],
-  [
-    "package:ads-plugin",
-    {
-      command: "node scripts/plugin/package-ads-plugin.mjs",
-      surface: "package:root:ads-plugin-node",
-    },
-  ],
-]);
 const internalNodeOwners = new Map([
   [
     "scripts/validation/architecture-compass/portless-guide.test.mjs",
@@ -66,22 +44,6 @@ const internalPythonOwners = new Map([
 ]);
 const explicitPythonSelector =
   /\b(?:spawnSync|spawn|execFileSync|execFile|run)\s*\(\s*["']python3?["']/s;
-const historicalAutomationOwners = new Map([
-  [
-    ".github/actions/post-release-subjects/action.yml",
-    {
-      surface: "ci:historical-tag:node",
-      requiredText: 'node "$RUNNER_TEMP/post-release-contract/scripts/release/',
-    },
-  ],
-  [
-    ".github/workflows/post-release-evidence.yml",
-    {
-      surface: "ci:historical-tag:node",
-      requiredText: "node scripts/release/",
-    },
-  ],
-]);
 const explicitNodeSelector =
   /\b(?:spawnSync|spawn|execFileSync|execFile|check|resolveCommandPath)\s*\(\s*["']node["']/s;
 const explicitAutomationNode = /\bnode[ \t]+(?=["'$./-]|[A-Za-z0-9_])/;
@@ -144,9 +106,9 @@ function discoverPackageScriptSurfaces(rootScripts, siteScripts) {
   const findings = [];
   const occurrences = [];
 
-  for (const [name, owner] of adsRootCommands) {
+  for (const [name, owner] of productRootCommands) {
     if (rootScripts[name] !== owner.command) {
-      findings.push(`${name}: Ads tooling must preserve its declared Node.js command`);
+      findings.push(`${name}: product tooling must preserve its declared command`);
     }
   }
 
@@ -172,8 +134,8 @@ function discoverPackageScriptSurfaces(rootScripts, siteScripts) {
     let surface;
     if (/^(?:oxfmt|oxlint)\b/.test(command)) {
       surface = "package:root:native-oxc";
-    } else if (adsRootCommands.get(name)?.command === command) {
-      surface = adsRootCommands.get(name).surface;
+    } else if (productRootCommands.get(name)?.command === command) {
+      surface = productRootCommands.get(name).surface;
     } else if (name === "validate:memory-curators" && /^node\b/.test(command)) {
       surface = "package:root:validate-memory-curators";
     } else if (name === "validate:karakeep:python" && /^python3 -B -m unittest\b/.test(command)) {
@@ -238,14 +200,14 @@ function discoverAutomationSurfaces(sources) {
   const occurrences = [];
   const discoveredPaths = new Set(sources.map(({ relativePath }) => relativePath));
 
-  for (const [relativePath, owner] of historicalAutomationOwners) {
+  for (const [relativePath, owner] of nodeAutomationOwners) {
     if (!discoveredPaths.has(relativePath)) {
-      findings.push(`${relativePath}: historical runtime owner is missing`);
+      findings.push(`${relativePath}: declared runtime owner is missing`);
       continue;
     }
     const source = sources.find((candidate) => candidate.relativePath === relativePath);
     if (!source.text.includes(owner.requiredText)) {
-      findings.push(`${relativePath}: historical Node.js contract drifted`);
+      findings.push(`${relativePath}: declared Node.js contract drifted`);
     }
   }
 
@@ -256,18 +218,18 @@ function discoverAutomationSurfaces(sources) {
       occurrences.push({ source: relativePath, surface: "ci:ssh:node", runtime: "node" });
       continue;
     }
-    const historicalOwner = historicalAutomationOwners.get(relativePath);
+    const nodeOwner = nodeAutomationOwners.get(relativePath);
     const hasExplicitNode = explicitAutomationNode.test(text);
     const hasBunCommand = /\bbun[ \t]+(?:--bun|exec)\b/.test(text);
     const hasPnpmExecution = /\bpnpm[ \t]+(?:run|--filter)\b/.test(text);
 
-    if (historicalOwner) {
+    if (nodeOwner) {
       if (!hasExplicitNode) {
-        findings.push(`${relativePath}: historical Node.js owner must select Node explicitly`);
+        findings.push(`${relativePath}: declared Node.js owner must select Node explicitly`);
       } else {
         occurrences.push({
           source: relativePath,
-          surface: historicalOwner.surface,
+          surface: nodeOwner.surface,
           runtime: "node",
         });
       }
@@ -357,13 +319,13 @@ function winnerContradictionErrors(boundary) {
 
 function negativeFixtureErrors() {
   const findings = [];
-  for (const name of adsRootCommands.keys()) {
+  for (const name of productRootCommands.keys()) {
     const changed = discoverPackageScriptSurfaces(
       { ...packageJson.scripts, [name]: "bun --bun scripts/catalog/validate-skills.mjs" },
       sitePackageJson.scripts,
     );
     if (!changed.errors.some((error) => error.startsWith(`${name}:`))) {
-      findings.push(`${name}: changing the Ads runtime or dropping its owning command must fail`);
+      findings.push(`${name}: changing the owning command must fail`);
     }
   }
   const allFailBoundary = {
@@ -660,8 +622,8 @@ requireCondition(
   "Draw.io explicit Node.js ownership must be discovered exactly once",
 );
 requireCondition(
-  requiredSurfaces.size === 25,
-  `current runtime-selection inventory must discover 25 surfaces, found ${requiredSurfaces.size}`,
+  requiredSurfaces.size === 27,
+  `current runtime-selection inventory must discover 27 surfaces, found ${requiredSurfaces.size}`,
 );
 requireCondition(
   seenSurfaces.size === requiredSurfaces.size &&
@@ -669,8 +631,8 @@ requireCondition(
   "matrix surfaces must equal the complete current runtime-selection inventory",
 );
 requireCondition(
-  matrix.boundaries?.length === 24,
-  `current runtime evidence matrix must define 24 boundaries, found ${matrix.boundaries?.length ?? 0}`,
+  matrix.boundaries?.length === 25,
+  `current runtime evidence matrix must define 25 boundaries, found ${matrix.boundaries?.length ?? 0}`,
 );
 errors.push(...runtimeAlignmentErrors(matrix.boundaries ?? [], surfaceOccurrences));
 errors.push(...negativeFixtureErrors());

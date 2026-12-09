@@ -72,9 +72,9 @@ const assertOverrides = (config) => {
     exportRestrictions.length - 1,
     "Requalify the facade adaptation after an upstream change",
   );
-  assert.equal(config.overrides.length, 4);
+  assert.equal(config.overrides.length, 5);
   assert.deepEqual(config.overrides[0], {
-    files: ["site/src/**/*.{js,jsx,ts,tsx}"],
+    files: ["site/src/**/*.{js,jsx,ts,tsx}", "packages/focus-mcp/src/reader/**/*.ts"],
     env: { browser: true },
   });
   assert.deepEqual(config.overrides[1], {
@@ -84,7 +84,16 @@ const assertOverrides = (config) => {
     env: { browser: true },
   });
   assert.deepEqual(config.overrides[2], {
-    files: ["scripts/lib/animated-image.mjs"],
+    files: ["packages/focus-mcp/src/index.ts", "packages/focus-mcp/src/contracts.ts"],
+    rules: { "oxc/no-barrel-file": "off" },
+  });
+  assert.deepEqual(config.overrides[3], {
+    files: [
+      "scripts/lib/animated-image.mjs",
+      "scripts/lib/visual-assertions.mjs",
+      "packages/focus-mcp/src/index.ts",
+      "packages/focus-mcp/src/contracts.ts",
+    ],
     rules: {
       "eslint-js/no-restricted-syntax": ["error", ...functionRestrictions, ...countedExports],
     },
@@ -96,6 +105,8 @@ const assertTypeCoverage = (override, gate) => {
   assert.deepEqual(override.excludeFiles, [
     "site/src/**",
     "docs/listing/openai/review-video/src/**",
+    "packages/bionic-reading/src/**",
+    "packages/focus-mcp/src/**",
   ]);
   assert.deepEqual(Object.keys(override.rules).toSorted(), [...typeRules].toSorted());
   assert.deepEqual(new Set(Object.values(override.rules)), new Set(["off"]));
@@ -114,6 +125,10 @@ const assertCommands = (manifest, workflow) => {
       .filter(([name]) => name.startsWith("quality:"))
       .toSorted(),
     [
+      [
+        "quality:architecture:focus",
+        "depcruise --config .dependency-cruiser.mjs --ts-config packages/focus-mcp/tsconfig.json --no-ignore-known --no-cache --output-type err packages/focus-mcp/src",
+      ],
       [
         "quality:architecture:site",
         "depcruise --config .dependency-cruiser.mjs --ts-config site/tsconfig.json --no-ignore-known --no-cache --output-type err site/src",
@@ -155,7 +170,7 @@ export const assertConsumerContract = (subject) => {
   assertDependency(subject.manifest, subject.lock);
   assertPresets(subject.lint);
   assertOverrides(subject.lint);
-  assertTypeCoverage(subject.lint.overrides[3], subject.quality.lint);
+  assertTypeCoverage(subject.lint.overrides[4], subject.quality.lint);
   assertCommands(subject.manifest, subject.workflow);
   assert.deepEqual(subject.format, {
     ...sharedFormat,
@@ -194,5 +209,6 @@ export const assertConsumerContract = (subject) => {
     "lint",
     "quality:lint:types",
     "quality:architecture:site",
+    "quality:architecture:focus",
   ]);
 };

@@ -13,7 +13,7 @@ const references = `${skill}/references`;
 const predecessor =
   "ac-adr-013-own-language-package-build-lint-and-supply-chain-tooling-explicitly";
 
-const successor = "ac-adr-071-run-shared-quality-through-the-package-and-adoption-skill";
+const successor = "ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill";
 const qualitySkill = "skills/engineering-workflows/code-quality/SKILL.md";
 const guide = `${references}/${successor}.guide.md`;
 
@@ -76,7 +76,7 @@ test("historical discretionary policy remains immutable after succession", () =>
 test("active adoption cannot restore a superseded provider", () => {
   rejects(
     `${skill}/assets/setup-report-template.md`,
-    (text) => text.replace(/\| AC-ADR-071\s*\|/u, "| AC-ADR-013 |"),
+    (text) => text.replace(/\| AC-ADR-074\s*\|/u, "| AC-ADR-013 |"),
     /setup adoption matrix contains ineligible AC-ADR-013/u,
   );
 });

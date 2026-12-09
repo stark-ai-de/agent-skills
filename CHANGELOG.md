@@ -12,6 +12,21 @@
 
 ### Removed
 
+## 0.38.0 (2026-12-03)
+
+## What's Changed
+* fix(openai): align plugin packaging and publication guidance by @servrox in https://github.com/stark-ai-de/agent-skills/pull/191
+* docs: capture output-defaults design checkpoint by @servrox in https://github.com/stark-ai-de/agent-skills/pull/193
+* docs: audit existing checks during code-quality adoption by @servrox in https://github.com/stark-ai-de/agent-skills/pull/215
+* docs: qualify shared code-quality workflows against selected releases by @servrox in https://github.com/stark-ai-de/agent-skills/pull/217
+* feat: implement adaptive Focus, Bionic Reading and Reader MCP by @servrox in https://github.com/stark-ai-de/agent-skills/pull/219
+* docs: specify adaptive Focus routing with Reader and MCP in v1 by @servrox in https://github.com/stark-ai-de/agent-skills/pull/218
+* feat: bootstrap repository defaults and reconcile quality scripts by @servrox in https://github.com/stark-ai-de/agent-skills/pull/221
+* Document the default code-quality fix scope by @servrox in https://github.com/stark-ai-de/agent-skills/pull/222
+
+
+**Full Changelog**: https://github.com/stark-ai-de/agent-skills/compare/v0.37.0...v0.38.0
+
 ## 0.37.0 (2026-11-29)
 
 ## What's Changed

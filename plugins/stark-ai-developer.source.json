@@ -60,7 +60,7 @@
     "openaiPlugin": "stark-ai-developer-tools"
   },
   "pluginId": "stark-ai-developer",
-  "version": "1.25.0",
+  "version": "1.26.0",
   "listingId": "stark-ai-developer",
   "submissionType": "skills-only",
   "publicListingStrategy": "single-plugin-bundled-skills",
