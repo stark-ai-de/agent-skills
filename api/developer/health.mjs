@@ -4,6 +4,7 @@ export default {
   fetch(request) {
     const url = new URL(request.url);
     url.pathname = "/health";
+
     return handler(new Request(url, request));
   },
 };

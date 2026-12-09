@@ -1,0 +1,11 @@
+{
+  "extends": "../../packages/focus-mcp/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "allowImportingTsExtensions": true,
+    "rootDir": "../.."
+  },
+  "include": ["./*.ts"]
+}

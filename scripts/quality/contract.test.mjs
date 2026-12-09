@@ -14,6 +14,7 @@ const actual = readConsumerContract();
 
 const firstPartyRoots = [
   ".github",
+  "api",
   "docs/listing/openai/review-video",
   "scripts",
   "packages",

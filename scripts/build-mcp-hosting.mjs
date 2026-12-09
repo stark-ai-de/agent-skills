@@ -1,9 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 
 const env = { ...process.env };
 
 delete env.OPENAI_APPS_CHALLENGE;
+
+delete env.FOCUS_OPENAI_APPS_CHALLENGE;
+
+delete env.DEVELOPER_OPENAI_APPS_CHALLENGE;
 
 for (const [name, command] of [
   ["@stark-ai-de/bionic-reading", "build"],
@@ -14,6 +18,9 @@ for (const [name, command] of [
 }
 
 const output = "dist/mcp-hosting";
+
+// Every deployable file must come from this build's explicit public asset list.
+rmSync(output, { recursive: true, force: true });
 
 mkdirSync(`${output}/review/developer-tools/v1`, { recursive: true });
 

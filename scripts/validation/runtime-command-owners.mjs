@@ -1,5 +1,13 @@
 export const productRootCommands = new Map([
   [
+    "validate:mcp-hosting",
+    {
+      command:
+        "node scripts/validation/mcp-hosting/build.mjs && node --test scripts/validation/mcp-hosting/*.test.mjs",
+      surface: "package:root:focus-node",
+    },
+  ],
+  [
     "package:focus-plugin",
     { command: "node scripts/plugin/package-focus-plugin.mjs", surface: "package:root:focus-node" },
   ],

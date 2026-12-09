@@ -27,7 +27,8 @@
         "pnpm run validate:focus-plugin",
         "pnpm run validate:focus-mcp",
         ".github/workflows/focus-validation.yml",
-        "skill-evals/stark-ai-focus/runs/2026-12-02-reader-browser.md"
+        "skill-evals/stark-ai-focus/runs/2026-12-02-reader-browser.md",
+        "pnpm run validate:mcp-hosting"
       ],
       "rationale": "The Reader deploys on Node 24. Node runs the artifact packager, qualification client and release preparation. pnpm orchestrates workspace builds and Bun runs the installer fixtures.",
       "fallbackOrder": ["node"],
