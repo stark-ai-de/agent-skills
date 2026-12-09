@@ -5,6 +5,7 @@ packages:
   - "packages/openai-ads-mcp"
   - "packages/bionic-reading"
   - "packages/focus-mcp"
+  - "packages/focus-explorer"
   - "scripts/release/forward-release-tool"
 overrides:
   vite: 8.3.6

@@ -1,0 +1,1 @@
+Follow the project-local UI SDK skill when installed. Read `node_modules/@ui-sdk/solid/docs/llms.txt` before using UI SDK. For new components, search `node_modules/@ui-sdk/solid/docs/core.md` by heading and read `node_modules/@ui-sdk/solid/docs/rendering.md`.
