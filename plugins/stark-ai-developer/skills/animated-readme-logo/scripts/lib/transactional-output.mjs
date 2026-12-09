@@ -33,7 +33,10 @@ const defaultOperations = Object.freeze({
 });
 
 const directoryChainSnapshot = function directoryChainSnapshot(operations, directory) {
-  return typeof operations.snapshotDirectoryChainSync === "function"
+  return Object.prototype.isPrototypeOf.call(
+    Function.prototype,
+    operations.snapshotDirectoryChainSync,
+  )
     ? operations.snapshotDirectoryChainSync(directory)
     : null;
 };
