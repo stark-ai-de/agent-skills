@@ -1,4 +1,4 @@
-import { fail } from "node:assert/strict";
+import { equal, fail } from "node:assert/strict";
 import {
   validateCodexAnalysisReport,
   validateGatewayInvocation,
@@ -256,9 +256,7 @@ const validateRolloutWorkspaceSeedingContract = function validateRolloutWorkspac
       "scripts/helper.mjs",
     ].find((file) => !seededFiles.has(file));
 
-    if (missingFile) {
-      fail(`rollout workspace seeding did not copy ${missingFile}: ${seed.stdout}`);
-    }
+    equal(missingFile, undefined, `rollout workspace seeding did not copy ${missingFile}: ${seed.stdout}`);
 
     for (const needle of [
       "./agents/ from the target skill package",
