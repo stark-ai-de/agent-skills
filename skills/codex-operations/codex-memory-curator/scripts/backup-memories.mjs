@@ -957,8 +957,8 @@ function createBackup(storage, prefix, storageLocatorRoot, mode, plan, repo) {
   const taskOwnedFiles = new Map();
   const directoryStack = [];
   try {
-    assertStorageCustody(storage, repo);
     testCheckpoint("before-backup-mkdtemp");
+    assertStorageCustody(storage, repo);
     const temporaryPath = fs.mkdtempSync(`./${prefix}.${timestamp()}.`);
     backupId = path.basename(temporaryPath);
     enterDirectory(backupId, {

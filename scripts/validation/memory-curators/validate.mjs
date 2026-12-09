@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
+import { runClaudeScannerContract } from "./scan-contract.mjs";
 
 import { recordOutput } from "./child-output.mjs";
 
@@ -980,28 +981,24 @@ async function runBackupContract(curator) {
         fail(`${scriptRelative}: post-manifest mutation must revoke manifest and scrub payload`);
       }
 
-      const rootIdentityFixture = makeFixture(temp, curator, "storage-root-identity-swap");
-      const rootIdentitySource = writeFixture(
-        path.join(rootIdentityFixture.repo, "selected.md"),
-        "trusted-root-identity\n",
-      );
+      const rootSwap = makeFixture(temp, curator, "storage-root-identity-swap");
+      const rootSource = writeFixture(path.join(rootSwap.repo, "selected.md"), "trusted\n");
       const rootIdentityResult = await runBackupAtCheckpoint(
         script,
-        curator.backupArgs(rootIdentityFixture, ["--include", rootIdentitySource]),
+        curator.backupArgs(rootSwap, ["--include", rootSource]),
         "before-backup-mkdtemp",
         () => {
-          fs.renameSync(
-            rootIdentityFixture.backupRoot,
-            `${rootIdentityFixture.backupRoot}.original`,
-          );
-          fs.mkdirSync(rootIdentityFixture.backupRoot, { recursive: true });
+          fs.renameSync(rootSwap.backupRoot, `${rootSwap.backupRoot}.original`);
+          fs.mkdirSync(rootSwap.backupRoot, { recursive: true });
         },
       );
       if (
         !rootIdentityResult.checkpointReached ||
         rootIdentityResult.mutationError ||
         rootIdentityResult.status === 0 ||
-        filesBelow(rootIdentityFixture.backupRoot).length !== 0
+        [rootSwap.backupRoot, `${rootSwap.backupRoot}.original`].some(
+          (location) => snapshotTree(location).length !== 0,
+        )
       ) {
         fail(`${scriptRelative}: directory-to-directory backup-root replacement must fail closed`);
       }
@@ -2334,7 +2331,7 @@ for (const curator of curators) {
       fail(`${curator.name}: missing plan lifecycle invariant ${marker}`);
   }
   const version = skill.match(/\n  version: "([^"]+)"/)?.[1];
-  const expectedVersion = { claude: "0.2.3", codex: "0.2.5", cursor: "0.2.2" }[curator.runtime];
+  const expectedVersion = { claude: "0.2.4", codex: "0.2.6", cursor: "0.2.3" }[curator.runtime];
   if (version !== expectedVersion) {
     fail(`${skillRelative}: expected version ${expectedVersion}; found ${version ?? "none"}`);
   }
@@ -2531,6 +2528,8 @@ for (const curator of curators) {
   if (curator.runtime === "claude") runClaudeCandidateContract(curator);
   await runBackupContract(curator);
 }
+
+runClaudeScannerContract();
 
 if (errors.length > 0) {
   console.error("Memory curator validation failed:");

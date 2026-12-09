@@ -1972,7 +1972,7 @@
       "byteLength": 15422,
       "mode": "0644",
       "path": "skills/codex-memory-curator/SKILL.md",
-      "sha256": "859a2099fcd6e1212051370202b56e78f17e45092cd8f5bb4aad83bd9e7fd0f7"
+      "sha256": "7fc71e40ab12b789081a7fd82546d92f58d85edf45d96e75cf2054fbd9cfe9f5"
     },
     {
       "byteLength": 575,
@@ -2050,7 +2050,7 @@
       "byteLength": 40317,
       "mode": "0644",
       "path": "skills/codex-memory-curator/scripts/backup-memories.mjs",
-      "sha256": "8bd850aa2033b2b8c4eb188bf23f818253144fd0ea13c249043bf79d523c39e8"
+      "sha256": "6dbaaa80640185c231310b57475485e024e435fca2becb15110c3a2e8e87180f"
     },
     {
       "byteLength": 4660,
@@ -3121,5 +3121,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "193848b41d272e96f27a749fb25689f8fee4dc10a9bf029c960aca81abf88864"
+  "treeHash": "04cd14376a95ffd79b1ce11c4bf48b3c2f1200f5aae7d5808a8fdd40fc33c67c"
 }

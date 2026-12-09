@@ -156,9 +156,27 @@ const assertCommands = (manifest, workflow) => {
   assert.equal(gate.env?.QUALITY_BASE_SHA, `\${{ github.event.pull_request.base.sha }}`);
 };
 
+const assertBuildPrerequisites = (manifest, workspace) => {
+  assert.equal(workspace.enablePrePostScripts, true);
+  const commands = ["check", "check:changed", "report", "fix", "baseline:prune", "lint:types"];
+
+  assert.deepEqual(
+    Object.entries(manifest.scripts)
+      .filter(([name]) => name.startsWith("prequality:"))
+      .toSorted(),
+    commands
+      .map((command) => [
+        `prequality:${command}`,
+        "pnpm --silent --filter @stark-ai-de/bionic-reading run build",
+      ])
+      .toSorted(),
+  );
+};
+
 export const readConsumerContract = () => ({
   manifest: JSON.parse(readFileSync("package.json", "utf-8")),
   lock: load(readFileSync("pnpm-lock.yaml", "utf-8")),
+  workspace: load(readFileSync("pnpm-workspace.yaml", "utf-8")),
   workflow: load(readFileSync(".github/workflows/validate.yml", "utf-8")),
   legacy: JSON.parse(readFileSync("oxlint.json", "utf-8")),
   lint,
@@ -172,6 +190,7 @@ export const assertConsumerContract = (subject) => {
   assertOverrides(subject.lint);
   assertTypeCoverage(subject.lint.overrides[4], subject.quality.lint);
   assertCommands(subject.manifest, subject.workflow);
+  assertBuildPrerequisites(subject.manifest, subject.workspace);
   assert.deepEqual(subject.format, {
     ...sharedFormat,
     trailingComma: "all",

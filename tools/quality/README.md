@@ -9,6 +9,8 @@ pnpm install --frozen-lockfile
 pnpm --dir docs/listing/openai/review-video install --frozen-lockfile
 ```
 
+Run the quality commands through pnpm. Their native pre-scripts rebuild `@stark-ai-de/bionic-reading` with its existing `build` script before full checks, reports, changed-file checks, fixes, lint-baseline pruning and the typed extension. Focus imports that package's public declarations from `dist/index.d.ts`, which a fresh frozen install does not create. A compilation failure stops the requested command. The prerequisite runs silently so `pnpm --silent run quality:report --json` remains valid JSON; source selections and options still reach the unchanged shared CLI. `enablePrePostScripts` is explicit in the workspace configuration. These root hooks do not alter dependency installation or its build allowlist.
+
 | Task                               | Command                                             |
 | ---------------------------------- | --------------------------------------------------- |
 | Verify package, scripts and scope  | `pnpm run quality:doctor`                           |

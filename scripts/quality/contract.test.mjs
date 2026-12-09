@@ -142,6 +142,28 @@ test("the aggregate, PR-base budget comparison and non-optional hosted gate cann
   assert.throws(() => assertConsumerContract({ ...actual, workflow }));
 });
 
+test("typed quality entrypoints retain their enabled workspace build prerequisites", () => {
+  for (const command of [
+    "check",
+    "check:changed",
+    "report",
+    "fix",
+    "baseline:prune",
+    "lint:types",
+  ]) {
+    const manifest = structuredClone(actual.manifest);
+    delete manifest.scripts[`prequality:${command}`];
+    assert.throws(() => assertConsumerContract({ ...actual, manifest }));
+  }
+
+  assert.throws(() =>
+    assertConsumerContract({
+      ...actual,
+      workspace: { ...actual.workspace, enablePrePostScripts: false },
+    }),
+  );
+});
+
 test("large committed baselines accept retained or reduced allowances and reject growth", () => {
   const previous = createBaseline(
     Array.from({ length: 12_000 }, (_, index) => ({
