@@ -21,11 +21,6 @@ const configuration = kind === "frontend" ? JSON.parse(proxyConfiguration) : nul
 
 let rewrite = configuration?.changeOrigin;
 
-const lookup = (_host, options, callback) =>
-  options.all
-    ? callback(null, [{ address: "127.0.0.1", family: 4 }])
-    : callback(null, "127.0.0.1", 4);
-
 const sockets = new Set();
 
 const headers = (request) => {
@@ -40,12 +35,13 @@ const headers = (request) => {
 
 const server = http.createServer((request, response) => {
   if (configuration) {
+    const target = new URL(request.url, configuration.target);
     const upstream = https.request(
-      new URL(request.url, configuration.target),
+      target,
       {
         method: request.method,
         headers: headers(request),
-        lookup,
+        hostname: "127.0.0.1",
       },
       (incoming) => {
         response.writeHead(incoming.statusCode, incoming.headers);
@@ -76,9 +72,10 @@ const forwardUpgrade = (request, socket, head) => {
     return;
   }
 
-  const upstream = https.request(new URL(request.url, configuration.target), {
+  const target = new URL(request.url, configuration.target);
+  const upstream = https.request(target, {
     headers: headers(request),
-    lookup,
+    hostname: "127.0.0.1",
   });
 
   upstream.on("upgrade", (incoming, remote, upstreamHead) => {

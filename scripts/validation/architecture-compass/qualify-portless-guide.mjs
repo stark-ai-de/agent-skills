@@ -34,11 +34,6 @@ const matchesService = (body, expected) => {
 
 const args = process.argv.slice(2);
 
-const lookup = (_host, options, callback) =>
-  options.all
-    ? callback(null, [{ address: "127.0.0.1", family: 4 }])
-    : callback(null, "127.0.0.1", 4);
-
 if (args.includes("--help")) {
   console.log(
     "qualify:portless-guide [--portless-bin EXISTING_EXECUTABLE]\nRequires Linux user/network namespaces, ip, Node 24.18+, openssl and existing Portless 0.15.8. No installation or host trust changes.",
@@ -162,10 +157,12 @@ if (parentNamespace) {
   const caPath = path.join(temporary, "ca.pem");
 
   const request = async function request(url, trusted = true) {
-    const probeRequest = https.get(url, {
+    const target = new URL(url);
+    const probeRequest = https.get(target, {
       ca: trusted ? fs.readFileSync(caPath) : [],
-      lookup,
+      hostname: "127.0.0.1",
       agent: false,
+      headers: { Host: target.host },
       timeout: 5000,
     });
 
@@ -246,11 +243,13 @@ if (parentNamespace) {
       }
     };
 
-    const client = https.request(url, {
+    const target = new URL(url);
+    const client = https.request(target, {
       ca: fs.readFileSync(caPath),
-      lookup,
+      hostname: "127.0.0.1",
       agent: false,
       headers: {
+        Host: target.host,
         Connection: "Upgrade",
         Upgrade: "websocket",
         "Sec-WebSocket-Version": "13",
