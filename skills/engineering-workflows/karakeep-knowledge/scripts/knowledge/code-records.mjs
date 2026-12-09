@@ -62,11 +62,7 @@ export const validateCodeGrant = function validateCodeGrant(p) {
 
 // Only repository-location evidence is retained, never URL credentials or query tokens.
 export const sanitizeCodeRemote = function sanitizeCodeRemote(value) {
-  if (!isString(value) || value.length > 4096 || /\s/u.test(value)) {
-    return null;
-  }
-
-  if (/^[A-Za-z]:[\\/]/u.test(value) || value.startsWith("ext::")) {
+  if (!isString(value) || value.length > 4096 || /\s|^(?:[A-Za-z]:[\\/]|ext::)/u.test(value)) {
     return null;
   }
 
@@ -76,7 +72,7 @@ export const sanitizeCodeRemote = function sanitizeCodeRemote(value) {
   try {
     const url = new URL(raw);
 
-    if (!["https:", "http:", "ssh:", "git:"].includes(url.protocol) || !url.hostname) {
+    if (![["https:", "http:", "ssh:", "git:"].includes(url.protocol), url.hostname].every(Boolean)) {
       return null;
     }
 
