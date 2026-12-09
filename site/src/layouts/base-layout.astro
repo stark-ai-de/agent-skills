@@ -445,6 +445,7 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
           const block = button.closest("[data-command-block]");
           const status = block?.querySelector("[data-copy-status]");
           const buttonLabel = button.querySelector("[data-copy-button-label]");
+
           if (status) {
             status.textContent = copied
               ? "Copied to clipboard."
@@ -594,7 +595,15 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
 
         setupNavigation();
 
-        const observeTracingSize = (scheduleMeasure) => {
+        const observeTracing = (schedulePaint, scheduleMeasure, forcedColorsMedia) => {
+          window.addEventListener("scroll", schedulePaint, { passive: true });
+
+          for (const event of ["resize", "orientationchange"]) {
+            window.addEventListener(event, scheduleMeasure, { passive: true });
+          }
+
+          forcedColorsMedia.addEventListener("change", scheduleMeasure);
+
           if ("ResizeObserver" in window) {
             const resizeObserver = new ResizeObserver(scheduleMeasure);
             resizeObserver.observe(layoutDocument.body);
@@ -605,6 +614,8 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
               resizeObserver.observe(element);
             }
           }
+
+          document.fonts?.ready.then(scheduleMeasure);
         };
 
         const measureHorizontal = (header) => {
@@ -841,17 +852,7 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
             window.requestAnimationFrame(measure);
           };
 
-          window.addEventListener("scroll", schedulePaint, { passive: true });
-
-          for (const event of ["resize", "orientationchange"]) {
-            window.addEventListener(event, scheduleMeasure, { passive: true });
-          }
-
-          forcedColorsMedia.addEventListener("change", scheduleMeasure);
-
-          observeTracingSize(scheduleMeasure);
-
-          document.fonts?.ready.then(scheduleMeasure);
+          observeTracing(schedulePaint, scheduleMeasure, forcedColorsMedia);
           measure();
         };
 
