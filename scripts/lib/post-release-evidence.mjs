@@ -52,6 +52,11 @@ export const releaseStateChangedAt = function releaseStateChangedAt(release, req
   return new Date(Math.max(...values)).toISOString();
 };
 
+const isEvidenceDispatch = (run, requireSuccess) =>
+  run?.event === "workflow_dispatch" &&
+  run.headBranch === "main" &&
+  (!requireSuccess || (run.status === "completed" && run.conclusion === "success"));
+
 export const selectPostReleaseEvidenceRun = function selectPostReleaseEvidenceRun(
   runs,
   tag,
@@ -68,10 +73,8 @@ export const selectPostReleaseEvidenceRun = function selectPostReleaseEvidenceRu
       .filter(
         (run) =>
           run?.displayTitle === title &&
-          run?.event === "workflow_dispatch" &&
-          run?.headBranch === "main" &&
-          timestamp(run?.createdAt) !== null &&
-          (!requireSuccess || (run.status === "completed" && run.conclusion === "success")),
+          isEvidenceDispatch(run, requireSuccess) &&
+          timestamp(run.createdAt) !== null,
       )
       .toSorted((left, right) => timestamp(right.createdAt) - timestamp(left.createdAt))[0] ?? null
   );
@@ -85,15 +88,6 @@ export const evidenceRunCoversRelease = function evidenceRunCoversRelease(
   const runCreatedAt = timestamp(run?.createdAt);
   const updatedAt = timestamp(releaseUpdatedAt);
 
-  if (
-    runCreatedAt === null ||
-    updatedAt === null ||
-    runCreatedAt <= updatedAt ||
-    run?.event !== "workflow_dispatch" ||
-    run?.headBranch !== "main"
-  ) {
-    return false;
-  }
-
-  return !requireSuccess || (run.status === "completed" && run.conclusion === "success");
+  return runCreatedAt !== null && updatedAt !== null &&
+    runCreatedAt > updatedAt && isEvidenceDispatch(run, requireSuccess);
 };

@@ -22,6 +22,7 @@ export const POST_RELEASE_CONTRACT_FILES = Object.freeze([
   "scripts/release/render-post-release-receipt.mjs",
   "scripts/lib/release-cli-arguments.mjs",
   "scripts/lib/release-subject.mjs",
+  "scripts/lib/release-validation-runs.mjs",
   "scripts/lib/release-subject-files.mjs",
   "scripts/lib/release-subject-preparation.mjs",
   "scripts/lib/release-subject-validation.mjs",
