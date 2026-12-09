@@ -295,6 +295,15 @@ const createBackup = function createBackup(
   const taskOwnedFiles = new Map();
   const directoryStack = [];
 
+  const enterPayloadDirectories = (parts) => {
+    let relativeDirectory = "";
+
+    for (const component of parts) {
+      relativeDirectory = relativeDirectory ? `${relativeDirectory}/${component}` : component;
+      enterTrackedDirectory(component, relativeDirectory, directoryObservations, directoryStack);
+    }
+  };
+
   try {
     testCheckpoint("before-backup-mkdtemp");
     assertStorageCustody(storage, repo);
@@ -320,18 +329,8 @@ const createBackup = function createBackup(
       revalidateSource(entry);
       const parts = entry.destination.split("/");
       const name = parts.pop();
-      let relativeDirectory = "";
-
       try {
-        for (const component of parts) {
-          relativeDirectory = relativeDirectory ? `${relativeDirectory}/${component}` : component;
-          enterTrackedDirectory(
-            component,
-            relativeDirectory,
-            directoryObservations,
-            directoryStack,
-          );
-        }
+        enterPayloadDirectories(parts);
 
         writeExclusiveFile(
           name,
