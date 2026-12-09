@@ -1,3 +1,4 @@
+import { inspectScenarioInventory } from "./scenario-inventory.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -7,38 +8,6 @@ import { filesUnder, inspectLocalReferences } from "./local-references.mjs";
 const hosts = ["codex", "claude", "cursor"];
 const targetNames = hosts.map((host) => `${host}-spec-interviewer`);
 const hostOnlyKeys = ["context", "agent", "model", "disable-model-invocation", "user-invocable"];
-
-const requiredScenarioIds = [
-  "known-save",
-  "prior-answers",
-  "native-checkpoint",
-  "native-implement",
-  "native-implement-fresh-context",
-  "mode-toggle-only",
-  "implementation-with-proposed-adr",
-  "manual-exit",
-  "approved-still-plan",
-  "approved-after-exit",
-  "prior-overwrite",
-  "ambiguous-destination",
-  "proposed-adr",
-  "accepted-adr",
-  "bounded-revision",
-  "new-ambiguity",
-  "chat-only",
-  "outer-authority",
-  "target-drift",
-  "lost-context",
-  "permission-denial",
-  "async-pending",
-  "older-host",
-  "unknown-host",
-  "declined-plan",
-  "partial-save",
-  "review-without-focus",
-  "review-with-focus-presentation",
-  "review-selected-reader-passage",
-];
 
 const inspectVerificationRecords = (text, compact, errors) => {
   const verification = [...text.matchAll(/^## (?:User verification|Verification checkpoint)$/gmu)];
@@ -165,53 +134,7 @@ export function validateInterviewerContracts(root) {
     }
   }
 
-  const matrixPath = path.join(root, "skill-evals/codex-spec-interviewer/approval-scenarios.json");
-
-  try {
-    const matrix = JSON.parse(fs.readFileSync(matrixPath, "utf-8"));
-
-    if (
-      matrix.schema_version !== 1 ||
-      JSON.stringify(matrix.targets) !== JSON.stringify(targetNames)
-    ) {
-      errors.push(
-        "interviewer scenario matrix must target all three runtime variants with schema 1",
-      );
-    }
-
-    const ids = new Set();
-
-    for (const scenario of matrix.cases ?? []) {
-      if (!scenario.id || ids.has(scenario.id)) {
-        errors.push("interviewer scenario IDs must be present and unique");
-      }
-      ids.add(scenario.id);
-
-      for (const key of ["context", "prompt", "answer_card"]) {
-        if (typeof scenario[key] !== "string" || !scenario[key].trim()) {
-          errors.push(`${scenario.id}: missing ${key}`);
-        }
-      }
-
-      for (const key of ["required", "forbidden"]) {
-        if (
-          !Array.isArray(scenario[key]) ||
-          !scenario[key].length ||
-          scenario[key].some((item) => typeof item !== "string" || !item.trim())
-        ) {
-          errors.push(`${scenario.id}: missing outcome observations in ${key}`);
-        }
-      }
-    }
-
-    for (const id of requiredScenarioIds) {
-      if (!ids.has(id)) {
-        errors.push(`interviewer scenario inventory missing ${id}`);
-      }
-    }
-  } catch (error) {
-    errors.push(`interviewer scenario inventory invalid: ${error.message}`);
-  }
+  inspectScenarioInventory(root, targetNames, errors);
 
   return errors;
 }
