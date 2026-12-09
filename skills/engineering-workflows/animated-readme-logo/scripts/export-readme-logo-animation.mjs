@@ -36,7 +36,7 @@ import {
 } from "./lib/export-recipe-limits.mjs";
 
 const recipeObject = function recipeObject(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
+  if (Object(value) !== value || Array.isArray(value)) {
     fail("INVALID_RECIPE", "recipe default export must be an object");
   }
 
@@ -63,7 +63,11 @@ const validateRecipe = function validateRecipe(recipeValue, root, recipePath) {
   const geometry = readFrameGeometry(recipe);
   const limits = readExportLimits(recipe);
 
-  if (typeof recipe.renderFrame !== "function") {
+  let renderFrame;
+
+  try {
+    renderFrame = Function.prototype.bind.call(recipe.renderFrame, recipe);
+  } catch {
     fail("INVALID_RECIPE", "recipe must export a renderFrame function");
   }
 
@@ -76,7 +80,7 @@ const validateRecipe = function validateRecipe(recipeValue, root, recipePath) {
     animatedOutputPath,
     ...geometry,
     ...limits,
-    renderFrame: recipe.renderFrame.bind(recipe),
+    renderFrame,
   };
 };
 

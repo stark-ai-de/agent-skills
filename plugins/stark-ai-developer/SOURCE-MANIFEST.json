@@ -255,10 +255,10 @@
       "sha256": "7a6ebe2b18af5bf55a5e77a0fc198ae506d303019f105392a04f7e54bf32d698"
     },
     {
-      "byteLength": 5878,
+      "byteLength": 5899,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/export-readme-logo-animation.mjs",
-      "sha256": "f205cfc33db91d26bf2a791528809a38b6a40e092a394588f5cdde201c05c9a8"
+      "sha256": "ca314790bc6ebb8a1591e04536447f25ca4d1ae27bae046f6df7add27b394ca1"
     },
     {
       "byteLength": 3901,
@@ -4263,5 +4263,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "6d8c7de73a40ed40244422d8ccae8afe9dfe59dc4affcc89258cb5543a81d4df"
+  "treeHash": "f3fc391fa4db8f5d3ce04824bb588ec4749f64e22ea12ae97eea5b519e9468e4"
 }
