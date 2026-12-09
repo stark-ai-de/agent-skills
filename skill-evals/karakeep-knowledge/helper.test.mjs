@@ -270,18 +270,11 @@ test("canonical and branch drafts stay separate; stale snapshots are rejected", 
   const repo = path.join(f.root, "repo");
   const remote = path.join(f.root, "remote.git");
 
-  await fs.mkdir(repo);
-  await exec("git", ["init", "--bare", "--initial-branch=main", remote]);
-  await exec("git", ["init", "--initial-branch=main", repo]);
-  const g = (...args) => exec("git", ["-C", repo, ...args]);
-  await g("config", "user.name", "Fixture");
-  await g("config", "user.email", "fixture@example.test");
-  await fs.writeFile(path.join(repo, "README.md"), "Canonical knowledge.");
-  await fs.writeFile(path.join(repo, "secret.txt"), "Excluded.");
-  await g("add", ".");
-  await g("commit", "-m", "Initial");
-  await g("remote", "add", "origin", remote);
-  await g("push", "origin", "main");
+  const g = await seedGitRemote(exec, remote, repo, {
+    "README.md": "Canonical knowledge.",
+    "secret.txt": "Excluded.",
+  });
+
   f.p.scope = "project";
   f.p.repo = { id: "example/repo", remote, branch: "main", include: ["README.md"], exclude: [] };
   f.p.revision = "2";
@@ -303,33 +296,35 @@ test("canonical and branch drafts stay separate; stale snapshots are rejected", 
   const second = await readJson(inspection);
   assert.notEqual(draft.key, second.source.documents.find((x) => x.channel === "draft").key);
 
-  const items = second.source.documents.map((d) => ({
-    kind: "document",
-    documentKey: d.key,
-    title: d.channel,
-    coverage: { contentHash: d.contentHash, allDirectReferencesReviewed: true },
-    references: [],
-  }));
+  await t.test("apply rejects a changed draft before writing", async () => {
+    const items = second.source.documents.map((d) => ({
+      kind: "document",
+      documentKey: d.key,
+      title: d.channel,
+      coverage: { contentHash: d.contentHash, allDirectReferencesReviewed: true },
+      references: [],
+    }));
 
-  await writeJson(path.join(f.run, "intent.json"), {
-    schemaVersion: 1,
-    inspectionId: second.id,
-    items,
+    await writeJson(path.join(f.run, "intent.json"), {
+      schemaVersion: 1,
+      inspectionId: second.id,
+      items,
+    });
+
+    const planned = await plan({
+      inspection,
+      intent: path.join(f.run, "intent.json"),
+      policy: f.policyFile,
+      out: path.join(f.run, "plan.json"),
+    });
+
+    await fs.writeFile(path.join(repo, "README.md"), "Changed while planning.");
+    await assert.rejects(
+      apply({ plan: planned.plan, policy: f.policyFile, expectPlan: planned.planHash }),
+      (e) => e.code === "needs_replan",
+    );
+    assert.equal(f.writes.length, 0);
   });
-
-  const planned = await plan({
-    inspection,
-    intent: path.join(f.run, "intent.json"),
-    policy: f.policyFile,
-    out: path.join(f.run, "plan.json"),
-  });
-
-  await fs.writeFile(path.join(repo, "README.md"), "Changed while planning.");
-  await assert.rejects(
-    apply({ plan: planned.plan, policy: f.policyFile, expectPlan: planned.planHash }),
-    (e) => e.code === "needs_replan",
-  );
-  assert.equal(f.writes.length, 0);
 });
 
 test("startup without configuration is a read-only needs_setup result; CLI validates options", async (t) => {
@@ -817,7 +812,7 @@ test("inherited Git selectors cannot mix same-remote checkout identity and bytes
   const b = path.join(f.root, "b");
   const remote = path.join(f.root, "remote.git");
 
-  const g = await seedGitRemote(exec, remote, a, "Canonical.");
+  const g = await seedGitRemote(exec, remote, a, { "README.md": "Canonical." });
   await exec("git", ["clone", remote, b]);
   await g("switch", "-c", "other");
   await fs.writeFile(path.join(a, "README.md"), "Other checkout.");
@@ -1013,7 +1008,7 @@ for (const remoteName of ["origin", "upstream"]) {
     const repo = path.join(f.root, "repo");
     const remote = path.join(f.root, "remote.git");
 
-    const g = await seedGitRemote(exec, remote, repo, "Project knowledge.");
+    const g = await seedGitRemote(exec, remote, repo, { "README.md": "Project knowledge." });
 
     if (remoteName !== "origin") {
       await g("remote", "rename", "origin", remoteName);

@@ -131,15 +131,17 @@ export const writeGreppyFixtureConfig = async ({ configFile, policyFile, compone
   });
 };
 
-export const seedGitRemote = async (exec, remote, repo, content) => {
+export const seedGitRemote = async (exec, remote, repo, files) => {
   await exec("git", ["init", "--bare", "--initial-branch=main", remote]);
   await exec("git", ["clone", remote, repo]);
   const git = (...args) => exec("git", ["-C", repo, ...args]);
 
   await git("config", "user.name", "Fixture");
   await git("config", "user.email", "fixture@example.test");
-  await fs.writeFile(path.join(repo, "README.md"), content);
-  await git("add", "README.md");
+  const entries = Object.entries(files);
+
+  await Promise.all(entries.map(([name, content]) => fs.writeFile(path.join(repo, name), content)));
+  await git("add", "--", ...Object.keys(files));
   await git("commit", "-m", "Initial");
   await git("push", "origin", "main");
 
