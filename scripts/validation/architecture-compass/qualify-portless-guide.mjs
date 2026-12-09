@@ -18,6 +18,19 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const script = import.meta.filename;
 const fixture = fileURLToPath(new URL("portless-runtime-fixture.mjs", import.meta.url));
+const matchesService = (body, expected) => {
+  if (!expected) {
+    return true;
+  }
+
+  try {
+    return JSON.parse(body).service === expected;
+  } catch {
+    // The owned route registry watcher may not have caught up.
+    return false;
+  }
+};
+
 const args = process.argv.slice(2);
 
 const lookup = (_host, options, callback) =>
@@ -174,18 +187,8 @@ if (parentNamespace) {
     for (let attempt = 0; attempt < 50; attempt += 1) {
       observed = await request(url);
 
-      if (observed.status === status) {
-        if (!serviceName) {
-          return observed;
-        }
-
-        try {
-          if (JSON.parse(observed.body).service === serviceName) {
-            return observed;
-          }
-        } catch {
-          /* Wait for the owned route registry watcher to catch up. */
-        }
+      if (observed.status === status && matchesService(observed.body, serviceName)) {
+        return observed;
       }
 
       await waitForTimeout(100);
