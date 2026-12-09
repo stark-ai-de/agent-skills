@@ -155,7 +155,7 @@ Public skill versions are independent from the repository package version:
 - New promoted skills may start at `metadata.version: "0.1.0"`.
 - Changed promoted skills must increase their own `metadata.version`.
 - Unchanged promoted skills keep their existing `metadata.version`.
-- A bundled-skill change also increases `plugins/stark-ai-developer.source.json`.
+- A bundled-skill or bundle-membership change also increases `plugins/stark-ai-developer.source.json` and every selected OpenAI release profile that carries the changed skills. Profiles that inherit the bundle version advance with it; unchanged profiles outside `openai.releaseProfiles` need no version bump.
 - The feature PR does not change the root package version,
   `.release-please-manifest.json`, or add a root release heading.
 

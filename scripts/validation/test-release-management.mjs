@@ -42,10 +42,12 @@ import {
 } from "../lib/release-please.mjs";
 import { runCli as verifyReleaseRecoverySubjects } from "../release/verify-release-recovery-subjects.mjs";
 import { recoverySubjectSetForVersion } from "../release/verify-prepublication-release-recovery.mjs";
+import { runSelectedProfileImpactChecks } from "./release-profile-impact-fixtures.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const releaseImpactScript = path.join(repositoryRoot, "scripts/release/check-release-intent.mjs");
 const releaseValidationScript = path.join(repositoryRoot, "scripts/release/validate-release.mjs");
+
 const triggerClassifier = path.join(
   repositoryRoot,
   "scripts/release/classify-release-please-trigger.mjs",
@@ -117,6 +119,7 @@ function createReleaseFixture({
     ].join("\n"),
   );
   const packageJson = { name: "fixture", version: "0.20.1" };
+
   if (validateSkillsStub) {
     packageJson.scripts = { "validate:skills": "node validate-skills-fixture.mjs" };
     // The fixture isolates release validation; full repository skill-catalog validation is out of scope here.
@@ -289,8 +292,8 @@ const mixedChangelog = [
   "",
 ].join("\n");
 assert.deepEqual([...changelogReleaseVersions(mixedChangelog)], ["0.21.0", "0.20.1"]);
-assert.match(extractChangelogReleaseNotes(mixedChangelog, "0.21.0"), /release automation/);
-assert.match(extractChangelogReleaseNotes(mixedChangelog, "0.20.1"), /Baseline/);
+assert.match(extractChangelogReleaseNotes(mixedChangelog, "0.21.0"), /release automation/u);
+assert.match(extractChangelogReleaseNotes(mixedChangelog, "0.20.1"), /Baseline/u);
 assert.ok(splitChangelogSections(mixedChangelog).has("Unreleased"));
 assert.deepEqual(changelogReleaseOrder(mixedChangelog), ["0.21.0", "0.20.1"]);
 assert.equal(
@@ -382,27 +385,7 @@ assert.equal(
   false,
 );
 
-const featureFixture = createReleaseFixture();
-try {
-  const skillPath = path.join(featureFixture.root, "skills/test/demo/SKILL.md");
-  fs.writeFileSync(
-    skillPath,
-    fs.readFileSync(skillPath, "utf8").replace('version: "0.1.0"', 'version: "0.1.1"'),
-  );
-  const pluginPath = path.join(featureFixture.root, "plugins/stark-ai-developer.source.json");
-  const plugin = JSON.parse(fs.readFileSync(pluginPath, "utf8"));
-  plugin.version = "1.0.1";
-  fs.writeFileSync(pluginPath, `${JSON.stringify(plugin, null, 2)}\n`);
-  const result = runImpact(featureFixture.root, featureFixture.base);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.equal(result.githubOutput.contract_kind, "feature");
-  assert.equal(
-    JSON.parse(fs.readFileSync(path.join(featureFixture.root, "package.json"))).version,
-    "0.20.1",
-  );
-} finally {
-  fs.rmSync(featureFixture.root, { recursive: true, force: true });
-}
+runSelectedProfileImpactChecks({ createReleaseFixture, runImpact, git });
 
 const missingBumpFixture = createReleaseFixture();
 try {
