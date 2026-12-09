@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { changedFiles, git, readGitFile, readTargetFile } from "./release-intent-inputs.mjs";
 import fs from "node:fs";
+import { validateChangedSkills } from "./release-intent-skills.mjs";
 import {
   isOpenAiProfileOnlyChange,
   jsonDiffChangesOnlyKey,
@@ -50,66 +51,10 @@ function parseArgs(argv) {
   return args;
 }
 
-function metadataVersion(text) {
-  if (!text) return null;
-  const frontmatter = text.match(/^---\n([\s\S]*?)\n---/)?.[1];
-
-  return frontmatter?.match(/^\s+version:\s*["']?([^"'\n]+)["']?$/m)?.[1]?.trim() ?? null;
-}
-
-function changedSkillFile(changedFile) {
-  const match = changedFile.match(/^((?:skills|incubator\/skills)\/[^/]+\/[^/]+)\//);
-
-  return match ? `${match[1]}/SKILL.md` : null;
-}
-
-function uniqueChangedSkillFiles(files) {
-  return [...new Set(files.map(changedSkillFile).filter(Boolean))].sort();
-}
-
 function writeGithubOutput(values) {
   if (!process.env.GITHUB_OUTPUT) return;
   const lines = Object.entries(values).map(([key, value]) => `${key}=${value}`);
   fs.appendFileSync(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`);
-}
-
-function validateChangedSkills(files, baseRef, headRef, errors, reasons) {
-  for (const skillFile of uniqueChangedSkillFiles(files)) {
-    const baseText = readGitFile(baseRef, skillFile);
-    const currentText = readTargetFile(skillFile, headRef);
-    const baseVersion = metadataVersion(baseText);
-    const currentVersion = metadataVersion(currentText);
-
-    if (!baseText && currentText) {
-      if (!currentVersion || !semverPattern.test(currentVersion)) {
-        errors.push(`${skillFile}: new skills must set metadata.version with x.y.z semver`);
-      } else {
-        reasons.push(`${skillFile} added at ${currentVersion}`);
-      }
-
-      continue;
-    }
-
-    if (baseText && !currentText) {
-      reasons.push(`${skillFile} removed`);
-      continue;
-    }
-
-    if (!baseVersion || !currentVersion || !semverPattern.test(currentVersion)) {
-      errors.push(`${skillFile}: changed skills require metadata.version with x.y.z semver`);
-    } else if (
-      !semverPattern.test(baseVersion) ||
-      compareSemver(currentVersion, baseVersion) <= 0
-    ) {
-      errors.push(
-        `${skillFile} metadata.version must increase from ${baseVersion} to a higher semver; got ${currentVersion}`,
-      );
-    } else {
-      reasons.push(
-        `${skillFile} metadata.version changed from ${baseVersion} to ${currentVersion}`,
-      );
-    }
-  }
 }
 
 function validateBundledPlugin(files, baseRef, headRef, errors, reasons) {
@@ -297,7 +242,7 @@ if (errors.length === 0) {
       errors.push("Feature PRs must not change the root CHANGELOG.md");
     }
 
-    validateChangedSkills(files, args.baseRef, args.headRef, errors, reasons);
+    validateChangedSkills(files, args, { errors, reasons });
     validateBundledPlugin(files, args.baseRef, args.headRef, errors, reasons);
 
     if (reasons.length > 0) contractKind = "feature";
