@@ -16,7 +16,7 @@ const redact = function redact(line) {
   return line
     .replaceAll(/(?<prefix>[hH][tT][tT][pP][sS]?:\/\/)[^/\s:@]+:[^/\s@]+@/gu, "$<prefix>[REDACTED]@")
     .replaceAll(
-      /\b(?<key>api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b(?<separator>\s*[:=]\s*)(?<openingQuote>["']?)[^"',\s]+(?<closingQuote>["']?)/gi,
+      /\b(?<key>(?i:api[_-]?(?-i:[kK])ey|acce(?-i:[sS])(?-i:[sS])[_-]?to(?-i:[kK])en|refre(?-i:[sS])h[_-]?to(?-i:[kK])en|client[_-]?(?-i:[sS])ecret|(?-i:[sS])ecret|to(?-i:[kK])en|pa(?-i:[sS])(?-i:[sS])word|pa(?-i:[sS])(?-i:[sS])wd|credential))\b(?<separator>\s*[:=]\s*)(?<openingQuote>["']?)[^"',\s]+(?<closingQuote>["']?)/gu,
       "$<key>$<separator>$<openingQuote>[REDACTED]$<closingQuote>",
     )
     .replaceAll(
