@@ -160,7 +160,7 @@ export const prepareForwardRelease = async function prepareForwardRelease({
   return { mode: "applied", version: FORWARD_RELEASE.nextVersion, number: created[0].number };
 };
 
-export const runCli = async function runCli(argv = process.argv.slice(2)) {
+const runCli = async function runCli(argv = process.argv.slice(2)) {
   assert.ok(argv.every((value) => ["--preflight", "--plan", "--apply"].includes(value)));
   assert.ok(argv.length === 1, "Use exactly one of --preflight, --plan, or --apply");
   const { env } = process;

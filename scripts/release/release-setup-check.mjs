@@ -18,6 +18,19 @@ const checkEnvironment = (repository, ghJson) => {
   }
 };
 
+const checkAppVariables = (repository, ghJson) => {
+  for (const [name, purpose] of [
+    ["RELEASE_PLEASE_APP_CLIENT_ID", "token creation"],
+    ["RELEASE_PLEASE_APP_ID", "release provenance"],
+  ]) {
+    const variable = ghJson(["api", `repos/${repository}/actions/variables/${name}`]);
+
+    if (variable.name !== name || !String(variable.value ?? "").trim()) {
+      throw new Error(`${name} repository variable for ${purpose} is missing`);
+    }
+  }
+};
+
 export const setupCheck = function setupCheck(repository, { root, ghJson }) {
   for (const workflow of [
     ".github/workflows/release-please.yml",
@@ -29,16 +42,7 @@ export const setupCheck = function setupCheck(repository, { root, ghJson }) {
     }
   }
 
-  for (const [name, purpose] of [
-    ["RELEASE_PLEASE_APP_CLIENT_ID", "token creation"],
-    ["RELEASE_PLEASE_APP_ID", "release provenance"],
-  ]) {
-    const variable = ghJson(["api", `repos/${repository}/actions/variables/${name}`]);
-
-    if (variable.name !== name || !String(variable.value ?? "").trim()) {
-      throw new Error(`${name} repository variable for ${purpose} is missing`);
-    }
-  }
+  checkAppVariables(repository, ghJson);
 
   const secrets = ghJson([
     "api",
