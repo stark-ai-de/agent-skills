@@ -90,7 +90,7 @@
       "byteLength": 756,
       "mode": "0644",
       "path": "plugin.json",
-      "sha256": "f047091511ac1d27fa7cc6d5c63057dc1876b2164025fd75ab0d329d4d8a78f7"
+      "sha256": "df8435bf7f2db71b177247658e9807b2500bb2d9b25aa112c613950f3bbdcf54"
     },
     {
       "byteLength": 2128,
@@ -2013,10 +2013,10 @@
       "sha256": "7751f4fe095618cd1ffed693325b4a04095fc7e18346e6699ff108c0d4cefcd3"
     },
     {
-      "byteLength": 9470,
+      "byteLength": 9564,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/SKILL.md",
-      "sha256": "347fff799c54f69d1eb46f1cf397720e48f896bba52cfb10471a7b626544f61f"
+      "sha256": "2e419837e8a9867e55d0a67098d7e1058df97fcd213aef60b173f8a96c4f1793"
     },
     {
       "byteLength": 470,
@@ -2055,22 +2055,22 @@
       "sha256": "f05339c70c0965a6ea5edaa2cd1e347bbe773cbebbf384ae64ad2ed2a51301ca"
     },
     {
-      "byteLength": 1506,
+      "byteLength": 1559,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/assets/spec-template.compact.md",
-      "sha256": "b270455efe63540c2ebe96bd5fb2c395cde970a39a7864b32c2a9e75071f2300"
+      "sha256": "78d4beba17affacd9a7d07982e7aa5b1b44ee35670ed7a53e3281b9f318378cf"
     },
     {
-      "byteLength": 4054,
+      "byteLength": 4405,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/assets/spec-template.deep.md",
-      "sha256": "0b64240a601b5e41ab9d71089052fb8d5d4b0aaeb7bf11a381c9d044d9bd9ea3"
+      "sha256": "640c548e65fe83085e15a940a487715f393644a2f4413f7f1bf68f35c63983d8"
     },
     {
-      "byteLength": 3403,
+      "byteLength": 3740,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/assets/spec-template.standard.md",
-      "sha256": "2beec00bfba910f5394b2c62ff28cdb45b4a2bc4ecd28893c697a4bda6ec4a0f"
+      "sha256": "039033d7df9ed5446454546a561a2cdf7fe57c4c7e1e95c5c0664a3252e0eae5"
     },
     {
       "byteLength": 2775,
@@ -2115,16 +2115,16 @@
       "sha256": "bfbd16d875df5fbee2aac47ddf5b2f11b7c3c6cf4b298f063eb5d5f1c8ac774b"
     },
     {
-      "byteLength": 6721,
+      "byteLength": 6975,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/spec-rubric.md",
-      "sha256": "40752e663e2da319fb3f4cecb6282134e881c6dbaf7065e32ef838afcee06e21"
+      "sha256": "2ff95220234df2ad9e463ab6fbf3554310a90d8b1556043074d97b2894e8c6a0"
     },
     {
-      "byteLength": 10331,
+      "byteLength": 11981,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/workflow-details.md",
-      "sha256": "68ed4e629f7a0a79d9e5c501ff5bb242eedb3c024a78fd87694ceb1842a16c14"
+      "sha256": "ef17f3fe8d23f76436b723f21b94be63ac3e1548d11e691c42959e381b734ad5"
     },
     {
       "byteLength": 13948,
@@ -3041,9 +3041,9 @@
   ],
   "plugin": {
     "id": "stark-ai-developer",
-    "version": "1.25.1"
+    "version": "1.25.3"
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "96f546962356276dcc900d6dca9ee44797f43fe23bd872d79edb851fc411e044"
+  "treeHash": "31f70583872f2deed2b85592286daf442f945c7bb0d63915312ed8b76bc22ae8"
 }

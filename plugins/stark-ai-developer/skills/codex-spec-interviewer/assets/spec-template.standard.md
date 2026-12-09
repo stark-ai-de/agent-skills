@@ -13,6 +13,13 @@ source_request: "<original request>"
 
 # <title>
 
+## Review at a glance
+
+- Outcome: <what changes and for whom>.
+- Review first: <material decisions or open points, with links to their owning sections>.
+- Principal risk: <risk and mitigation, if relevant>. See [risk and rollback](#risks-and-rollout).
+- Evidence: [validation](#validation) for the behaviors the reviewer should verify.
+
 ## Goal
 
 <clear problem statement, intended outcome, and why this work matters>

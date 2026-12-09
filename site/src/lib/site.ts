@@ -28,6 +28,7 @@ export const STARK_AI_PRIVACY_URL = "https://stark-ai.de/en/datenschutz";
 export const LOOPLATCH_URL = "https://loop-latch-opal.vercel.app/";
 export const LOOPLATCH_LOGO_PATH = "/looplatch-logo.svg";
 export const PLUGIN_PATH = "/plugins/stark-ai-developer/";
+export const FOCUS_PLUGIN_PATH = "/plugins/stark-ai-focus/";
 export const PUBLISHER_LEGAL_NAME = "servrox solutions UG";
 export const PUBLISHER_LEGAL_NAME_FULL = "servrox solutions UG (haftungsbeschränkt)";
 export const PUBLISHER_STREET = "Panoramastrasse 26";

@@ -1,7 +1,6 @@
 interface:
   display_name: "stark AI Focus Mode"
   short_description: "Adapt responses for readers and orchestrators"
-  default_prompt: "Enable adaptive Focus for this conversation."
+  default_prompt: Use $focus-mode to enable adaptive replies in this conversation.
 policy:
   allow_implicit_invocation: true
-  products: [CHAT, CODEX]

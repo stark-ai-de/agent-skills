@@ -43,7 +43,7 @@ const skillMetadata = (root, source) => {
 export const canonicalSkill = (root, channel, name) => {
   const prefix = channel === "candidate" ? "incubator/" : "";
   const source = `${prefix}skills/productivity/${name}`;
-  const errors = validateOpenAiYaml(root, { source, name });
+  const errors = validateOpenAiYaml(root, { source, name }, { requireProducts: false });
 
   if (errors.length > 0) {
     throw new Error(errors.join("\n"));
@@ -109,7 +109,7 @@ const pluginManifest = (source, schemaRoot) => ({
   description: source.description,
   author: { name: source.publisher },
   homepage: source.website,
-  repository: source.website,
+  repository: source.repository,
   license: "Apache-2.0",
   extensions: {
     "com.openai": {
@@ -124,10 +124,10 @@ const pluginManifest = (source, schemaRoot) => ({
         category: "Productivity",
         capabilities: ["Read"],
         defaultPrompt: source.starters,
-        websiteURL: source.listing,
-        supportURL: `${source.listing}#support`,
-        privacyPolicyURL: `${source.listing}#privacy`,
-        termsOfServiceURL: `${source.listing}#terms`,
+        websiteURL: source.website,
+        supportURL: source.support,
+        privacyPolicyURL: source.privacyPolicy,
+        termsOfServiceURL: source.termsOfService,
         logo: "./assets/logo.png",
         logoDark: "./assets/logo-dark.png",
         composerIcon: "./assets/composer-icon.png",
@@ -137,26 +137,49 @@ const pluginManifest = (source, schemaRoot) => ({
   },
 });
 
-export const metadataEntries = ({ root, source, url, json, schemaRoot }) => {
+export const metadataEntries = ({ root, source, url, json, schemaRoot, target }) => {
   const manifest = pluginManifest(source, schemaRoot);
+  const { connection } = source;
+  const descriptors = [];
 
-  const mcp = {
-    $schema: `${schemaRoot}/mcp.schema.json`,
-    mcpServers: {
-      [source.connection.name]: {
-        type: source.connection.type,
-        url,
-      },
-    },
-  };
+  if (target === "openai") {
+    const { $schema: _schema, extensions, ...identity } = manifest;
+    const { interface: listing, ...openai } = extensions["com.openai"];
+
+    const nativeManifest = {
+      ...identity,
+      skills: "./skills/",
+      mcpServers: "./.mcp.json",
+      interface: listing,
+      extensions: { "com.openai": openai },
+    };
+
+    const server = { url, extensions: { "com.openai": { auth: { type: connection.auth } } } };
+
+    descriptors.push(
+      { path: ".codex-plugin/plugin.json", data: json(nativeManifest) },
+      { path: ".mcp.json", data: json({ mcpServers: { [connection.name]: server } }) },
+    );
+  } else {
+    const mcp = {
+      $schema: `${schemaRoot}/mcp.schema.json`,
+      mcpServers: { [connection.name]: { type: connection.type, url } },
+    };
+
+    descriptors.push(
+      { path: "plugin.json", data: json(manifest) },
+      { path: "mcp.json", data: json(mcp) },
+    );
+  }
 
   return [
-    { path: "plugin.json", data: json(manifest) },
-    { path: "mcp.json", data: json(mcp) },
+    ...descriptors,
     { path: "LICENSE", data: sourceFile(root, "LICENSE") },
     {
       path: "README.md",
-      data: Buffer.from(`# ${source.displayName}\n\n${source.description}\n\n${source.listing}\n`),
+      data: Buffer.from(
+        `# ${source.displayName}\n\n${source.description}\n\n${source.website}\n\n${source.listing}\n`,
+      ),
     },
   ];
 };

@@ -42,6 +42,8 @@ Use this before finalizing the implementation spec.
 
 ## Final self-check
 
+- Does the opening tell a reviewer what to review first and where to find the relevant details? Use the Goal for compact specs.
+- Are the complete draft, exact technical terms, execution prompt and saved content intact with Focus enabled or unavailable?
 - Are scope, non-goals, acceptance criteria, commands, risks and unknowns concrete?
 - Did the interview resolve material choices without asking again about facts or answers already available?
 - Does the reviewed version include the final spec, required ADR content and exact paths/write actions?
