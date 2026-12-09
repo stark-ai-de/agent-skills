@@ -1,5 +1,5 @@
 import { isString } from "./input-shape.mjs";
-import { selectCodeRepository } from "./code-source-selection.mjs";
+import { readCodeSource, selectCodeRepository } from "./code-source-selection.mjs";
 import path from "node:path";
 import * as fs from "node:fs/promises";
 import { hash, identity } from "./content-identity.mjs";
@@ -178,23 +178,7 @@ export const captureCodeSource = async function captureCodeSource(p, selection) 
   await noLinks(repo.path);
   const file = inside(repo.path, path.join(repo.path, selection.file));
   await noLinks(file);
-  let bytes;
-
-  try {
-    const stat = await fs.stat(file);
-    requireThat(
-      stat.isFile() && stat.size <= Math.min(p.maxContentBytes ?? 16 * 1024 * 1024, 1024 * 1024),
-      "code_source",
-      "Code source exceeds the regular-file bound.",
-    );
-    bytes = await fs.readFile(file);
-  } catch (error) {
-    if (error.code !== "ENOENT") {
-      throw error;
-    }
-
-    bytes = null;
-  }
+  const bytes = await readCodeSource(file, p.maxContentBytes);
 
   if (!bytes) {
     return missing;

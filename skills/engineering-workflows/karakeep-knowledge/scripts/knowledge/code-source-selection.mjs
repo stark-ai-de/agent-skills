@@ -1,3 +1,4 @@
+import * as fs from "node:fs/promises";
 import path from "node:path";
 import { object, string, requireThat } from "./knowledge-input.mjs";
 import { readJson } from "./state.mjs";
@@ -55,4 +56,26 @@ export const selectCodeRepository = async (p, selection) => {
   );
 
   return repo;
+};
+
+export const readCodeSource = async (file, maxBytes) => {
+  let bytes;
+
+  try {
+    const stat = await fs.stat(file);
+    requireThat(
+      stat.isFile() && stat.size <= Math.min(maxBytes ?? 16 * 1024 * 1024, 1024 * 1024),
+      "code_source",
+      "Code source exceeds the regular-file bound.",
+    );
+    bytes = await fs.readFile(file);
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      throw error;
+    }
+
+    bytes = null;
+  }
+
+  return bytes;
 };
