@@ -2426,8 +2426,9 @@ for (const curator of curators) {
     runClaudeCandidateContract(curator, { root, fail, read, snapshotTree });
   }
 
-  await runBackupContract(curator);
 }
+
+await Array.fromAsync(curators, runBackupContract);
 
 try {
   verifyScannerOutput(root);
