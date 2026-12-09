@@ -1,4 +1,4 @@
-import { isNonnegativeInteger, cancelBody, readResponseWithUsage, retryDelay } from "./response-body.mjs";
+import { finalizeRanking, isNonnegativeInteger, cancelBody, readResponseWithUsage, retryDelay } from "./response-body.mjs";
 import { setTimeout as delay } from "node:timers/promises";
 import { MODEL, requestBody } from "./request-body.mjs";
 import { digest, sensitive, verifyPacket } from "./collect.mjs";
@@ -328,22 +328,7 @@ const executeRanking = async function executeRanking(packet, options = {}) {
     break;
   }
 
-  result.records.sort(
-    (a, b) =>
-      b.priority - a.priority ||
-      a.candidateId.localeCompare(b.candidateId) ||
-      a.contractId.localeCompare(b.contractId),
-  );
-  result.coverage.evaluatedPairs = result.records.length;
-  result.coverage.pendingPairs -= result.records.length;
-  result.usage.estimatedCostUsd = (result.usage.inputTokens * 0.042) / 1_000_000;
-  result.usage.elapsedMs = Math.round(performance.now() - started);
-
-  if (result.coverage.pendingPairs === 0 && result.errors.length === 0) {
-    result.status = "ranked";
-  }
-
-  return result;
+  return finalizeRanking(result, started);
 };
 
 export const rank = async function rank(packet, options = {}) {
