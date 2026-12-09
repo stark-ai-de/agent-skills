@@ -8,6 +8,7 @@ import {
 import { spawnSync } from "node:child_process";
 import { handoffArchiveLines, verifyHandoffRelease } from "./release-handoff-archives.mjs";
 import fs from "node:fs";
+import { resolveApprovalProvenance } from "./release-approval-provenance.mjs";
 import { setupCheck } from "./release-setup-check.mjs";
 import path from "node:path";
 import process from "node:process";
@@ -22,7 +23,7 @@ import {
 import { resolveTagCommit } from "../lib/github-release-reconciliation.mjs";
 import { releaseSubjectAsset } from "../lib/release-asset-observation.mjs";
 import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
-import { approvalRunErrors, isRecoveryApproval } from "../lib/release-approval.mjs";
+import { approvalRunErrors } from "../lib/release-approval.mjs";
 import { githubRepositorySlug, readRepoPackage } from "../lib/release-package-metadata.mjs";
 import { nextVersion } from "../lib/release-please-version.mjs";
 import { selectOpenAiReleaseRoute } from "../lib/openai-release-handoff.mjs";
@@ -178,55 +179,10 @@ const approve = function approve(repository, argv) {
     throw new Error(`Refusing deployment approval: ${runErrors.join("; ")}`);
   }
 
-  const variable = ghJson(["api", `repos/${repository}/actions/variables/RELEASE_PLEASE_APP_ID`]);
-
-  const provenance = commandResult(process.execPath, [
-    path.join(root, "scripts/release/verify-release-please-merge.mjs"),
-    "--repository",
-    repository,
-    "--commit",
-    run.head_sha,
-    "--expected-app-id",
-    String(variable.value ?? ""),
-    "--allow-unmatched",
-    "--json",
-  ]);
-
-  let candidate;
-
-  try {
-    candidate = JSON.parse(provenance.stdout);
-  } catch {
-    throw new Error("Refusing deployment approval: release candidate provenance is invalid");
-  }
-
-  const recovery = isRecoveryApproval(candidate, recoverySha, run);
-
-  if (recovery) {
-    const recoveryProof = commandResult(process.execPath, [
-      path.join(root, "scripts/release/verify-prepublication-release-recovery.mjs"),
-      "--repository",
-      repository,
-      "--release-origin",
-      recoverySha,
-      "--candidate",
-      run.head_sha,
-      "--expected-app-id",
-      String(variable.value ?? ""),
-      "--allow-contained-candidate",
-      "--json",
-    ]);
-
-    try {
-      candidate = JSON.parse(recoveryProof.stdout);
-    } catch {
-      throw new Error("Refusing deployment approval: recovery candidate provenance is invalid");
-    }
-  }
-
-  if (candidate.authorized !== true || !/^\d+$/u.test(String(candidate.pullRequest ?? ""))) {
-    throw new Error("Refusing deployment approval: release candidate provenance is invalid");
-  }
+  const { candidate, recovery } = resolveApprovalProvenance(
+    { repository, run, recoverySha },
+    { ghJson, commandResult, root },
+  );
 
   const pending = ghJson([
     "api",

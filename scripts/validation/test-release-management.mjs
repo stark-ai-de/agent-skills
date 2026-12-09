@@ -2084,7 +2084,7 @@ assert.doesNotMatch(
 );
 assert.match(managerScript, /--recovery-release-sha/);
 assert.match(read("scripts/lib/release-approval.mjs"), /Publish Release · recovery/u);
-assert.match(managerScript, /verify-prepublication-release-recovery\.mjs/);
+assert.match(read("scripts/release/release-approval-provenance.mjs"), /verify-prepublication-release-recovery\.mjs/);
 for (const command of [
   "status",
   "setup-check",

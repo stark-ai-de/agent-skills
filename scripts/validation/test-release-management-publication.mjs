@@ -193,7 +193,7 @@ assert.match(managerScript, /--recovery-release-sha/u);
 
 assert.match(read("scripts/lib/release-approval.mjs"), /Publish Release · recovery/u);
 
-assert.match(managerScript, /verify-prepublication-release-recovery\.mjs/u);
+assert.match(read("scripts/release/release-approval-provenance.mjs"), /verify-prepublication-release-recovery\.mjs/u);
 
 for (const command of [
   "status",
