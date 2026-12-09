@@ -24,6 +24,16 @@ import {
 } from "./evaluate.mjs";
 import { loadCases, loadExpected } from "./evaluation-datasets.mjs";
 
+const matchedProvenance = (candidateDigest) => ({
+  kind: "live",
+  runner: "fixture-only",
+  model: "fixture-model",
+  protocolDigest: "same-protocol",
+  candidateDigest,
+  independentlyGraded: true,
+  matchedProtocol: true,
+});
+
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "change-impact-validation-"));
 const cases = loadCases();
 const expected = loadExpected();
@@ -479,15 +489,7 @@ try {
       ...capture,
       arm,
       findings: arm === "host" ? capture.findings.slice(0, 1) : capture.findings,
-      provenance: {
-        kind: "live",
-        runner: "fixture-only",
-        model: "fixture-model",
-        protocolDigest: "same-protocol",
-        candidateDigest: "same-candidates",
-        independentlyGraded: true,
-        matchedProtocol: true,
-      },
+      provenance: matchedProvenance("same-candidates"),
       ranking:
         arm === "jev"
           ? {
@@ -545,15 +547,7 @@ try {
         investigatedPaths: [...investigatedPaths],
         reviewedCandidates: findings.length,
         metrics: { ...capture.metrics, modelCostUsd: 1 },
-        provenance: {
-          kind: "live",
-          runner: "fixture-only",
-          model: "fixture-model",
-          protocolDigest: "same-protocol",
-          candidateDigest: digest(source.candidates),
-          independentlyGraded: true,
-          matchedProtocol: true,
-        },
+        provenance: matchedProvenance(digest(source.candidates)),
         ranking:
           arm === "jev"
             ? {
