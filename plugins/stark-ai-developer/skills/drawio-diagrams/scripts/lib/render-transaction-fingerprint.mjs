@@ -1,7 +1,11 @@
 import { descriptorDigest } from "./render-descriptor-digest.mjs";
 import { constants } from "node:fs";
 
-import { sameArtifactSnapshot, sameInstalledArtifact } from "./render-artifact-identity.mjs";
+import {
+  isRegularArtifact,
+  sameArtifactSnapshot,
+  sameInstalledArtifact,
+} from "./render-artifact-identity.mjs";
 
 const openFingerprint = function openFingerprint(file, operations, description) {
   try {
@@ -12,8 +16,6 @@ const openFingerprint = function openFingerprint(file, operations, description) 
     throw new Error(`${description} could not be opened safely: ${file}`, { cause: error });
   }
 };
-
-const isRegularArtifact = (stat) => !stat.isSymbolicLink?.() && stat.isFile?.();
 
 const inspectArtifact = (file, operations, failure) => {
   try {
@@ -111,11 +113,7 @@ export const verifyStagedArtifact = function verifyStagedArtifact(item, operatio
   }
 };
 
-export const verifyInstalledArtifact = function verifyInstalledArtifact(item, operations) {
-  if (!item.expectedIdentity) {
-    return;
-  }
-
+const inspectInstalledArtifact = (item, operations) => {
   if (!/^[0-9a-f]{64}$/u.test(item.expectedIdentity.digest || "")) {
     throw new Error(`validated render artifact has no content fingerprint: ${item.staged}`);
   }
@@ -130,6 +128,15 @@ export const verifyInstalledArtifact = function verifyInstalledArtifact(item, op
     throw new Error(`installed render artifact has an unexpected identity: ${item.destination}`);
   }
 
+  return pathBefore;
+};
+
+export const verifyInstalledArtifact = function verifyInstalledArtifact(item, operations) {
+  if (!item.expectedIdentity) {
+    return;
+  }
+
+  const pathBefore = inspectInstalledArtifact(item, operations);
   const handle = openFingerprint(item.destination, operations, "installed render artifact");
 
   try {

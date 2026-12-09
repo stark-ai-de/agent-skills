@@ -13,3 +13,5 @@ export const sameInstalledArtifact = function sameInstalledArtifact(left, right)
     sameFileIdentity(left, right) && left.size === right.size && left.mtimeMs === right.mtimeMs
   );
 };
+
+export const isRegularArtifact = (stat) => !stat.isSymbolicLink?.() && stat.isFile?.();
