@@ -32,7 +32,7 @@ const exactFileBytesEqual = function exactFileBytesEqual(left, right) {
   return fs.readFileSync(left).equals(fs.readFileSync(right));
 };
 
-export const runCli = function runCli(argv = process.argv.slice(2)) {
+const recoveryArguments = (argv) => {
   const [originDirectory, candidateDirectory] = ["--origin-dir", "--candidate-dir"].map((flag) => {
     const value = argument(argv, flag);
 
@@ -45,21 +45,31 @@ export const runCli = function runCli(argv = process.argv.slice(2)) {
   const pluginVersion = argument(argv, "--plugin-version");
   const archiveProfile = argument(argv, "--archive-profile");
 
-  if (
-    ![originSha, candidateSha].every((sha) => /^[0-9a-f]{40}$/u.test(sha)) ||
-    originSha === candidateSha ||
-    ![releaseVersion, pluginVersion].every((version) => /^\d+\.\d+\.\d+$/u.test(version)) ||
-    !archiveProfile ||
-    !originDirectory ||
-    !candidateDirectory ||
-    ![originDirectory, candidateDirectory].every(
-      (directory) => fs.existsSync(directory) && fs.statSync(directory).isDirectory(),
-    )
-  ) {
+  const directories = [originDirectory, candidateDirectory];
+
+  const valid = [
+    [originSha, candidateSha].every((sha) => /^[0-9a-f]{40}$/u.test(sha)),
+    originSha !== candidateSha,
+    [releaseVersion, pluginVersion].every((version) => /^\d+\.\d+\.\d+$/u.test(version)),
+    Boolean(archiveProfile),
+    directories.every((directory) =>
+      directory && fs.existsSync(directory) && fs.statSync(directory).isDirectory()
+    ),
+  ];
+
+  if (!valid.every(Boolean)) {
     throw new Error(
       "Usage: verify-release-recovery-subjects.mjs --origin-dir <dir> --candidate-dir <dir> --origin-sha <sha> --candidate-sha <sha> --release-version <version> --plugin-version <version> --archive-profile <profile>",
     );
   }
+
+  return { originDirectory, candidateDirectory, originSha, candidateSha, releaseVersion, pluginVersion, archiveProfile };
+};
+
+export const runCli = function runCli(argv = process.argv.slice(2)) {
+  const {
+    originDirectory, candidateDirectory, originSha, candidateSha, releaseVersion, pluginVersion, archiveProfile,
+  } = recoveryArguments(argv);
 
   const expected = (sourceRevision) => ({
     sourceRevision,
@@ -70,20 +80,15 @@ export const runCli = function runCli(argv = process.argv.slice(2)) {
     status: "pass",
   });
 
-  const origin = validateReleaseSubjectFile(path.join(originDirectory, RELEASE_SUBJECT_FILE), {
-    schemaPath,
-    subjectDirectory: originDirectory,
-    expected: expected(originSha),
-  });
-
-  const candidate = validateReleaseSubjectFile(
-    path.join(candidateDirectory, RELEASE_SUBJECT_FILE),
-    {
+  const loadSubject = (directory, revision) =>
+    validateReleaseSubjectFile(path.join(directory, RELEASE_SUBJECT_FILE), {
       schemaPath,
-      subjectDirectory: candidateDirectory,
-      expected: expected(candidateSha),
-    },
-  );
+      subjectDirectory: directory,
+      expected: expected(revision),
+    });
+
+  const origin = loadSubject(originDirectory, originSha);
+  const candidate = loadSubject(candidateDirectory, candidateSha);
 
   const errors = [
     ...origin.errors.map((error) => `origin: ${error}`),
