@@ -6,6 +6,7 @@ import {
   DEFAULT_OG_IMAGE_HEIGHT,
   DEFAULT_OG_IMAGE_PATH,
   DEFAULT_OG_IMAGE_WIDTH,
+  FOCUS_PLUGIN_PATH,
   GITHUB_ORG_URL,
   GITHUB_REPO_URL,
   LOOPLATCH_LOGO_PATH,
@@ -75,7 +76,6 @@ const isCatalogHome = canonicalPath === "/";
 const isPublicRoute = canonicalPath === "/skills/" || canonicalPath.startsWith("/skills/");
 const isIncubatorRoute =
   canonicalPath === "/incubator/" || canonicalPath.startsWith("/incubator/");
-const isPluginRoute = canonicalPath === PLUGIN_PATH || canonicalPath.startsWith("/plugins/");
 const isPolicyRoute = PUBLIC_POLICY_PAGES.some((page) => page.path === canonicalPath);
 const tracingMode =
   canonicalPath === "/skills/" || canonicalPath === "/incubator/"
@@ -225,8 +225,11 @@ const tracingMode =
             <a href={withBase("/incubator/")} aria-current={isIncubatorRoute ? "page" : undefined}>
               Incubator
             </a>
-            <a href={withBase(PLUGIN_PATH)} aria-current={isPluginRoute ? "page" : undefined}>
-              Plugin
+            <a href={withBase(PLUGIN_PATH)} aria-current={canonicalPath === PLUGIN_PATH ? "page" : undefined}>
+              Developer
+            </a>
+            <a href={withBase(FOCUS_PLUGIN_PATH)} aria-current={canonicalPath === FOCUS_PLUGIN_PATH ? "page" : undefined}>
+              Focus
             </a>
           </div>
           <a
@@ -259,8 +262,11 @@ const tracingMode =
               <a href={withBase("/incubator/")} aria-current={isIncubatorRoute ? "page" : undefined}>
                 Incubator
               </a>
-              <a href={withBase(PLUGIN_PATH)} aria-current={isPluginRoute ? "page" : undefined}>
-                Plugin
+              <a href={withBase(PLUGIN_PATH)} aria-current={canonicalPath === PLUGIN_PATH ? "page" : undefined}>
+                Developer
+              </a>
+              <a href={withBase(FOCUS_PLUGIN_PATH)} aria-current={canonicalPath === FOCUS_PLUGIN_PATH ? "page" : undefined}>
+                Focus
               </a>
             </div>
           </details>

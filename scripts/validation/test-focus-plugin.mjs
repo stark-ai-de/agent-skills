@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -19,6 +18,11 @@ import {
   validateQualificationRecord,
 } from "../plugin/package-focus-plugin.mjs";
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
+import {
+  assertFocusListing,
+  assertNativeManifest,
+  assertPayload,
+} from "./focus-listing-assertions.mjs";
 
 const assertDescriptors = (files, endpoint) => {
   const parse = (name) => JSON.parse(files.get(name));
@@ -30,7 +34,7 @@ const assertDescriptors = (files, endpoint) => {
   assert.equal(plugin.name, "stark-ai-focus");
   assert.equal(plugin.extensions["com.openai"].onboardingSkill, "./skills/focus-mode/SKILL.md");
   const openai = plugin.extensions["com.openai"];
-  assert.equal(openai.interface.displayName, "stark AI Focus");
+  assertFocusListing(plugin, files.get("README.md"));
   assert.ok(openai.interface.shortDescription.length <= 30);
   assert.equal(openai.review.commerce, false);
   assert.equal(openai.review.test_cases.positive.length, 5);
@@ -52,32 +56,6 @@ const assertDescriptors = (files, endpoint) => {
   });
 };
 
-const assertPayload = (files) => {
-  const skills = [...files.keys()].filter((file) => file.endsWith("/SKILL.md")).toSorted();
-  assert.deepEqual(skills, ["skills/bionic-reading/SKILL.md", "skills/focus-mode/SKILL.md"]);
-  const provenance = JSON.parse(files.get("source-manifest.json"));
-
-  for (const [name, data] of files) {
-    if (name !== "source-manifest.json") {
-      assert.equal(provenance.files[name], createHash("sha256").update(data).digest("hex"));
-    }
-
-    if (name.startsWith("skills/")) {
-      assert.deepEqual(data, readFileSync(`incubator/skills/productivity/${name.slice(7)}`));
-    }
-
-    assert.doesNotMatch(name, /(?:node_modules|\.codex-plugin|(?:^|\/)hooks\/|\.(?:js|exe|sh)$)/u);
-  }
-
-  assert.equal(
-    [...files.keys()].filter(
-      (name) => name.startsWith("skills/focus-mode/references/profiles/") && name.endsWith(".md"),
-    ).length,
-    5,
-  );
-  assert.ok(files.has("skills/focus-mode/THIRD_PARTY_NOTICES.md"));
-};
-
 test("the test fixture selects both skills and exactly one anonymous Reader", async () => {
   // In-memory structural fixture. The public deployment gate is exercised separately.
   const options = { endpoint: "https://fixture.focus.invalidhost.dev/mcp" };
@@ -89,7 +67,26 @@ test("the test fixture selects both skills and exactly one anonymous Reader", as
   assertPayload(files);
 });
 
-test("reject non-deployable endpoint and channel inputs", async () => {
+test("OpenAI uploads declare anonymous auth and hash the emitted MCP descriptor", async () => {
+  const endpoint = "https://fixture.focus.invalidhost.dev/mcp";
+  const options = { endpoint, target: "openai" };
+  const entries = await buildFocusEntries(options);
+  assert.deepEqual(encodeZipStoreV1(entries), encodeZipStoreV1(await buildFocusEntries(options)));
+  const files = new Map(entries.map(({ path: name, data }) => [name, data]));
+  assert.equal(files.has("plugin.json"), false);
+  assert.equal(files.has("mcp.json"), false);
+  const portable = await buildFocusEntries({ endpoint });
+  const portableManifest = JSON.parse(portable.find((entry) => entry.path === "plugin.json").data);
+  assertNativeManifest(files, endpoint, portableManifest);
+  assertPayload(files, true);
+});
+
+test("reject non-deployable endpoint, target and channel inputs", async () => {
+  await assert.rejects(
+    buildFocusEntries({ target: "unknown", endpoint: "https://foo.org" }),
+    /target/u,
+  );
+
   for (const url of [
     "https://localhost/mcp",
     "http://focus.domain.org",

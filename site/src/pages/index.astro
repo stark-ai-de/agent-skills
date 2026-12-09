@@ -19,6 +19,7 @@ import {
 } from "../lib/seo";
 import {
   absoluteSiteUrl,
+  FOCUS_PLUGIN_PATH,
   GITHUB_REPO_URL,
   LIST_PUBLIC_SKILLS_COMMAND,
   LOOPLATCH_LOGO_PATH,
@@ -81,7 +82,7 @@ const structuredData = [
           >Review incubator</a
         >
         <a class="button button--secondary" href={withBase(PLUGIN_PATH)}
-          >View the plugin</a
+          >Explore Developer</a
         >
         <ProductHuntBadge />
       </div>
@@ -206,6 +207,16 @@ const structuredData = [
       Do not use the skills CLI for the plugin. The package has no publisher-operated backend,
       MCP server, or telemetry. Host support varies by skill: Jev Capability Advisor runs in
       Codex and offers an optional TypeSafe API connection using your key.
+    </p>
+  </section>
+
+  <section class="catalog-band catalog-band--muted" aria-labelledby="focus-plugin-heading">
+    <header class="section-heading">
+      <h2 id="focus-plugin-heading"><StarkAi text="stark AI Focus" /></h2>
+      <a href={withBase(FOCUS_PLUGIN_PATH)}>Explore Focus</a>
+    </header>
+    <p class="section-note">
+      Choose how ChatGPT presents replies, turn on Bionic Reading, or open a selected passage in Reader.
     </p>
   </section>
 
