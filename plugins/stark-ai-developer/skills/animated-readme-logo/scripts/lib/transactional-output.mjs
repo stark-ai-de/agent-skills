@@ -1,8 +1,4 @@
-import {
-  nativeRegularFileSnapshot,
-  regularFileSnapshot,
-  sameSnapshot,
-} from "./output-snapshot.mjs";
+import { captureOutputSnapshot, regularFileSnapshot, sameSnapshot } from "./output-snapshot.mjs";
 import {
   existsSync,
   linkSync,
@@ -33,7 +29,7 @@ const defaultOperations = Object.freeze({
   renameSync,
   rmSync,
   snapshotDirectoryChainSync: nativeDirectoryChainSnapshot,
-  snapshotRegularFileSync: nativeRegularFileSnapshot,
+  snapshotRegularFileSync: captureOutputSnapshot,
 });
 
 const directoryChainSnapshot = function directoryChainSnapshot(operations, directory) {
@@ -70,10 +66,6 @@ const assertDirectoryBindings = function assertDirectoryBindings(operations, sta
       throw new Error("transactional output directory chain changed during commit");
     }
   }
-};
-
-export const captureOutputSnapshot = function captureOutputSnapshot(file) {
-  return nativeRegularFileSnapshot(file);
 };
 
 export const removeAnchoredStageDirectory = function removeAnchoredStageDirectory(

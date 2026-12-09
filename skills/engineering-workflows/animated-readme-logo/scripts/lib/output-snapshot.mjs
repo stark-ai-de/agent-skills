@@ -51,7 +51,7 @@ const readDescriptorBounded = function readDescriptorBounded(descriptor) {
   }
 };
 
-export const nativeRegularFileSnapshot = function nativeRegularFileSnapshot(file) {
+export const captureOutputSnapshot = function captureOutputSnapshot(file) {
   const pathStats = regularFileStats(lstatSync(file));
 
   const flags = process.platform === "win32" ? 0 : (constants.O_NOFOLLOW ?? 0);
