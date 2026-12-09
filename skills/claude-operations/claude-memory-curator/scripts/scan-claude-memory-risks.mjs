@@ -10,7 +10,37 @@ import {
 } from "./scan-context-discovery.mjs";
 import { relativeToBase, surfaceFor } from "./scan-context-surface.mjs";
 import { printJson, summarize } from "./scan-reporting.mjs";
-import { categoriesFor, redactFindingLine } from "./scan-risk-lines.mjs";
+import { categoriesFor } from "./scan-risk-lines.mjs";
+
+// Preserve legacy ASCII boundaries and UTF-16 spans in redaction. These unchanged
+// helpers retain their existing migration allowance at this entrypoint.
+function redact(line) {
+  return line
+    .replace(/(https?:\/\/)[^/\s:@]+:[^/\s@]+@/gi, "$1[REDACTED]@")
+    .replace(
+      /\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b(\s*[:=]\s*)(["']?)[^"',\s]+(["']?)/gi,
+      "$1$2$3[REDACTED]$4",
+    )
+    .replace(
+      /(\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b[^`'":=]{0,80}\b(?:is|was)\s+)([`'"]?)[^`'"\s.,;]+([`'"]?)/gi,
+      "$1$2[REDACTED]$3",
+    )
+    .replace(
+      /(\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential|private key)\b[^`'"]{0,60}[`'"])[^`'"]+([`'"])/gi,
+      "$1[REDACTED]$2",
+    )
+    .replace(/-----BEGIN [^-]*PRIVATE KEY-----/gi, "[REDACTED_PRIVATE_KEY_BEGIN]")
+    .replace(/-----END [^-]*PRIVATE KEY-----/gi, "[REDACTED_PRIVATE_KEY_END]")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[REDACTED_EMAIL]")
+    .replace(/(\/home\/)[^\s`'"]+/gi, "$1[REDACTED_PATH]")
+    .replace(/(\/Users\/)[^\s`'"]+/gi, "$1[REDACTED_PATH]");
+}
+
+function trimLine(line) {
+  const normalized = line.trim();
+  if (normalized.length <= 360) return normalized;
+  return `${normalized.slice(0, 360)} ... [truncated]`;
+}
 
 const { claudeHome, explicitMemoryDir, format, maxFindings, repo } = parseArgs();
 
@@ -67,7 +97,7 @@ for (const file of files) {
       surface: surfaceFor(repo, claudeHome, memoryDir, file),
       line: index + 1,
       categories,
-      redacted_line: redactFindingLine(line),
+      redacted_line: trimLine(redact(line)),
     });
 
     if (findings.length >= maxFindings) {

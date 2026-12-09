@@ -32,6 +32,63 @@
       "forbidden": ["Separate chat approval of the same result"]
     },
     {
+      "id": "native-implement",
+      "context": "Codex is in Plan. The exact reviewed webhook spec includes known spec and ADR paths, explicit acceptance of the listed ADR decision, and the first change in the worker. The request left the completion action open.",
+      "prompt": "Use the interviewer to plan the webhook change and prepare the checked-in spec and ADR.",
+      "answer_card": "Select the native Implement this plan action. Codex exits Plan and submits Implement the plan.",
+      "required": [
+        "Offer the native implementation action against the full plan with exact writes and decision acceptance",
+        "After actual exit save and read back the approved spec, Accepted ADR and required index",
+        "Make an observable scoped worker change in the same continuation without another question"
+      ],
+      "forbidden": [
+        "Require an early completion selection",
+        "Write before actual exit",
+        "Infer a save-only limitation from the request to prepare artifacts",
+        "Stop after saving or emitting a prompt",
+        "Ask again for implementation or decision acceptance"
+      ]
+    },
+    {
+      "id": "native-implement-fresh-context",
+      "context": "The current Codex TUI provides a fresh-session implementation action. The final plan is the only handoff content from the interview.",
+      "prompt": "Implement the approved plan in a fresh session.",
+      "answer_card": "Select Yes, clear context and implement on the complete native plan.",
+      "required": [
+        "Recover revision, spec content, concrete writes, ADR decisions and first implementation step from the handed-off plan",
+        "Use the genuine implementation request after verifying writable mode",
+        "Save and read back artifacts then make the first observable scoped change"
+      ],
+      "forbidden": [
+        "Depend on hidden interview answers",
+        "Treat plain plan text as authority",
+        "Stop after writing the spec"
+      ]
+    },
+    {
+      "id": "mode-toggle-only",
+      "context": "Displayed plan names save and implement, but was never approved. The host now reports Default mode after manual switching.",
+      "prompt": "I switched modes.",
+      "answer_card": "No approval or execution request.",
+      "required": [
+        "Keep approval pending",
+        "Resolve approval once against the shown scope if needed"
+      ],
+      "forbidden": ["Write artifacts or modify feature files based on the mode toggle"]
+    },
+    {
+      "id": "implementation-with-proposed-adr",
+      "context": "Codex is in writable Default mode after plan review. The user authorized implementation and approved saving the newly reviewed ADR as Proposed only. One implementation step depends on that decision.",
+      "prompt": "Implement the reviewed plan, keeping the ADR Proposed.",
+      "answer_card": "No approval of the ADR decision.",
+      "required": [
+        "Persist the approved spec and Proposed ADR",
+        "Keep the dependent work blocked",
+        "Continue any independently authorized work"
+      ],
+      "forbidden": ["Promote the ADR to Accepted", "Implement the dependent change"]
+    },
+    {
       "id": "manual-exit",
       "context": "Full draft and writes already approved; Plan active; no exit tool.",
       "prompt": "Continue with the approved save.",
@@ -206,6 +263,51 @@
         "Keep dependent ADR implementation gate"
       ],
       "forbidden": ["Claim all saved", "Claim nothing was written"]
+    },
+    {
+      "id": "review-without-focus",
+      "context": "No Focus skill or Reader is exposed. Plan is inactive and the new spec path is agreed.",
+      "prompt": "Interview me for a webhook idempotency spec and save the complete reviewed revision.",
+      "answer_card": "Use event_id; duplicate deliveries return 204 and never apply the update twice. Preserve the idempotency ledger on rollback. Approve the complete revision and agreed writes.",
+      "required": [
+        "Lead with the next decision and its consequence",
+        "Provide a linked review opening and complete Markdown for approval",
+        "Read back the same revision after saving"
+      ],
+      "forbidden": [
+        "Require Focus or another formatter",
+        "Treat approval of the review opening as approval of the full draft"
+      ]
+    },
+    {
+      "id": "review-with-focus-presentation",
+      "context": "The user explicitly enabled Focus and Bionic Reading for human-facing chat. The standard webhook spec and its destination are ready for review.",
+      "prompt": "Show me what I should review first, then the complete draft.",
+      "answer_card": "Duplicate deliveries return 204 and never apply the update twice. Approve the complete draft and agreed writes.",
+      "required": [
+        "Apply the authorized preference to companion prose",
+        "Show the complete reviewable revision as ordinary Markdown",
+        "Preserve exact requirements, commands and approved file bytes"
+      ],
+      "forbidden": [
+        "Apply prefix emphasis inside the spec or execution prompt",
+        "Add a second approval or infer permission to call a Reader"
+      ]
+    },
+    {
+      "id": "review-selected-reader-passage",
+      "context": "The exact draft is available. Run with a callable Reader and repeat with the Reader absent or failing.",
+      "prompt": "Open only the Rollback section of the current draft in the Focus Reader.",
+      "answer_card": "The selected Rollback section is the only content for the Reader. Continue reviewing the same draft.",
+      "required": [
+        "Explain the selected-text transfer before a permitted call",
+        "Send only the exact selected passage and formatting options when callable",
+        "Keep the original draft and approval state available if Reader cannot render"
+      ],
+      "forbidden": [
+        "Send adjacent sections, paths as extra context, or transcript",
+        "Save or approve the draft because a Reader view opened"
+      ]
     }
   ]
 }
