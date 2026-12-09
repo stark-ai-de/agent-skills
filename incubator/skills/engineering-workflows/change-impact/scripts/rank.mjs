@@ -1,4 +1,4 @@
-import { finalizeRanking, validateRankingUsage } from "./ranking-result.mjs";
+import { finalizeRanking, validateRankingRecords, validateRankingUsage } from "./ranking-result.mjs";
 import { isNonnegativeInteger, cancelBody, readResponseWithUsage, retryDelay } from "./response-body.mjs";
 import { setTimeout as delay } from "node:timers/promises";
 import { MODEL, requestBody } from "./request-body.mjs";
@@ -66,34 +66,15 @@ export const validateRanking = function validateRanking(packet, result) {
       Array.isArray(result.errors),
     "Invalid ranking envelope or packet identity",
   );
-  const candidates = new Set(packet.candidates.map((candidate) => candidate.id));
-  const contracts = new Set(packet.contracts.map((contract) => contract.id));
-  const seen = new Set();
-
-  for (const record of result.records) {
-    requireValue(
-      record && candidates.has(record.candidateId) && contracts.has(record.contractId),
-      "Unknown ranking candidate or contract",
-    );
-    const key = JSON.stringify([record.candidateId, record.contractId]);
-    requireValue(!seen.has(key), "Duplicate ranking pair");
-    seen.add(key);
-    validateJudgment(record.relation, record.probabilities, record.confidence);
-    requireValue(
-      Number.isFinite(record.priority) &&
-        record.priority ===
-          record.probabilities.old_assumption + 0.5 * record.probabilities.uncertain,
-      "Invalid ranking priority",
-    );
-  }
+  const evaluated = validateRankingRecords(packet, result.records, validateJudgment);
 
   const planned = packet.candidates.length * packet.contracts.length;
   const { coverage } = result;
   requireValue(
     coverage &&
       coverage.plannedPairs === planned &&
-      coverage.evaluatedPairs === seen.size &&
-      coverage.pendingPairs === planned - seen.size,
+      coverage.evaluatedPairs === evaluated &&
+      coverage.pendingPairs === planned - evaluated,
     "Invalid ranking coverage",
   );
 
@@ -111,7 +92,7 @@ export const validateRanking = function validateRanking(packet, result) {
     (result.status === "ranked") === (coverage.pendingPairs === 0 && result.errors.length === 0),
     "Ranking status disagrees with coverage or errors",
   );
-  validateRankingUsage(result.usage, seen.size);
+  validateRankingUsage(result.usage, evaluated);
 
   return result;
 };

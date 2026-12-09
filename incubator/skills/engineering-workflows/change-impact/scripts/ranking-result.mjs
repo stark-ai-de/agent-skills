@@ -45,3 +45,28 @@ export const finalizeRanking = (result, started) => {
 
   return result;
 };
+
+export const validateRankingRecords = (packet, records, validateJudgment) => {
+  const candidates = new Set(packet.candidates.map((candidate) => candidate.id));
+  const contracts = new Set(packet.contracts.map((contract) => contract.id));
+  const seen = new Set();
+
+  for (const record of records) {
+    requireValue(
+      record && candidates.has(record.candidateId) && contracts.has(record.contractId),
+      "Unknown ranking candidate or contract",
+    );
+    const key = JSON.stringify([record.candidateId, record.contractId]);
+    requireValue(!seen.has(key), "Duplicate ranking pair");
+    seen.add(key);
+    validateJudgment(record.relation, record.probabilities, record.confidence);
+    requireValue(
+      Number.isFinite(record.priority) &&
+        record.priority ===
+          record.probabilities.old_assumption + 0.5 * record.probabilities.uncertain,
+      "Invalid ranking priority",
+    );
+  }
+
+  return seen.size;
+};
