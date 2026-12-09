@@ -1,7 +1,7 @@
 import { assertDependentWritesBlocked, prepareDependencySource, seedGitRemote, writeGreppyFixtureConfig } from "./helper-fixture-data.mjs";
 import { status } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/collection-status.mjs";
 import { captureCodeSource, sanitizeCodeRemote, normalizeCodeRecord } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/code-records.mjs";
-import { fixture } from "./helper-fixture.mjs";
+import { codeFixture, fixture } from "./helper-fixture.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
@@ -1055,74 +1055,8 @@ test("stored original text is read afresh before an approved aggregate write", a
 
 // Code-reuse records retain the same account lock, reconciliation and receipts.
 
-const codeFixture = async function codeFixture(t) {
-  const f = await fixture(t);
-  const repo = path.join(f.root, "repo");
-  await fs.mkdir(repo);
-  await exec("git", ["init", "-q", repo]);
-  await fs.writeFile(path.join(repo, "retry.js"), "export function retry() {\n  return 1;\n}\n");
-  await exec("git", ["-C", repo, "add", "retry.js"]);
-  await exec("git", [
-    "-C",
-    repo,
-    "-c",
-    "user.name=Fixture",
-    "-c",
-    "user.email=fixture@example.invalid",
-    "commit",
-    "-qm",
-    "fixture",
-  ]);
-  f.p.kinds.push("code-record");
-  f.p.tags["code-record"] = ["code-reuse"];
-  f.p.codeRecords = {
-    registryFile: path.join(f.root, "registry.json"),
-    roots: [f.root],
-    include: ["**/*.js"],
-    exclude: ["**/secret*"],
-    maxItems: 3,
-    maxSeconds: 30,
-    approval: "Fixture code-record grant",
-  };
-  await writeJson(f.p.codeRecords.registryFile, {
-    schemaVersion: 1,
-    projects: [{ id: "repo-one", name: "fixture", path: repo, status: "active" }],
-  });
-  await f.savePolicy();
-  f.repo = repo;
-  f.code = async () => {
-    const selection = {
-      repoId: "repo-one",
-      file: "retry.js",
-      symbol: "retry",
-      startLine: 1,
-      endLine: 3,
-    };
-
-    return {
-      kind: "code-record",
-      id: "retry",
-      title: "Bounded retry",
-      codeRecord: {
-        selection,
-        source: await captureCodeSource(f.p, selection),
-        problem: "Transient failures",
-        useCase: "Bounded retry",
-        dependencies: ["JavaScript"],
-        license: "Synthetic fixture",
-        tests: [],
-        adaptation: "Supply a retry limit",
-        status: "source-checked",
-        reviewedAt: "2026-01-01T00:00:00Z",
-      },
-    };
-  };
-
-  return f;
-};
-
 test("code records need an explicit grant; ordinary findings stay proposals", async (t) => {
-  const f = await codeFixture(t);
+  const f = await codeFixture(t, exec);
   const item = await f.code();
   delete f.p.codeRecords;
   await f.savePolicy();
@@ -1131,7 +1065,7 @@ test("code records need an explicit grant; ordinary findings stay proposals", as
 });
 
 test("code test evidence reports the first invalid entry in input order", async (t) => {
-  const f = await codeFixture(t);
+  const f = await codeFixture(t, exec);
   const item = await f.code();
 
   const missingReceipt = {
@@ -1151,7 +1085,7 @@ test("code test evidence reports the first invalid entry in input order", async 
 });
 
 test("code record identity survives commits and preserves manual notes without repeat writes", async (t) => {
-  const f = await codeFixture(t);
+  const f = await codeFixture(t, exec);
   await assertStatus(f.prepareAndApply([await f.code()]), "complete");
   const before = f.writes.length;
   const [item] = [...f.objects.values()];
@@ -1184,7 +1118,7 @@ test("code record identity survives commits and preserves manual notes without r
 });
 
 test("code source drift between plan and apply prevents writes", async (t) => {
-  const f = await codeFixture(t);
+  const f = await codeFixture(t, exec);
   const planned = await f.prepare([await f.code()]);
   await fs.appendFile(path.join(f.repo, "retry.js"), "// changed\n");
   await assert.rejects(planned.apply(), (e) => e.code === "needs_replan");
@@ -1192,7 +1126,7 @@ test("code source drift between plan and apply prevents writes", async (t) => {
 });
 
 test("deleted code is retired and cannot remain source-qualified", async (t) => {
-  const f = await codeFixture(t);
+  const f = await codeFixture(t, exec);
   await f.prepareAndApply([await f.code()]);
   await fs.unlink(path.join(f.repo, "retry.js"));
   const retired = await f.code();
@@ -1206,7 +1140,7 @@ test("deleted code is retired and cannot remain source-qualified", async (t) => 
 });
 
 test("symlink, secret, line and forged practical validation inputs are rejected", async (t) => {
-  const f = await codeFixture(t);
+  const f = await codeFixture(t, exec);
   const item = await f.code();
   item.codeRecord.status = "practically-validated";
   await assert.rejects(f.prepare([item]), (e) => e.code === "code_tests");
@@ -1232,7 +1166,7 @@ test("symlink, secret, line and forged practical validation inputs are rejected"
 });
 
 test("batch grant bounds and managed text conflicts fail closed", async (t) => {
-  const f = await codeFixture(t);
+  const f = await codeFixture(t, exec);
   const item = await f.code();
   await assert.rejects(f.prepare([item, item, item, item]), (e) => e.code === "code_budget");
   await f.prepareAndApply([item]);
@@ -1246,7 +1180,7 @@ test("batch grant bounds and managed text conflicts fail closed", async (t) => {
 });
 
 test("excluded code roots retire owned records without reading revoked source", async (t) => {
-  const f = await codeFixture(t);
+  const f = await codeFixture(t, exec);
   await f.prepareAndApply([await f.code()]);
   const [original] = [...f.objects.values()];
   await writeJson(f.p.codeRecords.registryFile, {
@@ -1263,7 +1197,7 @@ test("excluded code roots retire owned records without reading revoked source", 
 });
 
 test("a shortened source invalidates old lines instead of preserving a qualified record", async (t) => {
-  const f = await codeFixture(t);
+  const f = await codeFixture(t, exec);
   await f.prepareAndApply([await f.code()]);
   await fs.writeFile(path.join(f.repo, "retry.js"), "// removed symbol\n");
   const item = await f.code();
@@ -1294,7 +1228,7 @@ test("code provenance strips remote credentials and captures branch/license evid
     assert.equal(sanitizeCodeRemote(unsafe), null);
   }
 
-  const f = await codeFixture(t);
+  const f = await codeFixture(t, exec);
   await exec("git", [
     "-C",
     f.repo,
@@ -1328,7 +1262,7 @@ test("code provenance strips remote credentials and captures branch/license evid
 });
 
 test("review conventions separate unknown license, changed assessment, rename and retirement", async (t) => {
-  const f = await codeFixture(t);
+  const f = await codeFixture(t, exec);
   const original = await f.code();
   const { text } = await normalizeCodeRecord(original, f.p, { entries: {} });
   assert.match(text, /Lizenzbeleg: unknown/u);
@@ -1359,7 +1293,7 @@ test("review conventions separate unknown license, changed assessment, rename an
 });
 
 test("collection status keeps the code grant separate from project readiness", async (t) => {
-  const f = await codeFixture(t);
+  const f = await codeFixture(t, exec);
   const before = f.requests.length;
   const project = await check({ repo: f.repo, config: path.join(f.root, "missing.json") });
   const { stdout } = await exec(process.execPath, [helper, "status", "--policy", f.policyFile]);
@@ -1386,7 +1320,7 @@ test("collection status keeps the code grant separate from project readiness", a
 greppyTest(
   "Greppy maintenance uses the adopted account writer and converges without model calls",
   async (t) => {
-    const f = await codeFixture(t);
+    const f = await codeFixture(t, exec);
     const item = await f.code();
     const { source, ...record } = item.codeRecord;
     const configFile = path.join(f.root, "workspace.json");
@@ -1444,7 +1378,7 @@ greppyTest(
 greppyTest(
   "Greppy rejects incompatible owners and missing grants before state or model work",
   async (t) => {
-    const f = await codeFixture(t);
+    const f = await codeFixture(t, exec);
     delete f.p.codeRecords;
     await f.savePolicy();
     const stateRoot = path.join(f.root, "greppy-state");
@@ -1492,7 +1426,7 @@ greppyTest(
 test("Code-record deadline is checked after the final asynchronous preflight", async (t) => {
   const { createRequire, syncBuiltinESMExports } = await import("node:module");
   const writableFs = createRequire(import.meta.url)("node:fs/promises");
-  const f = await codeFixture(t);
+  const f = await codeFixture(t, exec);
   f.p.codeRecords.maxSeconds = 1;
   await f.savePolicy();
   const prepared = await f.prepare([await f.code()]);
@@ -1528,7 +1462,7 @@ test("Code-record deadline is checked after the final asynchronous preflight", a
 greppyTest(
   "Greppy gates the assessor and consumes an invalid event once without blocking maintenance",
   async (t) => {
-    const f = await codeFixture(t);
+    const f = await codeFixture(t, exec);
 
     const {
       codeRecord: { source, ...record },
