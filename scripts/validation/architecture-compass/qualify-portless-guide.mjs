@@ -158,6 +158,7 @@ if (parentNamespace) {
 
   const request = async function request(url, trusted = true) {
     const target = new URL(url);
+
     const probeRequest = https.get(target, {
       ca: trusted ? fs.readFileSync(caPath) : [],
       hostname: "127.0.0.1",
@@ -220,7 +221,7 @@ if (parentNamespace) {
     return { child, port: ready.port };
   };
 
-  const websocket = async function websocket(url) {
+  const websocket = async function websocket(target) {
     const key = randomBytes(16).toString("base64");
     const payload = Buffer.from("guide-echo");
 
@@ -243,7 +244,6 @@ if (parentNamespace) {
       }
     };
 
-    const target = new URL(url);
     const client = https.request(target, {
       ca: fs.readFileSync(caPath),
       hostname: "127.0.0.1",
@@ -399,7 +399,7 @@ if (parentNamespace) {
     command("alias", "frontend.fixture", String(frontend.port));
     const frontendUrl = `${command("get", "frontend.fixture", "--no-worktree")}/api/identity`;
     await expectResponse(frontendUrl, 200, "api");
-    assert.equal(await websocket(frontendUrl), "api:guide-echo");
+    assert.equal(await websocket(new URL(frontendUrl)), "api:guide-echo");
     let changed = message(frontend.child, (value) => value.changed === false);
     frontend.child.send({ changeOrigin: false });
     await changed;

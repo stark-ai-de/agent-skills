@@ -35,9 +35,8 @@ const headers = (request) => {
 
 const server = http.createServer((request, response) => {
   if (configuration) {
-    const target = new URL(request.url, configuration.target);
     const upstream = https.request(
-      target,
+      new URL(request.url, configuration.target),
       {
         method: request.method,
         headers: headers(request),
@@ -72,8 +71,7 @@ const forwardUpgrade = (request, socket, head) => {
     return;
   }
 
-  const target = new URL(request.url, configuration.target);
-  const upstream = https.request(target, {
+  const upstream = https.request(new URL(request.url, configuration.target), {
     headers: headers(request),
     hostname: "127.0.0.1",
   });
