@@ -1,4 +1,4 @@
-import { writeGreppyFixtureConfig } from "./helper-fixture-data.mjs";
+import { seedGitRemote, writeGreppyFixtureConfig } from "./helper-fixture-data.mjs";
 import { status } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/collection-status.mjs";
 import { captureCodeSource, sanitizeCodeRemote, normalizeCodeRecord } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/code-records.mjs";
 import { fixture } from "./helper-fixture.mjs";
@@ -817,15 +817,7 @@ test("inherited Git selectors cannot mix same-remote checkout identity and bytes
   const b = path.join(f.root, "b");
   const remote = path.join(f.root, "remote.git");
 
-  await exec("git", ["init", "--bare", "--initial-branch=main", remote]);
-  await exec("git", ["clone", remote, a]);
-  const g = (...args) => exec("git", ["-C", a, ...args]);
-  await g("config", "user.name", "Fixture");
-  await g("config", "user.email", "fixture@example.test");
-  await fs.writeFile(path.join(a, "README.md"), "Canonical.");
-  await g("add", "README.md");
-  await g("commit", "-m", "Initial");
-  await g("push", "origin", "main");
+  const g = await seedGitRemote(exec, remote, a, "Canonical.");
   await exec("git", ["clone", remote, b]);
   await g("switch", "-c", "other");
   await fs.writeFile(path.join(a, "README.md"), "Other checkout.");
@@ -1021,15 +1013,7 @@ for (const remoteName of ["origin", "upstream"]) {
     const repo = path.join(f.root, "repo");
     const remote = path.join(f.root, "remote.git");
 
-    await exec("git", ["init", "--bare", "--initial-branch=main", remote]);
-    await exec("git", ["clone", remote, repo]);
-    const g = (...args) => exec("git", ["-C", repo, ...args]);
-    await g("config", "user.name", "Fixture");
-    await g("config", "user.email", "fixture@example.test");
-    await fs.writeFile(path.join(repo, "README.md"), "Project knowledge.");
-    await g("add", "README.md");
-    await g("commit", "-m", "Initial");
-    await g("push", "origin", "main");
+    const g = await seedGitRemote(exec, remote, repo, "Project knowledge.");
 
     if (remoteName !== "origin") {
       await g("remote", "rename", "origin", remoteName);
