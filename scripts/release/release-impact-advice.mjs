@@ -30,6 +30,7 @@ export const showReleaseImpact = (argv, root) => {
   }
 
   const text = fs.readFileSync(path.join(root, candidates[0]), "utf-8");
+
   const version = text.match(/^\s+version:\s*["']?(?<version>\d+\.\d+\.\d+)["']?$/mu)?.groups
     .version;
 
