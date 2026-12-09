@@ -20,6 +20,7 @@ const validateClientId = new Ajv2020({ strict: true }).compile({
   type: "string",
   pattern: "^[A-Za-z0-9._-]{1,128}$",
 });
+
 const digest = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
 const json = (value) => Buffer.from(`${JSON.stringify(value, null, 2)}\n`);
 
@@ -134,6 +135,22 @@ export const validateAdsPluginArchive = function validateAdsPluginArchive({
   }
 };
 
+const readAdsOption = (name, value, allowed, values) => {
+  if (!allowed.has(name)) {
+    throw new Error("Unknown Ads plugin option; use --help");
+  }
+
+  if (Object.hasOwn(values, name)) {
+    throw new Error(`Repeated option: ${name}`);
+  }
+
+  if (!value || value.startsWith("--")) {
+    throw new Error(`${name} requires a value`);
+  }
+
+  values[name] = value;
+};
+
 export const parseAdsPluginArgs = function parseAdsPluginArgs(argv, { validation = false } = {}) {
   const allowed = new Set([
     "--root",
@@ -149,25 +166,12 @@ export const parseAdsPluginArgs = function parseAdsPluginArgs(argv, { validation
 
     if (name === "--help") {
       values.help = true;
+
       continue;
     }
 
-    if (!allowed.has(name)) {
-      throw new Error("Unknown Ads plugin option; use --help");
-    }
-
-    if (Object.hasOwn(values, name)) {
-      throw new Error(`Repeated option: ${name}`);
-    }
-
+    readAdsOption(name, argv[index + 1], allowed, values);
     index += 1;
-    const value = argv[index];
-
-    if (!value || value.startsWith("--")) {
-      throw new Error(`${name} requires a value`);
-    }
-
-    values[name] = value;
   }
 
   return {
