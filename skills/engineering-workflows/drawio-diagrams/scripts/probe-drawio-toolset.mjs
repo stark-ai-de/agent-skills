@@ -9,7 +9,7 @@ import { discoverDrawioCandidates, supportsDescriptorAnchoredChild } from "./ren
 import { CHROMIUM_VERSION } from "./lib/raster-browser.mjs";
 import { drawioCapabilities } from "./lib/render-command.mjs";
 import { candidateAvailable } from "./lib/render-executable-permissions.mjs";
-import { unavailableSmoke } from "./lib/render-discovery-diagnostics.mjs";
+import { cleanSmokeArtifacts, unavailableSmoke } from "./lib/render-discovery-diagnostics.mjs";
 import {
   MAX_COMMAND_OUTPUT_CHARS as MAX_OUTPUT_CHARS,
   capabilityRedaction,
@@ -132,18 +132,7 @@ const smokeDrawioCandidate = function smokeDrawioCandidate(command, { env = proc
     result.status = "indeterminate";
     result.diagnostics.push("temporary format smoke probe could not run", error.message);
   } finally {
-    if (temporaryDirectory) {
-      try {
-        fs.rmSync(temporaryDirectory, { recursive: true, force: true });
-      } catch (error) {
-        result.available = false;
-        result.status = "indeterminate";
-        result.diagnostics.push(
-          "temporary format smoke artifacts could not be removed",
-          error.message,
-        );
-      }
-    }
+    cleanSmokeArtifacts(temporaryDirectory, result);
   }
 
   result.diagnostics = result.diagnostics

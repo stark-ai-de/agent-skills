@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { displayCommand } from "./render-command.mjs";
 import { safeDiagnostic } from "./render-command-diagnostics.mjs";
 
@@ -72,4 +73,19 @@ export const unavailableSmoke = function unavailableSmoke(candidate, available) 
     formats: { png: null, svg: null },
     diagnostics: [diagnostic],
   };
+};
+
+export const cleanSmokeArtifacts = (temporaryDirectory, result) => {
+  if (temporaryDirectory) {
+    try {
+      fs.rmSync(temporaryDirectory, { recursive: true, force: true });
+    } catch (error) {
+      result.available = false;
+      result.status = "indeterminate";
+      result.diagnostics.push(
+        "temporary format smoke artifacts could not be removed",
+        error.message,
+      );
+    }
+  }
 };
