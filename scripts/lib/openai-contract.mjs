@@ -91,9 +91,7 @@ export const validateOpenAiYaml = function validateOpenAiYaml(root, entry, { req
     }
   }
 
-  if (!isMapping(metadata.interface)) {
-    errors.push(`${entry.source}/agents/openai.yaml interface must be a mapping`);
-  } else {
+  if (isMapping(metadata.interface)) {
     for (const key of Object.keys(metadata.interface)) {
       if (!ALLOWED_INTERFACE_KEYS.has(key)) {
         errors.push(`${entry.source}/agents/openai.yaml interface has unsupported key ${key}`);
@@ -123,11 +121,11 @@ export const validateOpenAiYaml = function validateOpenAiYaml(root, entry, { req
     ) {
       errors.push(`${entry.source}/agents/openai.yaml interface.default_prompt is required`);
     }
+  } else {
+    errors.push(`${entry.source}/agents/openai.yaml interface must be a mapping`);
   }
 
-  if (!isMapping(metadata.policy)) {
-    errors.push(`${entry.source}/agents/openai.yaml policy must be a mapping`);
-  } else {
+  if (isMapping(metadata.policy)) {
     for (const key of Object.keys(metadata.policy)) {
       if (!ALLOWED_POLICY_KEYS.has(key)) {
         errors.push(`${entry.source}/agents/openai.yaml policy has unsupported key ${key}`);
@@ -145,6 +143,8 @@ export const validateOpenAiYaml = function validateOpenAiYaml(root, entry, { req
         `${entry.source}/agents/openai.yaml policy.allow_implicit_invocation must be boolean`,
       );
     }
+  } else {
+    errors.push(`${entry.source}/agents/openai.yaml policy must be a mapping`);
   }
 
   if (metadata.dependencies !== undefined) {
@@ -425,10 +425,10 @@ export const validateOpenAiListing = function validateOpenAiListing(root) {
       // The detailed metadata error is emitted by validateOpenAiYaml.
     }
 
-    const identity = `${bundle.distributions.openaiPlugin}:${entry.name}`;
+    const combinedIdentity = `${bundle.distributions.openaiPlugin}:${entry.name}`;
 
-    if (identity.length > 64) {
-      errors.push(`combined OpenAI identity exceeds 64 characters: ${identity}`);
+    if (combinedIdentity.length > 64) {
+      errors.push(`combined OpenAI identity exceeds 64 characters: ${combinedIdentity}`);
     }
   }
 

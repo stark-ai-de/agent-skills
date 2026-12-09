@@ -1976,7 +1976,7 @@ assert.match(validateWorkflow, /verify-release-please-merge\.mjs/u);
 
 assert.doesNotMatch(validateWorkflow.split("\nconcurrency:")[0], /issues: read/u);
 
-assert.match(evidenceWorkflow, /^on:\n  workflow_dispatch:/mu);
+assert.match(evidenceWorkflow, /^on:\n {2}workflow_dispatch:/mu);
 
 assert.match(evidenceWorkflow, /^run-name: Post-release Evidence · \$\{\{ inputs\.tag \}\}$/mu);
 
