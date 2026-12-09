@@ -1,3 +1,4 @@
+import { ok } from "node:assert/strict";
 import { scrubOwnedLeaf } from "./backup-scrub-leaf.mjs";
 import { encodeBackupManifest } from "./backup-manifest.mjs";
 import { reconcileBackupTree, scanAnchoredBackupTree } from "./backup-tree-reconciliation.mjs";
@@ -316,9 +317,10 @@ const createBackup = function createBackup(
     const backupPathSnapshot = capturePathSnapshot(backupDir, "backup directory");
     const backupStat = fs.statSync(".", { bigint: true });
 
-    if (!sameIdentity(backupStat, fs.lstatSync(backupDir, { bigint: true }))) {
-      throw new Error(`backup directory path identity changed: ${backupDir}`);
-    }
+    ok(
+      sameIdentity(backupStat, fs.lstatSync(backupDir, { bigint: true })),
+      `backup directory path identity changed: ${backupDir}`,
+    );
 
     backup = { id: backupId, path: backupDir, pathSnapshot: backupPathSnapshot, stat: backupStat };
     directoryStack.push({ identity: statIdentity(backupStat), relativePath: "" });

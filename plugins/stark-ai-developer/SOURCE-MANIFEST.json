@@ -2391,10 +2391,10 @@
       "sha256": "17115eeac41e50b7da43de42d544e17e12699c1c5c8f030732f34932de0d1af8"
     },
     {
-      "byteLength": 14955,
+      "byteLength": 14983,
       "mode": "0644",
       "path": "skills/codex-memory-curator/scripts/backup-memories.mjs",
-      "sha256": "c0867cc64f7f7541e810d37502265ba0529b89d5c86edb8bbd9965e444259e34"
+      "sha256": "97bb19b4799fc7de99065fab0d3eace269d2f375ba98b284ea082e8020b34101"
     },
     {
       "byteLength": 3819,
@@ -4269,5 +4269,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "2a463b50b170d704614fe786717f424b856532b30f4fbe397059ba3b2e8fbc64"
+  "treeHash": "7d16a3ba5a660929cc1cbdbb9e6e25708257fcffb5d3d2bcf6b1e044fe086fc8"
 }
