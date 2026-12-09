@@ -8,6 +8,7 @@ export const resolveApprovalProvenance = (
   const variable = ghJson(["api", `repos/${repository}/actions/variables/RELEASE_PLEASE_APP_ID`]);
 
   const appId = String(variable.value ?? "");
+
   const provenance = commandResult(process.execPath, [
     path.join(root, "scripts/release/verify-release-please-merge.mjs"),
     "--repository",
