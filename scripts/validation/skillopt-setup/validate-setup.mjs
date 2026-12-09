@@ -4,7 +4,7 @@ import {
   validateGatewayInvocation,
 } from "./analysis-isolation-assertions.mjs";
 import { validateVisualChildReport, validateVisualOutcome } from "./visual-rollout-assertions.mjs";
-import { validateTimeoutOutcome } from "./rollout-timeout-assertions.mjs";
+import { timeoutCodexScript, timeoutRolloutScript, validateTimeoutOutcome } from "./rollout-timeout-assertions.mjs";
 import { validateProviderTargetRollout } from "./provider-rollout-assertions.mjs";
 import { assertNotIncludes, validateNoPrivatePayload, walk } from "./private-payload-validation.mjs";
 import { spawn, spawnSync } from "node:child_process";
@@ -556,53 +556,11 @@ const validateRolloutTimeoutPromptRedaction = function validateRolloutTimeoutPro
     );
     writeFile(
       fakeCodex,
-      `#!/usr/bin/env python3
-import sys
-import time
-
-prompt = sys.stdin.read()
-for marker in (${JSON.stringify(taskMarker)}, ${JSON.stringify(skillMarker)}, ${JSON.stringify(resourceMarker)}):
-    assert marker in prompt, marker
-sys.stdout.write("stdout-diagnostic:" + ${JSON.stringify(taskMarker)}[:1] + ":" + ${JSON.stringify(skillMarker)}[:5])
-sys.stdout.flush()
-sys.stderr.write("stderr-diagnostic:" + ${JSON.stringify(resourceMarker)}[3:10])
-sys.stderr.flush()
-time.sleep(3600)
-`,
+      timeoutCodexScript({ taskMarker, skillMarker, resourceMarker }),
     );
     fs.chmodSync(fakeCodex, 0o755);
 
-    const python = `
-import json
-import os
-import runpy
-import shutil
-from pathlib import Path
-
-module = runpy.run_path(os.environ["ROLLOUT_TEMPLATE"])
-rollout_globals = module["AgentSkillsRollout"].run.__globals__
-rollout_globals["seed_workspace"] = lambda workspace, case, skill_name: "seeded helper note"
-rollout_globals["provider_resource_snapshot"] = lambda workspace: ${JSON.stringify(resourceMarker)} + " resource snapshot body"
-rollout = module["AgentSkillsRollout"]({
-    "codex_exec_path": os.environ["FAKE_CODEX"],
-    "exec_timeout": 1,
-    "tool_rollout_for_visual_assertions": False,
-})
-outcome = rollout.run(
-    {
-        "id": "timeout-partial-echo",
-        "skill_name": "test-skill",
-        "prompt": ${JSON.stringify(taskMarker)} + " task body",
-        "fixtures": [],
-        "visual_assertions": [],
-    },
-    "# Skill\\n\\n" + ${JSON.stringify(skillMarker)} + " skill body",
-)
-preserved = outcome.get("workspace_preserved")
-if preserved and Path(preserved).is_dir():
-    shutil.rmtree(preserved)
-print(json.dumps(outcome))
-`;
+    const python = timeoutRolloutScript({ taskMarker, skillMarker, resourceMarker });
 
     const smoke = spawnSync("python3", ["-c", python], {
       cwd: root,
