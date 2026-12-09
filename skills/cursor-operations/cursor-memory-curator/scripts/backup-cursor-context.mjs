@@ -26,7 +26,11 @@ const noFollowFlag = forceNoFollowFallback ? undefined : fs.constants.O_NOFOLLOW
 const nonBlockFlag = fs.constants.O_NONBLOCK;
 
 const statIdentity = function statIdentity(stat) {
-  return `${stat.dev}:${stat.ino}:${stat.mode & BigInt(fs.constants.S_IFMT)}`;
+  // POSIX mode encodes the file type above the lowest four octal digits.
+  const mode = stat.mode % 65_536n;
+  const fileType = mode - (mode % 4096n);
+
+  return `${stat.dev}:${stat.ino}:${fileType}`;
 };
 
 const statVersion = function statVersion(stat) {
