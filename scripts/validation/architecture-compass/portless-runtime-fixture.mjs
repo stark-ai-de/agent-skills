@@ -4,7 +4,6 @@ import fs from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import { createHash } from "node:crypto";
-import { pathToFileURL } from "node:url";
 
 assert.ok(
   process.send && process.env.PORTLESS_GUIDE_TEMPORARY && process.env.PORTLESS_GUIDE_PARENT_NETNS,
@@ -17,10 +16,8 @@ assert.notEqual(
   "Refusing fixture listeners in the caller's network namespace",
 );
 
-const [kind] = process.argv.slice(2);
-
-const frontend = kind === "frontend" ? await import(pathToFileURL(process.argv[3])) : null;
-const configuration = frontend ? frontend.default.server.proxy["/api"] : null;
+const [kind, proxyConfiguration] = process.argv.slice(2);
+const configuration = kind === "frontend" ? JSON.parse(proxyConfiguration) : null;
 
 let rewrite = configuration?.changeOrigin;
 

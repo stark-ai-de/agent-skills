@@ -386,9 +386,15 @@ if (parentNamespace) {
     const fence = String.fromCodePoint(96).repeat(3);
     const code = new RegExp(`${fence}js\\r?\\n([\\s\\S]*?)\\r?\\n${fence}`, "u").exec(section)?.[1];
     assert.ok(code, "The canonical two-service example must exist");
-    const config = path.join(temporary, "vite.config.mjs");
-    fs.writeFileSync(config, code);
-    const frontend = await service("frontend", config);
+    fs.writeFileSync(path.join(temporary, "vite.config.mjs"), code);
+    const readProxy = 'import config from "./vite.config.mjs"; process.stdout.write(JSON.stringify(config.server.proxy["/api"]));';
+    const proxyConfiguration = execFileSync(node, ["--input-type=module", "--eval", readProxy], {
+      cwd: temporary,
+      env: { ...environment, NODE_EXTRA_CA_CERTS: caPath, DEV_API_NAME: "api.fixture" },
+      encoding: "utf-8",
+      timeout: 10_000,
+    });
+    const frontend = await service("frontend", proxyConfiguration);
     command("alias", "frontend.fixture", String(frontend.port));
     const frontendUrl = `${command("get", "frontend.fixture", "--no-worktree")}/api/identity`;
     await expectResponse(frontendUrl, 200, "api");
