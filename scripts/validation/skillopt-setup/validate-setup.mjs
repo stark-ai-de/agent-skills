@@ -19,7 +19,7 @@ import {
   validateGatewaySpawnFailureRedaction,
 } from "./gateway-failure-fixtures.mjs";
 import { requestJson } from "./gateway-fixture-http.mjs";
-import { waitForFile, waitForGateway, waitForProcessExit } from "./gateway-fixture-wait.mjs";
+import { stopFixtureDescendants, waitForFile, waitForGateway, waitForProcessExit } from "./gateway-fixture-wait.mjs";
 import { validateActiveSplitDataFloor } from "./active-split-floor.mjs";
 import {
   validateLocalArtifactAudit,
@@ -1011,33 +1011,7 @@ process.stdin.on("end", () => {
       fail(`endpoint probe smoke returned unexpected JSON: ${probe.stdout}`);
     }
   } finally {
-    for (const name of [
-      "success-child.pid",
-      "timeout-child.pid",
-      "timeout-parent.pid",
-      "abort-child.pid",
-      "abort-parent.pid",
-    ]) {
-      const pidFile = path.join(workspace, name);
-
-      if (!fs.existsSync(pidFile)) {
-        continue;
-      }
-
-      const pid = Number(fs.readFileSync(pidFile, "utf-8"));
-
-      if (!Number.isInteger(pid)) {
-        continue;
-      }
-
-      try {
-        process.kill(pid, "SIGKILL");
-      } catch (error) {
-        if (error?.code !== "ESRCH" && cleanupError === null) {
-          cleanupError = error;
-        }
-      }
-    }
+    cleanupError = stopFixtureDescendants(workspace);
 
     if (child.exitCode === null) {
       child.kill("SIGTERM");

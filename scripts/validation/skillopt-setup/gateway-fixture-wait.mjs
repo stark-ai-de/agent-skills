@@ -1,3 +1,4 @@
+import path from "node:path";
 import fs from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -73,4 +74,38 @@ export const waitForProcessExit = (pid, timeoutMs = 4000) => {
   const exited = () => !processIsAlive(pid);
 
   return waitUntilDeadline(Date.now() + timeoutMs, exited, exited);
+};
+
+export const stopFixtureDescendants = (workspace) => {
+  let cleanupError = null;
+
+  for (const name of [
+    "success-child.pid",
+    "timeout-child.pid",
+    "timeout-parent.pid",
+    "abort-child.pid",
+    "abort-parent.pid",
+  ]) {
+    const pidFile = path.join(workspace, name);
+
+    if (!fs.existsSync(pidFile)) {
+      continue;
+    }
+
+    const pid = Number(fs.readFileSync(pidFile, "utf-8"));
+
+    if (!Number.isInteger(pid)) {
+      continue;
+    }
+
+    try {
+      process.kill(pid, "SIGKILL");
+    } catch (error) {
+      if (error?.code !== "ESRCH" && cleanupError === null) {
+        cleanupError = error;
+      }
+    }
+  }
+
+  return cleanupError;
 };
