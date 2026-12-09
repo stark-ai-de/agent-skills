@@ -164,7 +164,7 @@ const patchConfigEnvExpansion = function patchConfigEnvExpansion(skillOptPath) {
     return { file: display, status: "already_patched" };
   }
 
-  if (!text.includes("_STRUCTURED_SECTIONS = frozenset({") || !text.includes("cfg = yaml.safe_load(f) or {}")) {
+  if (!["_STRUCTURED_SECTIONS = frozenset({", "cfg = yaml.safe_load(f) or {}"].every((marker) => text.includes(marker))) {
     return manualReview;
   }
 
