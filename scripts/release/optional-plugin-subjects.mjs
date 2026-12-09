@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
-import compare from "semver/functions/compare.js";
+import { checkReleaseVersion } from "../lib/release-version-policy.mjs";
 
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 import { previousSubjects } from "./previous-plugin-subjects.mjs";
@@ -45,19 +45,11 @@ const eligibleProducts = () =>
         sources[key].skills.every((name) => existsSync(`skills/productivity/${name}/SKILL.md`))),
   );
 
-export const changedSubject = (baseline, candidate) => {
-  if (baseline?.contentSha256 === candidate.contentSha256) {
-    return false;
-  }
-
-  if (baseline && compare(candidate.version, baseline.version) <= 0) {
-    throw new Error(
-      `${candidate.pluginId} package changed without a new plugin version higher than ${baseline.version}`,
-    );
-  }
-
-  return true;
-};
+export const changedSubject = (baseline, candidate) =>
+  checkReleaseVersion(
+    { name: candidate.pluginId, version: candidate.version, payload: candidate.contentSha256 },
+    baseline && { version: baseline.version, payload: baseline.contentSha256 },
+  );
 
 const hasChangedInputs = (key, baseline) => {
   if (!baseline) {

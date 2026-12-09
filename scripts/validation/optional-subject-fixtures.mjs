@@ -45,7 +45,7 @@ const writeFixture = (directory, product) => {
   assert.equal(changedSubject(record, record), false);
   assert.throws(
     () => changedSubject(record, { ...record, contentSha256: "b".repeat(64) }),
-    /new plugin version/u,
+    /new plugin or package version/u,
   );
   assert.throws(
     () => changedSubject(record, { ...record, version: "0.9.9", contentSha256: "b".repeat(64) }),

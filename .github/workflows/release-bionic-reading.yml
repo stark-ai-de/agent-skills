@@ -27,6 +27,8 @@ permissions: { contents: read }
 concurrency: { group: "release-bionic-reading-${{ inputs.tag }}", cancel-in-progress: false }
 jobs:
   prepare:
+    outputs:
+      npm_status: ${{ steps.pack.outputs.npm_status }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -51,7 +53,10 @@ jobs:
         with: { node-version: 24.18.0, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: Build and verify exact runtime pack
+        id: pack
         env:
+          GH_TOKEN: ${{ github.token }}
+          DELIVERY: ${{ inputs.delivery }}
           TAG: ${{ inputs.tag }}
           COMMIT: ${{ inputs.commit }}
           ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
@@ -65,6 +70,15 @@ jobs:
           node scripts/bionic-reading/prepare-release.mjs --version "${TAG#bionic-reading-v}" --tag "$TAG" \
             --artifact "$artifact" --expectedDigest "$ARTIFACT_SHA256" --commit "$COMMIT" \
             --evidenceCommit "$EVIDENCE_COMMIT" > bionic-release.json
+          case "$DELIVERY" in
+            github-release)
+              node scripts/release/verify-package-versions.mjs component --repository "$GITHUB_REPOSITORY" \
+                --tag "$TAG" --prefix bionic-reading-v --artifact "$artifact" --name bionic-reading.tgz ;;
+            npm)
+              status=$(node scripts/release/verify-package-versions.mjs npm --name @stark-ai-de/bionic-reading \
+                --version "${TAG#bionic-reading-v}" --artifact "$artifact")
+              echo "npm_status=$status" >> "$GITHUB_OUTPUT" ;;
+          esac
           cp "$artifact" bionic-reading.tgz
       - uses: actions/upload-artifact@v4
         with:
@@ -115,8 +129,8 @@ jobs:
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
           gh release upload "$TAG" bionic-reading.tgz bionic-release.json --repo "$GITHUB_REPOSITORY"
   publish-npm:
-    if: inputs.delivery == 'npm'
-    needs: test-pack
+    if: inputs.delivery == 'npm' && needs.prepare.outputs.npm_status == 'publish'
+    needs: [prepare, test-pack]
     environment: bionic-reading-npm
     runs-on: ubuntu-24.04
     timeout-minutes: 10

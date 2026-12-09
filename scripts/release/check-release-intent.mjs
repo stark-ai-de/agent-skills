@@ -16,6 +16,8 @@ import {
   GENERATED_RELEASE_FILES,
 } from "../lib/release-please.mjs";
 
+import { compareReleaseVersions as compareSemver } from "../lib/release-version-policy.mjs";
+
 const root = process.cwd();
 const semverPattern = /^\d+\.\d+\.\d+$/;
 function parseArgs(argv) {
@@ -173,15 +175,6 @@ function metadataVersion(text) {
   if (!text) return null;
   const frontmatter = text.match(/^---\n([\s\S]*?)\n---/)?.[1];
   return frontmatter?.match(/^\s+version:\s*["']?([^"'\n]+)["']?$/m)?.[1]?.trim() ?? null;
-}
-
-function compareSemver(left, right) {
-  const leftParts = left.split(".").map(Number);
-  const rightParts = right.split(".").map(Number);
-  for (let index = 0; index < 3; index += 1) {
-    if (leftParts[index] !== rightParts[index]) return leftParts[index] - rightParts[index];
-  }
-  return 0;
 }
 
 function changedSkillFile(changedFile) {

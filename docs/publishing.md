@@ -277,6 +277,13 @@ first API mutation it verifies that the environment exists, has a required
 reviewer, uses exactly one custom deployment-branch policy named `main`,
 confirms that `main` is protected, and disables administrator bypass.
 
+Each plugin's version is compared with its published predecessor before release.
+A changed package needs a higher version. An identical package can be reused
+at the same version. A lower version is rejected. Developer, Developer Tools
+and Portable use the last published catalog release. Focus and Ads use their
+own published package baselines. Independently published packages check the
+history of their GitHub or npm destination.
+
 ### Post-release evidence and lifecycle lanes
 
 `dry_run: true` never creates an artifact, attestation, tag, release, or asset.

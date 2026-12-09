@@ -76,6 +76,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$ZIP_SHA256" = "$(sha256sum release-files/focus-plugin.zip | cut -d' ' -f1)"
+          node scripts/release/verify-package-versions.mjs component --repository "$GITHUB_REPOSITORY" \
+            --tag "$TAG" --prefix stark-ai-focus-v --artifact release-files/focus-plugin.zip --name focus-plugin.zip
           node packages/focus-mcp/scripts/check-rollback.mjs --receipt release-files/focus-mcp-signed.json
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \

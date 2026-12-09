@@ -445,6 +445,15 @@ jobs:
           echo "plugin_version=${plugin_version}" >> "$GITHUB_OUTPUT"
           echo "archive_profile=${archive_profile}" >> "$GITHUB_OUTPUT"
 
+      - name: Check published plugin versions
+        if: steps.version.outputs.subject_set == 'multi-profile'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: >-
+          bun --bun scripts/release/verify-package-versions.mjs catalog
+          --repository "$GITHUB_REPOSITORY" --tag "v$VERSION" --directory release-subjects
+
       - name: 🧬 Verify recovery payload equivalence
         if: ${{ needs.publication-trigger.outputs.recovery_candidate == 'true' }}
         env:

@@ -31,6 +31,7 @@ import {
   renderOpenAiSubmissionChecklist,
 } from "../lib/openai-worksheet.mjs";
 import { validateReleaseSubjectDocument } from "../lib/release-subject-validation.mjs";
+import { compareReleaseVersions } from "../lib/release-version-policy.mjs";
 import { RELEASE_SUBJECT_SCHEMA_PATH } from "../lib/release-subject.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -304,14 +305,15 @@ export function buildOpenAiReleasePlan({
   if (previousVersion && !valid(previousVersion)) {
     throw new Error(`Previous release ${previousRelease.tag_name} has an invalid pluginVersion`);
   }
-  if (previousVersion && compare(currentVersion, previousVersion) < 0) {
+  if (previousVersion && compareReleaseVersions(currentVersion, previousVersion) < 0) {
     throw new Error(`Plugin version decreased from ${previousVersion} to ${currentVersion}`);
   }
   const marker = openAiIssueMarker(listing.plugin.name, currentVersion);
   const matches = matchingOpenAiReleaseIssues(issues, marker);
   if (matches.length > 1) throw new Error(`Multiple trusted handoffs use ${marker}`);
   const existing = matches[0] ?? null;
-  const pluginVersionChanged = !previousVersion || compare(currentVersion, previousVersion) !== 0;
+  const pluginVersionChanged =
+    compareReleaseVersions(currentVersion, previousVersion ?? undefined) !== 0;
   if (!pluginVersionChanged) {
     return {
       status: "noop",
