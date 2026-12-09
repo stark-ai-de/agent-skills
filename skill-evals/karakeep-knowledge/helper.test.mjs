@@ -1430,7 +1430,8 @@ test("collection status keeps the code grant separate from project readiness", a
   const f = await codeFixture(t);
   const before = f.requests.length;
   const project = await check({ repo: f.repo, config: path.join(f.root, "missing.json") });
-  const local = await status({ policy: f.policyFile });
+  const { stdout } = await exec(process.execPath, [helper, "status", "--policy", f.policyFile]);
+  const local = JSON.parse(stdout);
   assert.equal(project.status, "needs_setup");
   assert.deepEqual(local.codeRecords, { supported: true, granted: true, writerAuthorized: true });
   assert.equal(local.accountReadChecked, false);

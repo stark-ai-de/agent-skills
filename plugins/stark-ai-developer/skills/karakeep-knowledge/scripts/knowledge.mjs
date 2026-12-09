@@ -38,7 +38,7 @@ try {
     process.stdout.write(`${help}\n`);
   } else {
     const [command] = parsed.positionals;
-    const routes = { check, inspect, plan, apply, resume };
+    const routes = { check, inspect, plan, apply, status, resume };
 
     if (parsed.positionals.length !== 1 || !routes[command]) {
       throw new KnowledgeError("arguments", help);

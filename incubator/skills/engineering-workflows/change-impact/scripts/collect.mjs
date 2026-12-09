@@ -1,7 +1,7 @@
-import { readBoundedFile, worktreePathExists } from "./worktree-file.mjs";
+import { excluded, inScope, readBoundedFile, worktreePathExists } from "./worktree-file.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { collectionGit, validateCollectedEvidence } from "./collection-input.mjs";
 import { createHash } from "node:crypto";
 
 import { integer, relative, requireValue, text } from "./input-contract.mjs";
@@ -34,71 +34,41 @@ export const sensitive = function sensitive(content) {
   );
 };
 
-const excluded = function excluded(file) {
-  const parts = file.split("/");
+const validateContracts = (contracts) => {
+  requireValue(
+    Array.isArray(contracts) && contracts.length > 0 && contracts.length <= 8,
+    "Provide one to eight source-backed contracts",
+  );
+  const ids = new Set();
 
-  if (
-    parts.some((p) =>
-      [
-        ".git",
-        ".worktrees",
-        "node_modules",
-        "vendor",
-        "dist",
-        "build",
-        ".next",
-        "coverage",
-        ".cache",
-        ".venv",
-      ].includes(p),
-    )
-  ) {
-    return "dependency-or-build";
+  for (const contract of contracts) {
+    text(contract.id, "contract id", 80);
+    requireValue(
+      /^[a-zA-Z0-9_-]+$/u.test(contract.id) && !ids.has(contract.id),
+      "Invalid or duplicate contract id",
+    );
+    ids.add(contract.id);
+    text(contract.before, "before contract");
+    text(contract.after, "after contract");
+    requireValue(!sensitive(contract.before + contract.after), "Sensitive contract content");
+    requireValue(
+      Array.isArray(contract.evidence) &&
+        contract.evidence.some((e) => e.side === "before") &&
+        contract.evidence.some((e) => e.side === "after"),
+      "Contracts need before and after evidence",
+    );
   }
-
-  return parts.some((p) =>
-    /^\.env(?:\.|$)|^(?:secrets?|credentials?)(?:\.|$)|^(?:id_rsa|id_ed25519|\.netrc|\.npmrc|auth\.json)$|\.(?:pem|key|p12|pfx)$/iu.test(
-      p,
-    ),
-  )
-    ? "secret-path"
-    : null;
-};
-
-const inScope = function inScope(file, scopes) {
-  return scopes.some((scope) => scope === "." || file === scope || file.startsWith(`${scope}/`));
 };
 
 export const collect = function collect(input) {
   requireValue(input && typeof input === "object", "Expected collection request");
   const root = fs.realpathSync(text(input.root, "repository root"));
 
-  const git = (args, encoding = "utf-8") =>
-    execFileSync(
-      "git",
-      [
-        "--no-lazy-fetch",
-        "-c",
-        "core.fsmonitor=false",
-        "-c",
-        "protocol.allow=never",
-        "-C",
-        root,
-        ...args,
-      ],
-      {
-        encoding,
-        maxBuffer: 32 * 1024 * 1024,
-        stdio: ["ignore", "pipe", "pipe"],
-        timeout: 10_000,
-        killSignal: "SIGKILL",
-        env: gitSubprocessEnv({
-          GIT_NO_LAZY_FETCH: "1",
-          GIT_OPTIONAL_LOCKS: "0",
-          GIT_TERMINAL_PROMPT: "0",
-        }),
-      },
-    );
+  const git = collectionGit(root, () => gitSubprocessEnv({
+    GIT_NO_LAZY_FETCH: "1",
+    GIT_OPTIONAL_LOCKS: "0",
+    GIT_TERMINAL_PROMPT: "0",
+  }));
 
   requireValue(
     fs.realpathSync(git(["rev-parse", "--show-toplevel"]).trim()) === root,
@@ -131,29 +101,7 @@ export const collect = function collect(input) {
   };
 
   const { contracts } = input;
-  requireValue(
-    Array.isArray(contracts) && contracts.length > 0 && contracts.length <= 8,
-    "Provide one to eight source-backed contracts",
-  );
-  const ids = new Set();
-
-  for (const contract of contracts) {
-    text(contract.id, "contract id", 80);
-    requireValue(
-      /^[a-zA-Z0-9_-]+$/u.test(contract.id) && !ids.has(contract.id),
-      "Invalid or duplicate contract id",
-    );
-    ids.add(contract.id);
-    text(contract.before, "before contract");
-    text(contract.after, "after contract");
-    requireValue(!sensitive(contract.before + contract.after), "Sensitive contract content");
-    requireValue(
-      Array.isArray(contract.evidence) &&
-        contract.evidence.some((e) => e.side === "before") &&
-        contract.evidence.some((e) => e.side === "after"),
-      "Contracts need before and after evidence",
-    );
-  }
+  validateContracts(contracts);
 
   const baseModes = new Map();
   const targetModes = new Map();
@@ -369,17 +317,7 @@ export const collect = function collect(input) {
     }
   }
 
-  for (const contract of contracts) {
-    for (const evidence of contract.evidence) {
-      relative(evidence.path);
-      requireValue(["before", "after"].includes(evidence.side), "Invalid evidence side");
-      text(evidence.quote, "evidence quote", 2000);
-      requireValue(
-        documents.get(evidence.path)?.[evidence.side]?.includes(evidence.quote),
-        "Contract evidence is absent from the collected snapshot",
-      );
-    }
-  }
+  validateCollectedEvidence(contracts, documents);
 
   const options = { root, base, head: target, scope: scopes, contracts, limits };
 

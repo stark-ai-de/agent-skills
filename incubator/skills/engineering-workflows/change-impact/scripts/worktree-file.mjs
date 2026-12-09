@@ -49,3 +49,38 @@ export const worktreePathExists = (root, file) => {
 
   return true;
 };
+
+export const excluded = function excluded(file) {
+  const parts = file.split("/");
+
+  if (
+    parts.some((p) =>
+      [
+        ".git",
+        ".worktrees",
+        "node_modules",
+        "vendor",
+        "dist",
+        "build",
+        ".next",
+        "coverage",
+        ".cache",
+        ".venv",
+      ].includes(p),
+    )
+  ) {
+    return "dependency-or-build";
+  }
+
+  return parts.some((p) =>
+    /^\.env(?:\.|$)|^(?:secrets?|credentials?)(?:\.|$)|^(?:id_rsa|id_ed25519|\.netrc|\.npmrc|auth\.json)$|\.(?:pem|key|p12|pfx)$/iu.test(
+      p,
+    ),
+  )
+    ? "secret-path"
+    : null;
+};
+
+export const inScope = function inScope(file, scopes) {
+  return scopes.some((scope) => scope === "." || file === scope || file.startsWith(`${scope}/`));
+};
