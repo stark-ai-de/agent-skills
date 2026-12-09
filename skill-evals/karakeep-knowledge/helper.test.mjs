@@ -1,3 +1,4 @@
+import { status } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/collection-status.mjs";
 import { captureCodeSource, sanitizeCodeRemote, normalizeCodeRecord } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/code-records.mjs";
 import { fixture } from "./helper-fixture.mjs";
 import test from "node:test";
@@ -13,7 +14,6 @@ import {
   apply,
   resume,
   check,
-  status,
 } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/reconcile.mjs";
 import { splitNote } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/managed-provenance.mjs";
 import { writeJson, readJson, readPrivate } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/state.mjs";
