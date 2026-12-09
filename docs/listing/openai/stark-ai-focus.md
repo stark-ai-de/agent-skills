@@ -4,7 +4,7 @@ Use the [public Focus page](https://stark-ai-de.github.io/agent-skills/plugins/s
 
 Enable adaptive presentation for a conversation or select a profile yourself. Each eligible reply shows the active mode, for example **Focus · Auto → Caveman**. Human replies and subagent reports have independent defaults. Choose Bionic emphasis separately. Opening the Reader displays only the selected passage and lets you adjust emphasis or copy Markdown. The coding strategy Ponytail requires its own opt-in.
 
-[Focus modes and profiles — German visual guide](../../assets/focus-modi.html)
+[Focus modes and profiles — German visual guide](https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/modi/)
 
 ## Privacy
 
