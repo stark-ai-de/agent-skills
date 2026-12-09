@@ -110,3 +110,20 @@ export const parseSvgTree = function parseSvgTree(text) {
 
   return document.children[0];
 };
+
+export const visitSvgReference = (node, { byId, resolving, style }, visit) => {
+  const href = node.attrs.href || node.attrs["xlink:href"] || "";
+  let fragment = "";
+
+  try {
+    fragment = href.startsWith("#") ? decodeURIComponent(href.slice(1)) : "";
+  } catch {
+    return false;
+  }
+
+  if (!fragment || resolving.has(fragment) || !byId.has(fragment)) {
+    return false;
+  }
+
+  return visit(byId.get(fragment), style, new Set([...resolving, fragment]), true);
+};

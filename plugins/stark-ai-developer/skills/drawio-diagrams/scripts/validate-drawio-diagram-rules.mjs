@@ -17,7 +17,7 @@ import path from "node:path";
 
 import { decodeBase64 } from "./lib/drawio-base64.mjs";
 import { validatePngBuffer } from "./lib/render-png.mjs";
-import { parseSvgTree } from "./lib/embedded-svg-tree.mjs";
+import { parseSvgTree, visitSvgReference } from "./lib/embedded-svg-tree.mjs";
 import { extractModels } from "./lib/drawio-models.mjs";
 import { parseCells } from "./lib/drawio-cells.mjs";
 import { inspectEdge } from "./lib/drawio-segment-clipping.mjs";
@@ -385,20 +385,7 @@ const svgHasRenderableGraphic = function svgHasRenderableGraphic(root) {
     }
 
     if (name === "use") {
-      const href = node.attrs.href || node.attrs["xlink:href"] || "";
-      let fragment = "";
-
-      try {
-        fragment = href.startsWith("#") ? decodeURIComponent(href.slice(1)) : "";
-      } catch {
-        return false;
-      }
-
-      if (!fragment || resolving.has(fragment) || !byId.has(fragment)) {
-        return false;
-      }
-
-      return visit(byId.get(fragment), style, new Set([...resolving, fragment]), true);
+      return visitSvgReference(node, { byId, resolving, style }, visit);
     }
 
     if (name === "path") {
