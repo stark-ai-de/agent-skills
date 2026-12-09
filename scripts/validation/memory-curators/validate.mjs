@@ -332,6 +332,64 @@ const validateManifest = function validateManifest(curator, result, expectedMode
   return { backupDir, backupId, backupRoot, manifest, storageLocator };
 };
 
+const claudeMarkerFiles = {
+  "process.chdir": "backup-private-root.mjs",
+  "backup root must be outside Git worktrees": "backup-private-root.mjs",
+  "fs.fstatSync": "backup-stable-file.mjs",
+  "fs.mkdtempSync": "backup-transaction.mjs",
+  "legacy discovery could not read directory": "backup-file-discovery.mjs",
+  "destination collision": "backup-plan.mjs",
+};
+
+const cursorMarkerFiles = {
+  "fs.mkdtempSync": "backup-transaction.mjs",
+  "process.chdir": "backup-private-root.mjs",
+  "destination collision": "backup-plan.mjs",
+  "backup root must be outside Git worktrees": "backup-private-root.mjs",
+  "fs.fstatSync": "backup-stable-file.mjs",
+  "legacy discovery could not read directory": "backup-file-discovery.mjs",
+};
+
+const codexMarkerFiles = {
+  inspectPath: "backup-source-paths.mjs",
+  "legacy discovery could not read directory": "backup-source-paths.mjs",
+  "fs.constants.O_NONBLOCK": "backup-path-security.mjs",
+  "destination collision": "backup-plan.mjs",
+};
+
+const markerFilesByRuntime = {
+  claude: claudeMarkerFiles,
+  codex: codexMarkerFiles,
+  cursor: cursorMarkerFiles,
+};
+
+const checkBackupMarkers = ({ script, scriptRelative, scriptSource, runtime }) => {
+  for (const marker of [
+    "fs.mkdtempSync",
+    "fs.constants.O_EXCL",
+    "fs.constants.O_NONBLOCK",
+    "fs.fstatSync",
+    "process.chdir",
+    "capturePathSnapshot",
+    "destination collision",
+    "sha256",
+    "inspectPath",
+    "legacy discovery could not read directory",
+    "backup root must be outside Git worktrees",
+    "storageLocator",
+  ]) {
+    const markerFile = markerFilesByRuntime[runtime]?.[marker];
+
+    const markerSource = markerFile
+      ? fs.readFileSync(path.join(path.dirname(script), markerFile), "utf-8")
+      : scriptSource;
+
+    if (!markerSource.includes(marker)) {
+      fail(`${scriptRelative}: missing no-clobber backup marker ${JSON.stringify(marker)}`);
+    }
+  }
+};
+
 const runBackupContract = async function runBackupContract(curator) {
   const script = path.join(root, curator.dir, "scripts", curator.backup);
   const scriptRelative = path.relative(root, script);
@@ -360,61 +418,7 @@ const runBackupContract = async function runBackupContract(curator) {
     return;
   }
 
-  for (const marker of [
-    "fs.mkdtempSync",
-    "fs.constants.O_EXCL",
-    "fs.constants.O_NONBLOCK",
-    "fs.fstatSync",
-    "process.chdir",
-    "capturePathSnapshot",
-    "destination collision",
-    "sha256",
-    "inspectPath",
-    "legacy discovery could not read directory",
-    "backup root must be outside Git worktrees",
-    "storageLocator",
-  ]) {
-    const claudeMarkerFiles = {
-      "process.chdir": "backup-private-root.mjs",
-      "backup root must be outside Git worktrees": "backup-private-root.mjs",
-      "fs.fstatSync": "backup-stable-file.mjs",
-      "fs.mkdtempSync": "backup-transaction.mjs",
-      "legacy discovery could not read directory": "backup-file-discovery.mjs",
-      "destination collision": "backup-plan.mjs",
-    };
-
-    const cursorMarkerFiles = {
-      "fs.mkdtempSync": "backup-transaction.mjs",
-      "process.chdir": "backup-private-root.mjs",
-      "destination collision": "backup-plan.mjs",
-      "backup root must be outside Git worktrees": "backup-private-root.mjs",
-      "fs.fstatSync": "backup-stable-file.mjs",
-      "legacy discovery could not read directory": "backup-file-discovery.mjs",
-    };
-
-    const codexMarkerFiles = {
-      inspectPath: "backup-source-paths.mjs",
-      "legacy discovery could not read directory": "backup-source-paths.mjs",
-      "fs.constants.O_NONBLOCK": "backup-path-security.mjs",
-      "destination collision": "backup-plan.mjs",
-    };
-
-    const markerFilesByRuntime = {
-      claude: claudeMarkerFiles,
-      codex: codexMarkerFiles,
-      cursor: cursorMarkerFiles,
-    };
-
-    const markerFile = markerFilesByRuntime[curator.runtime]?.[marker];
-
-    const markerSource = markerFile
-      ? fs.readFileSync(path.join(path.dirname(script), markerFile), "utf-8")
-      : scriptSource;
-
-    if (!markerSource.includes(marker)) {
-      fail(`${scriptRelative}: missing no-clobber backup marker ${JSON.stringify(marker)}`);
-    }
-  }
+  checkBackupMarkers({ script, scriptRelative, scriptSource, runtime: curator.runtime });
 
   if (
     curator.runtime === "codex" &&
