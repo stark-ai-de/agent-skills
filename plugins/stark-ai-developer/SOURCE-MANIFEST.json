@@ -3543,10 +3543,10 @@
       "sha256": "e4ca2e94fd33108b5c3d33d2707a34994649b9429251c720c8d2ee840b6572f5"
     },
     {
-      "byteLength": 11767,
+      "byteLength": 11726,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/reconcile.mjs",
-      "sha256": "742b71cfd6593a5416ad38d33f88160f068528b6862bba36c93e354fef20d4a4"
+      "sha256": "718e0e61fbc0a4ab438985efbf7da74112a7c6131e132b135b86a95ff371c2ac"
     },
     {
       "byteLength": 1486,
@@ -4275,5 +4275,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "c4e0300019c2b59d8f652482c1541e7216f998152e517a8db55179a1e97c2250"
+  "treeHash": "13c77318c5402b2675ffc788435acbdb7b0cd87af26b8a0cd98e1720b18296b5"
 }

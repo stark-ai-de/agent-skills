@@ -170,7 +170,7 @@ export const plan = async function plan({
 
   preparePlanDependencies({ items, store, operations, inspection });
 
-  const data = {
+  await writeJson(out, {
     schemaVersion: 1,
     operation,
     createdAt: now(),
@@ -181,9 +181,7 @@ export const plan = async function plan({
     intentHash: hash(intent),
     items,
     operations,
-  };
-
-  await writeJson(out, data);
+  });
 
   return {
     status: "planned",
@@ -403,8 +401,7 @@ export const check = async function check({ repo, config = defaultConfig() }) {
     return unadoptedStatus(descriptor.collectionPolicy);
   }
 
-  const policyFile = candidates[0].policy;
-  const p = candidates[0].loadedPolicy;
+  const [{ policy: policyFile, loadedPolicy: p }] = candidates;
 
   return projectReadiness(root, p, policyFile);
 };
