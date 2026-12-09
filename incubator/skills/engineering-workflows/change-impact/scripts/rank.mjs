@@ -46,13 +46,14 @@ const validateJudgment = function validateJudgment(relation, probabilities, conf
 /** Validate a stored ranking against its packet; callers separately verify freshness. */
 export const validateRanking = function validateRanking(packet, result) {
   requireValue(
-    result?.schemaVersion === 1 &&
-      result.model === MODEL &&
-      result.packetDigest === digest(packet) &&
-      result.snapshotDigest === packet.snapshot.digest &&
-      ["ranked", "incomplete"].includes(result.status) &&
-      Array.isArray(result.records) &&
+    result?.schemaVersion === 1 && [
+      result.model === MODEL,
+      result.packetDigest === digest(packet),
+      result.snapshotDigest === packet.snapshot.digest,
+      ["ranked", "incomplete"].includes(result.status),
+      Array.isArray(result.records),
       Array.isArray(result.errors),
+    ].every(Boolean),
     "Invalid ranking envelope or packet identity",
   );
   const evaluated = validateRankingRecords(packet, result.records, validateJudgment);
