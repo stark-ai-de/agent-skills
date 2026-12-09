@@ -140,6 +140,34 @@ const pendingReviewPairs = (packet, { done, mandatory, evidenceCandidates, recor
   return pending;
 };
 
+const validateQueuePreferences = (packet, requiredPaths, preferredCandidateIds) => {
+  const knownPaths = new Set(packet.candidates.map((candidate) => candidate.path));
+  requireValue(
+    Array.isArray(requiredPaths) && requiredPaths.every((file) => knownPaths.has(file)),
+    "Required paths must be collected candidates; inspect omissions or expand scope",
+  );
+  const knownIds = new Set(packet.candidates.map((candidate) => candidate.id));
+  requireValue(
+    Array.isArray(preferredCandidateIds) &&
+      new Set(preferredCandidateIds).size === preferredCandidateIds.length &&
+      preferredCandidateIds.every((id) => knownIds.has(id)),
+    "Invalid preferred candidate IDs",
+  );
+};
+
+const orderReviewPairs = (preferences) => (a, b) => {
+  const order = [
+    Number(b.mandatory) - Number(a.mandatory),
+    (preferences.get(a.candidate.id) ?? Infinity) - (preferences.get(b.candidate.id) ?? Infinity),
+    (b.ranking?.priority ?? -1) - (a.ranking?.priority ?? -1),
+    a.candidate.path.localeCompare(b.candidate.path),
+    a.candidate.startLine - b.candidate.startLine,
+    a.contractId.localeCompare(b.contractId),
+  ].find(Boolean);
+
+  return order ?? 0;
+};
+
 export const queue = function queue(input) {
   const {
     packet,
@@ -157,18 +185,7 @@ export const queue = function queue(input) {
 
   const rows = confirmationsFor(packet, confirmations);
   const limit = integer(input.limit, 10, 50);
-  const knownPaths = new Set(packet.candidates.map((candidate) => candidate.path));
-  requireValue(
-    Array.isArray(requiredPaths) && requiredPaths.every((file) => knownPaths.has(file)),
-    "Required paths must be collected candidates; inspect omissions or expand scope",
-  );
-  const knownIds = new Set(packet.candidates.map((candidate) => candidate.id));
-  requireValue(
-    Array.isArray(preferredCandidateIds) &&
-      new Set(preferredCandidateIds).size === preferredCandidateIds.length &&
-      preferredCandidateIds.every((id) => knownIds.has(id)),
-    "Invalid preferred candidate IDs",
-  );
+  validateQueuePreferences(packet, requiredPaths, preferredCandidateIds);
   const mandatory = new Set(requiredPaths);
   const evidenceCandidates = requiredEvidenceCandidates(packet);
 
@@ -188,16 +205,8 @@ export const queue = function queue(input) {
   const preferences = new Map(preferredCandidateIds.map((id, index) => [id, index]));
   const pending = pendingReviewPairs(packet, { done, mandatory, evidenceCandidates, records });
 
-  pending.sort((a, b) => {
-    const order = [
-      Number(b.mandatory) - Number(a.mandatory),
-      (preferences.get(a.candidate.id) ?? Infinity) - (preferences.get(b.candidate.id) ?? Infinity),
-      (b.ranking?.priority ?? -1) - (a.ranking?.priority ?? -1),
-    ].find(Boolean);
+  pending.sort(orderReviewPairs(preferences));
 
-    return order || a.candidate.path.localeCompare(b.candidate.path) ||
-      a.candidate.startLine - b.candidate.startLine || a.contractId.localeCompare(b.contractId);
-  });
   const items = pending.slice(0, limit);
 
   const contracts = packet.contracts.filter((contract) =>
