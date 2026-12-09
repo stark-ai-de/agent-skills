@@ -170,10 +170,6 @@ const patchConfigEnvExpansion = function patchConfigEnvExpansion(skillOptPath) {
 
   const withAllowlist = ensureConfigEnvAllowlist(text);
 
-  if (withAllowlist === text && !text.includes("_ENV_PLACEHOLDER_ALLOWLIST")) {
-    return manualReview;
-  }
-
   const withHelper = withAllowlist.includes("def _expand_safe_env_placeholders")
     ? withAllowlist
     : withAllowlist.replace(
