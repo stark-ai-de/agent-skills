@@ -44,12 +44,10 @@ const shellCommands = function shellCommands(expression) {
       index += 1;
       word += escapedCharacter(expression, index);
       started = true;
+    } else if (character === quote) {
+      quote = null;
     } else if (quote) {
-      if (character === quote) {
-        quote = null;
-      } else {
-        word += quotedCharacter(character, quote);
-      }
+      word += quotedCharacter(character, quote);
     } else if (character === '"' || character === "'") {
       quote = character;
       started = true;
