@@ -2907,10 +2907,10 @@
       "sha256": "aae48e76995da1b3715956c6b4d68371d4fc42e139bdddcb46ea9716f10dd2fd"
     },
     {
-      "byteLength": 6937,
+      "byteLength": 6632,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/lib/render-transaction-fingerprint.mjs",
-      "sha256": "7e2de0d83a3e68a10e49f1780e6c4f2e1e26ce7296251764e8b3f7dd6a7810bd"
+      "sha256": "6fa474057dcda1d7fe179e741730b49d59a9f98db2ade0537b1b8eedd436a1b2"
     },
     {
       "byteLength": 1628,
@@ -4137,5 +4137,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "3bb220c7f93ceb9a67d3203eddd35cbe25da42c7f7fbe8c7cde2d63650b66bea"
+  "treeHash": "e184bb32219d307fcb94a4faf47cdff5381e39418a639c3c434a333b7c690698"
 }

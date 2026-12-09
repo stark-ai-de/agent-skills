@@ -46,14 +46,36 @@ const openFingerprint = function openFingerprint(file, operations, description) 
   }
 };
 
-export const fingerprintArtifact = function fingerprintArtifact(file, operations, description) {
-  let pathBefore;
-
+const inspectArtifact = (file, operations, failure) => {
   try {
-    pathBefore = operations.lstatSync(file);
+    return operations.lstatSync(file);
   } catch (error) {
-    throw new Error(`${description} could not be inspected: ${file}`, { cause: error });
+    throw new Error(`${failure}: ${file}`, { cause: error });
   }
+};
+
+const verifyReadSnapshot = (
+  file,
+  operations,
+  { descriptorBefore, descriptorAfter, expectedIdentity },
+  description,
+) => {
+  const pathAfter = inspectArtifact(file, operations, `${description} path disappeared`);
+
+  if (
+    !descriptorAfter.isFile?.() ||
+    pathAfter.isSymbolicLink?.() ||
+    !pathAfter.isFile?.() ||
+    !sameArtifactSnapshot(descriptorBefore, descriptorAfter) ||
+    !sameArtifactSnapshot(descriptorAfter, pathAfter) ||
+    (expectedIdentity && !sameInstalledArtifact(expectedIdentity, pathAfter))
+  ) {
+    throw new Error(`${description} changed while it was fingerprinted: ${file}`);
+  }
+};
+
+export const fingerprintArtifact = function fingerprintArtifact(file, operations, description) {
+  const pathBefore = inspectArtifact(file, operations, `${description} could not be inspected`);
 
   if (pathBefore.isSymbolicLink?.() || !pathBefore.isFile?.()) {
     throw new Error(`${description} is not a regular non-symlink file: ${file}`);
@@ -70,23 +92,7 @@ export const fingerprintArtifact = function fingerprintArtifact(file, operations
 
     const digest = descriptorDigest(handle, descriptorBefore.size, operations);
     const descriptorAfter = operations.fstatSync(handle);
-    let pathAfter;
-
-    try {
-      pathAfter = operations.lstatSync(file);
-    } catch (error) {
-      throw new Error(`${description} path disappeared: ${file}`, { cause: error });
-    }
-
-    if (
-      !descriptorAfter.isFile?.() ||
-      pathAfter.isSymbolicLink?.() ||
-      !pathAfter.isFile?.() ||
-      !sameArtifactSnapshot(descriptorBefore, descriptorAfter) ||
-      !sameArtifactSnapshot(descriptorAfter, pathAfter)
-    ) {
-      throw new Error(`${description} changed while it was fingerprinted: ${file}`);
-    }
+    verifyReadSnapshot(file, operations, { descriptorBefore, descriptorAfter }, description);
 
     return {
       dev: descriptorAfter.dev,
@@ -151,18 +157,11 @@ export const verifyInstalledArtifact = function verifyInstalledArtifact(item, op
     throw new Error(`validated render artifact has no content fingerprint: ${item.staged}`);
   }
 
-  let pathBefore;
-
-  try {
-    pathBefore = operations.lstatSync(item.destination);
-  } catch (error) {
-    throw new Error(
-      `installed render artifact identity could not be verified: ${item.destination}`,
-      {
-        cause: error,
-      },
-    );
-  }
+  const pathBefore = inspectArtifact(
+    item.destination,
+    operations,
+    "installed render artifact identity could not be verified",
+  );
 
   if (
     pathBefore.isSymbolicLink?.() ||
@@ -187,28 +186,12 @@ export const verifyInstalledArtifact = function verifyInstalledArtifact(item, op
 
     const digest = descriptorDigest(handle, item.expectedIdentity.size, operations);
     const descriptorAfter = operations.fstatSync(handle);
-    let pathAfter;
-
-    try {
-      pathAfter = operations.lstatSync(item.destination);
-    } catch (error) {
-      throw new Error(`installed render artifact path disappeared: ${item.destination}`, {
-        cause: error,
-      });
-    }
-
-    if (
-      !descriptorAfter.isFile?.() ||
-      pathAfter.isSymbolicLink?.() ||
-      !pathAfter.isFile?.() ||
-      !sameArtifactSnapshot(descriptorBefore, descriptorAfter) ||
-      !sameArtifactSnapshot(descriptorAfter, pathAfter) ||
-      !sameInstalledArtifact(item.expectedIdentity, pathAfter)
-    ) {
-      throw new Error(
-        `installed render artifact changed while it was fingerprinted: ${item.destination}`,
-      );
-    }
+    verifyReadSnapshot(
+      item.destination,
+      operations,
+      { descriptorBefore, descriptorAfter, expectedIdentity: item.expectedIdentity },
+      "installed render artifact",
+    );
 
     if (digest !== item.expectedIdentity.digest) {
       throw new Error(
