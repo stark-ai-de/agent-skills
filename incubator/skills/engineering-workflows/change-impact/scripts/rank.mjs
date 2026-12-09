@@ -310,6 +310,7 @@ const executeRanking = async function executeRanking(packet, options = {}) {
         result.usage.costComplete = false;
         break;
       }
+
       if (outcome !== "retry") {
         succeeded = outcome === "succeeded";
         break;
