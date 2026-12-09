@@ -1,3 +1,4 @@
+import { readBookmarkInventory } from "./bookmark-reads.mjs";
 import { attach } from "./bookmark-memberships.mjs";
 import path from "node:path";
 import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
@@ -143,7 +144,7 @@ export const applyItem = async function applyItem(item, context) {
   }
 
   if (record?.uncertain && !current) {
-    const inventory = await api.inventory();
+    const inventory = await readBookmarkInventory(api);
     const matches = recoveryMatches(inventory, item, data.operation);
 
     if (matches.length !== 1) {

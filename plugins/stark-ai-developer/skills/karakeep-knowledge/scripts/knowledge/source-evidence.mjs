@@ -1,3 +1,4 @@
+import { readBookmarkContent } from "./bookmark-reads.mjs";
 import path from "node:path";
 
 import { writeJson } from "./state.mjs";
@@ -31,7 +32,7 @@ export const sourceEvidence = async (api, item, current, runDir) => {
   let capture;
 
   try {
-    capture = await api.content(current.id);
+    capture = await readBookmarkContent(api, current.id);
   } catch (error) {
     if (["http_404", "http_400", "incomplete_content"].includes(error.code)) {
       return { status: "pending", reason: error.code };

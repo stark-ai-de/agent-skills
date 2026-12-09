@@ -1,3 +1,4 @@
+import { readBookmarkInventory } from "./bookmark-reads.mjs";
 import { inOrder } from "./in-order.mjs";
 import { hash } from "./content-identity.mjs";
 import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
@@ -94,7 +95,7 @@ const recoveryCurrent = async function recoveryCurrent(item, previous, context) 
     }
   }
 
-  context.inventory ??= await api.inventory();
+  context.inventory ??= await readBookmarkInventory(api);
 
   const matches = context.inventory.filter((bookmark) =>
     item.url

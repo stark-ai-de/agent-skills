@@ -1,3 +1,4 @@
+import { readBookmarkInventory } from "./bookmark-reads.mjs";
 import { validateLists } from "./bookmark-memberships.mjs";
 import path from "node:path";
 import os from "node:os";
@@ -59,7 +60,7 @@ export const inspect = async function inspect({ repo, policy: policyFile, out, o
 
   if (!offline) {
     const api = await connect(p);
-    inventory = await api.inventory();
+    inventory = await readBookmarkInventory(api);
     await validateLists(api, p.listIds);
     lists = p.listIds;
     accountVerified = true;
@@ -163,7 +164,7 @@ export const plan = async function plan({
 
   const store = await loadStore(p);
   const api = await connect(p);
-  const inventory = await api.inventory();
+  const inventory = await readBookmarkInventory(api);
   const operation = randomUUID();
 
   const items = await normalizedItems({ inspection, intent, policy: p, store, operation, runDir });

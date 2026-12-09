@@ -1,3 +1,4 @@
+import { readBookmarkContent } from "./bookmark-reads.mjs";
 import { inOrder } from "./in-order.mjs";
 import { hash } from "./content-identity.mjs";
 import { requireThat } from "./knowledge-input.mjs";
@@ -44,7 +45,7 @@ const sourceContentHash = async function sourceContentHash(
     "Source lacks verified evidence from this apply pass.",
   );
   // Recheck before each dependent mutation, including membership and tag writes.
-  const capture = await api.content(store.entries[dependency.key].id);
+  const capture = await readBookmarkContent(api, store.entries[dependency.key].id);
 
   return capture.available ? capture.contentHash : undefined;
 };

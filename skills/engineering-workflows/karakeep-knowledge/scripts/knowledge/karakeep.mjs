@@ -1,7 +1,6 @@
 import { isString } from "./input-shape.mjs";
 import { credentials, origin } from "./connection-credentials.mjs";
 import { requireThat, KnowledgeError } from "./knowledge-input.mjs";
-import { hash } from "./content-identity.mjs";
 
 export const remoteId = function remoteId(id) {
   requireThat(isString(id) && /^[a-zA-Z0-9_-]+$/u.test(id), "api", "Invalid server identifier.");
@@ -91,15 +90,6 @@ const readResponse = async function readResponse(response, client) {
   }
 };
 
-const rememberCursor = function rememberCursor(cursor, seen, message) {
-  if (!cursor) {
-    return;
-  }
-
-  requireThat(isString(cursor) && !seen.has(cursor), "api", message);
-  seen.add(cursor);
-};
-
 const requestOptions = (key, { method, body, signal }) => ({
   method,
   redirect: "manual",
@@ -163,32 +153,6 @@ export class Karakeep {
 
     return user.id;
   }
-  async inventory() {
-    const bookmarks = [];
-    const seen = new Set();
-
-    let cursor = null;
-
-    do {
-      const page = await this.request(
-        `/api/v1/bookmarks?limit=100&includeContent=false${
-          cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""
-        }`,
-      );
-
-      requireThat(
-        Array.isArray(page.bookmarks) && Object.hasOwn(page, "nextCursor"),
-        "api",
-        "Unsupported bookmark pagination response.",
-      );
-      bookmarks.push(...page.bookmarks);
-      cursor = page.nextCursor;
-
-      rememberCursor(cursor, seen, "Invalid or repeated cursor.");
-    } while (cursor);
-
-    return bookmarks;
-  }
   get(id) {
     return this.request(`/api/v1/bookmarks/${remoteId(id)}?includeContent=true`);
   }
@@ -197,50 +161,6 @@ export class Karakeep {
   }
   update(id, body) {
     return this.request(`/api/v1/bookmarks/${remoteId(id)}`, { method: "PATCH", body });
-  }
-  async content(id) {
-    let cursor = null;
-    let text = "";
-    let version = null;
-
-    const seen = new Set();
-
-    do {
-      const page = await this.request(
-        `/api/v1/bookmarks/${remoteId(id)}/content?format=markdown&maxChars=50000${
-          cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""
-        }`,
-      );
-
-      requireThat(
-        isString(page.content) && isString(page.contentVersion),
-        "api",
-        "Unsupported readable-content response.",
-      );
-      requireThat(
-        !version || version === page.contentVersion,
-        "changed_input",
-        "Captured content changed during retrieval.",
-      );
-      version = page.contentVersion;
-      text += page.content;
-      requireThat(
-        Buffer.byteLength(text) <= this.maxBytes,
-        "response_size",
-        "Readable content exceeds the configured bound.",
-      );
-      cursor = page.nextCursor ?? null;
-
-      rememberCursor(cursor, seen, "Invalid content cursor.");
-
-      requireThat(
-        !page.truncated || cursor,
-        "incomplete_content",
-        "Readable content is truncated without a continuation.",
-      );
-    } while (cursor);
-
-    return { text, contentHash: hash(text), version, available: text.trim().length > 0 };
   }
 }
 
