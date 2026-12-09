@@ -1,4 +1,4 @@
-import { checkArtifactContent, checkArtifactHashes } from "./historical-behavior-artifacts.mjs";
+import { checkArtifactContent, checkArtifactHashes, readCaptureArtifacts } from "./historical-behavior-artifacts.mjs";
 import { checkHistoricalCasePaths } from "./historical-behavior-paths.mjs";
 import { gradeHistoricalBehavior } from "./historical-behavior-grading.mjs";
 import { sha256 } from "./evidence-hashes.mjs";
@@ -48,55 +48,23 @@ export const checkHistoricalBehaviorCase = (
     return null;
   }
 
-  const sourceArtifact =
-    sourcePath && knownSources.has(sourcePath)
-      ? readUtf8Artifact(sourcePath)
-      : { bytes: Buffer.alloc(0), text: "" };
+  const paths = { sourcePath, promptPath, outputPath, gradingPath };
+  const artifacts = readCaptureArtifacts({ ...paths, knownSources, readUtf8Artifact }, fail);
 
-  const promptArtifact = readUtf8Artifact(promptPath);
-  const outputArtifact = readUtf8Artifact(outputPath);
-  const gradingArtifact = readUtf8Artifact(gradingPath);
-  const prompt = promptArtifact.text;
-  const output = outputArtifact.text;
-  const gradingText = gradingArtifact.text;
-  let grading;
-
-  try {
-    grading = JSON.parse(gradingText);
-  } catch (error) {
-    fail(`${gradingPath}: invalid JSON (${error.message})`);
-
+  if (!artifacts) {
     return null;
   }
 
-  checkArtifactHashes(
-    {
-      expectedCase,
-      caseLabel,
-      entry,
-      sourceArtifact,
-      promptArtifact,
-      outputArtifact,
-      gradingArtifact,
-    },
-    fail,
-  );
+  const { promptArtifact, outputArtifact, grading } = artifacts;
+  const output = outputArtifact.text;
+  checkArtifactHashes({ expectedCase, caseLabel, entry, ...artifacts }, fail);
 
   checkUniqueContent(
     { promptArtifact, outputArtifact, seenPromptHashes, seenOutputHashes, caseLabel },
     fail,
   );
 
-  checkArtifactContent(
-    {
-      prompt,
-      output,
-      promptPath,
-      outputPath,
-      forbiddenOutput,
-    },
-    fail,
-  );
+  checkArtifactContent({ prompt: promptArtifact.text, output, promptPath, outputPath, forbiddenOutput }, fail);
 
   return gradeHistoricalBehavior(
     { grading, gradingPath, entry, expectedCase, caseLabel, output },

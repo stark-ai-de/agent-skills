@@ -59,3 +59,29 @@ export const checkArtifactContent = (
     fail(`${outputPath}: captured response contradicts the reviewed approval boundary`);
   }
 };
+
+export const readCaptureArtifacts = (
+  { sourcePath, promptPath, outputPath, gradingPath, knownSources, readUtf8Artifact },
+  fail,
+) => {
+  const sourceArtifact =
+    sourcePath && knownSources.has(sourcePath)
+      ? readUtf8Artifact(sourcePath)
+      : { bytes: Buffer.alloc(0), text: "" };
+
+  const promptArtifact = readUtf8Artifact(promptPath);
+  const outputArtifact = readUtf8Artifact(outputPath);
+  const gradingArtifact = readUtf8Artifact(gradingPath);
+  const gradingText = gradingArtifact.text;
+  let grading;
+
+  try {
+    grading = JSON.parse(gradingText);
+  } catch (error) {
+    fail(`${gradingPath}: invalid JSON (${error.message})`);
+
+    return null;
+  }
+
+  return { sourceArtifact, promptArtifact, outputArtifact, gradingArtifact, grading };
+};
