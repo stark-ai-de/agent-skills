@@ -121,21 +121,25 @@ try {
       : path.join(path.dirname(output), `.${path.basename(output)}.stage-`),
   );
 
+  const stageArchive = (entry) => {
+    const expectedPath = path.join(output, `${entry.name}.zip`);
+
+    const generated = createStandaloneArchive({
+      root,
+      entry,
+      output: path.join(stage, `${entry.name}.zip`),
+    });
+
+    if (check) {
+      checkArchive(root, expectedPath, generated, drift);
+    }
+
+    return `${generated.sha256}  ${entry.name}.zip`;
+  };
+
   try {
     for (const entry of bundle.skills) {
-      const expectedPath = path.join(output, `${entry.name}.zip`);
-
-      const generated = createStandaloneArchive({
-        root,
-        entry,
-        output: path.join(stage, `${entry.name}.zip`),
-      });
-
-      if (check) {
-        checkArchive(root, expectedPath, generated, drift);
-      }
-
-      checksums.push(`${generated.sha256}  ${entry.name}.zip`);
+      checksums.push(stageArchive(entry));
     }
 
     checksums.sort(comparePosixPaths);

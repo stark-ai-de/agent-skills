@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { invalidEmbeddedSvgCases, invalidThemedSvgCases } from "./svg-rejection-fixture-inputs.mjs";
 import fs, {
   chmodSync,
@@ -3187,9 +3188,7 @@ if (format === "png") {
     ]) {
       const result = runFakeRenderer(mode);
 
-      if (result.status !== 0) {
-        throw new Error(`${name}: expected exit 0, got ${result.status}\n${result.stderr}`);
-      }
+      assert.equal(result.status, 0, `${name}: expected exit 0, got ${result.status}\n${result.stderr}`);
     }
 
     rmSync(lightOutput, { force: true });
