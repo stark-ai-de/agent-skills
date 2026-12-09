@@ -38,13 +38,21 @@ const findArchiveAsset = (releaseAssets, archive) => {
   return asset;
 };
 
-const formatArchiveLines = (profile, archive, { multiProfile, subject, tag, repository }) => {
-  if (multiProfile && (!profile?.listingUrl || !profile?.pluginId || !profile?.version)) {
+const checkProfile = (profile) => {
+  if (!profile?.listingUrl || !profile?.pluginId || !profile?.version) {
     throw new Error("OpenAI handoff profile identity or portal target is missing");
   }
+};
+
+const formatArchiveLines = (profile, archive, { multiProfile, subject, tag, repository }) => {
+  if (multiProfile) {
+    checkProfile(profile);
+  }
+
+  const { pluginId, version, listingUrl } = profile ?? {};
 
   return [
-    `- ${profile?.pluginId ?? "OpenAI plugin"} ${profile?.version ?? subject.pluginVersion}: ${archive.name} · SHA-256 ${archive.sha256}${profile?.listingUrl ? ` · ${profile.listingUrl}` : ""}`,
+    `- ${pluginId ?? "OpenAI plugin"} ${version ?? subject.pluginVersion}: ${archive.name} · SHA-256 ${archive.sha256}${listingUrl ? ` · ${listingUrl}` : ""}`,
     `  Download: gh release download ${tag} --repo ${repository} --pattern ${archive.name}`,
   ];
 };
