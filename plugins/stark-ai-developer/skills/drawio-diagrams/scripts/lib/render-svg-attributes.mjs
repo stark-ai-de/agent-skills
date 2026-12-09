@@ -106,3 +106,23 @@ export const embeddedSvgHasUsableBounds = function embeddedSvgHasUsableBounds(at
 
   return positiveSvgLength(attributes.get("width")) && positiveSvgLength(attributes.get("height"));
 };
+
+const MAX_DIMENSION = 32_768;
+
+export const parseRasterDimension = function parseRasterDimension(value, label) {
+  const match = String(value || "")
+    .trim()
+    .match(/^(?<dimension>\d+(?:\.\d+)?)(?:px)?$/u);
+
+  if (!match) {
+    throw new Error(`SVG ${label} must be a positive px dimension`);
+  }
+
+  const dimension = Math.ceil(Number(match[1]));
+
+  if (!Number.isSafeInteger(dimension) || dimension <= 0 || dimension > MAX_DIMENSION) {
+    throw new Error(`SVG ${label} exceeds the ${MAX_DIMENSION}px raster limit`);
+  }
+
+  return dimension;
+};

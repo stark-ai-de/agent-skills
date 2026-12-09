@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { parseRasterDimension } from "./lib/render-svg-attributes.mjs";
 import { validatePng } from "./lib/render-png.mjs";
 import { inspectSvgSource } from "./lib/raster-svg-safety.mjs";
 import {
@@ -12,7 +13,6 @@ import {
 } from "./lib/raster-browser.mjs";
 
 const MAX_SVG_BYTES = 32 * 1024 * 1024;
-const MAX_DIMENSION = 32_768;
 const MAX_PIXELS = 16_000_000;
 const FIXED_THEMES = new Set(["light", "dark"]);
 
@@ -59,24 +59,6 @@ export const parseArgs = function parseArgs(argv) {
   }
 
   return { help: false, input, output, browser };
-};
-
-const parseDimension = function parseDimension(value, label) {
-  const match = String(value || "")
-    .trim()
-    .match(/^(?<dimension>\d+(?:\.\d+)?)(?:px)?$/u);
-
-  if (!match) {
-    throw new Error(`SVG ${label} must be a positive px dimension`);
-  }
-
-  const dimension = Math.ceil(Number(match[1]));
-
-  if (!Number.isSafeInteger(dimension) || dimension <= 0 || dimension > MAX_DIMENSION) {
-    throw new Error(`SVG ${label} exceeds the ${MAX_DIMENSION}px raster limit`);
-  }
-
-  return dimension;
 };
 
 const cssDeclarations = function cssDeclarations(style) {
@@ -160,8 +142,8 @@ export const inspectThemedSvg = function inspectThemedSvg(source) {
     throw new Error("SVG root element is missing");
   }
 
-  const width = parseDimension(attributes.get("width"), "width");
-  const height = parseDimension(attributes.get("height"), "height");
+  const width = parseRasterDimension(attributes.get("width"), "width");
+  const height = parseRasterDimension(attributes.get("height"), "height");
 
   if (width * height > MAX_PIXELS) {
     throw new Error(`SVG exceeds the ${MAX_PIXELS}-pixel raster limit`);
