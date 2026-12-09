@@ -1,3 +1,4 @@
+import { isDecorativeEdge } from "./diagram-icon-rules.mjs";
 import { absoluteBbox, routePoints } from "./drawio-edge-geometry.mjs";
 
 const clipInterval = function clipInterval(interval, direction, distance) {
@@ -119,4 +120,36 @@ export const inspectEdge = function inspectEdge(cell, cells, byId) {
   });
 
   return { invalidPorts, incomplete: false, crossing };
+};
+
+export const checkEdge = (cell, { cells, byId, reference }, { errors, warnings }) => {
+  if (!cell.attrs.source || !cell.attrs.target) {
+    if (!isDecorativeEdge(cell)) {
+      errors.push(
+        `ERROR [${reference}] edge must reference source and target vertex ids; floating mxPoint-only edges are not allowed in generated diagrams unless marked decorative or legend`,
+      );
+    }
+
+    return false;
+  }
+
+  const { invalidPorts, incomplete, crossing } = inspectEdge(cell, cells, byId);
+
+  for (const [role, portId] of invalidPorts) {
+    errors.push(
+      `ERROR [${reference}] ${role}=${JSON.stringify(portId)} must reference a vertex`,
+    );
+  }
+
+  if (incomplete) {
+    return false;
+  }
+
+  if (crossing) {
+    warnings.push(
+      `WARN  [${reference}] probable connector route crosses ${crossing.attrs.id}; use side ports, branch waypoints between elements, or relayout so arrows do not overlap text boxes`,
+    );
+  }
+
+  return true;
 };

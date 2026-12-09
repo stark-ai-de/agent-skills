@@ -2823,10 +2823,10 @@
       "sha256": "9ada049b4e45bcab65b220f79c401a1dbac3f8f624cb09f0c0055e5bff5488e4"
     },
     {
-      "byteLength": 3414,
+      "byteLength": 4429,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/lib/drawio-segment-clipping.mjs",
-      "sha256": "5adbdded611512a00e91559f905695dbe7d8c579c08066759d999baa5eb6d89a"
+      "sha256": "393736f6c1e9203dd5dcd1373bf84d0594042952f7c12e433017faae98858f26"
     },
     {
       "byteLength": 1332,
@@ -3069,10 +3069,10 @@
       "sha256": "574b144be1757cf6b0c2e0a13410a3d5983b954ff75bdd84c2756fb407c03f48"
     },
     {
-      "byteLength": 12703,
+      "byteLength": 11799,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/validate-drawio-diagram-rules.mjs",
-      "sha256": "afc451cbb349646809d8ef7f228274d12670232640ff1847e637c63301284d5a"
+      "sha256": "e56f965c1301f8bb8ca4dbb30ff8dcfcc3ed5c9d7d41defca7d2f67f6010f708"
     },
     {
       "byteLength": 82242,
@@ -4263,5 +4263,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "110d8fdfd9cb2e2ab6c786f7758beb94ef97f917dac25ef6d3e092419a95fad7"
+  "treeHash": "e0e156b5ce0f68bfbe3e5589d571e2b8e399b377ad18a7aa79e69cf584d96163"
 }

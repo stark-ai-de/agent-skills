@@ -7,7 +7,6 @@ import {
 } from "./lib/embedded-svg-points.mjs";
 import {
   checkVertexIcons,
-  isDecorativeEdge,
 } from "./lib/diagram-icon-rules.mjs";
 import {
   svgLocalName,
@@ -24,7 +23,7 @@ import { validatePngBuffer } from "./lib/render-png.mjs";
 import { parseSvgTree, visitSvgReference } from "./lib/embedded-svg-tree.mjs";
 import { extractModels } from "./lib/drawio-models.mjs";
 import { parseCells } from "./lib/drawio-cells.mjs";
-import { inspectEdge } from "./lib/drawio-segment-clipping.mjs";
+import { checkEdge } from "./lib/drawio-segment-clipping.mjs";
 
 const MAX_EMBEDDED_PNG_DIMENSION = 32_768;
 const MAX_EMBEDDED_PNG_DECODED_BYTES = 64 * 1024 * 1024;
@@ -410,40 +409,14 @@ const validatePage = function validatePage(page) {
   const warnings = [];
 
   for (const cell of cells) {
-    const id = cell.attrs.id || "?";
+    const reference = cellRef(page, cell.attrs.id);
 
-    if (cell.attrs.edge === "1" && (!cell.attrs.source || !cell.attrs.target)) {
-      if (!isDecorativeEdge(cell)) {
-        errors.push(
-          `ERROR [${cellRef(page, id)}] edge must reference source and target vertex ids; floating mxPoint-only edges are not allowed in generated diagrams unless marked decorative or legend`,
-        );
-      }
-
+    if (cell.attrs.edge === "1" && !checkEdge(cell, { cells, byId, reference }, { errors, warnings })) {
       continue;
     }
 
-    if (cell.attrs.edge === "1") {
-      const { invalidPorts, incomplete, crossing } = inspectEdge(cell, cells, byId);
-
-      for (const [role, portId] of invalidPorts) {
-        errors.push(
-          `ERROR [${cellRef(page, id)}] ${role}=${JSON.stringify(portId)} must reference a vertex`,
-        );
-      }
-
-      if (incomplete) {
-        continue;
-      }
-
-      if (crossing) {
-        warnings.push(
-          `WARN  [${cellRef(page, id)}] probable connector route crosses ${crossing.attrs.id}; use side ports, branch waypoints between elements, or relayout so arrows do not overlap text boxes`,
-        );
-      }
-    }
-
     if (cell.attrs.vertex === "1") {
-      checkVertexIcons(cell, { cells, reference: cellRef(page, id), isValidEmbeddedImage }, { errors, warnings });
+      checkVertexIcons(cell, { cells, reference, isValidEmbeddedImage }, { errors, warnings });
     }
   }
 
