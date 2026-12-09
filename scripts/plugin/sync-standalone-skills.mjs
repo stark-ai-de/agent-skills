@@ -38,6 +38,28 @@ const digest = function digest(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 };
 
+const checkArchive = (root, expectedPath, generated, drift) => {
+  const expectedStat = fs.existsSync(expectedPath) ? fs.lstatSync(expectedPath) : null;
+
+  if ((!expectedStat?.isFile() || expectedStat.isSymbolicLink())) {
+    drift.push(`missing ${path.relative(root, expectedPath)}`);
+  } else if (digest(expectedPath) !== generated.sha256) {
+    drift.push(`changed ${path.relative(root, expectedPath)}`);
+  }
+};
+
+const checkChecksums = (checksumPath, checksums, drift) => {
+  const checksumStat = lstatOrNull(checksumPath);
+
+  if (!checksumStat) {
+    drift.push("missing SHA256SUMS");
+  } else if (!checksumStat.isFile() || checksumStat.isSymbolicLink()) {
+    drift.push("SHA256SUMS must be a regular file");
+  } else if (fs.readFileSync(checksumPath, "utf-8").trim() !== checksums.join("\n")) {
+    drift.push("changed SHA256SUMS");
+  }
+};
+
 const replaceDirectory = function replaceDirectory(stage, target) {
   const existing = lstatOrNull(target);
 
@@ -109,12 +131,8 @@ try {
         output: path.join(stage, `${entry.name}.zip`),
       });
 
-      const expectedStat = check && fs.existsSync(expectedPath) ? fs.lstatSync(expectedPath) : null;
-
-      if (check && (!expectedStat?.isFile() || expectedStat.isSymbolicLink())) {
-        drift.push(`missing ${path.relative(root, expectedPath)}`);
-      } else if (check && digest(expectedPath) !== generated.sha256) {
-        drift.push(`changed ${path.relative(root, expectedPath)}`);
+      if (check) {
+        checkArchive(root, expectedPath, generated, drift);
       }
 
       checksums.push(`${generated.sha256}  ${entry.name}.zip`);
@@ -124,15 +142,7 @@ try {
     const checksumPath = path.join(output, "SHA256SUMS");
 
     if (check) {
-      const checksumStat = lstatOrNull(checksumPath);
-
-      if (!checksumStat) {
-        drift.push("missing SHA256SUMS");
-      } else if (!checksumStat.isFile() || checksumStat.isSymbolicLink()) {
-        drift.push("SHA256SUMS must be a regular file");
-      } else if (fs.readFileSync(checksumPath, "utf-8").trim() !== checksums.join("\n")) {
-        drift.push("changed SHA256SUMS");
-      }
+      checkChecksums(checksumPath, checksums, drift);
     } else {
       fs.writeFileSync(path.join(stage, "SHA256SUMS"), `${checksums.join("\n")}\n`, {
         mode: 0o644,
