@@ -15,10 +15,12 @@ const increasesVersion = (base, current) =>
   semver.test(current.version) &&
   compareSemver(current.version, base.version) > 0;
 
+const versionLabel = (document) => document?.version ?? "(missing)";
+
 const checkDescriptorVersion = (base, current, profileOnlyChange, { errors, reasons }) => {
   if (!profileOnlyChange && !increasesVersion(base, current)) {
     errors.push(
-      `${descriptor} version must increase from ${base?.version ?? "(missing)"} to a higher semver; got ${current?.version ?? "(missing)"}`,
+      `${descriptor} version must increase from ${versionLabel(base)} to a higher semver; got ${versionLabel(current)}`,
     );
 
     return;
