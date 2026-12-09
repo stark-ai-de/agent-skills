@@ -1,10 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
-import crypto from "node:crypto";
+import { hashBytes } from "./canonical-json.mjs";
 
 export const ARTIFACT_PATH = "vendor/ssh-manager/runtime";
 const SOURCE_REPOSITORY = "https://github.com/stark-ai-de/ssh-manager";
-const hash = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
 
 const fail = (message) => {
   throw new Error(`SSH runtime artifact: ${message}`);
@@ -78,19 +77,10 @@ const validateProvenancePin = function validateProvenancePin(pin) {
   }
 };
 
-export const validateRuntimeArtifact = function validateRuntimeArtifact(directory, pin) {
-  validateProvenancePin(pin);
-
-  const root = path.resolve(directory);
-
-  if (!fs.lstatSync(root).isDirectory()) {
-    fail("root must be a regular directory");
-  }
-
-  const actual = collectArtifactFiles(root);
+const readArtifactManifest = (actual, pin) => {
   const raw = actual.get("ARTIFACT-MANIFEST.json");
 
-  if (!raw || raw.length > 512 * 1024 || hash(raw) !== pin.manifestSha256) {
+  if (!raw || raw.length > 512 * 1024 || hashBytes(raw) !== pin.manifestSha256) {
     fail("manifest digest mismatch");
   }
 
@@ -120,10 +110,25 @@ export const validateRuntimeArtifact = function validateRuntimeArtifact(director
     fail("payload inventory mismatch");
   }
 
+  return manifest;
+};
+
+export const validateRuntimeArtifact = function validateRuntimeArtifact(directory, pin) {
+  validateProvenancePin(pin);
+
+  const root = path.resolve(directory);
+
+  if (!fs.lstatSync(root).isDirectory()) {
+    fail("root must be a regular directory");
+  }
+
+  const actual = collectArtifactFiles(root);
+  const manifest = readArtifactManifest(actual, pin);
+
   for (const file of manifest.files) {
     const bytes = actual.get(file.path);
 
-    if (file.size !== bytes.length || file.sha256 !== hash(bytes)) {
+    if (file.size !== bytes.length || file.sha256 !== hashBytes(bytes)) {
       fail(`file digest mismatch: ${file.path}`);
     }
   }
@@ -142,7 +147,7 @@ export const validateRuntimeArtifact = function validateRuntimeArtifact(director
   const buildRaw = actual.get("BUILD-MANIFEST.json");
   const build = JSON.parse(buildRaw);
 
-  if (hash(buildRaw) !== manifest.buildManifestSha256 || build.nativeAddons !== false) {
+  if (hashBytes(buildRaw) !== manifest.buildManifestSha256 || build.nativeAddons !== false) {
     fail("build provenance mismatch");
   }
 
