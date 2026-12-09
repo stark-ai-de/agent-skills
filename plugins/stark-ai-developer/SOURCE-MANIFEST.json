@@ -3447,10 +3447,10 @@
       "sha256": "933c45e90b0a6a3129adce05025a37e013aa587648c5f86c29c15ab167bd6603"
     },
     {
-      "byteLength": 7121,
+      "byteLength": 7199,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/git.mjs",
-      "sha256": "f39c28bb7dc6c4eaf9f6d119d3faefb66ca55399681245b1dc1898d9942653d8"
+      "sha256": "fe35e03413e3f24bda7547125fdc4580b9800d6a2c86356e9b3d2cba33616407"
     },
     {
       "byteLength": 182,
@@ -4263,5 +4263,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "daccaf944246cba077fec941b0e917b1ba5ec6a488abf2e9d7dbc4619dfb014e"
+  "treeHash": "a5069116700660aa84d4b8a8e1ecb4a811dd64eb98c8b03c43c2c46846737e96"
 }

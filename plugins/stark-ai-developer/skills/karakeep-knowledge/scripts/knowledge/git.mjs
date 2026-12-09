@@ -75,9 +75,8 @@ export const localFingerprints = async function localFingerprints(root, p) {
   const listed = await git(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]);
   const files = [...new Set(listed.split("\0").filter(Boolean))];
 
-  const result = {};
-
-  for (const file of files.filter((f) => eligible(p, f)).toSorted()) {
+  const selected = files.filter((file) => eligible(p, file)).toSorted();
+  const entries = await Array.fromAsync(selected, async (file) => {
     const full = path.join(root, file);
 
     try {
@@ -88,18 +87,18 @@ export const localFingerprints = async function localFingerprints(root, p) {
         "source_size",
         "Knowledge document is not a supported bounded file.",
       );
-      result[file] = hash(await fs.readFile(full));
+
+      return [file, hash(await fs.readFile(full))];
     } catch (error) {
-      if (error.code === "ENOENT") {
-        result[file] = "deleted";
-        continue;
+      if (error.code !== "ENOENT") {
+        throw error;
       }
 
-      throw error;
+      return [file, "deleted"];
     }
-  }
+  });
 
-  return result;
+  return Object.fromEntries(entries);
 };
 
 const canonicalRevision = async function canonicalRevision(root, p, checkpoint) {
@@ -128,17 +127,11 @@ const canonicalRevision = async function canonicalRevision(root, p, checkpoint) 
 };
 
 const canonicalDocuments = async function canonicalDocuments(root, p, revision) {
-  const documents = [];
   const tree = await git(root, ["ls-tree", "-r", "-z", revision]);
-  const rows = tree.split("\0").filter(Boolean);
+  const rows = tree.split("\0").filter(Boolean).map((row) => row.split("\t"));
+  const selected = rows.filter(([, file]) => eligible(p, file));
 
-  for (const row of rows) {
-    const [meta, file] = row.split("\t");
-
-    if (!eligible(p, file)) {
-      continue;
-    }
-
+  return Array.fromAsync(selected, async ([meta, file]) => {
     requireThat(
       meta.startsWith("100"),
       "source_type",
@@ -158,7 +151,7 @@ const canonicalDocuments = async function canonicalDocuments(root, p, revision) 
       "source_size",
       "Canonical document exceeds the configured content bound.",
     );
-    documents.push({
+    return {
       key: identity("document", p.repo.id, file, "canonical"),
       kind: "document",
       channel: "canonical",
@@ -166,10 +159,8 @@ const canonicalDocuments = async function canonicalDocuments(root, p, revision) 
       revision,
       text,
       contentHash: hash(text),
-    });
-  }
-
-  return documents;
+    };
+  });
 };
 
 export const snapshot = async function snapshot(root, p, { offline = false, checkpoint } = {}) {
@@ -199,11 +190,9 @@ export const snapshot = async function snapshot(root, p, { offline = false, chec
 
   const local = await localFingerprints(root, p);
 
-  for (const [file, fingerprint] of Object.entries(local)) {
-    if (fingerprint === "deleted") {
-      continue;
-    }
+  const present = Object.entries(local).filter(([, fingerprint]) => fingerprint !== "deleted");
 
+  await Array.fromAsync(present, async ([file, fingerprint]) => {
     const bytes = await fs.readFile(path.join(root, file));
     const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     requireThat(
@@ -225,7 +214,7 @@ export const snapshot = async function snapshot(root, p, { offline = false, chec
         contentHash: fingerprint,
       });
     }
-  }
+  });
 
   return { root: path.resolve(root), canonical: revision, workContext, local, documents, verified };
 };
