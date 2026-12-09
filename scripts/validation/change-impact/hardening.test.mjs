@@ -423,50 +423,25 @@ export const runHardeningChecks = async function runHardeningChecks(log = consol
     await check(
       "ranking validation rejects false success, inconsistent coverage and accounting",
       () => {
-        for (const mutate of [
-          (value) => {
-            value.coverage.plannedPairs += 1;
-          },
-          (value) => {
-            value.coverage.evaluatedPairs -= 1;
-          },
-          (value) => {
-            value.coverage.pendingPairs = 1;
-          },
-          (value) => {
-            value.status = "incomplete";
-          },
-          (value) => {
-            value.errors.push({ reason: "snapshot-changed" });
-          },
-          (value) => {
-            value.errors.push({ reason: "fabricated" });
-            value.status = "incomplete";
-          },
-          (value) => {
-            value.usage.attempts = 0;
-          },
-          (value) => {
-            value.usage.attempts = 101;
-          },
-          (value) => {
-            value.usage.inputTokens = 0.5;
-          },
-          (value) => {
-            value.usage.outputTokens = -1;
-          },
-          (value) => {
-            value.usage.costComplete = "true";
-          },
-          (value) => {
-            value.usage.estimatedCostUsd = 1;
-          },
-          (value) => {
-            value.usage.elapsedMs = -1;
-          },
-        ]) {
-          const altered = structuredClone(valid);
-          mutate(altered);
+        const invalidChanges = [
+          { coverage: { ...valid.coverage, plannedPairs: valid.coverage.plannedPairs + 1 } },
+          { coverage: { ...valid.coverage, evaluatedPairs: valid.coverage.evaluatedPairs - 1 } },
+          { coverage: { ...valid.coverage, pendingPairs: 1 } },
+          { status: "incomplete" },
+          { errors: [...valid.errors, { reason: "snapshot-changed" }] },
+          { errors: [...valid.errors, { reason: "fabricated" }], status: "incomplete" },
+          { usage: { ...valid.usage, attempts: 0 } },
+          { usage: { ...valid.usage, attempts: 101 } },
+          { usage: { ...valid.usage, inputTokens: 0.5 } },
+          { usage: { ...valid.usage, outputTokens: -1 } },
+          { usage: { ...valid.usage, costComplete: "true" } },
+          { usage: { ...valid.usage, estimatedCostUsd: 1 } },
+          { usage: { ...valid.usage, elapsedMs: -1 } },
+        ];
+
+        for (const change of invalidChanges) {
+          const altered = structuredClone({ ...valid, ...change });
+
           assert.throws(() => validateRanking(packet, altered));
         }
 
