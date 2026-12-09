@@ -1,3 +1,5 @@
+import { regularFile } from "./ads-plugin-source.mjs";
+
 export const adsPluginManifest = (source) => ({
   name: source.name,
   version: source.version,
@@ -62,3 +64,22 @@ export const adsPluginMcpManifest = (deployment) => ({
     },
   },
 });
+
+export const adsPluginMetadataEntries = (root, source, deployment, json) => [
+  { path: ".codex-plugin/plugin.json", data: json(adsPluginManifest(source)) },
+  { path: ".mcp.json", data: json(adsPluginMcpManifest(deployment)) },
+  { path: "assets/logo.png", data: regularFile(root, source.assets.logo) },
+  { path: "assets/logo-dark.png", data: regularFile(root, source.assets.logoDark) },
+  { path: "assets/composer-icon.png", data: regularFile(root, source.assets.composerIcon) },
+  {
+    path: "assets/composer-icon-dark.png",
+    data: regularFile(root, source.assets.composerIconDark),
+  },
+  { path: "LICENSE", data: regularFile(root, "LICENSE") },
+  {
+    path: "README.md",
+    data: Buffer.from(
+      `# ${source.displayName}\n\n${source.description}\n\nThis generated package contains the unchanged canonical ${source.skill.name} skill and the OAuth-enabled remote MCP connection at ${deployment.serverUrl}.\n\nThe server is deployed separately; installing this archive does not deploy it. Configure the public client ${deployment.clientId} with the exact callback URL displayed by the OpenAI connection flow.\n\nPackage checks do not establish service availability, Ads account access, completed review or public publication. See ${source.urls.website}.\n`,
+    ),
+  },
+];
