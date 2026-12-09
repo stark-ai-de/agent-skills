@@ -1,4 +1,8 @@
-import { enterBackupRoot, enterDirectory } from "./backup-directory-entry.mjs";
+import {
+  enterBackupRoot,
+  enterDirectory,
+  restoreOriginalWorkingDirectory,
+} from "./backup-directory-entry.mjs";
 import { findGitWorktreeRoot, rejectBackupRootWithinMemories } from "./backup-root-boundaries.mjs";
 import {
   requireReadableDirectory,
@@ -94,7 +98,7 @@ const ensurePrivateBackupRoot = function ensurePrivateBackupRoot(
     enterBackupRoot(filesystemRoot, components);
 
     const storageStat = fs.statSync(".", { bigint: true });
-    fs.accessSync(".", fs.constants.R_OK | fs.constants.W_OK | fs.constants.X_OK);
+    fs.accessSync(".", fs.constants.R_OK + fs.constants.W_OK + fs.constants.X_OK);
     const pathSnapshot = capturePathSnapshot(resolved, "backup root");
     const leafStat = fs.lstatSync(resolved, { bigint: true });
 
@@ -143,7 +147,7 @@ const writeExclusiveFile = function writeExclusiveFile(
   try {
     descriptor = fs.openSync(
       name,
-      secureOpenFlags(fs.constants.O_RDWR | fs.constants.O_CREAT | fs.constants.O_EXCL, label),
+      secureOpenFlags(fs.constants.O_RDWR + fs.constants.O_CREAT + fs.constants.O_EXCL, label),
       0o600,
     );
     const before = fs.fstatSync(descriptor, { bigint: true });
@@ -442,20 +446,6 @@ const scrubTaskOwnedFiles = function scrubTaskOwnedFiles(taskOwnedFiles) {
       throw new Error("sensitive task-owned payload remained after scrub");
     }
   }
-};
-
-const restoreOriginalWorkingDirectory = function restoreOriginalWorkingDirectory(storage) {
-  process.chdir(storage.originalCwd);
-
-  if (!sameIdentity(fs.statSync(".", { bigint: true }), storage.originalCwdStat)) {
-    throw new Error("original working directory identity changed before restoration");
-  }
-
-  assertPathSnapshot(
-    storage.originalCwd,
-    storage.originalCwdSnapshot,
-    "original working directory",
-  );
 };
 
 const createBackup = function createBackup(

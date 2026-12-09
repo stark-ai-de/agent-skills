@@ -1,4 +1,4 @@
-import { capturePathSnapshot } from "./backup-path-security.mjs";
+import { assertPathSnapshot, capturePathSnapshot } from "./backup-path-security.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { testCheckpoint } from "./backup-cli-support.mjs";
@@ -109,4 +109,18 @@ export const enterBackupRoot = (filesystemRoot, components) => {
       label: "backup root",
     });
   }
+};
+
+export const restoreOriginalWorkingDirectory = function restoreOriginalWorkingDirectory(storage) {
+  process.chdir(storage.originalCwd);
+
+  if (!sameIdentity(fs.statSync(".", { bigint: true }), storage.originalCwdStat)) {
+    throw new Error("original working directory identity changed before restoration");
+  }
+
+  assertPathSnapshot(
+    storage.originalCwd,
+    storage.originalCwdSnapshot,
+    "original working directory",
+  );
 };
