@@ -1,5 +1,5 @@
 import { createRankingResult, finalizeRanking, validateRankingErrors, validateRankingRecords, validateRankingUsage } from "./ranking-result.mjs";
-import { isNonnegativeInteger, cancelBody, readResponseWithUsage, retryDelay } from "./response-body.mjs";
+import { handleRankingResponse, isNonnegativeInteger } from "./response-body.mjs";
 import { setTimeout as delay } from "node:timers/promises";
 import { MODEL, requestBody } from "./request-body.mjs";
 import { digest, sensitive, verifyPacket } from "./collect.mjs";
@@ -143,48 +143,14 @@ export const validateResponse = function validateResponse(value, request) {
   return { records, tokens, outputTokens: value.usage.output_tokens };
 };
 
-const handleRankingResponse = async function handleRankingResponse(
-  response,
-  request,
-  result,
-  { retry, maxRequests, sleep },
-) {
-  if ([429, 529].includes(response.status)) {
-    result.usage.costComplete = false;
-    await cancelBody(response);
-
-    if (retry >= 2 || result.usage.attempts >= maxRequests) {
-      result.errors.push({ reason: "provider-busy", status: response.status });
-
-      return "stop";
-    }
-
-    const wait = retryDelay(response.headers?.get("retry-after"), retry);
-
-    if (wait > 5000) {
-      result.errors.push({ reason: "retry-window-exceeds-budget", status: response.status });
-
-      return "stop";
-    }
-
-    await sleep(wait);
-
-    return "retry";
-  }
-
-  if (!response.ok) {
-    await cancelBody(response);
-    result.errors.push({ reason: "provider-error", status: response.status });
-    result.usage.costComplete = false;
-
-    return "stop";
-  }
-
-  const parsed = await readResponseWithUsage(response, result.usage);
-  result.records.push(...validateResponse(parsed, request).records);
-
-  return "succeeded";
-};
+const sendRankingRequest = (transport, request, { apiKey, timeoutMs }) =>
+  transport(ENDPOINT, {
+    method: "POST",
+    redirect: "error",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey.trim()}` },
+    body: JSON.stringify(request.body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
 
 const executeRanking = async function executeRanking(packet, options = {}) {
   const maxRequests = integer(options.maxRequests, 16, 100);
@@ -218,18 +184,13 @@ const executeRanking = async function executeRanking(packet, options = {}) {
       let outcome;
 
       try {
-        const response = await transport(ENDPOINT, {
-          method: "POST",
-          redirect: "error",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey.trim()}` },
-          body: JSON.stringify(request.body),
-          signal: AbortSignal.timeout(timeoutMs),
-        });
+        const response = await sendRankingRequest(transport, request, { apiKey, timeoutMs });
 
         outcome = await handleRankingResponse(response, request, result, {
           retry,
           maxRequests,
           sleep,
+          validateResponse,
         });
       } catch {
         // Never echo provider bodies, authorization headers or exception messages.

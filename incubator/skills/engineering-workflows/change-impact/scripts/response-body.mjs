@@ -86,3 +86,46 @@ export const readResponseWithUsage = async function readResponseWithUsage(respon
 
   return parsed;
 };
+
+export const handleRankingResponse = async function handleRankingResponse(
+  response,
+  request,
+  result,
+  { retry, maxRequests, sleep, validateResponse },
+) {
+  if ([429, 529].includes(response.status)) {
+    result.usage.costComplete = false;
+    await cancelBody(response);
+
+    if (retry >= 2 || result.usage.attempts >= maxRequests) {
+      result.errors.push({ reason: "provider-busy", status: response.status });
+
+      return "stop";
+    }
+
+    const wait = retryDelay(response.headers?.get("retry-after"), retry);
+
+    if (wait > 5000) {
+      result.errors.push({ reason: "retry-window-exceeds-budget", status: response.status });
+
+      return "stop";
+    }
+
+    await sleep(wait);
+
+    return "retry";
+  }
+
+  if (!response.ok) {
+    await cancelBody(response);
+    result.errors.push({ reason: "provider-error", status: response.status });
+    result.usage.costComplete = false;
+
+    return "stop";
+  }
+
+  const parsed = await readResponseWithUsage(response, result.usage);
+  result.records.push(...validateResponse(parsed, request).records);
+
+  return "succeeded";
+};
