@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawnFormatProbe } from "./lib/toolset-format-probe.mjs";
 import { pathToFileURL } from "node:url";
 
 import { discoverDrawioCandidates, supportsDescriptorAnchoredChild } from "./render-drawio.mjs";
@@ -29,7 +29,6 @@ const { redactPath, redactCommand, redactDistro, redactDiagnostic } = capability
 
 const MAX_SPAWN_OUTPUT_CHARS = 64 * 1024;
 const MAX_CANDIDATES = 12;
-const SMOKE_TIMEOUT_MS = 5000;
 const SCHEMA_VERSION = 1;
 
 const {
@@ -76,25 +75,9 @@ const smokeDrawioCandidate = function smokeDrawioCandidate(command, { env = proc
     const passed = ["png", "svg"].every((format) => {
       const output = path.join(temporaryDirectory, `probe.${format}`);
 
-      const args = [
-        "-x",
-        "-f",
-        format,
-        ...(format === "png" ? ["-s", "1", "-b", "0"] : ["--svg-theme", "dark", "-e", "-b", "0"]),
-        "-o",
-        output,
-        input,
-      ];
-
       result.attempted = true;
 
-      const smoke = spawnSync(command, args, {
-        cwd: temporaryDirectory,
-        encoding: "utf-8",
-        env,
-        timeout: SMOKE_TIMEOUT_MS,
-        maxBuffer: MAX_SPAWN_OUTPUT_CHARS,
-      });
+      const smoke = spawnFormatProbe(command, { format, input, output, temporaryDirectory, env });
 
       if (smoke.error || smoke.status !== 0) {
         result.status = "rejected";
@@ -122,7 +105,6 @@ const smokeDrawioCandidate = function smokeDrawioCandidate(command, { env = proc
     if (passed) {
       result.available = true;
       result.status = "available";
-      result.diagnostics = [];
     }
   } catch (error) {
     result.status = "indeterminate";
