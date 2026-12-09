@@ -121,6 +121,21 @@ const resolveReleasePullRequest = ({ repository, commit, pullRequestNumber, allo
   return pullRequest;
 };
 
+const resolveTransitionBase = (repository, commit) => {
+  if (!commit) {
+    return null;
+  }
+
+  const mergeCommit = ghJson(`repos/${repository}/commits/${commit}`);
+  const transitionBase = mergeCommit?.parents?.[0]?.sha;
+
+  if (!/^[0-9a-f]{40}$/u.test(transitionBase)) {
+    throw new Error("Generated release merge does not expose an exact first-parent transition base");
+  }
+
+  return transitionBase;
+};
+
 export const runCli = function runCli(argv = process.argv.slice(2)) {
   const { repository, commit, pullRequestNumber, expectedAppId, githubOutput, allowUnmatched, jsonOutput } = releaseMergeArguments(argv);
 
@@ -142,19 +157,7 @@ export const runCli = function runCli(argv = process.argv.slice(2)) {
 
   verifyOwnership({ pullRequest, repository, expectedAppId });
 
-  let transitionBase = null;
-
-  if (commit) {
-    const mergeCommit = ghJson(`repos/${repository}/commits/${commit}`);
-    transitionBase = mergeCommit?.parents?.[0]?.sha ?? null;
-
-    if (!/^[0-9a-f]{40}$/u.test(transitionBase)) {
-      throw new Error(
-        "Generated release merge does not expose an exact first-parent transition base",
-      );
-    }
-  }
-
+  const transitionBase = resolveTransitionBase(repository, commit);
   const result = { authorized: true, pullRequest: pullRequest.number, transitionBase };
   writeGithubOutput(githubOutput, {
     authorized: true,
