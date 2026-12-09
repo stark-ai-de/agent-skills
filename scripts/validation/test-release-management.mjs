@@ -90,9 +90,11 @@ function releaseChangelog(version, { afterBaseline = false, preamble = "# Change
 function prepareGeneratedRelease(root, version = "0.21.0", options = {}) {
   const rootPackage = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf-8"));
   rootPackage.version = version;
+
   if (options.packageExtra) rootPackage.scripts = { unexpected: "true" };
   writeJson(root, "package.json", rootPackage);
   const manifest = { ".": version };
+
   if (options.manifestExtra) manifest.unexpected = version;
   writeJson(root, ".release-please-manifest.json", manifest);
   fs.writeFileSync(path.join(root, "CHANGELOG.md"), releaseChangelog(version, options));
@@ -102,31 +104,50 @@ const config = JSON.parse(read("release-please-config.json"));
 const bootstrapConfig = JSON.parse(read("release-please-config.v0.21.0.json"));
 const manifest = JSON.parse(read(".release-please-manifest.json"));
 const rootPackage = JSON.parse(read("package.json"));
+
 assert.equal(config["release-type"], "node");
+
 assert.equal(config["changelog-type"], "github");
+
 assert.equal(config["skip-github-release"], true);
+
 assert.equal(config["include-v-in-tag"], true);
+
 assert.equal(config["include-component-in-tag"], false);
+
 assert.equal(config["bump-minor-pre-major"], true);
+
 assert.equal(config["bump-patch-for-minor-pre-major"], false);
+
 assert.equal(config["draft-pull-request"], true);
+
 assert.equal(config["pull-request-title-pattern"], "chore(release): release ${version}");
+
 assert.equal(config.label, "autorelease: pending");
+
 assert.equal(config["release-label"], "autorelease: tagged");
+
 assert.equal(config["release-as"], undefined, "the bootstrap override must not persist in config");
+
 assert.deepEqual(Object.keys(config.packages), ["."]);
+
 assert.equal(bootstrapConfig.packages["."]["release-as"], "0.21.0");
+
 const normalizedBootstrapConfig = structuredClone(bootstrapConfig);
+
 delete normalizedBootstrapConfig.packages["."]["release-as"];
+
 assert.deepEqual(
   normalizedBootstrapConfig,
   config,
   "the one-time manifest config must differ only by its package-local release-as override",
 );
+
 assert.ok(
   manifest["."] === "0.20.1" || automatedReleaseVersionSupported(manifest["."]),
   "repository manifest must be the bootstrap baseline or a supported automated release",
 );
+
 assert.equal(rootPackage.version, manifest["."], "root package and manifest versions must match");
 
 const mixedChangelog = [
@@ -149,11 +170,17 @@ const mixedChangelog = [
   "- Baseline.",
   "",
 ].join("\n");
+
 assert.deepEqual([...changelogReleaseVersions(mixedChangelog)], ["0.21.0", "0.20.1"]);
+
 assert.match(extractChangelogReleaseNotes(mixedChangelog, "0.21.0"), /release automation/u);
+
 assert.match(extractChangelogReleaseNotes(mixedChangelog, "0.20.1"), /Baseline/u);
+
 assert.ok(splitChangelogSections(mixedChangelog).has("Unreleased"));
+
 assert.deepEqual(changelogReleaseOrder(mixedChangelog), ["0.21.0", "0.20.1"]);
+
 assert.equal(
   removeChangelogReleaseSection(releaseChangelog("0.21.0"), "0.21.0"),
   [
@@ -171,7 +198,9 @@ assert.equal(
     "",
   ].join("\n"),
 );
+
 assert.equal(automatedReleaseVersionSupported("0.20.2"), false);
+
 assert.equal(automatedReleaseVersionSupported(FIRST_AUTOMATED_RELEASE_VERSION), true);
 
 const githubNotes = [
@@ -183,6 +212,7 @@ const githubNotes = [
   "",
   "**Full Changelog**: https://github.com/example/repo/compare/v0.22.0...v0.23.0",
 ].join("\n");
+
 const githubBaseline = [
   "# Changelog",
   "",
@@ -197,21 +227,30 @@ const githubBaseline = [
   "* Preserve the previous release byte-for-byte.",
   "",
 ].join("\n");
+
 const githubReleaseSection = `## 0.23.0 (2026-09-25)\n\n${githubNotes}\n\n`;
 const githubChangelog = githubBaseline.replace("## v0.22.0", `${githubReleaseSection}## v0.22.0`);
+
 assert.equal(extractChangelogReleaseNotes(githubChangelog, "0.23.0"), githubNotes);
+
 assert.equal(removeChangelogReleaseSection(githubChangelog, "0.23.0"), githubBaseline);
+
 assert.deepEqual(changelogReleaseOrder(githubChangelog), ["0.23.0", "0.22.0"]);
+
 assert.deepEqual([...changelogReleaseVersions(githubChangelog)], ["0.23.0", "0.22.0"]);
+
 assert.equal(
   splitChangelogSections(githubChangelog).get("Unreleased"),
   splitChangelogSections(githubBaseline).get("Unreleased"),
 );
+
 assert.equal(
   splitChangelogSections(githubChangelog).get("0.22.0"),
   splitChangelogSections(githubBaseline).get("0.22.0"),
 );
+
 assert.equal(removeChangelogReleaseSection(githubChangelog, "0.24.0"), null);
+
 assert.equal(removeChangelogReleaseSection(githubChangelog + githubReleaseSection, "0.23.0"), null);
 
 assert.equal(
@@ -221,6 +260,7 @@ assert.equal(
   }),
   true,
 );
+
 assert.equal(
   isGeneratedReleaseMerge({
     changedFiles: GENERATED_RELEASE_FILES,
@@ -228,6 +268,7 @@ assert.equal(
   }),
   true,
 );
+
 assert.equal(
   isGeneratedReleaseMerge({
     changedFiles: [...GENERATED_RELEASE_FILES, "README.md"],
@@ -235,6 +276,7 @@ assert.equal(
   }),
   false,
 );
+
 assert.equal(
   isGeneratedReleaseMerge({
     changedFiles: GENERATED_RELEASE_FILES,
@@ -246,6 +288,7 @@ assert.equal(
 runSelectedProfileImpactChecks({ createReleaseFixture, runImpact, git });
 
 const missingBumpFixture = createReleaseFixture();
+
 try {
   fs.writeFileSync(
     path.join(missingBumpFixture.root, "skills/test/demo/references/note.md"),
@@ -260,11 +303,13 @@ try {
 }
 
 const openAiProfileOnlyFixture = createReleaseFixture();
+
 try {
   const descriptorPath = path.join(
     openAiProfileOnlyFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
+
   const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.openai.profiles["new-remote"].version = "1.0.1";
   descriptor.openai.profiles["new-remote"].description = "Updated remote profile";
@@ -278,28 +323,34 @@ try {
 }
 
 const combinedProfileAndSkillMissingCommonBumpFixture = createReleaseFixture();
+
 try {
   const skillPath = path.join(
     combinedProfileAndSkillMissingCommonBumpFixture.root,
     "skills/test/demo/SKILL.md",
   );
+
   fs.writeFileSync(
     skillPath,
     fs.readFileSync(skillPath, "utf-8").replace('version: "0.1.0"', 'version: "0.1.1"'),
   );
+
   const descriptorPath = path.join(
     combinedProfileAndSkillMissingCommonBumpFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
+
   const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.openai.profiles["new-remote"].version = "1.0.1";
   descriptor.openai.profiles["new-remote"].description = "Updated with a bundled skill";
   descriptor.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
   fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+
   const result = runImpact(
     combinedProfileAndSkillMissingCommonBumpFixture.root,
     combinedProfileAndSkillMissingCommonBumpFixture.base,
   );
+
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/u);
 } finally {
@@ -307,47 +358,57 @@ try {
 }
 
 const combinedProfileAndSkillBumpedFixture = createReleaseFixture();
+
 try {
   const skillPath = path.join(
     combinedProfileAndSkillBumpedFixture.root,
     "skills/test/demo/SKILL.md",
   );
+
   fs.writeFileSync(
     skillPath,
     fs.readFileSync(skillPath, "utf-8").replace('version: "0.1.0"', 'version: "0.1.1"'),
   );
+
   const descriptorPath = path.join(
     combinedProfileAndSkillBumpedFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
+
   const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.version = "1.0.1";
   descriptor.openai.profiles["new-remote"].version = "1.0.1";
   descriptor.openai.profiles["new-remote"].description = "Updated with a bundled skill";
   descriptor.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
   fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+
   const result = runImpact(
     combinedProfileAndSkillBumpedFixture.root,
     combinedProfileAndSkillBumpedFixture.base,
   );
+
   assert.equal(result.status, 0, result.stderr || result.stdout);
 } finally {
   fs.rmSync(combinedProfileAndSkillBumpedFixture.root, { recursive: true, force: true });
 }
 
 const openAiProfileMissingBumpFixture = createReleaseFixture();
+
 try {
   const descriptorPath = path.join(
     openAiProfileMissingBumpFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
+
   const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.openai.profiles["new-remote"].description = "Changed without a profile version bump";
   fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+
   const result = runImpact(
     openAiProfileMissingBumpFixture.root,
     openAiProfileMissingBumpFixture.base,
   );
+
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /OpenAI profile new-remote version must increase/u);
 } finally {
@@ -355,18 +416,22 @@ try {
 }
 
 const sharedDescriptorMissingBumpFixture = createReleaseFixture();
+
 try {
   const descriptorPath = path.join(
     sharedDescriptorMissingBumpFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
+
   const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.skills.push({ name: "second", source: "skills/test/second" });
   fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+
   const result = runImpact(
     sharedDescriptorMissingBumpFixture.root,
     sharedDescriptorMissingBumpFixture.base,
   );
+
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/u);
 } finally {
@@ -374,18 +439,22 @@ try {
 }
 
 const profileSelectorMissingBumpFixture = createReleaseFixture();
+
 try {
   const descriptorPath = path.join(
     profileSelectorMissingBumpFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
+
   const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.openai.activeProfile = "existing-skills-only";
   fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+
   const result = runImpact(
     profileSelectorMissingBumpFixture.root,
     profileSelectorMissingBumpFixture.base,
   );
+
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/u);
 } finally {
@@ -393,18 +462,22 @@ try {
 }
 
 const releaseProfileSetMissingBumpFixture = createReleaseFixture();
+
 try {
   const descriptorPath = path.join(
     releaseProfileSetMissingBumpFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
+
   const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.openai.releaseProfiles = ["existing-skills-only"];
   fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+
   const result = runImpact(
     releaseProfileSetMissingBumpFixture.root,
     releaseProfileSetMissingBumpFixture.base,
   );
+
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /plugins\/stark-ai-developer\.source\.json version must increase/u);
 } finally {
@@ -412,11 +485,13 @@ try {
 }
 
 const archiveOnlyMissingBumpFixture = createReleaseFixture();
+
 try {
   const descriptorPath = path.join(
     archiveOnlyMissingBumpFixture.root,
     "plugins/stark-ai-developer.source.json",
   );
+
   const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   descriptor.outputs.openaiArchive = "dist/openai/unrelated-archive-1.0.0.zip";
   fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
@@ -428,6 +503,7 @@ try {
 }
 
 const releaseFixture = createReleaseFixture();
+
 try {
   writeJson(releaseFixture.root, "package.json", {
     name: "fixture",
@@ -445,6 +521,7 @@ try {
     "### Features\n\n* add release automation",
     "## What's Changed\n\n* add release automation\n\n## New Contributors\n\n* @contributor",
   );
+
   fs.writeFileSync(path.join(releaseFixture.root, "CHANGELOG.md"), githubReleaseChangelog);
   const githubResult = runImpact(releaseFixture.root, releaseFixture.base);
   assert.equal(githubResult.status, 0, githubResult.stderr || githubResult.stdout);
@@ -462,6 +539,7 @@ try {
   git(releaseFixture.root, ["add", ...GENERATED_RELEASE_FILES]);
   git(releaseFixture.root, ["commit", "--quiet", "-m", "chore(release): release 0.21.0"]);
   const output = path.join(releaseFixture.root, "github-output.txt");
+
   const classifier = spawnSync(process.execPath, [triggerClassifier, "--github-output"], {
     cwd: releaseFixture.root,
     encoding: "utf-8",
@@ -474,6 +552,7 @@ try {
       GITHUB_OUTPUT: output,
     },
   });
+
   assert.equal(classifier.status, 0, classifier.stderr || classifier.stdout);
   assert.equal(fs.readFileSync(output, "utf-8"), "skip=true\n");
 } finally {
@@ -484,13 +563,16 @@ const independentSkillReleaseFixture = createReleaseFixture({
   skillVersion: "1.0.0",
   validateSkillsStub: true,
 });
+
 try {
   prepareGeneratedRelease(independentSkillReleaseFixture.root, "0.21.0");
+
   const result = runReleaseValidation(
     independentSkillReleaseFixture.root,
     independentSkillReleaseFixture.base,
     "0.21.0",
   );
+
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.match(result.stdout, /Release v0\.21\.0 validated\./u);
 } finally {
@@ -507,6 +589,7 @@ for (const [name, options, expected] of [
   ],
 ]) {
   const fixture = createReleaseFixture({ ...options, validateSkillsStub: true });
+
   try {
     prepareGeneratedRelease(fixture.root, "0.21.0");
     const result = runReleaseValidation(fixture.root, fixture.base, "0.21.0");
@@ -518,6 +601,7 @@ for (const [name, options, expected] of [
 }
 
 const overbroadReleaseFixture = createReleaseFixture();
+
 try {
   writeJson(overbroadReleaseFixture.root, "package.json", {
     name: "fixture",
@@ -578,6 +662,7 @@ for (const [name, prepare, expected] of [
   ]),
 ]) {
   const fixture = createReleaseFixture();
+
   try {
     prepare(fixture.root);
     const result = runImpact(fixture.root, fixture.base);
@@ -605,6 +690,7 @@ for (const [name, mutate, expected] of [
   ],
 ]) {
   const fixture = createReleaseFixture();
+
   try {
     mutate(fixture.root);
     const result = runImpact(fixture.root, fixture.base);
@@ -616,6 +702,7 @@ for (const [name, mutate, expected] of [
 }
 
 const bootstrapFixture = createReleaseFixture({ manifest: false });
+
 try {
   writeJson(bootstrapFixture.root, ".release-please-manifest.json", {
     ".": "0.20.1",
@@ -628,6 +715,7 @@ try {
 }
 
 const invalidBootstrapFixture = createReleaseFixture({ manifest: false });
+
 try {
   writeJson(invalidBootstrapFixture.root, ".release-please-manifest.json", {
     ".": "0.20.1",
@@ -645,6 +733,7 @@ const appSlug = "release-please-test";
 const botLogin = `${appSlug}[bot]`;
 const releaseCommitSha = "a".repeat(40);
 const mergeCommitSha = "b".repeat(40);
+
 const releasePullRequest = {
   number: 42,
   title: "chore(release): release 0.21.0",
@@ -664,6 +753,7 @@ const releasePullRequest = {
     html_url: `https://github.com/apps/${appSlug}`,
   },
 };
+
 const releasePleaseCommit = {
   sha: releaseCommitSha,
   author: { login: botLogin },
@@ -679,6 +769,7 @@ const releasePleaseCommit = {
     verification: { verified: true, reason: "valid" },
   },
 };
+
 const provenance = (overrides = {}) =>
   releasePleasePullRequestOwnershipErrors({
     pullRequest: releasePullRequest,
@@ -687,6 +778,7 @@ const provenance = (overrides = {}) =>
     expectedAppId: appId,
     ...overrides,
   });
+
 const provenanceForUser = (user) =>
   provenance({
     pullRequest: {
@@ -694,39 +786,55 @@ const provenanceForUser = (user) =>
       user: { ...releasePullRequest.user, ...user },
     },
   });
+
 assert.deepEqual(provenance(), []);
+
 assert.equal(
   generatedReleasePullRequestForCommit([releasePullRequest], mergeCommitSha)?.number,
   releasePullRequest.number,
 );
+
 assert.equal(generatedReleasePullRequestForCommit([releasePullRequest], "d".repeat(40)), null);
+
 assert.match(provenance({ expectedAppId: 999 }).join(";"), /App identity/u);
+
 assert.match(provenance({ expectedAppId: "not-an-app-id" }).join(";"), /App identity/u);
+
 assert.match(
   provenanceForUser({
     avatar_url: "https://avatars.githubusercontent.com/in/not-an-app-id?v=4",
   }).join(";"),
   /App identity/u,
 );
+
 assert.match(
   provenanceForUser({ avatar_url: `https://example.com/in/${appId}?v=4` }).join(";"),
   /App identity/u,
 );
+
 assert.match(provenanceForUser({ avatar_url: undefined }).join(";"), /App identity/u);
+
 assert.match(provenanceForUser({ type: "User" }).join(";"), /configured App bot/u);
+
 assert.match(provenanceForUser({ id: undefined }).join(";"), /configured App bot/u);
+
 assert.match(
   provenanceForUser({ id: String(releasePullRequest.user.id) }).join(";"),
   /configured App bot/u,
 );
+
 assert.match(provenanceForUser({ login: "other-app[bot]" }).join(";"), /configured App bot/u);
+
 assert.match(
   provenanceForUser({ html_url: "https://github.com/apps/other-app" }).join(";"),
   /configured App bot/u,
 );
+
 assert.match(provenanceForUser({ html_url: undefined }).join(";"), /configured App bot/u);
+
 const renamedAppSlug = "renamed-release-please-test";
 const renamedBotLogin = `${renamedAppSlug}[bot]`;
+
 const renamedPullRequest = {
   ...releasePullRequest,
   user: {
@@ -735,6 +843,7 @@ const renamedPullRequest = {
     html_url: `https://github.com/apps/${renamedAppSlug}`,
   },
 };
+
 const renamedReleasePleaseCommit = {
   ...releasePleaseCommit,
   author: { login: renamedBotLogin },
@@ -746,6 +855,7 @@ const renamedReleasePleaseCommit = {
     },
   },
 };
+
 assert.deepEqual(
   provenance({
     pullRequest: renamedPullRequest,
@@ -754,6 +864,7 @@ assert.deepEqual(
   [],
   "a self-consistent App slug rename remains bound to the same immutable App ID",
 );
+
 assert.match(
   provenance({
     pullRequest: {
@@ -766,16 +877,19 @@ assert.match(
   }).join(";"),
   /repository-local/u,
 );
+
 assert.match(
   provenance({
     commits: [{ ...releasePleaseCommit, author: { login: "human" } }],
   }).join(";"),
   /not authored/u,
 );
+
 assert.match(
   provenance({ commits: [releasePleaseCommit, releasePleaseCommit] }).join(";"),
   /exactly one/u,
 );
+
 assert.match(
   provenance({
     commits: [
@@ -799,15 +913,19 @@ const waitingPublishRun = {
   status: "waiting",
   conclusion: null,
 };
+
 assert.deepEqual(RELEASE_PLEASE_LIFECYCLE_LABELS, ["autorelease: pending", "autorelease: tagged"]);
+
 assert.deepEqual(
   missingReleasePleaseLifecycleLabels([{ name: "autorelease: tagged" }, { name: "unrelated" }]),
   ["autorelease: pending"],
 );
+
 assert.deepEqual(
   missingReleasePleaseLifecycleLabels(RELEASE_PLEASE_LIFECYCLE_LABELS.map((name) => ({ name }))),
   [],
 );
+
 const containedCandidate = {
   branch: { protected: true, commit: { sha: mergeCommitSha } },
   comparison: {
@@ -820,7 +938,9 @@ const containedCandidate = {
     commits: [],
   },
 };
+
 const advancedMainSha = "d".repeat(40);
+
 const containedAfterMainAdvance = {
   branch: { protected: true, commit: { sha: advancedMainSha } },
   comparison: {
@@ -833,12 +953,15 @@ const containedAfterMainAdvance = {
     commits: [{ sha: advancedMainSha }],
   },
 };
+
 assert.deepEqual(approvalRunErrors(waitingPublishRun, containedCandidate), []);
+
 assert.deepEqual(
   approvalRunErrors(waitingPublishRun, containedAfterMainAdvance),
   [],
   "a previously validated release candidate may remain waiting while protected main advances",
 );
+
 assert.deepEqual(
   mainCandidateContainmentErrors({
     candidateSha: mergeCommitSha,
@@ -846,6 +969,7 @@ assert.deepEqual(
   }),
   [],
 );
+
 assert.match(
   mainCandidateContainmentErrors({
     candidateSha: mergeCommitSha,
@@ -857,6 +981,7 @@ assert.match(
   }).join(";"),
   /comparison head is not the observed main revision/u,
 );
+
 assert.match(
   mainCandidateContainmentErrors({
     candidateSha: mergeCommitSha,
@@ -868,6 +993,7 @@ assert.match(
   }).join(";"),
   /merge base is not the release candidate/u,
 );
+
 assert.match(
   mainCandidateContainmentErrors({
     candidateSha: mergeCommitSha,
@@ -876,6 +1002,7 @@ assert.match(
   }).join(";"),
   /comparison distance is inconsistent with identical revisions/u,
 );
+
 assert.match(
   mainCandidateContainmentErrors({
     candidateSha: mergeCommitSha,
@@ -884,6 +1011,7 @@ assert.match(
   }).join(";"),
   /comparison distance is inconsistent with an advanced main revision/u,
 );
+
 for (const comparison of [
   { ...containedAfterMainAdvance.comparison, ahead_by: 2 },
   { ...containedAfterMainAdvance.comparison, total_commits: 2 },
@@ -897,6 +1025,7 @@ for (const comparison of [
     /comparison distance is inconsistent with an advanced main revision/u,
   );
 }
+
 assert.match(
   approvalRunErrors(
     { ...waitingPublishRun, path: ".github/workflows/foreign.yml" },
@@ -904,6 +1033,7 @@ assert.match(
   ).join(";"),
   /not Publish Release/u,
 );
+
 assert.match(
   approvalRunErrors(waitingPublishRun, {
     ...containedAfterMainAdvance,
@@ -911,6 +1041,7 @@ assert.match(
   }).join(";"),
   /not contained/u,
 );
+
 assert.match(
   approvalRunErrors(waitingPublishRun, {
     ...containedAfterMainAdvance,
@@ -918,6 +1049,7 @@ assert.match(
   }).join(";"),
   /not protected/u,
 );
+
 assert.match(
   approvalRunErrors(
     { ...waitingPublishRun, status: "completed", conclusion: "success" },
@@ -929,6 +1061,7 @@ assert.match(
 const recoveryOriginSha = mergeCommitSha;
 const recoveryCandidateSha = advancedMainSha;
 const recoveryControllerSha = "e".repeat(40);
+
 const recoveryValidationRun = {
   databaseId: 123456,
   event: "push",
@@ -937,6 +1070,7 @@ const recoveryValidationRun = {
   status: "completed",
   conclusion: "success",
 };
+
 const recoveryReleasePullRequest = {
   number: 70,
   merged_at: "2026-09-03T10:00:00Z",
@@ -947,6 +1081,7 @@ const recoveryReleasePullRequest = {
     sha: "9".repeat(40),
   },
 };
+
 const recoveryPullRequestValidationRun = {
   databaseId: 123455,
   event: "pull_request",
@@ -955,6 +1090,7 @@ const recoveryPullRequestValidationRun = {
   status: "completed",
   conclusion: "success",
 };
+
 const recoveryComparison = {
   status: "ahead",
   ahead_by: 2,
@@ -977,6 +1113,7 @@ const recoveryComparison = {
         : "modified",
   })),
 };
+
 const recoveryImmutableFiles = PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS.map(
   (immutablePath, index) => ({
     path: immutablePath,
@@ -984,6 +1121,7 @@ const recoveryImmutableFiles = PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS.map(
     candidateBlobSha: String(index + 1).repeat(40),
   }),
 );
+
 const recoveryInput = (overrides = {}) => ({
   releaseOriginSha: recoveryOriginSha,
   candidateSha: recoveryCandidateSha,
@@ -1003,16 +1141,20 @@ const recoveryInput = (overrides = {}) => ({
 });
 
 assert.equal(PRE_PUBLICATION_RECOVERY_MAX_COMMITS, 4);
+
 assert.equal(new Set(PRE_PUBLICATION_RECOVERY_PATHS).size, PRE_PUBLICATION_RECOVERY_PATHS.length);
+
 assert.deepEqual(
   PRE_PUBLICATION_RECOVERY_PATHS.filter((filename) => filename.startsWith("docs/adrs/0078-")),
   [],
   "ADR-0078 must not expand the fixed recovery allowlist",
 );
+
 assert.deepEqual(
   successfulMainValidateRun([recoveryValidationRun], recoveryOriginSha),
   recoveryValidationRun,
 );
+
 assert.deepEqual(
   successfulPullRequestValidateRun(
     [recoveryPullRequestValidationRun],
@@ -1021,6 +1163,7 @@ assert.deepEqual(
   ),
   recoveryPullRequestValidationRun,
 );
+
 assert.equal(
   successfulMainValidateRun(
     [{ ...recoveryValidationRun, conclusion: "failure" }],
@@ -1028,7 +1171,9 @@ assert.equal(
   ),
   null,
 );
+
 assert.deepEqual(prePublicationRecoveryErrors(recoveryInput()), []);
+
 assert.deepEqual(
   releaseRecoveryComparisonErrors({
     releaseOriginSha: recoveryOriginSha,
@@ -1041,6 +1186,7 @@ assert.deepEqual(
   [],
   "a reconciler repair alone must satisfy the guarded controller-change check",
 );
+
 assert.deepEqual(
   releaseRecoveryComparisonErrors({
     releaseOriginSha: recoveryOriginSha,
@@ -1053,11 +1199,13 @@ assert.deepEqual(
   [],
   "the publication workflow remains a qualifying controller change",
 );
+
 assert.deepEqual(
   recoveryComparison.files.map((file) => file.filename).sort(),
   [...PRE_PUBLICATION_RECOVERY_PATHS].sort(),
   "the accepted recovery fixture must exercise every fixed allowlist path",
 );
+
 assert.match(
   prePublicationRecoveryErrors(
     recoveryInput({
@@ -1066,6 +1214,7 @@ assert.match(
   ).join(";"),
   /not the exact protected main revision/u,
 );
+
 assert.match(
   prePublicationRecoveryErrors(
     recoveryInput({
@@ -1077,6 +1226,7 @@ assert.match(
   ).join(";"),
   /commit response is incomplete/u,
 );
+
 assert.match(
   releaseRecoveryComparisonErrors({
     releaseOriginSha: recoveryOriginSha,
