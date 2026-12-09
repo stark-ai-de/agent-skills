@@ -801,6 +801,16 @@ test("unknown transport outcome with empty inventory never authorizes a blind re
   assert.equal(f.writes.length, before);
 });
 
+const restoreEnvironment = (prior) => {
+  for (const [k, v] of Object.entries(prior)) {
+    if (v === undefined) {
+      Reflect.deleteProperty(process.env, k);
+    } else {
+      process.env[k] = v;
+    }
+  }
+};
+
 test("inherited Git selectors cannot mix same-remote checkout identity and bytes", async (t) => {
   const f = await fixture(t);
   const a = path.join(f.root, "a");
@@ -856,13 +866,7 @@ test("inherited Git selectors cannot mix same-remote checkout identity and bytes
 
       assert.equal(isolatedHead.trim(), directHead.trim());
     } finally {
-      for (const [k, v] of Object.entries(prior)) {
-        if (v === undefined) {
-          Reflect.deleteProperty(process.env, k);
-        } else {
-          process.env[k] = v;
-        }
-      }
+      restoreEnvironment(prior);
     }
   }
 });
