@@ -1,13 +1,11 @@
 import { readBookmarkInventory } from "./bookmark-reads.mjs";
-import { attach } from "./bookmark-memberships.mjs";
+import { applyBookmarkMutation } from "./apply-mutation.mjs";
 import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
 import { verifyCodeRecord } from "./code-records.mjs";
-import { delta, fields, section, splitNote } from "./managed-provenance.mjs";
-import { recordAttempt, saveAppliedItem, saveApplyFailure } from "./apply-receipt.mjs";
+import { recordAttempt } from "./apply-receipt.mjs";
 import { verifyDependencies } from "./apply-dependencies.mjs";
 import {
   pendingRecovery,
-  recoveredOwnership,
   recoveryMatches,
   validateRemoteState,
 } from "./apply-recovery.mjs";
@@ -48,19 +46,6 @@ export const loadCurrent = async function loadCurrent(item, operation, record, c
   }
 };
 
-const requireWrite = function requireWrite(p, kind) {
-  requireThat(
-    p.writeEnabled && p.operations.includes(kind),
-    "policy",
-    "This write is outside the standing policy.",
-  );
-  requireThat(
-    p.connection.scopes.includes("bookmarks:readwrite"),
-    "capability",
-    "The policy has no qualified bookmark write capability.",
-  );
-};
-
 const recoverCurrentItem = async (item, record, current, { data, resuming, receipt, api }) => {
   const pending = pendingRecovery(record, data.operation, resuming);
 
@@ -87,47 +72,6 @@ const recoverCurrentItem = async (item, record, current, { data, resuming, recei
   }
 
   return { current, blocked: false };
-};
-
-const createBookmark = async (item, state, { policy: p, api, data, store, saveStore }, checkDependencies) => {
-  requireWrite(p, "create");
-  await checkDependencies();
-
-  const payload =
-    item.kind === "source"
-      ? {
-          type: "link",
-          source: "import",
-          url: item.url,
-          title: item.title,
-          note: section(item.meta),
-        }
-      : {
-          type: "text",
-          title: item.title,
-          text: item.text,
-          note: section(item.meta),
-          ...(item.sourceUrl && { sourceUrl: item.sourceUrl }),
-        };
-
-  state.phase = "create_request";
-  const created = await api.create(payload);
-  state.phase = "create_readback";
-  requireThat(created?.id, "api", "Create response omitted its bookmark identity.");
-  state.current = created;
-  state.owned = !created.alreadyExists;
-  // Preserve the accepted identity even when the following read fails.
-  store.entries[item.key] = { ...store.entries[item.key], id: created.id, owned: state.owned };
-  await saveStore(p, store);
-  state.current = await api.get(created.id);
-
-  if (state.owned) {
-    requireThat(
-      splitNote(state.current.note).meta?.creationOperation === data.operation,
-      "conflict",
-      "Created bookmark ownership could not be read back.",
-    );
-  }
 };
 
 const dependenciesFor = (item, op, { codeDeadline, policy: p, data, inspection, store, api, freshSources }) => {
@@ -206,14 +150,12 @@ export const applyItem = async function applyItem(item, context) {
     return;
   }
 
-  const recovered = await recoverCurrentItem(item, record, loaded.current, context);
+  const { current, blocked } = await recoverCurrentItem(item, record, loaded.current, context);
 
-  if (recovered.blocked) {
+  if (blocked) {
     return;
   }
 
-  const { current } = recovered;
-  const previous = record;
   validateRemoteState(item, op, record, { current, receipt });
 
   await recordAttempt(item, current, record, context);
@@ -224,55 +166,5 @@ export const applyItem = async function applyItem(item, context) {
     phase: current ? "reconcile_readback" : "create_preflight",
   };
 
-  try {
-    if (!state.current) {
-      await createBookmark(item, state, context, checkDependencies);
-    } else if (record?.uncertain && !record?.fields) {
-      state.owned = recoveredOwnership(record, item, data.operation, () => splitNote(state.current.note).meta);
-    } else if (state.owned) {
-      const d = delta(item, state.current, record);
-
-      if (Object.keys(d.patch).length) {
-        state.phase = "update_preflight";
-        requireWrite(p, "update");
-        await checkDependencies();
-        state.phase = "update_request";
-        await api.update(state.current.id, d.patch);
-        state.current = await api.get(state.current.id);
-      }
-    }
-
-    if (state.owned) {
-      const f = fields(state.current);
-      requireThat(
-        f.title === item.title &&
-          (item.kind === "source" || f.text === item.text) &&
-          f.section === section(item.meta),
-        "readback",
-        "Stored managed fields differ from the plan.",
-      );
-    }
-
-    state.phase = "attachments";
-    await attach(
-      api,
-      state.current.id,
-      {
-        listIds: p.listIds,
-        tags: p.tags[item.kind] ?? [],
-        operations: p.operations,
-      },
-      checkDependencies,
-    );
-    state.phase = "source_read";
-
-    await saveAppliedItem(item, { current: state.current, owned: state.owned, previous, op }, context);
-  } catch (error) {
-    await saveApplyFailure(item, { error, ...state, previous }, context);
-
-    if (item.kind !== "source" || state.phase !== "source_read") {
-      throw error;
-    }
-    // Source read/capture failures block dependents, but not independent work.
-  }
+  await applyBookmarkMutation(item, state, { previous: record, op, checkDependencies }, context);
 };
