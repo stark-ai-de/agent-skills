@@ -1420,14 +1420,16 @@ test("review conventions separate unknown license, changed assessment, rename an
   rebound.codeRecord.source = await captureCodeSource(f.p, rebound.codeRecord.selection);
   await f.prepareAndApply([rebound]);
   assert.deepEqual([f.objects.size, /Review-Konvention: draft/u.test(remote.content.text)], [1, true]);
-  rebound.codeRecord.assessmentSourceHash = "a".repeat(64);
-  await assert.rejects(
-    normalizeCodeRecord(rebound, f.p, { entries: {} }),
-    (e) => e.code === "code_record",
-  );
-  rebound.codeRecord.status = "candidate";
-  const { reviewState } = await normalizeCodeRecord(rebound, f.p, { entries: {} });
-  assert.equal(reviewState, "stale");
+  await t.test("assessment hash must match the current source", async () => {
+    rebound.codeRecord.assessmentSourceHash = "a".repeat(64);
+    await assert.rejects(
+      normalizeCodeRecord(rebound, f.p, { entries: {} }),
+      (e) => e.code === "code_record",
+    );
+    rebound.codeRecord.status = "candidate";
+    const { reviewState } = await normalizeCodeRecord(rebound, f.p, { entries: {} });
+    assert.equal(reviewState, "stale");
+  });
 });
 
 test("collection status keeps the code grant separate from project readiness", async (t) => {
