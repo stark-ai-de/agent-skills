@@ -147,6 +147,8 @@ const gifBlockReaders = ({ buffer, cursor, limits, canvas }, state) => {
     }
   };
 
+  const subBlocks = { buffer, cursor, limits, countChunk };
+
   const readImage = () => {
     if (state.frameCount >= limits.maxFrames) {
       fail("FRAME_LIMIT", "GIF frame count exceeds the configured limit");
@@ -154,7 +156,7 @@ const gifBlockReaders = ({ buffer, cursor, limits, canvas }, state) => {
 
     countChunk("GIF image descriptor");
     cursor.offset = readImageDescriptor(buffer, cursor.offset, canvas, limits);
-    readGifSubBlocks({ buffer, cursor, limits, countChunk }, "GIF image data");
+    readGifSubBlocks(subBlocks, "GIF image data");
     state.frameDelaysCentiseconds.push(state.pendingFrameDelay ?? 0);
     state.pendingFrameDelay = null;
     state.frameCount += 1;
@@ -171,12 +173,8 @@ const gifBlockReaders = ({ buffer, cursor, limits, canvas }, state) => {
     countChunk("GIF extension");
 
     if (label === 0xf9) {
-      state.pendingFrameDelay = readGraphicControl(
-        buffer,
-        cursor.offset,
-        limits,
-        state.pendingFrameDelay,
-      );
+      const { pendingFrameDelay } = state;
+      state.pendingFrameDelay = readGraphicControl(buffer, cursor.offset, limits, pendingFrameDelay);
       state.graphicControlCount += 1;
       cursor.offset += 6;
 
@@ -186,11 +184,7 @@ const gifBlockReaders = ({ buffer, cursor, limits, canvas }, state) => {
     if (label === 0xff) {
       cursor.offset = readApplicationHeader(buffer, cursor.offset, limits.maxChunkBytes);
 
-      const extensionData = readGifSubBlocks(
-        { buffer, cursor, limits, countChunk },
-        "GIF extension data",
-        true,
-      );
+      const extensionData = readGifSubBlocks(subBlocks, "GIF extension data", true);
 
       state.loopCount = readLoopCount(extensionData, state.loopCount);
 

@@ -28,10 +28,6 @@ export class TransactionalOutputError extends Error {
   }
 }
 
-const digest = function digest(bytes) {
-  return createHash("sha256").update(bytes).digest("hex");
-};
-
 const defaultOperations = Object.freeze({
   existsSync,
   linkSync,
@@ -63,7 +59,7 @@ const regularFileSnapshot = function regularFileSnapshot(operations, file) {
   return {
     ...beforeIdentity,
     size: bytes.length,
-    digest: digest(bytes),
+    digest: createHash("sha256").update(bytes).digest("hex"),
   };
 };
 

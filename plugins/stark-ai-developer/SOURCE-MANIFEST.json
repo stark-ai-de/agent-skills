@@ -285,10 +285,10 @@
       "sha256": "b0353390d68bd97997b20580238d67d328d961a95fcaed672520da1285a965cc"
     },
     {
-      "byteLength": 7725,
+      "byteLength": 7691,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/lib/animated-gif.mjs",
-      "sha256": "4ccda096212da5eeae5131c89cb7f395cbec5dff98872098bacdc6316ae1addb"
+      "sha256": "fbc0f386651b5da521a8212fc4b115dfb5b2de10e602763bf598e3023be9933b"
     },
     {
       "byteLength": 1657,
@@ -651,10 +651,10 @@
       "sha256": "f1e1152c20355d19f9bf630d575feac5e2542181a7a82e5eac37e71b2cac79c4"
     },
     {
-      "byteLength": 13378,
+      "byteLength": 13310,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/lib/transactional-output.mjs",
-      "sha256": "432937b9d9cb7d5f17d816a4b384f37fef96556db1ecab918769118095d47500"
+      "sha256": "09038e2acab63ba1289165c9e1922abb38196f9c224a494a6cf668d7efce5812"
     },
     {
       "byteLength": 81730,
@@ -4239,5 +4239,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "42bb3d8cc91f3580cbbc3eb7657098c566b7a487e31de4235a4f12211e1ebc3d"
+  "treeHash": "d179ce07e17479e5074b0bdc572a72727af8290acea71886f4451c986936c7b8"
 }
