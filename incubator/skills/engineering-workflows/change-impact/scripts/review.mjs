@@ -116,6 +116,30 @@ const requiredEvidenceCandidates = (packet) => {
   return evidenceCandidates;
 };
 
+const pendingReviewPairs = (packet, { done, mandatory, evidenceCandidates, records }) => {
+  const pending = [];
+
+  for (const candidate of packet.candidates) {
+    for (const contract of packet.contracts) {
+      const key = `${candidate.id}:${contract.id}`;
+
+      if (!done.has(key)) {
+        pending.push({
+          candidate,
+          contractId: contract.id,
+          mandatory:
+            mandatory.has(candidate.path) ||
+            evidenceCandidates.has(candidate.id) ||
+            /(?:^|\/)(?:AGENTS(?:\.override)?|CLAUDE)\.md$/u.test(candidate.path),
+          ranking: records.get(key) ?? null,
+        });
+      }
+    }
+  }
+
+  return pending;
+};
+
 export const queue = function queue(input) {
   const {
     packet,
@@ -162,36 +186,18 @@ export const queue = function queue(input) {
   );
 
   const preferences = new Map(preferredCandidateIds.map((id, index) => [id, index]));
-  const pending = [];
+  const pending = pendingReviewPairs(packet, { done, mandatory, evidenceCandidates, records });
 
-  for (const candidate of packet.candidates) {
-    for (const contract of packet.contracts) {
-      const key = `${candidate.id}:${contract.id}`;
+  pending.sort((a, b) => {
+    const order = [
+      Number(b.mandatory) - Number(a.mandatory),
+      (preferences.get(a.candidate.id) ?? Infinity) - (preferences.get(b.candidate.id) ?? Infinity),
+      (b.ranking?.priority ?? -1) - (a.ranking?.priority ?? -1),
+    ].find(Boolean);
 
-      if (!done.has(key)) {
-        pending.push({
-          candidate,
-          contractId: contract.id,
-          mandatory:
-            mandatory.has(candidate.path) ||
-            evidenceCandidates.has(candidate.id) ||
-            /(?:^|\/)(?:AGENTS(?:\.override)?|CLAUDE)\.md$/u.test(candidate.path),
-          ranking: records.get(key) ?? null,
-        });
-      }
-    }
-  }
-
-  pending.sort(
-    (a, b) =>
-      Number(b.mandatory) - Number(a.mandatory) ||
-      (preferences.get(a.candidate.id) ?? Infinity) -
-        (preferences.get(b.candidate.id) ?? Infinity) ||
-      (b.ranking?.priority ?? -1) - (a.ranking?.priority ?? -1) ||
-      a.candidate.path.localeCompare(b.candidate.path) ||
-      a.candidate.startLine - b.candidate.startLine ||
-      a.contractId.localeCompare(b.contractId),
-  );
+    return order || a.candidate.path.localeCompare(b.candidate.path) ||
+      a.candidate.startLine - b.candidate.startLine || a.contractId.localeCompare(b.contractId);
+  });
   const items = pending.slice(0, limit);
 
   const contracts = packet.contracts.filter((contract) =>
