@@ -23,6 +23,27 @@ import {
 } from "../lib/release-descriptor-paths.mjs";
 import { pluginIdentity } from "../lib/release-descriptor.mjs";
 
+const checkRequiredMcpFields = (portable, repository) => {
+  const mcpPath = path.join(portable, "mcp.json");
+  const valid = fs.readFileSync(mcpPath, "utf-8");
+
+  for (const [field, removeField] of [
+    ["$schema", (mcp) => delete mcp.$schema],
+    ["type", (mcp) => delete mcp.mcpServers["ssh-management"].type],
+  ]) {
+    const mcp = JSON.parse(valid);
+    removeField(mcp);
+
+    fs.writeFileSync(mcpPath, JSON.stringify(mcp));
+    const { errors } = validatePortableProjection({ root: repository });
+    assert.ok(
+      errors.some((error) => error.startsWith("mcp.json") && error.includes(`'${field}'`)),
+      errors.join("\n"),
+    );
+    fs.writeFileSync(mcpPath, valid);
+  }
+};
+
 const archiveModes = function archiveModes(bytes) {
   const modes = new Map();
   const end = bytes.length - 22;
@@ -105,24 +126,7 @@ try {
     assert.equal(supplyChain.status, 0, supplyChain.stderr || supplyChain.stdout);
 
     if (targets.includes("portable")) {
-      const mcpPath = path.join(portable, "mcp.json");
-      const valid = fs.readFileSync(mcpPath, "utf-8");
-
-      for (const [field, removeField] of [
-        ["$schema", (mcp) => delete mcp.$schema],
-        ["type", (mcp) => delete mcp.mcpServers["ssh-management"].type],
-      ]) {
-        const mcp = JSON.parse(valid);
-        removeField(mcp);
-
-        fs.writeFileSync(mcpPath, JSON.stringify(mcp));
-        const { errors } = validatePortableProjection({ root: repository });
-        assert.ok(
-          errors.some((error) => error.startsWith("mcp.json") && error.includes(`'${field}'`)),
-          errors.join("\n"),
-        );
-        fs.writeFileSync(mcpPath, valid);
-      }
+      checkRequiredMcpFields(portable, repository);
     }
 
     const output = path.join(fixture, `claude-${label}.zip`);
