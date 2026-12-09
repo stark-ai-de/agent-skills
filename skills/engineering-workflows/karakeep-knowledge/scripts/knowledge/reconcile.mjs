@@ -17,7 +17,7 @@ import { preparePlanDependencies } from "./plan-dependencies.mjs";
 import { applyOrder } from "./apply-dependencies.mjs";
 import { planItem } from "./plan-item.mjs";
 import { planRetirement, retirementItem } from "./plan-retirement.mjs";
-import { validateApplyPlan } from "./apply-plan-validation.mjs";
+import { readReviewedPlan, validateApplyPlan } from "./apply-plan-validation.mjs";
 import { loadReceipt } from "./apply-receipt.mjs";
 import { applyItem } from "./apply-current.mjs";
 import { reconcileUncertain } from "./apply-recovery.mjs";
@@ -233,28 +233,7 @@ export const apply = async function apply({
 
   inside(p.stateRoot, planFile);
   requireThat(p.writeEnabled, "policy", "Collection writes are disabled by the policy.");
-  const raw = await readPrivate(planFile);
-  requireThat(
-    hash(raw) === expectPlan,
-    "needs_replan",
-    "The exact reviewed plan digest is required.",
-  );
-  const data = JSON.parse(raw);
-  requireThat(
-    data.schemaVersion === 1 && data.policyDigest === grant.digest,
-    "needs_replan",
-    "Policy or plan format changed.",
-  );
-  requireThat(/^[a-f0-9-]{36}$/u.test(data.operation), "plan", "Invalid operation identifier.");
-
-  const inspection = await readJson(inside(p.stateRoot, data.inspectionFile));
-  const intent = await readJson(inside(p.stateRoot, data.intentFile));
-
-  requireThat(
-    hash(inspection) === data.inspectionHash && hash(intent) === data.intentHash,
-    "needs_replan",
-    "Source inspection or agent intent changed.",
-  );
+  const { data, inspection, intent } = await readReviewedPlan(planFile, expectPlan, grant);
   await validateSnapshot(inspection.source, p);
   const release = await lock(p, recoverLock);
 

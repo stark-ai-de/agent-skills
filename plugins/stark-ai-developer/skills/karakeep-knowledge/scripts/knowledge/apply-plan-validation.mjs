@@ -1,5 +1,6 @@
+import { readJson, readPrivate } from "./state.mjs";
 import { hash } from "./content-identity.mjs";
-import { requireThat } from "./knowledge-input.mjs";
+import { inside, requireThat } from "./knowledge-input.mjs";
 import { eligible } from "./git.mjs";
 
 const validateNormalized = function validateNormalized(item, check) {
@@ -73,4 +74,31 @@ export const validateApplyPlan = function validateApplyPlan(data, normalized, co
       validateRetirement(item, context);
     }
   }
+};
+
+export const readReviewedPlan = async (planFile, expectPlan, { policy: p, digest: policyDigest }) => {
+  const raw = await readPrivate(planFile);
+  requireThat(
+    hash(raw) === expectPlan,
+    "needs_replan",
+    "The exact reviewed plan digest is required.",
+  );
+  const data = JSON.parse(raw);
+  requireThat(
+    data.schemaVersion === 1 && data.policyDigest === policyDigest,
+    "needs_replan",
+    "Policy or plan format changed.",
+  );
+  requireThat(/^[a-f0-9-]{36}$/u.test(data.operation), "plan", "Invalid operation identifier.");
+
+  const inspection = await readJson(inside(p.stateRoot, data.inspectionFile));
+  const intent = await readJson(inside(p.stateRoot, data.intentFile));
+
+  requireThat(
+    hash(inspection) === data.inspectionHash && hash(intent) === data.intentHash,
+    "needs_replan",
+    "Source inspection or agent intent changed.",
+  );
+
+  return { data, inspection, intent };
 };
