@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { validateVisualEvalCases } from "../lib/visual-assertions.mjs";
-import { bullets, deterministicRegexError, section } from "../lib/visual-assertion-markdown.mjs";
+import { bullets, section, validateDeterministicAssertions } from "../lib/visual-assertion-markdown.mjs";
 import { validateSchemaParserRegressions } from "../lib/visual-assertion-markdown-regression.mjs";
 import { listArtifacts, validateFixture, walkFiles } from "../lib/visual-artifact-walk.mjs";
 import { runVisualAssertionRegressions } from "../lib/visual-assertion-regressions.mjs";
@@ -12,14 +12,6 @@ import { runVisualAssertionRegressions } from "../lib/visual-assertion-regressio
 const root = process.cwd();
 const casesDir = path.join(root, "skill-evals/drawio-diagrams/cases");
 const skillPath = path.join(root, "skills/engineering-workflows/drawio-diagrams/SKILL.md");
-
-const deterministicAssertionKinds = new Set([
-  "contains",
-  "not_contains",
-  "regex",
-  "section",
-  "path",
-]);
 
 const requiredSections = [
   "Prompt",
@@ -320,26 +312,7 @@ const validateCaseSchema = function validateCaseSchema(caseFile) {
     errors.push(`${relative}: ## Deterministic Assertions needs at least one bullet`);
   }
 
-  for (const assertion of deterministic) {
-    const separator = assertion.indexOf(":");
-    const kind = separator === -1 ? assertion : assertion.slice(0, separator).trim();
-    const value = separator === -1 ? "" : assertion.slice(separator + 1).trim();
-
-    if (!deterministicAssertionKinds.has(kind) || !value) {
-      errors.push(`${relative}: unsupported deterministic assertion: ${assertion}`);
-      continue;
-    }
-
-    if (kind === "regex") {
-      const regexError = deterministicRegexError(value);
-
-      if (regexError) {
-        errors.push(
-          `${relative}: invalid deterministic regex ${JSON.stringify(value)}: ${regexError}`,
-        );
-      }
-    }
-  }
+  validateDeterministicAssertions(deterministic, relative, errors);
 
   for (const fixture of [
     ...bullets(section(text, "Fixture")),
