@@ -148,17 +148,15 @@ export const validateOpenAiYaml = function validateOpenAiYaml(root, entry, { req
     errors.push(`${entry.source}/agents/openai.yaml policy must be a mapping`);
   }
 
-  if (metadata.dependencies !== undefined) {
-    if (!isMapping(metadata.dependencies) || !Array.isArray(metadata.dependencies.tools)) {
-      errors.push(`${entry.source}/agents/openai.yaml dependencies.tools must be an array`);
-    }
+  const { dependencies } = metadata;
 
-    if (isMapping(metadata.dependencies)) {
-      for (const key of Object.keys(metadata.dependencies)) {
-        if (key !== "tools") {
-          errors.push(`${entry.source}/agents/openai.yaml dependencies has unsupported key ${key}`);
-        }
-      }
+  if (dependencies !== undefined && (!isMapping(dependencies) || !Array.isArray(dependencies.tools))) {
+    errors.push(`${entry.source}/agents/openai.yaml dependencies.tools must be an array`);
+  }
+
+  if (isMapping(dependencies)) {
+    for (const key of Object.keys(dependencies).filter((key) => key !== "tools")) {
+      errors.push(`${entry.source}/agents/openai.yaml dependencies has unsupported key ${key}`);
     }
   }
 
