@@ -9,6 +9,7 @@ const commitWithOperations = ({ temp, replaceOutputsAtomically }, label, customO
   const staged = path.join(temp, `${label}-staged.gif`);
   const destination = path.join(temp, `${label}-public.gif`);
   const expected = Buffer.from("GIF");
+
   writeFileSync(staged, expected);
 
   const operations = {
@@ -52,11 +53,14 @@ export const checkSnapshotBoundaries = (context) => {
 
   context.check("transaction honors a directory snapshot hook from another realm", () => {
     const calls = [];
+
     const snapshotDirectoryChainSync = runInNewContext(
       "(directory) => { calls.push(directory); return []; }",
       { calls },
     );
+
     commitWithOperations(context, "cross-realm-directory", { snapshotDirectoryChainSync });
+
     assert.ok(calls.length > 0, "supplied directory custody hook must be called");
   });
 };

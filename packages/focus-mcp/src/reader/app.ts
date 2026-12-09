@@ -82,7 +82,7 @@ app.addEventListener("toolinput", ({ arguments: args }) => {
   const input = parseBridgeInput(args);
 
   if (input) {
-    reader.receive({ kind: "input", input: input });
+    reader.receive({ kind: "input", input });
   } else {
     reader.receive({ kind: "invalid" });
   }
@@ -145,7 +145,7 @@ const refreshRatio = () => {
 
 const changeView = (enabled: boolean) => {
   commitRatio();
-  reader.edit({ kind: "enabled", enabled: enabled });
+  reader.edit({ kind: "enabled", enabled });
   refreshView();
 };
 
