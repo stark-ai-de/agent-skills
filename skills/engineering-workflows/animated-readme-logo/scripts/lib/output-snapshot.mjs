@@ -19,10 +19,6 @@ const sameIdentity = function sameIdentity(left, right) {
   return left.dev === right.dev && left.ino === right.ino;
 };
 
-const digest = function digest(bytes) {
-  return createHash("sha256").update(bytes).digest("hex");
-};
-
 const sameFileState = function sameFileState(left, right) {
   return (
     sameIdentity(statIdentity(left), statIdentity(right)) &&
@@ -88,7 +84,7 @@ export const nativeRegularFileSnapshot = function nativeRegularFileSnapshot(file
       size: after.size,
       mtimeMs: after.mtimeMs,
       ctimeMs: after.ctimeMs,
-      digest: digest(bytes),
+      digest: createHash("sha256").update(bytes).digest("hex"),
     };
   } finally {
     if (descriptor !== undefined) {
@@ -98,7 +94,7 @@ export const nativeRegularFileSnapshot = function nativeRegularFileSnapshot(file
 };
 
 export const regularFileSnapshot = function regularFileSnapshot(operations, file) {
-  if (typeof operations.snapshotRegularFileSync === "function") {
+  if (Object.prototype.isPrototypeOf.call(Function.prototype, operations.snapshotRegularFileSync)) {
     return operations.snapshotRegularFileSync(file);
   }
 
@@ -109,7 +105,7 @@ export const regularFileSnapshot = function regularFileSnapshot(operations, file
 
   if (
     !sameIdentity(beforeIdentity, statIdentity(after)) ||
-    (typeof after.size === "number" && bytes.length !== after.size)
+    (after.size !== undefined && bytes.length !== after.size)
   ) {
     throw new Error("regular file changed while its content was being read");
   }
@@ -117,7 +113,7 @@ export const regularFileSnapshot = function regularFileSnapshot(operations, file
   return {
     ...beforeIdentity,
     size: bytes.length,
-    digest: digest(bytes),
+    digest: createHash("sha256").update(bytes).digest("hex"),
   };
 };
 
