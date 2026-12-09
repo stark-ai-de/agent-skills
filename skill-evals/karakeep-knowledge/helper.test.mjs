@@ -856,7 +856,7 @@ test("inherited Git selectors cannot mix same-remote checkout identity and bytes
     env: { PATH: process.env.PATH },
   });
 
-  for (const env of cases) {
+  await Array.fromAsync(cases, async (env) => {
     const prior = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
 
     try {
@@ -868,7 +868,7 @@ test("inherited Git selectors cannot mix same-remote checkout identity and bytes
     } finally {
       restoreEnvironment(prior);
     }
-  }
+  });
 });
 
 for (const proxyMode of ["1", "0"]) {
