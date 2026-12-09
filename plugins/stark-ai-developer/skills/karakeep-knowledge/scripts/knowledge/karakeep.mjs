@@ -36,7 +36,11 @@ const transportDiagnostic = function transportDiagnostic(error) {
   while (pending.length && seen.size < 32) {
     const e = pending.shift();
 
-    if (!e || typeof e !== "object" || seen.has(e)) {
+    if (
+      Object(e) !== e ||
+      Object.prototype.isPrototypeOf.call(Function.prototype, e) ||
+      seen.has(e)
+    ) {
       continue;
     }
 
@@ -96,6 +100,18 @@ const rememberCursor = function rememberCursor(cursor, seen, message) {
   seen.add(cursor);
 };
 
+const requestOptions = (key, { method, body, signal }) => ({
+  method,
+  redirect: "manual",
+  signal: signal,
+  headers: {
+    Accept: "application/json",
+    Authorization: `Bearer ${key}`,
+    ...(body && { "Content-Type": "application/json" }),
+  },
+  ...(body && { body: JSON.stringify(body) }),
+});
+
 export class Karakeep {
   constructor(auth, { deadlineMs = 20_000, maxBytes = 64 * 1024 * 1024 } = {}) {
     this.address = origin(auth.address);
@@ -119,17 +135,10 @@ export class Karakeep {
     const timer = setTimeout(() => abort.abort(), this.deadlineMs);
 
     try {
-      const response = await fetch(this.address + route, {
-        method,
-        redirect: "manual",
-        signal: abort.signal,
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${this.key}`,
-          ...(body && { "Content-Type": "application/json" }),
-        },
-        ...(body && { body: JSON.stringify(body) }),
-      });
+      const response = await fetch(
+        this.address + route,
+        requestOptions(this.key, { method, body, signal: abort.signal }),
+      );
 
       return await readResponse(response, this);
     } catch (error_) {
