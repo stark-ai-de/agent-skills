@@ -2,8 +2,8 @@ import { git } from "./git.mjs";
 import { hash } from "./content-identity.mjs";
 import * as fs from "node:fs/promises";
 import path from "node:path";
-import { object, string, requireThat } from "./knowledge-input.mjs";
-import { readJson } from "./state.mjs";
+import { inside, object, string, requireThat } from "./knowledge-input.mjs";
+import { noLinks, readJson } from "./state.mjs";
 
 const allowed = function allowed(g, file) {
   return (
@@ -60,7 +60,11 @@ export const selectCodeRepository = async (p, selection) => {
   return repo;
 };
 
-export const readCodeSource = async (file, maxBytes) => {
+export const readCodeSource = async (root, relativeFile, maxBytes) => {
+  await noLinks(root);
+  const file = inside(root, path.join(root, relativeFile));
+  await noLinks(file);
+
   let bytes;
 
   try {
@@ -79,7 +83,7 @@ export const readCodeSource = async (file, maxBytes) => {
     bytes = null;
   }
 
-  return bytes;
+  return { file, bytes };
 };
 
 export const validateCodeLineRange = (selection) => {

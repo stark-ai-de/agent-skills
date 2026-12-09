@@ -3,7 +3,7 @@ import { committedCodeRevision, readCodeSource, selectCodeRepository, validateCo
 import path from "node:path";
 import * as fs from "node:fs/promises";
 import { hash, identity } from "./content-identity.mjs";
-import { object, string, requireThat, inside } from "./knowledge-input.mjs";
+import { object, string, requireThat } from "./knowledge-input.mjs";
 import { noLinks } from "./state.mjs";
 import { git } from "./git.mjs";
 import { codeRecordValidation } from "./intent-validation.mjs";
@@ -175,10 +175,7 @@ export const captureCodeSource = async function captureCodeSource(p, selection) 
     return missing;
   }
 
-  await noLinks(repo.path);
-  const file = inside(repo.path, path.join(repo.path, selection.file));
-  await noLinks(file);
-  const bytes = await readCodeSource(file, p.maxContentBytes);
+  const { file, bytes } = await readCodeSource(repo.path, selection.file, p.maxContentBytes);
 
   if (!bytes) {
     return missing;
@@ -195,12 +192,9 @@ export const captureCodeSource = async function captureCodeSource(p, selection) 
 
   if (selection.endLine > lines.length) {
     return {
+      ...missing,
       ...base,
-      startLine: null,
-      endLine: null,
       fileHash: hash(bytes),
-      excerptHash: null,
-      revision: null,
       sourceMode: "unresolved",
       lifecycle: "stale",
     };
