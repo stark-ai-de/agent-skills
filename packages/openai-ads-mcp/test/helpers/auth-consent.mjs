@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { authConfiguration } from "./auth.mjs";
 import { request, fields } from "./auth-browser.mjs";
 
@@ -48,4 +49,32 @@ export const exchange = async function exchange(auth, code, overrides = {}) {
   );
 
   return { response, data: await response.json() };
+};
+
+export const unlockManagement = async (auth) => {
+  const management = await auth.handle(new Request(`${origin}/connections`));
+  assert.equal(management.headers.get("referrer-policy"), "same-origin");
+  const [cookie] = management.headers.get("set-cookie").split(";");
+  const html = await management.text();
+  assert.equal(html.includes("adacct_test"), false);
+  const form = fields(html);
+
+  const wrongOrigin = await auth.handle(
+    request(
+      "/connections",
+      { ...form, stage: "unlock", api_key: key },
+      { cookie, origin: "https://evil.example" },
+    ),
+  );
+
+  const unlocked = await auth.handle(
+    request("/connections", { ...form, stage: "unlock", api_key: key }, { cookie, origin }),
+  );
+
+  const unlockedHtml = await unlocked.text();
+  assert.deepEqual([wrongOrigin.status, unlocked.status], [403, 200]);
+  assert.equal(unlockedHtml.includes(key), false);
+  assert.ok(unlockedHtml.includes("adacct_test"));
+
+  return { cookie, next: fields(unlockedHtml) };
 };

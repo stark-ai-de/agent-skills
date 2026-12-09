@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { authConfiguration, fixture } from "./helpers/auth.mjs";
 import { request, fields, start, formActionSources, assertConsentPages } from "./helpers/auth-browser.mjs";
-import { consent, approve, exchange } from "./helpers/auth-consent.mjs";
+import { consent, approve, exchange, unlockManagement } from "./helpers/auth-consent.mjs";
 
 const { origin, resource, redirectUri, key, authParams } = authConfiguration;
 
@@ -322,30 +322,7 @@ test("connection management requires cookie and CSRF; the same Ads key can unloc
   );
 
   f.advance(61 * 60_000);
-  const management = await f.auth.handle(new Request(`${origin}/connections`));
-  assert.equal(management.headers.get("referrer-policy"), "same-origin");
-  const [cookie] = management.headers.get("set-cookie").split(";");
-  const html = await management.text();
-  assert.equal(html.includes("adacct_test"), false);
-  const form = fields(html);
-
-  const wrongOrigin = await f.auth.handle(
-    request(
-      "/connections",
-      { ...form, stage: "unlock", api_key: key },
-      { cookie, origin: "https://evil.example" },
-    ),
-  );
-
-  const unlocked = await f.auth.handle(
-    request("/connections", { ...form, stage: "unlock", api_key: key }, { cookie, origin }),
-  );
-
-  const unlockedHtml = await unlocked.text();
-  assert.deepEqual([wrongOrigin.status, unlocked.status], [403, 200]);
-  assert.equal(unlockedHtml.includes(key), false);
-  assert.ok(unlockedHtml.includes("adacct_test"));
-  const next = fields(unlockedHtml);
+  const { cookie, next } = await unlockManagement(f.auth);
 
   const revoked = await f.auth.handle(
     request(
