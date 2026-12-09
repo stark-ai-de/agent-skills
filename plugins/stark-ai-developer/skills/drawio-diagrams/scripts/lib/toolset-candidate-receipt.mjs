@@ -34,3 +34,15 @@ export const candidateCapabilities = (capabilities, smoke, { available, nativeEl
     smoke: { png: smoke.formats.png, svg: smoke.formats.svg },
   };
 };
+
+export const rendererSelectionReason = (preferred, candidates) => {
+  if (preferred) {
+    return "Linux-native executable passed temporary PNG/SVG smoke checks and supports descriptor-anchored staging";
+  }
+
+  if (candidates.some(({ smoke }) => smoke.attempted && smoke.status === "rejected")) {
+    return "A draw.io candidate was found, but temporary PNG/SVG smoke checks did not pass";
+  }
+
+  return "No Linux-native direct executable was found";
+};

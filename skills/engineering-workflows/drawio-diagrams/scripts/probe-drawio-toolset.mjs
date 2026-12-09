@@ -17,7 +17,7 @@ import {
   truncateDiagnostic as truncate,
 } from "./lib/render-command-diagnostics.mjs";
 
-import { candidateCapabilities, candidateDiagnostics } from "./lib/toolset-candidate-receipt.mjs";
+import { candidateCapabilities, candidateDiagnostics, rendererSelectionReason } from "./lib/toolset-candidate-receipt.mjs";
 import { executableInfo, probeNode, probePython } from "./lib/toolset-runtime-probe.mjs";
 import { findBrowserCandidates, probeAgentBrowser } from "./lib/toolset-browser-probe.mjs";
 import {
@@ -191,48 +191,28 @@ const serialiseDrawioCandidate = function serialiseDrawioCandidate(
 };
 
 export const probeDrawio = function probeDrawio({ env = process.env } = {}) {
-  const discovery = discoverDrawioCandidates({
-    env,
-    pathValue: env.PATH ?? process.env.PATH ?? "",
-  });
+  const discovery = discoverDrawioCandidates({ env });
 
   const candidates = discovery
     .slice(0, MAX_CANDIDATES)
     .map((candidate) => serialiseDrawioCandidate(candidate, { env }));
 
-  const selected =
-    candidates.find((candidate) => candidate.available && candidate.capabilities.transactional) ||
-    candidates.find((candidate) => candidate.available) ||
-    null;
-
-  const raw = candidates.filter(
-    (candidate) => candidate.available && !candidate.capabilities.transactional,
-  );
+  const available = candidates.filter((candidate) => candidate.available);
+  const preferred = available.find((candidate) => candidate.capabilities.transactional);
+  const selected = preferred ?? available[0] ?? null;
+  const raw = available.filter((candidate) => !candidate.capabilities.transactional);
 
   const formats = Object.fromEntries(
     DRAWIO_FORMATS.map((format) => [format, selected?.capabilities.formats[format] ?? null]),
   );
 
-  let reason = "No Linux-native direct executable was found";
-
-  if (selected?.capabilities.transactional) {
-    reason =
-      "Linux-native executable passed temporary PNG/SVG smoke checks and supports descriptor-anchored staging";
-  } else if (
-    candidates.some(
-      (candidate) => candidate.smoke.attempted && candidate.smoke.status === "rejected",
-    )
-  ) {
-    reason = "A draw.io candidate was found, but temporary PNG/SVG smoke checks did not pass";
-  }
-
   return {
     selected,
     candidates,
     transactional: {
-      available: Boolean(selected?.available && selected?.capabilities.transactional),
+      available: Boolean(preferred),
       candidate: selected?.command || null,
-      reason,
+      reason: rendererSelectionReason(preferred, candidates),
     },
     raw: {
       available: raw.length > 0,
