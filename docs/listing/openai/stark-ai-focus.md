@@ -30,7 +30,9 @@ The shared catalog release takes Focus only when its admitted package changes. V
 
 The repository-root Vercel configuration builds separate Focus and Developer Tools functions. In a staged Git build, set the Focus rate-limit variables and allow the shared and legacy hosts. Use separate Focus and Developer Tools challenge variables. Configure the production project to stage deployments without automatically assigning production domains.
 
-Run both Focus tool calls and compare retained Reader digests before activating the deployment. The existing qualification command accepts the Vercel deployment ID and Git revision without a prebuilt archive digest. After promotion, use the same command with `--live` for MCP initialization and public readiness. Record both results with the ZIP SHA-256 and the Reader observation when applicable.
+For the Git pilot, run `packages/focus-mcp/scripts/qualify-endpoint.mjs --git-observation` with the deployment URL, deployment ID and Git revision. Use `--protected` on the protected preview. Before activation and again on the public alias after promotion, the command calls both Focus tools, compares every retained Reader resource digest and confirms readiness remains unchanged. It accepts both `/focus/mcp` and the retained `/mcp` route. Record both `git-deployment-observation` results with the ZIP SHA-256 and the Reader observation when applicable.
+
+A Git observation records endpoint behavior without attesting a prebuilt service archive. It cannot satisfy the deployment-qualification schema, plugin packaging or signed rollback. Those existing release operations continue to use the default qualification mode with the required attested `--serviceDigest`, which performs the same full endpoint checks and emits `kind: "deployment"`.
 
 Retain the protected service workflow and component publication path until the Git deployment and common release path have passed their hosted checks. Keep submitted video URLs and the existing per-host endpoints reachable during the migration.
 

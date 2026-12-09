@@ -1,13 +1,36 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { publishedReleaseSource } from "../lib/published-release-source.mjs";
+import { verifyReleaseSubjectAttestation } from "../lib/release-subject-attestation.mjs";
 
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const products = ["focus", "ads"];
 
 const gh = (args) => execFileSync("gh", args, { maxBuffer: 8 * 1024 * 1024 });
 
-const readPreviousSubject = (repository, release) => {
+const verifyPreviousSubject = (repository, release, sourceRevision, body) => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), "previous-plugin-subject-"));
+
+  try {
+    const file = path.join(directory, "release-subject.json");
+    writeFileSync(file, body, { mode: 0o600 });
+
+    return verifyReleaseSubjectAttestation({
+      file,
+      repository,
+      sourceRevision,
+      tag: release.tag_name,
+    });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+};
+
+const readPreviousSubject = (repository, release, sourceRevision) => {
   const metadata = release.assets.find(({ name }) => name === "release-subject.json");
 
   if (!metadata) {
@@ -25,23 +48,20 @@ const readPreviousSubject = (repository, release) => {
     throw new Error("Published release subject digest mismatch");
   }
 
-  const document = JSON.parse(body);
-
-  if (document.status !== "pass" || document.releaseVersion !== release.tag_name.slice(1)) {
-    throw new Error("Published release subject identity mismatch");
-  }
-
-  return document;
+  return verifyPreviousSubject(repository, release, sourceRevision, body);
 };
 
 const previousPlugin = (release, document, key) => {
   const asset = release.assets.find(({ name }) => name === `${key}-plugin.zip`);
+  const record = document.optionalPlugins?.[key];
 
-  if (!asset) {
+  if (!asset && !record) {
     return null;
   }
 
-  const record = document.optionalPlugins?.[key];
+  if (!asset) {
+    throw new Error(`Attested plugin archive is missing: ${key}-plugin.zip`);
+  }
 
   if (!record || asset.digest !== `sha256:${document.subjects[key]?.sha256}`) {
     throw new Error("Published plugin digest mismatch");
@@ -74,18 +94,17 @@ export const previousSubjects = (repository) => {
       break;
     }
 
-    if (
-      !products.some(
-        (key) => !result[key] && release.assets.some(({ name }) => name === `${key}-plugin.zip`),
-      )
-    ) {
+    const source = publishedReleaseSource(repository, release.tag_name);
+
+    if (!source.optional) {
       continue;
     }
 
-    const document = readPreviousSubject(repository, release);
+    const document = readPreviousSubject(repository, release, source.revision);
 
     for (const key of products) {
-      result[key] ??= previousPlugin(release, document, key);
+      const previous = previousPlugin(release, document, key);
+      result[key] ??= previous;
     }
   }
 

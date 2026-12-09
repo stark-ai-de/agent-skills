@@ -8,6 +8,10 @@ import { fileURLToPath } from "node:url";
 import { createReleaseSubject, sha256File } from "../lib/release-subject.mjs";
 import { pluginArtifactPaths } from "../lib/release-descriptor.mjs";
 import { POST_RELEASE_CONTRACT_FILES } from "../release/post-release-contract.mjs";
+import {
+  assertOptionalReceiptEnvironment,
+  workflowStepBlock,
+} from "./release-workflow-fixtures.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const validator = path.join(repositoryRoot, "scripts/release/validate-post-release-receipt.mjs");
@@ -18,15 +22,6 @@ const manualTemplatePath = path.join(repositoryRoot, artifactPaths.manualClientL
 
 const lifecycleOperation = (status, reason) => ({ status, reason });
 const manualReceiptFixture = () => JSON.parse(fs.readFileSync(manualTemplatePath, "utf8"));
-
-function workflowStepBlock(workflow, stepName) {
-  const nameIndex = workflow.indexOf(stepName);
-  assert.notEqual(nameIndex, -1, `workflow step is missing: ${stepName}`);
-  const start = workflow.lastIndexOf("\n      - name:", nameIndex);
-  assert.notEqual(start, -1, `workflow step boundary is missing: ${stepName}`);
-  const next = workflow.indexOf("\n      - name:", nameIndex + stepName.length);
-  return workflow.slice(start, next === -1 ? workflow.length : next);
-}
 
 const archiveReceipt = () => {
   const openaiSha = "a".repeat(64);
@@ -232,9 +227,7 @@ const expectedArchiveLifecycle = {
   update: lifecycleOperation("not_applicable", "not_a_client_lifecycle_receipt"),
   remove: lifecycleOperation("not_applicable", "not_a_client_lifecycle_receipt"),
 };
-const preReleaseRendered = renderFixture("pre_release_archive", {
-  ...renderArchiveEnvironment,
-});
+const preReleaseRendered = renderFixture("pre_release_archive", renderArchiveEnvironment);
 assert.equal(preReleaseRendered.status, "pass");
 assert.deepEqual(preReleaseRendered.lifecycle.operations, expectedArchiveLifecycle);
 const postReleaseRendered = renderFixture("post_release_archive", {
@@ -1057,5 +1050,11 @@ assert.ok(
 );
 assert.match(rendererImplementationSource, /not_a_client_lifecycle_receipt/);
 assert.doesNotMatch(rendererImplementationSource, /manual_web_desktop_evidence_required/);
+
+assertOptionalReceiptEnvironment({
+  workflow: postReleaseWorkflow,
+  environment: renderArchiveEnvironment,
+  renderFixture,
+});
 
 console.log("Post-release receipt and release sequencing fixtures passed.");

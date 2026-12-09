@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
-import { qualifyEndpoint } from "../scripts/qualify-endpoint.mjs";
+import { validateQualificationRecord } from "../../../scripts/plugin/package-focus-plugin.mjs";
+import { readAttestedReceipt } from "../scripts/component-receipt.mjs";
+import { observeGitDeployment, qualifyEndpoint } from "../scripts/qualify-endpoint.mjs";
 import { READER_RESOURCE_URI } from "../src/limits.ts";
 
 test("both Vercel functions package every readiness artifact", async () => {
@@ -177,16 +181,27 @@ const serveMcp = (method: string, params: Record<string, string>) => {
   }
 };
 
-const fixtureRequests =
-  (methods: string[]): typeof fetch =>
-  async (input, init) => {
+interface FixtureOptions {
+  endpoint?: string;
+  readiness?: (Omit<typeof ready, "serviceDigest"> & { serviceDigest?: string })[];
+  results?: Record<string, Awaited<ReturnType<typeof serveMcp>>>;
+}
+
+const fixtureRequests = (methods: string[], options: FixtureOptions = {}): typeof fetch => {
+  const selectedEndpoint = options.endpoint ?? endpoint;
+  const readiness = [...(options.readiness ?? [ready, ready])];
+  const results = options.results ?? {};
+
+  return async (input, init) => {
     const url = new URL(String(input));
 
-    if (url.pathname === "/readyz") {
-      return Response.json(ready);
+    if (url.href === new URL("readyz", selectedEndpoint).href) {
+      methods.push("readyz");
+
+      return Response.json(readiness.shift());
     }
 
-    assert.equal(url.href, endpoint);
+    assert.equal(url.href, selectedEndpoint);
     const { id, method, params } = JSON.parse(String(init?.body));
     methods.push(method);
 
@@ -194,8 +209,13 @@ const fixtureRequests =
       return new Response(null, { status: 202 });
     }
 
-    return Response.json({ jsonrpc: "2.0", id, result: await serveMcp(method, params) });
+    const result = Object.hasOwn(results, method)
+      ? results[method]
+      : await serveMcp(method, params);
+
+    return Response.json({ jsonrpc: "2.0", id, result });
   };
+};
 
 test("qualification exercises MCP tools and retained resources and rejects a replaced runtime at the same endpoint", async () => {
   const methods: string[] = [];
@@ -215,9 +235,158 @@ test("qualification exercises MCP tools and retained resources and rejects a rep
   await Promise.all(
     changed.map((patch) =>
       assert.rejects(
-        qualifyEndpoint(endpoint, { ...expected, ...patch }, request),
+        qualifyEndpoint(endpoint, { ...expected, ...patch }, fixtureRequests([])),
         /Unexpected deployed/u,
       ),
     ),
   );
+});
+
+test("deployment qualification requires an attested digest before contacting the endpoint", async () => {
+  const methods: string[] = [];
+
+  await Promise.all(
+    [undefined, "", "sha256:not-a-digest"].map((serviceDigest) =>
+      assert.rejects(
+        qualifyEndpoint(endpoint, { ...expected, serviceDigest }, fixtureRequests(methods)),
+        { code: "ERR_ASSERTION" },
+      ),
+    ),
+  );
+
+  assert.deepEqual(methods, []);
+});
+
+test("deployment qualification rejects readiness without the attested digest", async () => {
+  const missingDigest = { ...ready };
+  Reflect.deleteProperty(missingDigest, "serviceDigest");
+
+  await assert.rejects(
+    qualifyEndpoint(endpoint, expected, fixtureRequests([], { readiness: [missingDigest] })),
+    /Unexpected deployed serviceDigest/u,
+  );
+});
+
+const gitExpected = {
+  deploymentUrl: expected.deploymentUrl,
+  deploymentId: expected.deploymentId,
+  sourceRevision: expected.sourceRevision,
+};
+
+const modes = [
+  { name: "attested qualification", observe: qualifyEndpoint, identity: expected },
+  { name: "Git deployment observation", observe: observeGitDeployment, identity: gitExpected },
+];
+
+for (const { name, observe, identity } of modes) {
+  test(`${name} fully checks both legacy and shared Focus paths`, async () => {
+    await Promise.all(
+      ["/mcp", "/focus/mcp"].map(async (pathname) => {
+        const selectedEndpoint = `https://reader.fixture.invalid${pathname}`;
+        const methods: string[] = [];
+        const request = fixtureRequests(methods, { endpoint: selectedEndpoint });
+        const receipt = await observe(selectedEndpoint, identity, request);
+        assert.equal(receipt.endpoint, selectedEndpoint);
+        assert.equal(receipt.resourceUri, READER_RESOURCE_URI);
+        assert.deepEqual(receipt.tools, ["format_text", "open_reader"]);
+        assert.equal(methods.filter((method) => method === "readyz").length, 2);
+        assert.equal(methods.filter((method) => method === "tools/call").length, 2);
+        assert.equal(
+          methods.filter((method) => method === "resources/read").length,
+          Object.keys(inventory).length,
+        );
+      }),
+    );
+  });
+
+  test(`${name} rejects missing tools and retained resources`, async () => {
+    const failures = [
+      { method: "tools/list", result: { tools: [] }, message: /Unexpected Reader tools/u },
+      {
+        method: "resources/list",
+        result: { resources: [] },
+        message: /Missing retained Reader/u,
+      },
+    ];
+
+    await Promise.all(
+      failures.map(({ method, result, message }) => {
+        const request = fixtureRequests([], { results: { [method]: result } });
+
+        return assert.rejects(observe(endpoint, identity, request), message);
+      }),
+    );
+  });
+
+  test(`${name} rejects readiness drift after checking tools and resources`, async () => {
+    const methods: string[] = [];
+
+    const request = fixtureRequests(methods, {
+      readiness: [ready, { ...ready, sourceRevision: "d".repeat(40) }],
+    });
+
+    await assert.rejects(observe(endpoint, identity, request), /deployment changed/u);
+    assert.equal(methods.filter((method) => method === "tools/call").length, 2);
+  });
+
+  test(`${name} rejects unsupported endpoint paths and URL suffixes before any request`, async () => {
+    const methods: string[] = [];
+
+    await Promise.all(
+      ["/developer/mcp", "/focus/mcp/", "/mcp?preview=1", "/mcp#reader"].map((suffix) =>
+        assert.rejects(
+          observe(`https://reader.fixture.invalid${suffix}`, identity, fixtureRequests(methods)),
+          { code: "ERR_ASSERTION" },
+        ),
+      ),
+    );
+
+    assert.deepEqual(methods, []);
+  });
+}
+
+test("Git observations cannot qualify plugin packaging or attested rollback", async () => {
+  const selectedEndpoint = "https://focus-mcp.stark-ai.de/mcp";
+  const gitReady = { ...ready };
+  Reflect.deleteProperty(gitReady, "serviceDigest");
+
+  const observation = await observeGitDeployment(
+    selectedEndpoint,
+    gitExpected,
+    fixtureRequests([], { endpoint: selectedEndpoint, readiness: [gitReady, gitReady] }),
+  );
+
+  assert.equal(observation.kind, "git-deployment-observation");
+  assert.equal(Object.hasOwn(observation, "serviceDigest"), false);
+
+  const qualified = await qualifyEndpoint(
+    selectedEndpoint,
+    expected,
+    fixtureRequests([], { endpoint: selectedEndpoint }),
+  );
+
+  assert.deepEqual(validateQualificationRecord(qualified), { endpoint: selectedEndpoint });
+  assert.throws(() => validateQualificationRecord(observation), /qualification evidence/u);
+  assert.throws(
+    () => validateQualificationRecord({ ...observation, serviceDigest: expected.serviceDigest }),
+    /qualification evidence/u,
+  );
+
+  const directory = await mkdtemp(path.join(os.tmpdir(), "focus-git-observation-"));
+  const file = path.join(directory, "observation.json");
+
+  try {
+    await writeFile(file, JSON.stringify(observation), { flag: "wx" });
+    assert.throws(() => readAttestedReceipt(file, "deployment"), /Unexpected Focus receipt kind/u);
+    assert.throws(() => readAttestedReceipt(file, "rollback"), /Unexpected Focus receipt kind/u);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("the CLI rejects the former initialize-only live shortcut", () => {
+  const command = new URL("../scripts/qualify-endpoint.mjs", import.meta.url);
+  const result = spawnSync(process.execPath, [command.pathname, "--live"], { encoding: "utf-8" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ERR_PARSE_ARGS_UNKNOWN_OPTION/u);
 });

@@ -719,7 +719,9 @@ jobs:
         if: ${{ needs.release-readiness.outputs.subject_set == 'multi-profile' && steps.reconciliation.outputs.requires_attestation == 'true' && steps.reconciliation.outputs.release_published != 'true' }}
         uses: actions/attest@v4
         with:
-          subject-path: release-subjects/*.zip
+          subject-path: |
+            release-subjects/*.zip
+            release-subjects/release-subject.json
 
       - name: 🔏 Attest legacy release subjects
         if: ${{ needs.release-readiness.outputs.subject_set == 'legacy' && steps.reconciliation.outputs.requires_attestation == 'true' && steps.reconciliation.outputs.release_published != 'true' }}
@@ -736,7 +738,7 @@ jobs:
           RELEASE_SHA: ${{ needs.release-readiness.outputs.release_sha }}
         run: |
           set -euo pipefail
-          for archive in release-subjects/*.zip; do
+          for archive in release-subjects/*.zip release-subjects/release-subject.json; do
             gh attestation verify "$archive" \
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/publish-release.yml" \
               --signer-digest "$RELEASE_SHA" \

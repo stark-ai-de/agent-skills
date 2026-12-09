@@ -6,6 +6,7 @@ import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
 import { sha256File } from "../lib/release-subject.mjs";
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 import { changedSubject } from "../release/optional-plugin-subjects.mjs";
+import { assertAttestedOptionalMembership } from "./release-membership-fixtures.mjs";
 
 const archive = (directory, name, bytes) => {
   const file = path.join(directory, name);
@@ -97,6 +98,7 @@ export const assertOptionalSubjects = ({ directory, doc, errors, root }) => {
   }
 
   const swapped = JSON.parse(fs.readFileSync(subjectFile));
+  assertAttestedOptionalMembership({ root, doc: swapped, base: doc });
   Object.assign(
     swapped.subjects.focus,
     archive(directory, "focus-plugin.zip", fs.readFileSync(path.join(directory, "ads-plugin.zip"))),

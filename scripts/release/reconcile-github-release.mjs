@@ -24,6 +24,9 @@ import {
 } from "../lib/post-release-evidence.mjs";
 import { RELEASE_SUBJECT_FILE } from "../lib/release-subject.mjs";
 import { validateReleaseSubjectFile } from "../lib/release-subject-validation.mjs";
+import { verifyPublishAttestations } from "../lib/release-subject-attestation.mjs";
+
+export { attestationFailureKind } from "../lib/release-subject-attestation.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const schemaPath = path.join(
@@ -252,57 +255,6 @@ function readLatestRelease(repository) {
   return { id: release.id, tagName: release.tag_name };
 }
 
-export function attestationFailureKind(result) {
-  const detail = `${result.stderr ?? ""}\n${result.stdout ?? ""}`;
-  // An unattested subject returns 404 before Publish Release can create its attestations.
-  if (/(?:HTTP\s+404\b|status\s+code\s+404\b|no attestations found)/i.test(detail)) {
-    return "missing";
-  }
-  if (
-    /(?:timed?\s*out|connection|network|rate.?limit|authentication|unauthorized|forbidden|HTTP\s+(?:4(?!04)\d{2}|5\d{2})|API request failed)/i.test(
-      detail,
-    )
-  ) {
-    return "error";
-  }
-  return "missing";
-}
-
-function verifyPublishAttestations({ repository, releaseSha, subjectPaths }) {
-  let status = "valid";
-  for (const subjectPath of Object.entries(subjectPaths)
-    .filter(([name]) => name.endsWith(".zip"))
-    .map(([, subjectPath]) => subjectPath)) {
-    const result = commandResult(
-      "gh",
-      [
-        "attestation",
-        "verify",
-        subjectPath,
-        "--signer-workflow",
-        `${repository}/.github/workflows/publish-release.yml`,
-        "--signer-digest",
-        releaseSha,
-        "--source-digest",
-        releaseSha,
-        "--source-ref",
-        "refs/heads/main",
-        "--repo",
-        repository,
-        "--format",
-        "json",
-      ],
-      { allowFailure: true },
-    );
-    if (result.status !== 0) {
-      const failure = attestationFailureKind(result);
-      if (failure === "error") return "error";
-      status = "missing";
-    }
-  }
-  return status;
-}
-
 function readLocalSubjects(options) {
   if (!fs.existsSync(options.notesFile) || !fs.statSync(options.notesFile).isFile()) {
     throw new Error(`Release notes file is missing: ${options.notesFile}`);
@@ -405,11 +357,10 @@ function observe(options, localSubjects) {
       release && !release.draft
         ? readPostReleaseEvidence(options.repository, options.tag, release.stateChangedAt)
         : false,
-    attestationStatus: verifyPublishAttestations({
-      repository: options.repository,
-      releaseSha: options.releaseSha,
-      subjectPaths: localSubjects.subjectPaths,
-    }),
+    attestationStatus: verifyPublishAttestations(
+      { ...options, subjectPaths: localSubjects.subjectPaths },
+      commandResult,
+    ),
   };
 }
 

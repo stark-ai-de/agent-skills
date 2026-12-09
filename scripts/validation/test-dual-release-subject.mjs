@@ -258,6 +258,8 @@ try {
     "steps.assets.outputs.published_openai_sha": tools.sha256,
     "steps.assets.outputs.published_skills_only_sha": skills.sha256,
     "steps.assets.outputs.published_portable_sha": portable.sha256,
+    "steps.assets.outputs.published_focus_sha": "",
+    "steps.assets.outputs.published_ads_sha": "",
     "steps.attestation.outputs.status": "verified",
     "steps.verifier.outputs.verifier_sha": "b".repeat(40),
     "steps.verifier.outputs.verifier_ref":

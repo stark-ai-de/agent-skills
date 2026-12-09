@@ -36,21 +36,26 @@ installations. Configure the two exact portal challenge values independently as
 ## Verification
 
 1. Confirm the Vercel build is from the exact commit tested by CI and record its deployment ID.
-2. On the deployment URL, qualify `/focus/mcp` with
-   `packages/focus-mcp/scripts/qualify-endpoint.mjs`, supplying that URL, the deployment ID and the
-   commit. Use `--protected` for the protected preview. The check calls both Focus tools and verifies
-   the bytes of all retained Reader resources. Confirm the Developer Tools inventory separately at
-   `/developer/mcp`.
+2. On the deployment URL, observe `/focus/mcp` with
+   `packages/focus-mcp/scripts/qualify-endpoint.mjs --git-observation`, supplying that URL, the
+   deployment ID and the commit. Use `--protected` for the protected preview. The check calls both
+   Focus tools, verifies the bytes of all retained Reader resources and confirms readiness remains
+   unchanged. Save the `git-deployment-observation` record. Confirm the Developer Tools inventory
+   separately at `/developer/mcp`.
 3. Check both legacy challenges on their intended hosts before moving each domain. Confirm the
    submitted review URLs return HTTP 200 and accept byte ranges with HTTP 206. Compare the new and
    old MP4 digests. Leave the old review project serving any submitted URL that still depends on it.
-4. Promote the qualified deployment by ID after approval. Re-run the Focus command with `--live` on
-   the public URL and compare deployment ID and commit. Check the Developer Tools route and retained
-   aliases. If a move breaks a client, restore that domain to the last compatible project or
-   deployment and repeat its public checks.
+4. Promote the observed deployment by ID after approval. Re-run the Focus command with
+   `--git-observation` on the public URL and the same expected deployment ID and commit. This repeats
+   the full tool, retained-resource and stable-readiness checks on `/focus/mcp` or the retained `/mcp`
+   alias. Check the Developer Tools route and retained aliases. If a move breaks a client, restore
+   that domain to the last compatible project or deployment and repeat its public checks.
 
-Record tool schema, formatter version, Reader URI and digest from the qualification alongside the
-plugin ZIP digest. Test Chat and Work when the package or UI changes. Ads and Server Connector keep
+Record tool schema, formatter version, Reader URI and digest from the observation alongside the
+plugin ZIP digest. A Git observation does not attest a prebuilt service archive and cannot replace
+the signed deployment qualification required by plugin packaging and rollback. Retain the protected
+service workflow and its default qualification mode with the attested `--serviceDigest` for those
+release operations. Test Chat and Work when the package or UI changes. Ads and Server Connector keep
 their existing deployments until issuer, refresh, credentials and private source boundaries are
 verified on a supported common setup.
 

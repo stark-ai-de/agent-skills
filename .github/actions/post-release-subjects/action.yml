@@ -118,14 +118,20 @@ runs:
       env:
         GH_TOKEN: ${{ github.token }}
         RELEASE_TAG: ${{ inputs.tag }}
+        RELEASE_SHA: ${{ steps.identity.outputs.release_sha }}
         SUBJECTS_DIR: ${{ inputs.subjects-dir }}
       run: |
         set -euo pipefail
         if [ ! -f scripts/release/optional-plugin-subjects.mjs ]; then exit 0; fi
         case "$RELEASE_TAG" in v[0-9]*) ;; *) exit 1 ;; esac
         tmp=$(mktemp -d)
-        gh release download "$RELEASE_TAG" --pattern release-subject.json --dir "$tmp"
-        candidates=$(jq -c '(.optionalPlugins // {}) | keys' "$tmp/release-subject.json")
+        trap 'rm -rf -- "$tmp"' EXIT
+        gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern release-subject.json --dir "$tmp"
+        candidates=$(node "$RUNNER_TEMP/post-release-contract/scripts/release/verify-release-subject-attestation.mjs" \
+          --file "$tmp/release-subject.json" \
+          --repository "$GITHUB_REPOSITORY" \
+          --source-revision "$RELEASE_SHA" \
+          --tag "$RELEASE_TAG")
         for product in $(jq -r '.[]' <<< "$candidates"); do
           node scripts/release/optional-plugin-subjects.mjs build --product "$product" --baselines '{}' --directory "$SUBJECTS_DIR"
         done

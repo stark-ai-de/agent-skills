@@ -25,9 +25,13 @@ This guide is non-normative. [Long](0084-release-affected-plugins-through-one-pr
 
 Keep selection in a read-only step and use the exact artifacts produced by Validate. Use the existing release descriptor, workflow and historical fixtures to verify the selected membership and artifact identity.
 
+For revisions that contain the optional-plugin pipeline, publish an attestation for `release-subject.json` together with the selected ZIPs, including when neither optional product is selected. Verify that metadata against the annotated tag's exact source revision and the protected publisher before reading its optional membership or using a previous plugin baseline. The downloaded document's schema version does not decide whether proof is required.
+
+Post-release verification uses the current trusted verifier captured before checking out the release tag. It authenticates the membership document before rebuilding optional subjects, then verifies each selected archive and records its published digest in the receipt. A missing selected archive or invalid membership proof blocks qualification. Historical tags without the optional pipeline retain their existing verification contract.
+
 ## Verification
 
-Run the owning CI checks and verify the actual artifact or deployed route.
+Run the release-subject, post-release receipt and release-management checks. Their fixtures cover altered membership, schema downgrade, empty optional selection, publisher/source mismatch, historical tags and Focus/Ads receipt digests. Qualification of the protected hosted publication path remains required before using the optional release pipeline.
 
 ## Revisit
 
