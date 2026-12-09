@@ -27,20 +27,24 @@ export const rejectBackupRootWithinMemories = function rejectBackupRootWithinMem
   }
 };
 
+const hasWorktreeMarker = (current) => {
+  const markerPath = path.join(current, ".git");
+  const marker = fs.lstatSync(markerPath);
+  const head = marker.isDirectory() ? fs.lstatSync(path.join(markerPath, "HEAD")) : null;
+
+  return (
+    marker.isSymbolicLink() ||
+    (head && (head.isFile() || head.isSymbolicLink())) ||
+    (marker.isFile() && /^gitdir:\s*\S+/mu.test(readStablePath(markerPath, "Git marker")))
+  );
+};
+
 export const findGitWorktreeRoot = function findGitWorktreeRoot(start) {
   let current = path.resolve(start);
 
   while (true) {
     try {
-      const markerPath = path.join(current, ".git");
-      const marker = fs.lstatSync(markerPath);
-      const head = marker.isDirectory() ? fs.lstatSync(path.join(markerPath, "HEAD")) : null;
-
-      if (
-        marker.isSymbolicLink() ||
-        (head && (head.isFile() || head.isSymbolicLink())) ||
-        (marker.isFile() && /^gitdir:\s*\S+/mu.test(readStablePath(markerPath, "Git marker")))
-      ) {
+      if (hasWorktreeMarker(current)) {
         return current;
       }
     } catch (error) {

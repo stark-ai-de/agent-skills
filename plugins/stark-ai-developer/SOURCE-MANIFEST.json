@@ -2397,10 +2397,10 @@
       "sha256": "87a886c3d1e2a81ea1e90d3699157a5eb8ed4b43619dce75cd9f1834155f5b55"
     },
     {
-      "byteLength": 1761,
+      "byteLength": 1817,
       "mode": "0644",
       "path": "skills/codex-memory-curator/scripts/backup-root-boundaries.mjs",
-      "sha256": "352fa2a92193c050916945bbc8947a888e102f626926809140cf41a24978aac3"
+      "sha256": "e650e564a27b542d3a26dfde95d572945e2ae9cd36202b5ad84da98aed67c05d"
     },
     {
       "byteLength": 2894,
@@ -4179,5 +4179,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "065f4e12039075e79868a515087f23d7f31ff87470ce04d631be5b524d7a22b0"
+  "treeHash": "088e96fe410722187f9e2e088366a0d29c23c294e170df8c4af8b5e8ab00eab4"
 }
