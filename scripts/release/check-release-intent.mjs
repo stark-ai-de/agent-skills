@@ -23,9 +23,9 @@ import {
   FIRST_AUTOMATED_RELEASE_VERSION,
 } from "../lib/release-please-version.mjs";
 
-const semverPattern = /^\d+\.\d+\.\d+$/;
+const semverPattern = /^\d+\.\d+\.\d+$/u;
 
-function parseArgs(argv) {
+const parseArgs = (argv) => {
   const args = { githubOutput: false, headRef: null };
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -45,19 +45,22 @@ function parseArgs(argv) {
   }
 
   return args;
-}
+};
 
-function writeGithubOutput(values) {
-  if (!process.env.GITHUB_OUTPUT) return;
+const writeGithubOutput = (values) => {
+  if (!process.env.GITHUB_OUTPUT) {
+    return;
+  }
+
   const lines = Object.entries(values).map(([key, value]) => `${key}=${value}`);
   fs.appendFileSync(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`);
-}
+};
 
 const args = parseArgs(process.argv.slice(2));
 const errors = [];
 const reasons = [];
 
-if (!args.baseRef || /^0+$/.test(args.baseRef)) {
+if (!args.baseRef || /^0+$/u.test(args.baseRef)) {
   errors.push("A non-empty --base-ref is required to detect release impact.");
 } else if (git(["rev-parse", "--verify", `${args.baseRef}^{commit}`], true) === null) {
   errors.push(`Base ref is not available locally: ${args.baseRef}`);
@@ -87,7 +90,7 @@ if (errors.length === 0) {
     if (
       currentManifestVersion !== basePackageVersion ||
       !currentManifest ||
-      JSON.stringify(Object.keys(currentManifest).sort()) !== JSON.stringify(["."])
+      JSON.stringify(Object.keys(currentManifest).toSorted()) !== JSON.stringify(["."])
     ) {
       errors.push(
         "The initial Release Please manifest must contain only the existing package.json baseline",
@@ -208,14 +211,19 @@ if (errors.length === 0) {
     validateChangedSkills(files, args, { errors, reasons });
     validateBundledPlugin(files, args, { errors, reasons });
 
-    if (reasons.length > 0) contractKind = "feature";
+    if (reasons.length > 0) {
+      contractKind = "feature";
+    }
   }
 }
 
 if (errors.length > 0) {
   console.error("Release impact check failed:");
 
-  for (const error of errors) console.error(`- ${error}`);
+  for (const error of errors) {
+    console.error(`- ${error}`);
+  }
+
   process.exit(1);
 }
 
@@ -227,7 +235,9 @@ const output = {
   release_reasons: reasons.join("; "),
 };
 
-if (args.githubOutput) writeGithubOutput(output);
+if (args.githubOutput) {
+  writeGithubOutput(output);
+}
 
 if (contractKind === "none") {
   console.log("No release impact detected.");
