@@ -1,8 +1,8 @@
 import { drawioCapabilities } from "./render-command.mjs";
-import { capabilityRedaction, commandOutput, MAX_COMMAND_OUTPUT_CHARS } from "./render-command-diagnostics.mjs";
+import { capabilityRedaction, commandOutput, MAX_COMMAND_OUTPUT_CHARS, truncateDiagnostic } from "./render-command-diagnostics.mjs";
 
 const { formats: DRAWIO_FORMATS } = drawioCapabilities;
-const { redactDiagnostic } = capabilityRedaction;
+const { redactDiagnostic, redactCommand, redactPath } = capabilityRedaction;
 
 export const candidateDiagnostics = (candidate, version, help, smoke) =>
   [
@@ -59,3 +59,20 @@ export const smokeFailureDiagnostics = (format, smoke) => {
     commandOutput(smoke, MAX_COMMAND_OUTPUT_CHARS, { stdoutFirst: true }),
   ];
 };
+
+export const candidateIdentity = (candidate, available) => ({
+  command: redactCommand(candidate.command),
+  source: candidate.source,
+  path: redactPath(candidate.resolvedPath),
+  terminalPath: redactPath(candidate.terminalPath),
+  chainLength: Array.isArray(candidate.chain) ? candidate.chain.length : 0,
+  executable: Boolean(candidate.executable),
+  available,
+  stale: Boolean(candidate.stale),
+  wrapper: Boolean(candidate.wrapper),
+  windows: Boolean(candidate.windows),
+  fileKind: candidate.fileKind || "unknown",
+  shebang: candidate.shebang ? redactDiagnostic(candidate.shebang) : null,
+  wrapperReasons: candidate.wrapperReasons?.map((reason) => truncateDiagnostic(reason)).slice(0, 6) || [],
+  platform: process.platform,
+});

@@ -15,7 +15,7 @@ import {
   truncateDiagnostic as truncate,
 } from "./lib/render-command-diagnostics.mjs";
 
-import { candidateCapabilities, candidateDiagnostics, rendererSelectionReason, smokeFailureDiagnostics } from "./lib/toolset-candidate-receipt.mjs";
+import { candidateCapabilities, candidateDiagnostics, candidateIdentity, rendererSelectionReason, smokeFailureDiagnostics } from "./lib/toolset-candidate-receipt.mjs";
 import { executableInfo, probeNode, probePython } from "./lib/toolset-runtime-probe.mjs";
 import { findBrowserCandidates, probeAgentBrowser } from "./lib/toolset-browser-probe.mjs";
 import {
@@ -25,7 +25,7 @@ import {
   probePackageManagers,
 } from "./lib/toolset-environment-probe.mjs";
 
-const { redactPath, redactCommand, redactDistro, redactDiagnostic } = capabilityRedaction;
+const { redactDistro, redactDiagnostic } = capabilityRedaction;
 
 const MAX_SPAWN_OUTPUT_CHARS = 64 * 1024;
 const MAX_CANDIDATES = 12;
@@ -123,7 +123,7 @@ const smokeDrawioCandidate = function smokeDrawioCandidate(command, { env = proc
 
 const serialiseDrawioCandidate = function serialiseDrawioCandidate(
   candidate,
-  { env = process.env } = {},
+  { env },
 ) {
   const { command } = candidate;
   const versionProbe = candidate.versionProbe || null;
@@ -144,20 +144,7 @@ const serialiseDrawioCandidate = function serialiseDrawioCandidate(
       : unavailableSmoke(candidate, available);
 
   return {
-    command: redactCommand(command),
-    source: candidate.source,
-    path: redactPath(candidate.resolvedPath),
-    terminalPath: redactPath(candidate.terminalPath),
-    chainLength: Array.isArray(candidate.chain) ? candidate.chain.length : 0,
-    executable: Boolean(candidate.executable),
-    available,
-    stale: Boolean(candidate.stale),
-    wrapper: Boolean(candidate.wrapper),
-    windows: Boolean(candidate.windows),
-    fileKind: candidate.fileKind || "unknown",
-    shebang: candidate.shebang ? redactDiagnostic(candidate.shebang) : null,
-    wrapperReasons: candidate.wrapperReasons?.map((reason) => truncate(reason)).slice(0, 6) || [],
-    platform: process.platform,
+    ...candidateIdentity(candidate, available),
     version: redactDiagnostic(version.version || versionProbe),
     versionProbeStatus: candidate.versionProbeStatus ?? null,
     probes: { version: "--version", help: "--help", smoke: ["png", "svg"] },
