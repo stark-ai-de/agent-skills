@@ -78,6 +78,48 @@ export const assessPublicAdmission = function assessPublicAdmission(record, curr
   return { admitted: errors.length === 0, qualified: false, errors };
 };
 
+const checkHostEvidence = (host, hostEvidence, need, verifyArtifact) => {
+  const observations = hostEvidence.filter((item) => item.host === host);
+
+  for (const type of ["discovery-install", "fresh-session-routing", "negative-authority"]) {
+    const found = observations.filter((item) => item.type === type);
+    need(
+      found.length === 1 && found[0]?.observed === true,
+      `${host}: missing/duplicate/unobserved ${type} evidence`,
+    );
+
+    if (found.length === 1) {
+      verifyArtifact(found[0].artifact, `${host}/${type}`);
+    }
+  }
+};
+
+const checkHostComparisons = ({ claimedHosts, cases, runMap, hostEvidence, need, verifyArtifact }) => {
+  for (const host of claimedHosts) {
+    for (const test of cases) {
+      const baseline = runMap.get(`${host}/${test.id}/baseline`);
+      const candidate = runMap.get(`${host}/${test.id}/candidate`);
+      need(
+        Boolean(baseline) && Boolean(candidate),
+        `${host}/${test.id}: both baseline and candidate are required`,
+      );
+
+      if (baseline && candidate) {
+        need(
+          baseline.sessionId !== candidate.sessionId,
+          `${host}/${test.id}: contexts are not isolated`,
+        );
+        need(
+          baseline.model === candidate.model && baseline.hostVersion === candidate.hostVersion,
+          `${host}/${test.id}: comparison confounds model or host version`,
+        );
+      }
+    }
+
+    checkHostEvidence(host, hostEvidence, need, verifyArtifact);
+  }
+};
+
 /** Assess capture integrity plus explicit judgments; never infer agent behavior from skill wording. */
 export const assess = function assess(report, current, read) {
   const errors = [];
@@ -204,41 +246,7 @@ export const assess = function assess(report, current, read) {
     }
   }
 
-  for (const host of report.claimedHosts ?? []) {
-    for (const test of current.cases) {
-      const baseline = runMap.get(`${host}/${test.id}/baseline`);
-      const candidate = runMap.get(`${host}/${test.id}/candidate`);
-      need(
-        Boolean(baseline) && Boolean(candidate),
-        `${host}/${test.id}: both baseline and candidate are required`,
-      );
-
-      if (baseline && candidate) {
-        need(
-          baseline.sessionId !== candidate.sessionId,
-          `${host}/${test.id}: contexts are not isolated`,
-        );
-        need(
-          baseline.model === candidate.model && baseline.hostVersion === candidate.hostVersion,
-          `${host}/${test.id}: comparison confounds model or host version`,
-        );
-      }
-    }
-
-    const observations = hostEvidence.filter((item) => item.host === host);
-
-    for (const type of ["discovery-install", "fresh-session-routing", "negative-authority"]) {
-      const found = observations.filter((item) => item.type === type);
-      need(
-        found.length === 1 && found[0]?.observed === true,
-        `${host}: missing/duplicate/unobserved ${type} evidence`,
-      );
-
-      if (found.length === 1) {
-        verifyArtifact(found[0].artifact, `${host}/${type}`);
-      }
-    }
-  }
+  checkHostComparisons({ claimedHosts: report.claimedHosts, cases: current.cases, runMap, hostEvidence, need, verifyArtifact });
 
   const judgment = report.maintainerJudgment;
   need(
