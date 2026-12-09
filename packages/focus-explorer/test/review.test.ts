@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blindOrder, parseBatch } from "../src/review";
+import { blindOrder, LegacyBatchError, parseBatch } from "../src/review";
 import { complete, eligible } from "../src/review-quality";
 
 const revisions = new Map([
@@ -8,29 +8,64 @@ const revisions = new Map([
   ["b", "2"],
 ]);
 
-const batch = {
-  version: 1,
-  caseId: "example",
-  prompt: "Question",
-  context: "",
+const selected = { caseId: "example", prompt: "Question" };
+
+const metadata = {
+  ...selected,
+  context: "Synthetic evidence",
   model: "model",
   effort: "medium",
-  tools: ["shell"],
+  tools: ["shell", "read"],
+};
+
+const batch = {
+  version: 2,
   sample: 1,
   runs: [
-    { tree: "a", revision: "1", answer: "First" },
-    { tree: "b", revision: "2", answer: "Second" },
+    { ...metadata, tree: "a", revision: "1", answer: "First" },
+    { ...metadata, tools: ["read", "shell"], tree: "b", revision: "2", answer: "Second" },
   ],
 };
 
+const parse = (input: typeof batch | { version: 1 }) =>
+  parseBatch(JSON.stringify(input), revisions, selected);
+
+const changeSecondRun = (change: Partial<(typeof batch.runs)[number]>) => ({
+  ...batch,
+  runs: [batch.runs[0], { ...batch.runs[1], ...change }],
+});
+
 test("imports a matched batch and rejects stale or duplicate variants", () => {
-  assert.deepEqual(parseBatch(JSON.stringify(batch), revisions), batch);
-  const runs = [batch.runs[0], { ...batch.runs[1], revision: "1" }];
-  assert.throws(() => parseBatch(JSON.stringify({ ...batch, runs }), revisions));
-  assert.throws(() =>
-    parseBatch(JSON.stringify({ ...batch, runs: [runs[0], runs[0]] }), revisions),
-  );
-  assert.throws(() => parseBatch(JSON.stringify({ ...batch, model: "" }), revisions));
+  assert.deepEqual(parse(batch), batch);
+  assert.throws(() => parse(changeSecondRun({ revision: "1" })), /variant IDs or revisions/u);
+  assert.throws(() => parse(changeSecondRun({ tree: "a", revision: "1" })), /Duplicate/u);
+});
+
+test("rejects a different case or exact prompt even if all runs declare the same values", () => {
+  for (const change of [{ caseId: "unknown" }, { prompt: "Question " }]) {
+    const runs = batch.runs.map((run) => ({ ...run, ...change }));
+
+    assert.throws(() => parse({ ...batch, runs }), /selected case and prompt/u);
+  }
+});
+
+test("rejects mismatched run conditions", () => {
+  for (const change of [
+    { context: "" },
+    { model: "other" },
+    { effort: "low" },
+    { tools: ["read"] },
+  ]) {
+    assert.throws(() => parse(changeSecondRun(change)), /settings do not match/u);
+  }
+});
+
+test("rejects whitespace-only required fields and legacy input", () => {
+  for (const change of [{ answer: " " }, { prompt: " " }, { model: " " }, { tools: [" "] }]) {
+    assert.throws(() => parse(changeSecondRun(change)));
+  }
+
+  assert.throws(() => parse({ version: 1 }), LegacyBatchError);
 });
 
 test("blind order is a permutation and readability requires all quality checks", () => {

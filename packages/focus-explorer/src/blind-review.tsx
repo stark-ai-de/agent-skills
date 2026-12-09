@@ -1,17 +1,17 @@
 import { createSignal, Show } from "solid-js";
 import { translate } from "./locale";
 import type { Language } from "./locale";
-import { parseBatch } from "./review";
-import type { Batch } from "./review";
+import { LegacyBatchError, parseBatch } from "./review";
+import type { Batch, ReviewCase } from "./review";
 import { downloadTemplate } from "./review-files";
 import { ReviewSession } from "./review-session";
 import { trees } from "./trees";
 
 const revisions = new Map(trees.map(({ id, revision }) => [id, revision]));
 
-const useRunImport = () => {
+const useRunImport = (selected: ReviewCase) => {
   const [batch, setBatch] = createSignal<Batch>();
-  const [error, setError] = createSignal(false);
+  const [error, setError] = createSignal<"legacy" | "invalid">();
   let fileRevision = 0;
 
   const importFile = async (file?: File) => {
@@ -20,6 +20,8 @@ const useRunImport = () => {
     }
 
     fileRevision += 1;
+    setBatch(undefined);
+    setError(undefined);
 
     const revision = fileRevision;
 
@@ -28,15 +30,14 @@ const useRunImport = () => {
         throw new Error("File limit");
       }
 
-      const input = parseBatch(await file.text(), revisions);
+      const input = parseBatch(await file.text(), revisions, selected);
 
       if (revision === fileRevision) {
-        setError(false);
         setBatch(input);
       }
-    } catch {
+    } catch (error_) {
       if (revision === fileRevision) {
-        setError(true);
+        setError(error_ instanceof LegacyBatchError ? "legacy" : "invalid");
       }
     }
   };
@@ -44,9 +45,27 @@ const useRunImport = () => {
   return { batch, error, importFile };
 };
 
+const ImportError = (props: { kind: "legacy" | "invalid"; lang: Language }) => {
+  const t = translate(() => props.lang);
+
+  return (
+    <p role="alert">
+      {props.kind === "legacy"
+        ? t(
+            "Alte Vorlage. Lade die neue Laufvorlage herunter.",
+            "Legacy template. Download the new run template.",
+          )
+        : t(
+            "Ungültige Testdatei. Prüfe Fall, Prompt, Laufbedingungen und Baumrevisionen.",
+            "Invalid run file. Check the case, prompt, run settings and tree revisions.",
+          )}
+    </p>
+  );
+};
+
 export const BlindReview = (props: { lang: Language; caseId: string; prompt: string }) => {
   const t = translate(() => props.lang);
-  const { batch, error, importFile } = useRunImport();
+  const { batch, error, importFile } = useRunImport({ caseId: props.caseId, prompt: props.prompt });
 
   return (
     <section class="pane review">
@@ -77,13 +96,8 @@ export const BlindReview = (props: { lang: Language; caseId: string; prompt: str
           />
         </label>
       </div>
-      <Show when={error()}>
-        <p role="alert">
-          {t(
-            "Ungültige Testdatei. Prüfe Format, Pflichtangaben und Baumrevisionen.",
-            "Invalid run file. Check its format, required metadata and tree revisions.",
-          )}
-        </p>
+      <Show when={error()} keyed>
+        {(kind) => <ImportError kind={kind} lang={props.lang} />}
       </Show>
       <Show when={batch()} keyed>
         {(input) => <ReviewSession lang={props.lang} input={input} />}

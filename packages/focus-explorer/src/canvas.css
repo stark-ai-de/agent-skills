@@ -209,7 +209,8 @@ button {
   z-index: 8;
 }
 [data-slot="menu-trigger"],
-.view-controls button {
+.view-controls button,
+.workbench-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -279,12 +280,14 @@ button {
   stroke-width: 1.8;
 }
 [data-slot="menu-trigger"]:focus-visible,
-.view-controls button:focus-visible {
+.view-controls button:focus-visible,
+.workbench-link:focus-visible {
   outline: 2px solid var(--socket);
   outline-offset: 3px;
 }
 .view-controls button:hover,
-[data-slot="menu-trigger"]:hover {
+[data-slot="menu-trigger"]:hover,
+.workbench-link:hover {
   color: var(--socket);
   border-color: #587366;
 }
@@ -386,5 +389,22 @@ button {
 @media (prefers-reduced-motion: no-preference) {
   .instrument-node[data-result="on"]::after {
     animation: focus-result 2.2s ease-in-out infinite;
+  }
+}
+
+.workbench-link {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  max-width: 13ch;
+  font-size: 0.8rem;
+  font-weight: 650;
+  line-height: 1.15;
+  text-align: center;
+  text-decoration: none;
+}
+
+@media (max-width: 540px) {
+  .graph-toolbar {
+    flex-wrap: wrap;
   }
 }

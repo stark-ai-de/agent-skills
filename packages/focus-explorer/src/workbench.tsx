@@ -1,6 +1,6 @@
 import { render } from "@solidjs/web";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
-import { createMemo, createSignal } from "solid-js";
+import { createMemo, createSignal, For } from "solid-js";
 import { BlindReview } from "./blind-review";
 import { CaseControls } from "./case-controls";
 import { cases } from "./cases";
@@ -98,7 +98,9 @@ const App = () => {
                 facts={facts()}
                 verification={example()?.phase === "verification"}
               />
-              <BlindReview lang={lang()} caseId={caseId()} prompt={prompt()} />
+              <For each={[JSON.stringify([caseId(), prompt()])]}>
+                {() => <BlindReview lang={lang()} caseId={caseId()} prompt={prompt()} />}
+              </For>
             </TabsPanel>
           </div>
         </div>

@@ -37,7 +37,7 @@ const useReview = (input: Batch) => {
 
   const exportReview = () =>
     download("focus-review.json", {
-      version: 1,
+      version: 2,
       batch: input,
       grades: input.runs.map((run, id) => ({ tree: run.tree, checks: grades()[id] })),
       preferred: preference(),
@@ -95,8 +95,34 @@ const ReviewActions = (props: { lang: Language; review: Review }) => {
   );
 };
 
+const RunMetadata = (props: { reference: Batch["runs"][number]; lang: Language }) => {
+  const t = translate(() => props.lang);
+
+  return (
+    <dl class="import-prompt">
+      <dt>{t("Fall", "Case")}</dt>
+      <dd>{props.reference.caseId}</dd>
+      <dt>{t("Importierte Anfrage", "Imported request")}</dt>
+      <dd>
+        <pre>{props.reference.prompt}</pre>
+      </dd>
+      <dt>{t("Kontext", "Context")}</dt>
+      <dd>
+        <pre>{props.reference.context || "—"}</pre>
+      </dd>
+      <dt>{t("Modell", "Model")}</dt>
+      <dd>{props.reference.model}</dd>
+      <dt>{t("Aufwand", "Effort")}</dt>
+      <dd>{props.reference.effort}</dd>
+      <dt>{t("Tools", "Tools")}</dt>
+      <dd>{props.reference.tools.join(", ") || "—"}</dd>
+    </dl>
+  );
+};
+
 export const ReviewSession = (props: { lang: Language; input: Batch }) => {
   const review = useReview(props.input);
+  const [reference] = props.input.runs;
   const t = translate(() => props.lang);
 
   const revealedName = (id: number) => {
@@ -111,9 +137,7 @@ export const ReviewSession = (props: { lang: Language; input: Batch }) => {
 
   return (
     <>
-      <p class="import-prompt">
-        <strong>{t("Importierte Anfrage", "Imported request")}</strong> {props.input.prompt}
-      </p>
+      <RunMetadata reference={reference} lang={props.lang} />
       <div class="answers">
         <For each={review.order}>
           {(id, index) => (

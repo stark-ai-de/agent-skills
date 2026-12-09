@@ -2,12 +2,23 @@
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import { breadcrumbStructuredData, webPageStructuredData } from "../../../lib/seo";
 import { absoluteSiteUrl, FOCUS_PLUGIN_PATH, withBase } from "../../../lib/site";
+import { steps } from "../../../../../scripts/focus-profiles/auto-steps.ts";
+import type { StepId } from "../../../../../scripts/focus-profiles/auto-steps.ts";
+import { connections } from "../../../../../scripts/focus-profiles/auto-tree.ts";
 import logo from "../../../../../plugins/assets/stark-ai-focus/logo.png";
 
 const title = "Focus: Modi und Profile";
 const description = "So wählt stark AI Focus den Modus für Antworten, Dokumente und Berichte. Bionic Reading, Reader und Ponytail bleiben unabhängig steuerbar.";
 const canonicalPath = `${FOCUS_PLUGIN_PATH}modi/`;
 const canonicalUrl = absoluteSiteUrl(canonicalPath);
+
+const autoSteps = Object.entries(steps).map(([id, step]) => ({
+  id,
+  label: step.label.de,
+  branches: connections.filter(({ from }) => from === id),
+}));
+
+const stepLabel = (id: StepId) => steps[id].label.de.split("\n")[0];
 ---
 
 <BaseLayout
@@ -36,53 +47,30 @@ const canonicalUrl = absoluteSiteUrl(canonicalPath);
     <div class="routes grid">
       <article>
         <h3>Auto ↓</h3>
-        <p>Die Art der Ausgabe entscheidet. Folge dem passenden Zweig unten.</p>
+        <p>Auto wählt bei Codeänderungen die Umsetzungsstrategie und entscheidet danach für jeden Ausgabeteil.</p>
       </article>
       <article>
         <h3>Manuell → gewähltes Profil</h3>
-        <p>I Have ADHD, Caveman, Ultracave oder Megacave. Megacave ist nur manuell wählbar.</p>
+        <p>I Have ADHD, Caveman, Ultracave oder Megacave im gewählten Geltungsbereich anwenden.</p>
       </article>
       <article>
         <h3>Aus → normale Prosa</h3>
         <p>Ohne Focus-Darstellung antworten. Ein gefordertes Zielformat gilt in jedem Modus.</p>
       </article>
     </div>
-    <h2 class="root">Auto · Welche Ausgabe ist gefragt?</h2>
+    <h2 class="root">Auto · Entscheidungsbaum</h2>
     <div class="tree">
-      <section>
-        <h3>Dokument oder exaktes Format</h3>
-        <div class="edge">
-          <span>Datei, Schema oder exakt vorgegebene Ausgabe</span><b>Vorgegebenes Zielformat</b>
-        </div>
-      </section>
-      <section>
-        <h3>Antwort an einen Menschen</h3>
-        <div class="edge">
-          <span>Sicherheitskritisch, unklar oder Zielgruppe unbekannt</span
-          ><b>Normale, klare Prosa</b>
-        </div>
-        <div class="edge"><span>Kurze technische Frage</span><b>Caveman</b></div>
-        <div class="edge">
-          <span>Komplexe Erklärung</span><b>I Have ADHD · mit allen Details</b>
-        </div>
-        <div class="edge"><span>Gewöhnliche Anfrage</span><b>I Have ADHD</b></div>
-      </section>
-      <section>
-        <h3>Bericht eines Unteragenten</h3>
-        <div class="edge">
-          <span>Einfacher Test- oder Statusbericht</span><b>Strukturierte Übergabe</b>
-        </div>
-        <div class="edge">
-          <span>Komplexer Bericht mit umfangreichen Belegen</span
-          ><b
-            >Strukturierte Übergabe
-            <small
-              >Optional mit Ultracave, wenn die Aussage eindeutig bleibt und alle Belege erhalten
-              bleiben.</small
-            ></b
-          >
-        </div>
-      </section>
+      {autoSteps.map(({ id, label, branches }) => (
+        <section id={`auto-${id}`}>
+          <h3 class="auto-step-label">{label}</h3>
+          {branches.map(({ to, label: branch }) => (
+            <div class="edge">
+              <span>{branch.de || "Weiter zu"}</span>
+              <a href={`#auto-${to}`}>{stepLabel(to)}</a>
+            </div>
+          ))}
+        </section>
+      ))}
     </div>
     <div class="credits">
       Profilquellen
@@ -105,7 +93,7 @@ const canonicalUrl = absoluteSiteUrl(canonicalPath);
             alt="Logo von Ponytail"
         /></a>
         <h3>Ponytail</h3>
-        <p>Programmierstil für eine ausdrücklich gewählte Aufgabe. Standardmäßig aus.</p>
+        <p>Auto wählt bei Codeänderungen eine Stufe. Eine ausdrückliche Stufe oder „aus“ hat Vorrang.</p>
         <p><b>lite · full · ultra</b></p>
       </article>
       <article>
@@ -132,6 +120,9 @@ const canonicalUrl = absoluteSiteUrl(canonicalPath);
 </BaseLayout>
 
 <style>
+  .auto-step-label {
+    white-space: pre-line;
+  }
   .focus-guide,
   .focus-guide * {
     box-sizing: border-box;

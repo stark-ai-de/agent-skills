@@ -3,7 +3,7 @@ import type { Grades } from "./review-quality";
 import { trees } from "./trees";
 
 interface Receipt {
-  version: 1;
+  version: 2;
   batch: Batch;
   grades: { tree: string; checks: Grades }[];
   preferred: string | null;
@@ -24,14 +24,18 @@ export const download = (name: string, data: Batch | Receipt) => {
 
 export const downloadTemplate = (caseId: string, prompt: string) => {
   download("focus-run-template.json", {
-    version: 1,
-    caseId,
-    prompt,
-    context: "",
-    model: "",
-    effort: "",
-    tools: [],
+    version: 2,
     sample: 1,
-    runs: trees.map(({ id, revision }) => ({ tree: id, revision, answer: "" })),
+    runs: trees.map(({ id, revision }) => ({
+      tree: id,
+      revision,
+      answer: "",
+      caseId,
+      prompt,
+      context: "",
+      model: "",
+      effort: "",
+      tools: [],
+    })),
   });
 };
