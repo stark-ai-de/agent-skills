@@ -29,8 +29,9 @@ const stateHome = (fail) => {
   return path.resolve(configured);
 };
 
-export const identityHash = (value) =>
-  crypto.createHash("sha256").update(path.resolve(value)).digest("hex").slice(0, 20);
+export const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
+
+export const identityHash = (value) => sha256(path.resolve(value)).slice(0, 20);
 
 export const defaultBackupRoot = (repo, fail) =>
   path.join(stateHome(fail), "agent-memory-curator-backups", "cursor", identityHash(repo));

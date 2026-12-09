@@ -10,12 +10,11 @@ import { createStableFileReaders } from "./backup-stable-file.mjs";
 import { usage, fail, output, testCheckpoint } from "./backup-cli-support.mjs";
 import { createBackup } from "./backup-transaction.mjs";
 import { toManifestPath } from "./backup-manifest-publication.mjs";
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
 import { parseArgs } from "./backup-arguments.mjs";
-import { defaultBackupRoot, identityHash, timestamp } from "./backup-location.mjs";
+import { defaultBackupRoot, identityHash, sha256, timestamp } from "./backup-location.mjs";
 
 const manifestName = "backup-manifest.json";
 
@@ -86,10 +85,6 @@ const enterDirectory = (name, options) => enterVerifiedDirectory(name, options, 
 
 const assertStorageCustody = (storage, targetRepo) =>
   checkStorageCustody(storage, targetRepo, { assertPathSnapshot, sameIdentity, readStablePath });
-
-const sha256 = function sha256(content) {
-  return crypto.createHash("sha256").update(content).digest("hex");
-};
 
 const openExclusiveBackup = function openExclusiveBackup(name, label) {
   return fs.openSync(
