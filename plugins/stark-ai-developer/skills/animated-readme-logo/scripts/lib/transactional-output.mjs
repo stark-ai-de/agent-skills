@@ -40,7 +40,7 @@ const defaultOperations = Object.freeze({
 });
 
 const regularFileSnapshot = function regularFileSnapshot(operations, file) {
-  if (typeof operations.snapshotRegularFileSync === "function") {
+  if (operations.snapshotRegularFileSync !== undefined && operations.snapshotRegularFileSync !== null) {
     return operations.snapshotRegularFileSync(file);
   }
 
@@ -64,9 +64,7 @@ const regularFileSnapshot = function regularFileSnapshot(operations, file) {
 };
 
 const directoryChainSnapshot = function directoryChainSnapshot(operations, directory) {
-  return typeof operations.snapshotDirectoryChainSync === "function"
-    ? operations.snapshotDirectoryChainSync(directory)
-    : null;
+  return operations.snapshotDirectoryChainSync?.(directory) ?? null;
 };
 
 const sameDirectoryChain = function sameDirectoryChain(left, right) {
