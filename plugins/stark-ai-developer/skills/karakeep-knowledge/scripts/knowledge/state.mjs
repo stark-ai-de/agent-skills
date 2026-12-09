@@ -31,7 +31,7 @@ export const noLinks = async function noLinks(file) {
 export const readPrivate = async function readPrivate(file, max = 128 * 1024 * 1024) {
   await noLinks(file);
 
-  const handle = await fs.open(file, constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  const handle = await fs.open(file, constants.O_NOFOLLOW + constants.O_NONBLOCK);
 
   try {
     const stat = await handle.stat();

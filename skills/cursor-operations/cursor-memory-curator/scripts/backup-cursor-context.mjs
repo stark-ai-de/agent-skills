@@ -47,7 +47,7 @@ const secureOpenFlags = function secureOpenFlags(base, label, { nonBlocking = fa
   let flags = base;
 
   if (Number.isInteger(noFollowFlag)) {
-    flags |= noFollowFlag;
+    flags += noFollowFlag;
   }
 
   if (nonBlocking) {
@@ -55,7 +55,7 @@ const secureOpenFlags = function secureOpenFlags(base, label, { nonBlocking = fa
       throw new TypeError(`${label} cannot be opened safely because O_NONBLOCK is unavailable`);
     }
 
-    flags |= nonBlockFlag;
+    flags += nonBlockFlag;
   }
 
   return flags;
@@ -69,7 +69,7 @@ const { openStableRegularFile, readStableDescriptor, readStablePath } = createSt
   statVersion,
 });
 
-const checkDirectoryAccess = (value) => fs.accessSync(value, fs.constants.R_OK | fs.constants.X_OK);
+const checkDirectoryAccess = (value) => fs.accessSync(value, fs.constants.R_OK + fs.constants.X_OK);
 
 const {
   inspectPath,
@@ -93,7 +93,7 @@ const assertStorageCustody = (storage, targetRepo) =>
 const openExclusiveBackup = function openExclusiveBackup(name, label) {
   return fs.openSync(
     name,
-    secureOpenFlags(fs.constants.O_RDWR | fs.constants.O_CREAT | fs.constants.O_EXCL, label),
+    secureOpenFlags(fs.constants.O_RDWR + fs.constants.O_CREAT + fs.constants.O_EXCL, label),
     0o600,
   );
 };
@@ -165,7 +165,7 @@ const backupStorage = ensurePrivateBackupRoot(
     sameIdentity,
     assertStorageCustody,
     checkStorageAccess: () =>
-      fs.accessSync(".", fs.constants.R_OK | fs.constants.W_OK | fs.constants.X_OK),
+      fs.accessSync(".", fs.constants.R_OK + fs.constants.W_OK + fs.constants.X_OK),
   },
 );
 

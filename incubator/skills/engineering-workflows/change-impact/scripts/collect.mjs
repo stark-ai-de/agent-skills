@@ -182,7 +182,7 @@ export const collect = function collect(input) {
       throw new Error("external-path");
     }
 
-    const fd = fs.openSync(full, (fs.constants.O_NOFOLLOW ?? 0) | (fs.constants.O_NONBLOCK ?? 0));
+    const fd = fs.openSync(full, (fs.constants.O_NOFOLLOW ?? 0) + (fs.constants.O_NONBLOCK ?? 0));
 
     try {
       const opened = fs.fstatSync(fd);

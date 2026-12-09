@@ -329,6 +329,7 @@ const createBackup = function createBackup(
       revalidateSource(entry);
       const parts = entry.destination.split("/");
       const name = parts.pop();
+
       try {
         enterPayloadDirectories(parts);
 

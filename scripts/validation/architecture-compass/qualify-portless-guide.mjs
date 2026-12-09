@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const script = import.meta.filename;
 const fixture = fileURLToPath(new URL("portless-runtime-fixture.mjs", import.meta.url));
+
 const matchesService = (body, expected) => {
   if (!expected) {
     return true;
@@ -307,6 +308,7 @@ if (parentNamespace) {
       if (fs.existsSync(caPath)) {
         try {
           await request(probe);
+
           return;
         } catch {
           /* Await owned proxy readiness. */

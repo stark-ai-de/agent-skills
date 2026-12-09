@@ -7,7 +7,7 @@ const readCredentialFile = function readCredentialFile(env) {
   try {
     fd = fs.openSync(
       env.TYPESAFE_API_KEY_FILE,
-      (fs.constants.O_NOFOLLOW ?? 0) | (fs.constants.O_NONBLOCK ?? 0),
+      (fs.constants.O_NOFOLLOW ?? 0) + (fs.constants.O_NONBLOCK ?? 0),
     );
 
     if (!fs.fstatSync(fd).isFile()) {
