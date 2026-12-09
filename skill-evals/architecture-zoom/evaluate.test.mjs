@@ -66,10 +66,8 @@ const fixture = function fixture() {
   return {
     report,
     files,
-    read: (name) => {
-      if (!files.has(name)) {
-        throw new Error("Missing capture");
-      }
+    read(name) {
+      assert.ok(files.has(name), "Missing capture");
 
       return files.get(name);
     },

@@ -6,7 +6,6 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 
-
 const requireCondition = (ok, message, errors) => {
   if (!ok) {
     errors.push(message);
@@ -278,15 +277,11 @@ export const main = function main(args = process.argv.slice(2), root = process.c
     const report = JSON.parse(fs.readFileSync(reportFile, "utf-8"));
     const result = assess(report, snapshot(root), (p) => readEvidence(path.dirname(reportFile), p));
     console.log(
-      JSON.stringify(
-        {
-          ...result,
-          limitation:
-            "Evidence integrity and reviewer assertions only; authenticate captures and approval provenance before promotion.",
-        },
-        null,
-        2,
-      ),
+      JSON.stringify({
+        ...result,
+        limitation:
+          "Evidence integrity and reviewer assertions only; authenticate captures and approval provenance before promotion.",
+      }, null, 2),
     );
 
     return result.qualified ? 0 : 1;
