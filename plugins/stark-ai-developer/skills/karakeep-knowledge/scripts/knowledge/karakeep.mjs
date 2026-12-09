@@ -1,13 +1,10 @@
+import { isString } from "./input-shape.mjs";
 import { credentials, origin } from "./connection-credentials.mjs";
 import { requireThat, KnowledgeError } from "./knowledge-input.mjs";
 import { hash } from "./content-identity.mjs";
 
 export const remoteId = function remoteId(id) {
-  requireThat(
-    typeof id === "string" && /^[a-zA-Z0-9_-]+$/u.test(id),
-    "api",
-    "Invalid server identifier.",
-  );
+  requireThat(isString(id) && /^[a-zA-Z0-9_-]+$/u.test(id), "api", "Invalid server identifier.");
 
   return encodeURIComponent(id);
 };
@@ -95,7 +92,7 @@ const rememberCursor = function rememberCursor(cursor, seen, message) {
     return;
   }
 
-  requireThat(typeof cursor === "string" && !seen.has(cursor), "api", message);
+  requireThat(isString(cursor) && !seen.has(cursor), "api", message);
   seen.add(cursor);
 };
 
@@ -207,7 +204,7 @@ export class Karakeep {
       );
 
       requireThat(
-        typeof page.content === "string" && typeof page.contentVersion === "string",
+        isString(page.content) && isString(page.contentVersion),
         "api",
         "Unsupported readable-content response.",
       );
