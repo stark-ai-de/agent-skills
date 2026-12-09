@@ -27,6 +27,57 @@ heading('All eight live scenarios completed','Five positive and three negative s
 }catch(e){document.querySelector('#status').textContent='FAILED';document.querySelector('#response').textContent=String(e);window.failed=String(e);window.finished=true;}};
 </script></html>`;
 
+const recordRpc = async (req, res) => {
+  let body = "";
+
+  for await (const b of req) {
+    body += b;
+
+    if (body.length > 131_072) {
+      throw new Error("Too large");
+    }
+  }
+
+  const request = JSON.parse(body);
+  const start = Date.now();
+
+  const upstream = await fetch("https://skills-mcp.stark-ai.de/mcp", {
+    method: "POST",
+    redirect: "error",
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      "mcp-protocol-version": "2025-06-18",
+    },
+    body,
+    signal: AbortSignal.timeout(20_000),
+  });
+
+  const text = await upstream.text();
+
+  const response = JSON.parse(
+    text.startsWith("{")
+      ? text
+      : text
+          .split("\n")
+          .find((l) => l.startsWith("data:"))
+          .slice(5)
+          .trim(),
+  );
+
+  events.push({
+    time: new Date().toISOString(),
+    durationMs: Date.now() - start,
+    status: upstream.status,
+    request,
+    response,
+  });
+  fs.writeFileSync("recorded-mcp-responses-new.json", `${JSON.stringify(events, null, 2)}\n`);
+  res
+    .writeHead(upstream.status, { "content-type": "application/json" })
+    .end(JSON.stringify(response));
+};
+
 http
   .createServer(async (req, res) => {
     try {
@@ -50,54 +101,7 @@ http
         return;
       }
 
-      let body = "";
-
-      for await (const b of req) {
-        body += b;
-
-        if (body.length > 131_072) {
-          throw new Error("Too large");
-        }
-      }
-
-      const request = JSON.parse(body);
-      const start = Date.now();
-
-      const upstream = await fetch("https://skills-mcp.stark-ai.de/mcp", {
-        method: "POST",
-        redirect: "error",
-        headers: {
-          "content-type": "application/json",
-          accept: "application/json, text/event-stream",
-          "mcp-protocol-version": "2025-06-18",
-        },
-        body,
-        signal: AbortSignal.timeout(20_000),
-      });
-
-      const text = await upstream.text();
-
-      const response = JSON.parse(
-        text.startsWith("{")
-          ? text
-          : text
-              .split("\n")
-              .find((l) => l.startsWith("data:"))
-              .slice(5)
-              .trim(),
-      );
-
-      events.push({
-        time: new Date().toISOString(),
-        durationMs: Date.now() - start,
-        status: upstream.status,
-        request,
-        response,
-      });
-      fs.writeFileSync("recorded-mcp-responses-new.json", `${JSON.stringify(events, null, 2)}\n`);
-      res
-        .writeHead(upstream.status, { "content-type": "application/json" })
-        .end(JSON.stringify(response));
+      await recordRpc(req, res);
     } catch (error) {
       res
         .writeHead(500, { "content-type": "application/json" })
