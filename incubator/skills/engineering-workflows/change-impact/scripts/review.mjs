@@ -168,6 +168,37 @@ const orderReviewPairs = (preferences) => (a, b) => {
   return order ?? 0;
 };
 
+const queueReceipt = (packet, ranking, { items, pending, resolvedPairs }) => {
+  const contracts = packet.contracts.filter((contract) =>
+    items.some((item) => item.contractId === contract.id),
+  );
+
+  return {
+    schemaVersion: 1,
+    packetDigest: digest(packet),
+    snapshotDigest: packet.snapshot.digest,
+    source: {
+      base: packet.snapshot.base,
+      head: packet.snapshot.head,
+      target: packet.snapshot.target,
+    },
+    mode: ranking ? "jev-advisory" : "host-only-unranked",
+    rankingStatus: ranking?.status ?? null,
+    contracts,
+    items,
+    coverage: {
+      totalPairs: packet.candidates.length * packet.contracts.length,
+      resolvedPairs,
+      pendingPairs: pending.length,
+      remainingAfterBatch: pending.length - items.length,
+      mandatoryPendingPairs: pending.filter((item) => item.mandatory).length,
+      collectionOmissions: packet.coverage.omissions,
+    },
+    meaning:
+      "Only this batch's excerpts are shown. Remaining and unranked candidates remain pending; low priority never confirms irrelevance.",
+  };
+};
+
 export const queue = function queue(input) {
   const {
     packet,
@@ -209,32 +240,5 @@ export const queue = function queue(input) {
 
   const items = pending.slice(0, limit);
 
-  const contracts = packet.contracts.filter((contract) =>
-    items.some((item) => item.contractId === contract.id),
-  );
-
-  return {
-    schemaVersion: 1,
-    packetDigest: digest(packet),
-    snapshotDigest: packet.snapshot.digest,
-    source: {
-      base: packet.snapshot.base,
-      head: packet.snapshot.head,
-      target: packet.snapshot.target,
-    },
-    mode: ranking ? "jev-advisory" : "host-only-unranked",
-    rankingStatus: ranking?.status ?? null,
-    contracts,
-    items,
-    coverage: {
-      totalPairs: packet.candidates.length * packet.contracts.length,
-      resolvedPairs: done.size,
-      pendingPairs: pending.length,
-      remainingAfterBatch: pending.length - items.length,
-      mandatoryPendingPairs: pending.filter((item) => item.mandatory).length,
-      collectionOmissions: packet.coverage.omissions,
-    },
-    meaning:
-      "Only this batch's excerpts are shown. Remaining and unranked candidates remain pending; low priority never confirms irrelevance.",
-  };
+  return queueReceipt(packet, ranking, { items, pending, resolvedPairs: done.size });
 };
