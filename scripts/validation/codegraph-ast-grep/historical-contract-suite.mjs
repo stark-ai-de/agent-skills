@@ -248,24 +248,14 @@ if (currentContractManifest) {
 
   const currentContractReadmePath = `${currentContractRoot}/README.md`;
   const currentContractReadme = requireFile(currentContractReadmePath);
-  requirePattern(
-    currentContractReadmePath,
-    currentContractReadme,
-    /internal clean-context collaboration reviewer/iu,
-    "current contract must identify the internal capture source",
-  );
-  requirePattern(
-    currentContractReadmePath,
-    currentContractReadme,
-    /exact runtime hash/iu,
-    "current contract must describe runtime-payload binding",
-  );
-  requirePattern(
-    currentContractReadmePath,
-    currentContractReadme,
-    /not.*external codex-exec.*CI.*hosted.*production/isu,
-    "current contract must state the bounded evidence stages",
-  );
+
+  for (const [pattern, message] of [
+    [/internal clean-context collaboration reviewer/iu, "current contract must identify the internal capture source"],
+    [/exact runtime hash/iu, "current contract must describe runtime-payload binding"],
+    [/not.*external codex-exec.*CI.*hosted.*production/isu, "current contract must state the bounded evidence stages"],
+  ]) {
+    requirePattern(currentContractReadmePath, currentContractReadme, pattern, message);
+  }
 
   const currentContractRunPath =
     "skill-evals/codegraph-ast-grep/runs/2026-08-26-v0.3.3-local-nonbehavioral-refresh.md";
@@ -283,24 +273,13 @@ if (currentContractManifest) {
     }
   }
 
-  requirePattern(
-    currentContractRunPath,
-    currentContractRun,
-    /Five clean-context internal collaboration-reviewer captures/iu,
-    "run record must state the exact capture count and mode",
-  );
-  requirePattern(
-    currentContractRunPath,
-    currentContractRun,
-    /no network.*no CodeGraph or ast-grep tool/isu,
-    "run record must state the execution boundary",
-  );
-  requirePattern(
-    currentContractRunPath,
-    currentContractRun,
-    /not an external codex-exec run.*CI result.*hosted result.*production proof/isu,
-    "run record must not overclaim evidence stages",
-  );
+  for (const [pattern, message] of [
+    [/Five clean-context internal collaboration-reviewer captures/iu, "run record must state the exact capture count and mode"],
+    [/no network.*no CodeGraph or ast-grep tool/isu, "run record must state the execution boundary"],
+    [/not an external codex-exec run.*CI result.*hosted result.*production proof/isu, "run record must not overclaim evidence stages"],
+  ]) {
+    requirePattern(currentContractRunPath, currentContractRun, pattern, message);
+  }
 }
 
 export const historicalContractSummary = {
