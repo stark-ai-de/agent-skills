@@ -1,4 +1,6 @@
-import { hash } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/content-identity.mjs";
+import { splitNote } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/managed-provenance.mjs";
+import assert from "node:assert/strict";
+import { hash, identity } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/content-identity.mjs";
 import * as fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -146,4 +148,63 @@ export const seedGitRemote = async (exec, remote, repo, files) => {
   await git("push", "origin", "main");
 
   return git;
+};
+
+export const assertDependentWritesBlocked = async ({ applyPlan, writes, before, dependentIds }) => {
+  const result = await applyPlan();
+  assert.deepEqual(
+    [result.status, result.results[identity("dossier", "policy", "topic")].status],
+    ["pending", "needs_agent"],
+  );
+  assert.equal(
+    result.results[identity("session", "policy", "referencing")].status,
+    "needs_agent",
+  );
+  assert.equal(result.results[identity("session", "policy", "independent")].status, "verified");
+  const mutations = writes.slice(before);
+  assert.equal(
+    mutations.filter(
+      (w) =>
+        w.payload.title === "Derived" ||
+        splitNote(w.payload.note).meta?.key === identity("session", "policy", "referencing") ||
+        dependentIds.some((id) => w.path.split("/").includes(id)),
+    ).length,
+    0,
+  );
+};
+
+export const prepareDependencySource = async (f) => {
+  const url = "https://example.test/dependency";
+
+  const b = {
+    id: "source",
+    title: "Original",
+    note: null,
+    tags: [],
+    content: { type: "link", url },
+    captured: "Original content and important tail. ".repeat(5),
+  };
+
+  f.objects.set(b.id, b);
+
+  const key = identity("source", url);
+  const file = await f.text();
+
+  const source = {
+    kind: "source",
+    url,
+    title: "Original",
+    capture: {
+      status: "verified",
+      contentHash: hash(b.captured),
+      reason: "Complete original inspected.",
+    },
+  };
+
+  f.p.approvedAggregates = [
+    { id: "topic", purpose: "Compare", inputKeys: [key], approval: "Test grant" },
+  ];
+  await f.savePolicy();
+
+  return { url, b, key, file, source };
 };

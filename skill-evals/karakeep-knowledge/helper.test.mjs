@@ -1,4 +1,4 @@
-import { seedGitRemote, writeGreppyFixtureConfig } from "./helper-fixture-data.mjs";
+import { assertDependentWritesBlocked, prepareDependencySource, seedGitRemote, writeGreppyFixtureConfig } from "./helper-fixture-data.mjs";
 import { status } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/collection-status.mjs";
 import { captureCodeSource, sanitizeCodeRemote, normalizeCodeRecord } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/code-records.mjs";
 import { fixture } from "./helper-fixture.mjs";
@@ -569,37 +569,7 @@ for (const fault of [
   for (const existing of [false, true]) {
     test(`fresh source gate blocks dependent ${existing ? "updates and attachments" : "creates"}: ${fault}`, async (t) => {
       const f = await fixture(t);
-      const url = "https://example.test/dependency";
-
-      const b = {
-        id: "source",
-        title: "Original",
-        note: null,
-        tags: [],
-        content: { type: "link", url },
-        captured: "Original content and important tail. ".repeat(5),
-      };
-
-      f.objects.set(b.id, b);
-
-      const key = identity("source", url);
-      const file = await f.text();
-
-      const source = {
-        kind: "source",
-        url,
-        title: "Original",
-        capture: {
-          status: "verified",
-          contentHash: hash(b.captured),
-          reason: "Complete original inspected.",
-        },
-      };
-
-      f.p.approvedAggregates = [
-        { id: "topic", purpose: "Compare", inputKeys: [key], approval: "Test grant" },
-      ];
-      await f.savePolicy();
+      const { url, b, key, file, source } = await prepareDependencySource(f);
 
       const dependent = {
         kind: "dossier",
@@ -642,26 +612,7 @@ for (const fault of [
         f.faults[fault] = true;
       }
 
-      const result = await r.apply();
-      assert.deepEqual(
-        [result.status, result.results[identity("dossier", "policy", "topic")].status],
-        ["pending", "needs_agent"],
-      );
-      assert.equal(
-        result.results[identity("session", "policy", "referencing")].status,
-        "needs_agent",
-      );
-      assert.equal(result.results[identity("session", "policy", "independent")].status, "verified");
-      const mutations = f.writes.slice(before);
-      assert.equal(
-        mutations.filter(
-          (w) =>
-            w.payload.title === "Derived" ||
-            splitNote(w.payload.note).meta?.key === identity("session", "policy", "referencing") ||
-            dependentIds.some((id) => w.path.split("/").includes(id)),
-        ).length,
-        0,
-      );
+      await assertDependentWritesBlocked({ applyPlan: () => r.apply(), writes: f.writes, before, dependentIds });
       // Prior receipt success must not unblock the next apply/resume pass either.
       const resumed = await resume({ policy: f.policyFile, operation: r.planned.operation });
       assert.equal(resumed.results[identity("dossier", "policy", "topic")].status, "needs_agent");
