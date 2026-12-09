@@ -552,6 +552,15 @@ test("duplicate source save racing with a human preserves all human fields and s
   assert.deepEqual(human, before);
 });
 
+const prepareExistingDependents = async (f, items, file) => {
+  await f.prepareAndApply(items);
+  await f.text(file, "Updated analysis.");
+  f.p.listIds = ["list1", "list2"];
+  f.p.tags.dossier = ["new-tag"];
+  f.p.tags.session = ["new-tag"];
+  await f.savePolicy();
+};
+
 for (const fault of [
   "changed",
   "missingCapture",
@@ -611,12 +620,7 @@ for (const fault of [
       const items = [source, dependent, reference, report(file, "independent")];
 
       if (existing) {
-        await f.prepareAndApply(items);
-        await f.text(file, "Updated analysis.");
-        f.p.listIds = ["list1", "list2"];
-        f.p.tags.dossier = ["new-tag"];
-        f.p.tags.session = ["new-tag"];
-        await f.savePolicy();
+        await prepareExistingDependents(f, items, file);
       }
 
       const r = await f.prepare(items);
@@ -641,8 +645,10 @@ for (const fault of [
       }
 
       const result = await r.apply();
-      assert.equal(result.status, "pending");
-      assert.equal(result.results[identity("dossier", "policy", "topic")].status, "needs_agent");
+      assert.deepEqual(
+        [result.status, result.results[identity("dossier", "policy", "topic")].status],
+        ["pending", "needs_agent"],
+      );
       assert.equal(
         result.results[identity("session", "policy", "referencing")].status,
         "needs_agent",
