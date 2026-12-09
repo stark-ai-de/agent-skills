@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import TracingBeamBehavior from "../components/tracing-beam-behavior.astro";
+import CommandCopyBehavior from "../components/command-copy-behavior.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import { absoluteSiteUrl, toSeoDescription, toSeoTitle, withBase, withStarkAi } from "../lib/site";
 import { siteContent } from "../lib/site-content";
@@ -331,7 +332,6 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
     <script is:inline>
       {
         const themeStorageKey = "agent-skills-theme";
-        const resetTimers = new WeakMap();
         const themeMedia = window.matchMedia("(prefers-color-scheme: dark)");
         const reducedMotionMedia = window.matchMedia("(prefers-reduced-motion: reduce)");
         const root = document.documentElement;
@@ -418,96 +418,6 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
           if (!readStoredTheme()) {
             applyTheme(getPreferredTheme());
           }
-        });
-
-        const copyWithFallback = async (text) => {
-          if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(text);
-
-            return;
-          }
-
-          const textArea = layoutDocument.createElement("textarea");
-          textArea.value = text;
-          textArea.setAttribute("readonly", "");
-          textArea.style.position = "fixed";
-          textArea.style.inset = "0 auto auto -9999px";
-          layoutDocument.body.append(textArea);
-          textArea.select();
-
-          try {
-            layoutDocument.execCommand("copy");
-          } finally {
-            textArea.remove();
-          }
-        };
-
-        const showCopyFeedback = (button, copied) => {
-          const block = button.closest("[data-command-block]");
-          const status = block?.querySelector("[data-copy-status]");
-          const buttonLabel = button.querySelector("[data-copy-button-label]");
-
-          if (status) {
-            status.textContent = copied
-              ? "Copied to clipboard."
-              : "Copy failed. Select the text and copy it manually.";
-          }
-
-          if (buttonLabel) {
-            buttonLabel.textContent = copied ? "Copied" : "Retry";
-          }
-
-          resetTimers.set(
-            button,
-            window.setTimeout(() => {
-              delete button.dataset.copied;
-              delete button.dataset.copyFailed;
-
-              if (status) {
-                status.textContent = "";
-              }
-
-              if (buttonLabel) {
-                buttonLabel.textContent = "Copy";
-              }
-            }, 1800)
-          );
-        };
-
-        document.addEventListener("click", async (event) => {
-          const {target} = event;
-
-          if (!(target instanceof Element)) {
-            return;
-          }
-
-          const button = target.closest("[data-copy-command]");
-
-          if (!(button instanceof HTMLButtonElement)) {
-            return;
-          }
-
-          const command = button.dataset.copyCommand;
-
-          if (!command) {
-            return;
-          }
-
-          clearTimeout(resetTimers.get(button));
-          delete button.dataset.copyFailed;
-
-          let copied = false;
-
-          try {
-            await copyWithFallback(command);
-            button.dataset.copied = "true";
-            copied = true;
-          } catch {
-            delete button.dataset.copied;
-            button.dataset.copyFailed = "true";
-          }
-
-          showCopyFeedback(button, copied);
         });
 
         const handleTipExit = (event) => {
@@ -706,6 +616,7 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
         setupScrollTop();
       }
     </script>
+    <CommandCopyBehavior />
     <TracingBeamBehavior />
   </body>
 </html>
