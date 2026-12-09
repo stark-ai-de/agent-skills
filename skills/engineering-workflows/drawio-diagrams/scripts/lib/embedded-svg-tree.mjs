@@ -127,3 +127,21 @@ export const visitSvgReference = (node, { byId, resolving, style }, visit) => {
 
   return visit(byId.get(fragment), style, new Set([...resolving, fragment]), true);
 };
+
+export const indexSvgIds = (root) => {
+  const byId = new Map();
+
+  const index = (node) => {
+    if (node.attrs.id) {
+      byId.set(node.attrs.id, node);
+    }
+
+    for (const child of node.children) {
+      index(child);
+    }
+  };
+
+  index(root);
+
+  return byId;
+};

@@ -2,6 +2,7 @@
 import {
   svgHasBounds,
   svgHasNamespace,
+  svgPathEndpoint,
   svgPointPairs,
   svgPointsHaveArea,
 } from "./lib/embedded-svg-points.mjs";
@@ -20,7 +21,7 @@ import path from "node:path";
 
 import { decodeEmbeddedImage } from "./lib/embedded-image-data.mjs";
 import { validatePngBuffer } from "./lib/render-png.mjs";
-import { parseSvgTree, visitSvgReference } from "./lib/embedded-svg-tree.mjs";
+import { indexSvgIds, parseSvgTree, visitSvgReference } from "./lib/embedded-svg-tree.mjs";
 import { extractModels } from "./lib/drawio-models.mjs";
 import { parseCells } from "./lib/drawio-cells.mjs";
 import { checkEdge } from "./lib/drawio-segment-clipping.mjs";
@@ -229,27 +230,19 @@ const svgPathGeometry = function svgPathGeometry(value) {
       const point = (x, y) => (relativeCoordinates ? [origin[0] + x, origin[1] + y] : [x, y]);
       const differs = (candidate) => candidate[0] !== origin[0] || candidate[1] !== origin[1];
 
-      let endpoint;
+      const endpoint = svgPathEndpoint(command, numbers, origin, point);
 
       if (command === "m" && groupCount === 0) {
-        current = point(numbers[0], numbers[1]);
+        current = endpoint;
         subpathStart = [...current];
         fillDirection = null;
-      } else if (["m", "l", "t"].includes(command)) {
-        endpoint = point(numbers[0], numbers[1]);
-      } else if (command === "h") {
-        endpoint = [relative ? origin[0] + numbers[0] : numbers[0], origin[1]];
-      } else if (command === "v") {
-        endpoint = relative ? [origin[0], origin[1] + numbers[0]] : [origin[0], numbers[0]];
       } else if (["c", "s", "q"].includes(command)) {
         recordCurve(command, numbers, point, differs);
       } else if (command === "a") {
-        endpoint = point(numbers[5], numbers[6]);
-
         fillable ||= numbers[0] > 0 && numbers[1] > 0 && differs(endpoint);
       }
 
-      if (endpoint) {
+      if (endpoint && !(command === "m" && groupCount === 0)) {
         drewSegment ||= differs(endpoint);
         drewZeroLengthSegment ||= !differs(endpoint);
         recordFillPoint(endpoint);
@@ -290,19 +283,7 @@ const paintSvgPath = (node, style, paintVisible) => {
 };
 
 const svgHasRenderableGraphic = function svgHasRenderableGraphic(root) {
-  const byId = new Map();
-
-  const index = (node) => {
-    if (node.attrs.id) {
-      byId.set(node.attrs.id, node);
-    }
-
-    for (const child of node.children) {
-      index(child);
-    }
-  };
-
-  index(root);
+  const byId = indexSvgIds(root);
   const paintVisible = (style, options) => svgPaintVisible(style, byId, options);
 
   const visit = (node, inherited = null, resolving = new Set(), referenced = false) => {

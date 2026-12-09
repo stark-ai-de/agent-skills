@@ -52,3 +52,29 @@ export const svgHasBounds = (attrs) => {
 };
 
 export const svgHasNamespace = ({ xmlns }) => !xmlns || xmlns === "http://www.w3.org/2000/svg";
+
+export const svgPathEndpoint = (command, numbers, origin, point) => {
+  switch (command) {
+    case "m":
+    case "l":
+    case "t": {
+      return point(numbers[0], numbers[1]);
+    }
+
+    case "h": {
+      return [point(numbers[0], 0)[0], origin[1]];
+    }
+
+    case "v": {
+      return [origin[0], point(0, numbers[0])[1]];
+    }
+
+    case "a": {
+      return point(numbers[5], numbers[6]);
+    }
+
+    default: {
+      return null;
+    }
+  }
+};
