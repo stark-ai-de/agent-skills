@@ -83,3 +83,34 @@ export const adsPluginMetadataEntries = (root, source, deployment, json) => [
     ),
   },
 ];
+
+export const adsSourceManifestEntry = (
+  entries,
+  source,
+  deployment,
+  { digest, json, sourceSha256 },
+) => {
+  const files = entries
+    .map((entry) => ({
+      path: entry.path,
+      sha256: digest(entry.data),
+      byteLength: entry.data.length,
+      mode: entry.mode === 0o755 ? "0755" : "0644",
+    }))
+    .toSorted((a, b) => Buffer.from(a.path).compare(Buffer.from(b.path)));
+
+  return {
+    path: "SOURCE-MANIFEST.json",
+    data: json({
+      schemaVersion: 1,
+      plugin: source.name,
+      version: source.version,
+      archiveProfile: "zip-store-v1",
+      sourceSha256: sourceSha256,
+      serverUrl: deployment.serverUrl,
+      oauthClientId: deployment.clientId,
+      deploymentVerified: false,
+      files,
+    }),
+  };
+};

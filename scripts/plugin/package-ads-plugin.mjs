@@ -1,4 +1,4 @@
-import { adsPluginMetadataEntries } from "./ads-plugin-manifests.mjs";
+import { adsPluginMetadataEntries, adsSourceManifestEntry } from "./ads-plugin-manifests.mjs";
 import {
   ADS_PLUGIN_SOURCE,
   publicHttpsUrl,
@@ -78,29 +78,13 @@ export const buildAdsPluginEntries = function buildAdsPluginEntries({
 
   entries.push(...adsPluginMetadataEntries(root, source, deployment, json));
 
-  const files = entries
-    .map((entry) => ({
-      path: entry.path,
-      sha256: digest(entry.data),
-      byteLength: entry.data.length,
-      mode: entry.mode === 0o755 ? "0755" : "0644",
-    }))
-    .toSorted((a, b) => Buffer.from(a.path).compare(Buffer.from(b.path)));
-
-  entries.push({
-    path: "SOURCE-MANIFEST.json",
-    data: json({
-      schemaVersion: 1,
-      plugin: source.name,
-      version: source.version,
-      archiveProfile: "zip-store-v1",
+  entries.push(
+    adsSourceManifestEntry(entries, source, deployment, {
+      digest,
+      json,
       sourceSha256: digest(regularFile(root, ADS_PLUGIN_SOURCE)),
-      serverUrl: deployment.serverUrl,
-      oauthClientId: deployment.clientId,
-      deploymentVerified: false,
-      files,
     }),
-  });
+  );
 
   return { entries, source, deployment };
 };
