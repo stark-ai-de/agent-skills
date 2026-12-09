@@ -128,12 +128,14 @@ export const openElement = function openElement(tag, state) {
 
 export const closeElement = function closeElement(tag, state) {
   const { namespaceStack, stack, label, code, cssValues } = state;
+
   const namespaces =
     namespaceStack.at(-1) ??
     new Map([
       ["", ""],
       ["xml", XML_NAMESPACE],
     ]);
+
   const closingName = resolveElementName(tag.name, namespaces, label, code);
 
   if (stack.at(-1)?.key !== closingName.key || stack.at(-1)?.rawName !== closingName.rawName) {

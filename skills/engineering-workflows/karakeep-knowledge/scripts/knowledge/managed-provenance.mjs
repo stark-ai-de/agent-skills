@@ -1,4 +1,4 @@
-import { KnowledgeError, requireThat } from "./state.mjs";
+import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
 
 const fence = String.fromCodePoint(96).repeat(3);
 const label = `## Karakeep knowledge provenance\n${fence}json\n`;

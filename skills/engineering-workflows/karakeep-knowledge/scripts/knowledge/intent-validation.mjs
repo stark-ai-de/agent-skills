@@ -1,4 +1,6 @@
-import { hash, inside, object, readPrivate, requireThat, string } from "./state.mjs";
+import { hash } from "./content-identity.mjs";
+import { inside, object, requireThat, string } from "./knowledge-input.mjs";
+import { readPrivate } from "./state.mjs";
 
 export const validateReferences = function validateReferences(references) {
   requireThat(Array.isArray(references), "intent", "Expected direct source references.");

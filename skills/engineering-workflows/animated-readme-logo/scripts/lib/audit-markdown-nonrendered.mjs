@@ -147,6 +147,7 @@ export const markdownNonRenderedRanges = function markdownNonRenderedRanges(mark
   const codeRanges = mergeRanges(ranges);
   const initialComments = commentsOutside(markdown, mergeRanges([...codeRanges, ...tagRanges]));
   const filteredCodeRanges = codeRanges.filter(([start]) => !indexInRanges(start, initialComments));
+
   const commentRanges = commentsOutside(
     markdown,
     mergeRanges([...filteredCodeRanges, ...tagRanges]),

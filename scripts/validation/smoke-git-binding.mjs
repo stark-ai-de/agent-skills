@@ -97,6 +97,7 @@ export const assertGitRepositoryBinding = function assertGitRepositoryBinding(ex
     expected.commonDirectory,
     current.commonDirectory,
   );
+
   const indexPresenceMatches = Boolean(expected.index.stat) === Boolean(current.index.stat);
 
   const indexMatches =

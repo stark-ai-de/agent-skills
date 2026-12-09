@@ -86,6 +86,7 @@ export const verifyFinalDirectory = function verifyFinalDirectory(initial, compl
 export const restoreTraversalParent = function restoreTraversalParent(context) {
   const { entered, anchoredParent, previousDirectory, previousDirectoryStat, errors, rel } =
     context;
+
   let stable = true;
 
   try {

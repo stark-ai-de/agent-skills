@@ -191,12 +191,14 @@ test("large committed baselines accept retained or reduced allowances and reject
 
 test("a base without a baseline cannot acquire new allowances", () => {
   const empty = createBaseline([]);
+
   const finding = {
     file: "scripts/new.mjs",
     rule: "eslint(no-debugger)",
     message: "Unexpected debugger statement.",
     value: 1,
   };
+
   const clean = runHistoryFixture(null, empty);
   const increased = runHistoryFixture(null, createBaseline([finding]));
 

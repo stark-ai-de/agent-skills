@@ -53,8 +53,10 @@ const observeBackupRoot = function observeBackupRoot(
 export const ensurePrivateBackupRoot = function ensurePrivateBackupRoot(value, targetRepo, checks) {
   const { readStablePath, capturePathSnapshot, assertStorageCustody } = checks;
   const resolved = path.resolve(value);
+
   const targetBoundary =
     findGitWorktreeRoot(targetRepo, readStablePath) ?? path.resolve(targetRepo);
+
   const containingWorktree = findGitWorktreeRoot(resolved, readStablePath);
 
   if (isWithin(targetBoundary, resolved) || containingWorktree) {

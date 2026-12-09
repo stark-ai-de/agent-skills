@@ -1,4 +1,6 @@
-import { readPrivate, requireThat, KnowledgeError, hash } from "./state.mjs";
+import { readPrivate } from "./state.mjs";
+import { requireThat, KnowledgeError } from "./knowledge-input.mjs";
+import { hash } from "./content-identity.mjs";
 
 export const origin = function origin(value) {
   let u;

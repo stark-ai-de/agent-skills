@@ -152,6 +152,7 @@ export const checkWorkflowReceipt = ({
     workflow.jobs.verify.env,
     receiptStep.env,
   );
+
   const workflowFixture = path.join(directory, "workflow-receipt");
   fs.mkdirSync(workflowFixture);
   fs.symlinkSync(path.join(root, "scripts"), path.join(workflowFixture, "scripts"), "dir");

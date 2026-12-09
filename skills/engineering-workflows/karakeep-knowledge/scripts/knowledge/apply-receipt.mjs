@@ -1,5 +1,7 @@
 import path from "node:path";
-import { now, readJson, requireThat, writeJson } from "./state.mjs";
+import { now } from "./content-identity.mjs";
+import { readJson, writeJson } from "./state.mjs";
+import { requireThat } from "./knowledge-input.mjs";
 
 export const loadReceipt = async function loadReceipt({
   receiptFile,

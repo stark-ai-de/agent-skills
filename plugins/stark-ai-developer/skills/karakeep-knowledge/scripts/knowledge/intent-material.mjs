@@ -1,5 +1,7 @@
 import path from "node:path";
-import { identity, inside, object, readPrivate, requireThat, string } from "./state.mjs";
+import { identity } from "./content-identity.mjs";
+import { inside, object, requireThat, string } from "./knowledge-input.mjs";
+import { readPrivate } from "./state.mjs";
 import { normalizeCodeRecord } from "./code-records.mjs";
 
 const inspectedDocument = function inspectedDocument(input, { inspection, policy }) {

@@ -162,8 +162,10 @@ export const runClaudeCandidateContract = function runClaudeCandidateContract(cu
 
   try {
     const fixture = createClaudeCandidateFixture(temp, curator, root);
+
     const { repo, home, ancestorAgents, allowed, excluded, rulePaths, userSettings, args } =
       fixture;
+
     const before = snapshotTree(temp);
     const result = spawnSync(process.execPath, args, { encoding: "utf-8" });
 

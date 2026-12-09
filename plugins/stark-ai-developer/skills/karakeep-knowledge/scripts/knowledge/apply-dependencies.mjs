@@ -1,4 +1,5 @@
-import { hash, requireThat } from "./state.mjs";
+import { hash } from "./content-identity.mjs";
+import { requireThat } from "./knowledge-input.mjs";
 
 export const applyOrder = function applyOrder(item) {
   if (item.kind === "source") {

@@ -67,7 +67,20 @@ const queueRequests = (host: AppBridge) => {
   return requests;
 };
 
-export const openReader = async (width = 706, theme: "light" | "dark" = "dark") => {
+type ReaderSession = ReturnType<typeof controls> & {
+  host: AppBridge;
+  frame: HTMLIFrameElement;
+  doc: Document;
+  requests: ReturnType<typeof queueRequests>;
+  clipboard: Navigator;
+  close: () => Promise<void>;
+  setLocale: (locale: "en" | "de") => Promise<void>;
+};
+
+export const openReader = async (
+  width = 706,
+  theme: "light" | "dark" = "dark",
+): Promise<ReaderSession> => {
   const frame = document.createElement("iframe");
   frame.style.width = `${width}px`;
   document.body.append(frame);

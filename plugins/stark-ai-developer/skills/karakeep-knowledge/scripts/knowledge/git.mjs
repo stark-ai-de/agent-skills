@@ -2,7 +2,9 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import * as fs from "node:fs/promises";
 import path from "node:path";
-import { requireThat, KnowledgeError, hash, identity, noLinks } from "./state.mjs";
+import { requireThat, KnowledgeError } from "./knowledge-input.mjs";
+import { hash, identity } from "./content-identity.mjs";
+import { noLinks } from "./state.mjs";
 
 const execute = promisify(execFile);
 let localEnvNames;

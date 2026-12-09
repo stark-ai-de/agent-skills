@@ -24,13 +24,17 @@ import {
   writeJson,
   readJson,
   readPrivate,
+} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/state.mjs";
+import {
   hash,
   identity,
+} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/content-identity.mjs";
+import {
   lock,
-  loadPolicy,
   locations,
   loadStore,
-} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/state.mjs";
+} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/collection-store.mjs";
+import { loadPolicy } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/collection-policy.mjs";
 import {
   literal,
   origin,

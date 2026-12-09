@@ -9,6 +9,7 @@ const XML_ENTITIES = Object.freeze({
 });
 
 const XML_CONTROL_CHARACTERS = new Set([0x09, 0x0a, 0x0d]);
+
 const XML_CHARACTER_RANGES = [
   [0x20, 0xd7_ff],
   [0xe0_00, 0xff_fd],

@@ -49,6 +49,7 @@ const skipSymlink = function skipSymlink(entry, fullPath, ignored, fail) {
 const visit = function visit(current, files, predicate, context) {
   for (const entry of readDiscoveryDirectory(current, context)) {
     const fullPath = path.join(current, entry.name);
+
     const ignored =
       ignoredDirectories.has(entry.name) || entry.name.startsWith(".cursor-context.backup.");
 

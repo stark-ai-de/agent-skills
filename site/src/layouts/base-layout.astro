@@ -63,6 +63,7 @@ const isPublicRoute = canonicalPath === "/skills/" || canonicalPath.startsWith("
 
 const isIncubatorRoute =
   canonicalPath === "/incubator/" || canonicalPath.startsWith("/incubator/");
+
 const isPolicyRoute = PUBLIC_POLICY_PAGES.some((page) => page.path === canonicalPath);
 
 let tracingMode;

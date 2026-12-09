@@ -44,6 +44,7 @@ const verifyAuditedFactor = (factors, arm, factor, assertReport) => {
 const buildRow = (definition, { grouped, chartArms, factors, assertReport }) => {
   const { skill, none, all } = grouped[definition.arm];
   const included = chartArms.includes(definition.arm);
+
   const factor =
     !included || definition.arm === "native"
       ? null

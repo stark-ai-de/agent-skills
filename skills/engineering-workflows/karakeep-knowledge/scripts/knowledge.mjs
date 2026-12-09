@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
-import { KnowledgeError } from "./knowledge/state.mjs";
+import { KnowledgeError } from "./knowledge/knowledge-input.mjs";
 import { check, inspect, plan, apply, status, resume } from "./knowledge/reconcile.mjs";
 
 const help =

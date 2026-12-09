@@ -46,6 +46,7 @@ const hasDuplicateIdentity = function hasDuplicateIdentity(target, policy, stabl
 export const inspectTargetPolicy = function inspectTargetPolicy(target, context) {
   const { activePolicies, errors, forbiddenPolicies, policyWitnessContext, runtimePolicy } =
     context;
+
   const targetPolicy = resolveTargetPolicy(target, context);
 
   if (!targetPolicy) {

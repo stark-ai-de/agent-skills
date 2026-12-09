@@ -47,6 +47,7 @@ const authorizeLegacyMarker = function authorizeLegacyMarker(marker, state) {
     target,
     variants,
   } = state;
+
   const matches = [...variants(marker)].filter((fingerprint) => fingerprints.has(fingerprint));
 
   if (matches.length === 0) {

@@ -1,4 +1,4 @@
-import { KnowledgeError, requireThat } from "./state.mjs";
+import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
 
 const validateReferences = function validateReferences(item, { items, store, operations }) {
   for (const ref of item.references.filter((reference) => reference.outcome === "verified")) {

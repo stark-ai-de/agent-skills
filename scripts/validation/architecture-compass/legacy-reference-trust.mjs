@@ -1,4 +1,5 @@
 export const expectedCommit = "05b11f31ee22e4ed2e68c8d89d8a415affc48fe3";
+
 export const expectedSourceDirectory =
   "skills/engineering-workflows/architecture-compass/references";
 

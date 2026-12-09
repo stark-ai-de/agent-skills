@@ -1,5 +1,6 @@
 import path from "node:path";
-import { KnowledgeError, requireThat, writeJson } from "./state.mjs";
+import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
+import { writeJson } from "./state.mjs";
 import { verifyCodeRecord } from "./code-records.mjs";
 import { delta, fields, projectMembership, section, splitNote } from "./managed-provenance.mjs";
 import { sourceEvidence } from "./source-evidence.mjs";

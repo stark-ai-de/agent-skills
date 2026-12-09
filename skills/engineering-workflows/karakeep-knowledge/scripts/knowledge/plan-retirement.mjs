@@ -1,4 +1,4 @@
-import { hash } from "./state.mjs";
+import { hash } from "./content-identity.mjs";
 import { eligible } from "./git.mjs";
 import { delta } from "./managed-provenance.mjs";
 

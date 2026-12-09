@@ -23,6 +23,7 @@ const summarizeArm = function summarizeArm(arm, selected) {
 
 const matchedProtocol = function matchedProtocol(testCase, selected) {
   const group = selected.filter((row) => row.caseId === testCase.id);
+
   const hostCandidateDigest = () =>
     group.find((entry) => entry.arm === "host").provenance.candidateDigest;
 

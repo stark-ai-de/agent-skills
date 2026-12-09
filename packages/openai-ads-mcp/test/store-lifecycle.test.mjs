@@ -88,6 +88,7 @@ test("database constraint failures roll back code consumption and token issuance
   const input = { code, clientId: "chatgpt", redirectUri, resource, codeVerifier: verifier };
   await f.query("ALTER TABLE ads_tokens ADD CONSTRAINT deny_issuance CHECK (false) NOT VALID");
   await assert.rejects(() => f.store.exchangeCode(input));
+
   const {
     rows: [{ used_at: usedAt }],
   } = await f.query("SELECT used_at FROM ads_codes WHERE hash = $1", [tokenDigest(code)]);
@@ -174,6 +175,7 @@ test("migration failures roll back all schema changes and allow a clean retry", 
     ["ads_tokens"],
   );
   await f.query("DROP TABLE ads_tokens");
+
   const { applied } = await migrateDatabase({
     databaseUrl: f.databaseUrl,
     deploymentEnvironment: "test",
@@ -273,6 +275,7 @@ test("server query limits are transaction-local and reset on pooled connection r
   });
 
   assert.deepEqual(inside, { statement: "10s", lock: "5s", idle: "15s" });
+
   const {
     rows: [after],
   } = await pool.query(settings);

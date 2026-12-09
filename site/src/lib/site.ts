@@ -17,7 +17,7 @@ export const absoluteSiteUrl = function absoluteSiteUrl(pathname = "/"): string 
   return new URL(withBase(pathname), SITE_ORIGIN).toString();
 };
 
-export function withStarkAi(text: string) {
+export function withStarkAi(text: string): string {
   return text.replaceAll(/\bstark[ \u00A0\u2009\u200A\u202F]+ai\b/giu, STARK_AI_MARK);
 }
 

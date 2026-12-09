@@ -30,6 +30,7 @@ export const validateReadmeListingShield = function validateReadmeListingShield(
       (match) => match.groups.label,
     ),
   );
+
   const accessibleName = `ChatGPT plugin ${version}`;
 
   if (

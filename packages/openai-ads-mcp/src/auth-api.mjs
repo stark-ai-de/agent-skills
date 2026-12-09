@@ -58,6 +58,7 @@ export const createAuthApi = function createAuthApi({
     },
     async authenticate(request, beforeUnlock) {
       const authorizationHeader = request.headers.get("authorization") ?? "";
+
       const match = /^[Bb][Ee][Aa][Rr][Ee][Rr] (?<token>[A-Za-z0-9_-]{43})$/u.exec(
         authorizationHeader,
       );

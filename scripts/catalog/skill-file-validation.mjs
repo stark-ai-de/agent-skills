@@ -107,6 +107,7 @@ const validateMetadataPolicy = function validateMetadataPolicy(fields, skillRoot
 const validateBody = function validateBody(text, { errors, rel, requiredSkillSections, warnings }) {
   const body = text.replace(/^---\n[\s\S]*?\n---\n?/u, "");
   const lineCount = text.split("\n").length;
+
   const headings = new Set(
     [...body.matchAll(/^##\s+(?<heading>.+)$/gmu)].map((match) => match[1].trim()),
   );

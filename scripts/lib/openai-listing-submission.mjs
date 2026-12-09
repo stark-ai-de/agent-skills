@@ -12,8 +12,10 @@ const ISO_3166_ALPHA_2 = new Set(
 );
 
 const isMapping = (value) => value !== null && Object(value) === value && !Array.isArray(value);
+
 const hasText = (value) =>
   Object(value) !== value && String(value) === value && value.trim().length > 0;
+
 const textWithin = (value, limit) => hasText(value) && value.length <= limit;
 
 const checkReview = (root, review, errors) => {

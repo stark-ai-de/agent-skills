@@ -91,6 +91,7 @@ export const createIssuePlan = ({
     selectedArchive,
     releaseAsset,
   );
+
   const releaseUrl = release.html_url ?? `https://github.com/${repository}/releases/tag/${tag}`;
 
   const body = renderOpenAiSubmissionChecklist(listing, {

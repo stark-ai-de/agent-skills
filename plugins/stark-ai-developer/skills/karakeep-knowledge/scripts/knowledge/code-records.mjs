@@ -1,15 +1,8 @@
 import path from "node:path";
 import * as fs from "node:fs/promises";
-import {
-  hash,
-  identity,
-  object,
-  string,
-  requireThat,
-  inside,
-  noLinks,
-  readJson,
-} from "./state.mjs";
+import { hash, identity } from "./content-identity.mjs";
+import { object, string, requireThat, inside } from "./knowledge-input.mjs";
+import { noLinks, readJson } from "./state.mjs";
 import { git } from "./git.mjs";
 import { codeRecordValidation } from "./intent-validation.mjs";
 

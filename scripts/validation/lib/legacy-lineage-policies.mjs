@@ -110,6 +110,7 @@ const captureRuntimePolicy = function captureRuntimePolicy(activePolicies, conte
     relativePath: ".",
   });
   const runtimeStable = policy ? validatePolicyWitness(policy, policyWitnessContext) : false;
+
   const stableActive = activePolicies.filter((item) =>
     validatePolicyWitness(item, policyWitnessContext),
   );

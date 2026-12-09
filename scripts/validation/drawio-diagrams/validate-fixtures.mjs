@@ -33,8 +33,8 @@ import {
   probeBrowser,
   probeDrawio,
   probeDrawioToolset,
-  probeRuntime,
 } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/probe-drawio-toolset.mjs";
+import { probeRuntime } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/lib/toolset-runtime-probe.mjs";
 import {
   findBrowser,
   inspectThemedSvg,

@@ -2,6 +2,7 @@ import { validatePngAsset } from "./openai-listing-assets.mjs";
 import { validateUrl } from "./openai-listing-url.mjs";
 
 const SAFE_HEX = /^#[0-9A-Fa-f]{6}$/u;
+
 const hasText = (value) =>
   Object(value) !== value && String(value) === value && value.trim().length > 0;
 

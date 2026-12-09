@@ -1,4 +1,4 @@
-import { hash } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/state.mjs";
+import { hash } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/content-identity.mjs";
 
 const contentPage = function contentPage(bookmark, text, offset, state) {
   return {

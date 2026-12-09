@@ -11,6 +11,7 @@ const renderWaterfallRow = function renderWaterfallRow(data, row, range, { rect,
 const renderBeforeAfter = function renderBeforeAfter(data, row, y, { scale, line, palette, esc }) {
   const values = row.values.map(({ value }) => value);
   const [before, after] = values;
+
   let body =
     before !== null && after !== null ? line([scale(before), y + 6], [scale(after), y + 6]) : "";
 
@@ -30,6 +31,7 @@ const renderActualTarget = function renderActualTarget(
   { rect, scale, line, palette, txt, fmt },
 ) {
   const [actual, target] = row.values.map(({ value }) => value);
+
   let body =
     actual === null ? "" : rect(0, actual, 0, { color: palette[0], caption: `Ist: ${actual}` });
 

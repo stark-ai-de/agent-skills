@@ -13,9 +13,11 @@ const checkTextExports = ({ currentJson, originalJson, currentMarkdown }) => {
   assert.deepEqual(currentJson.editing.original, originalJson);
   assert.match(currentMarkdown, /Datenfluss/u);
   assert.match(currentMarkdown, /Exported mixed working state/u);
+
   const typedFence = currentMarkdown.match(
     /^(?<fence>`{3,})json\n(?<contents>[\s\S]*?)\n\k<fence>$/mu,
   );
+
   assert.ok(typedFence, "current Markdown export carries a complete typed JSON snapshot");
   assert.deepEqual(JSON.parse(typedFence.groups.contents), {
     current: currentJson,

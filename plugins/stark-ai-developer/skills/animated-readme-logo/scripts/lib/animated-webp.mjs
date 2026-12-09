@@ -72,6 +72,7 @@ const parseWebpFramePayload = function parseWebpFramePayload(data, frame, limits
       data: payload,
       nextOffset,
     } = readWebpChunk(data, offset, limits.maxChunkBytes, FRAME_CHUNK);
+
     countChunk("WebP ANMF child chunk");
 
     applyFrameChunk(type, payload, state);

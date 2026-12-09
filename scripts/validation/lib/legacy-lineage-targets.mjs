@@ -9,6 +9,7 @@ import { matchesPolicyPath } from "./legacy-policy-witnesses.mjs";
 
 const authorizeTarget = function authorizeTarget({ target, section, markers, policy }, context) {
   const { markersValid, authorizedMarkers } = markers;
+
   const {
     targetPolicy,
     duplicateTargetIdentity,

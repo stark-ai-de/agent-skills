@@ -1,4 +1,5 @@
-import { hash, KnowledgeError, requireThat } from "./state.mjs";
+import { hash } from "./content-identity.mjs";
+import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
 import { fields, projectMembership, section, splitNote } from "./managed-provenance.mjs";
 
 export const pendingRecovery = function pendingRecovery(record, operation, resuming) {
@@ -112,6 +113,7 @@ const recordReconciliation = function recordReconciliation(item, previous, curre
 
   const comparedFields =
     item.kind === "source" ? ["title", "section"] : ["title", "section", "text"];
+
   const matchesDesired = comparedFields.every((field) => observed[field] === desired[field]);
 
   const marker = splitNote(current.note).meta;

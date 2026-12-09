@@ -50,10 +50,12 @@ export const readSkillFile = async function readSkillFile(
   const sourcePath = normalizePath(relativePath);
   const fullPath = path.join(repoRoot, sourcePath);
   const raw = await readFile(fullPath, "utf-8");
+
   const { content, name, description, metadata, compatibility, license } = parseSkillFrontmatter(
     raw,
     sourcePath,
   );
+
   const category = metadata.category ?? categoryFromPath(kind, sourcePath);
   const targetRuntime = targetRuntimeForCategory(category);
   const defaultInstallHost = targetRuntime ?? "codex";

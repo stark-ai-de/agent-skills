@@ -1,5 +1,5 @@
 import path from "node:path";
-import { requireThat } from "./state.mjs";
+import { requireThat } from "./knowledge-input.mjs";
 import { eligible } from "./git.mjs";
 
 const visit = function visit(key, seen, { items, store }) {

@@ -126,11 +126,13 @@ export const createBackup = function createBackup(
   let backup;
   let result;
   let failure;
+
   const observations = {
     directoryObservations: new Map(),
     taskOwnedFiles: new Map(),
     directoryStack: [],
   };
+
   const custody = { storage, repo, observations };
 
   try {

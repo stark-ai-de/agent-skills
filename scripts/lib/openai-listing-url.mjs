@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 const isPrivateIpv4 = (host) => {
   const [first, second] = host.split(".").map(Number);
   const localOrReserved = first === 0 || first === 10 || first === 127 || first >= 224;
+
   const ranges = [
     [100, 64, 127],
     [169, 254, 254],

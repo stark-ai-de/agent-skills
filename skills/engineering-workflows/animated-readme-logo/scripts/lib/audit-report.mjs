@@ -69,6 +69,7 @@ export const printReport = function printReport(data) {
     findings,
     unsafeAssetCount,
   } = data;
+
   console.log("# README Logo Asset Audit");
   console.log("");
   console.log("- Root boundary: declared repository root");

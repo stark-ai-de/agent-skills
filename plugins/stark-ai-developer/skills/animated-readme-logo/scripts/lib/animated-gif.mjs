@@ -185,6 +185,7 @@ const gifBlockReaders = ({ buffer, cursor, limits, canvas }, state) => {
 
     if (label === 0xff) {
       cursor.offset = readApplicationHeader(buffer, cursor.offset, limits.maxChunkBytes);
+
       const extensionData = readGifSubBlocks(
         { buffer, cursor, limits, countChunk },
         "GIF extension data",

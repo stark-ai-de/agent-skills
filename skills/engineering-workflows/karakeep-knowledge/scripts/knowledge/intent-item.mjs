@@ -1,4 +1,5 @@
-import { hash, object, requireThat, string } from "./state.mjs";
+import { hash } from "./content-identity.mjs";
+import { object, requireThat, string } from "./knowledge-input.mjs";
 import { normalizeMaterial } from "./intent-material.mjs";
 import { validateCapture, validateInputs, validateReferences } from "./intent-validation.mjs";
 

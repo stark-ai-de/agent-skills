@@ -1,4 +1,5 @@
-import { hash, requireThat } from "./state.mjs";
+import { hash } from "./content-identity.mjs";
+import { requireThat } from "./knowledge-input.mjs";
 import { eligible } from "./git.mjs";
 
 const validateNormalized = function validateNormalized(item, check) {

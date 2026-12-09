@@ -18,6 +18,7 @@ const resolveLinkTarget = function resolveLinkTarget(sourceDir: string, target: 
   const match = /^(?<path>[^?#]*)(?<suffix>[?#].*)?$/u.exec(target);
   const pathPart = match?.groups?.path ?? target;
   const targetSuffix = match?.groups?.suffix ?? "";
+
   const resolved = path.posix
     .normalize(path.posix.join(sourceDir, pathPart))
     .split(path.sep)

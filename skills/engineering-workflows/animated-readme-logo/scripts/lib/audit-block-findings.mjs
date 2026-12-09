@@ -55,6 +55,7 @@ export const blockFindings = function blockFindings(block) {
   }
 
   const scannedTags = scanHtmlTags(block.markup);
+
   const tags = scannedTags.filter(
     ({ closing, name }) => !closing && ["source", "img"].includes(name),
   );

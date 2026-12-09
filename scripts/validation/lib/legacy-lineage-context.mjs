@@ -27,6 +27,7 @@ export const prepareLineageContext = function prepareLineageContext(options, err
     forbiddenEvidenceRoots,
     expectedSources,
   } = options;
+
   const validationRootStat = captureRoot(root, errors);
   const policyWitnessContext = { root, errors, testOnlyReadPhaseHook, validationRootStat };
 

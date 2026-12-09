@@ -56,6 +56,7 @@ const publicTriplets = function publicTriplets(skillDir, references) {
     const match = path
       .basename(file)
       .match(/^(?<stem>ac-adr-\d{3}-.+)\.(?<variant>short|long|guide)\.md$/u);
+
     const { stem, variant } = match.groups;
     const variants = variantsByStem.get(stem) ?? new Set();
     variants.add(variant);

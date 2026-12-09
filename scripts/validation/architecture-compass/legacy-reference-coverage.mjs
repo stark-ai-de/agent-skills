@@ -88,6 +88,7 @@ const inspectCoverageUnit = function inspectCoverageUnit(entry, index, context) 
   }
 
   seenUnits.add(entry.id);
+
   const { sourceCodeBlocks, skip } = inspectCoverageSource(
     entry,
     entryLabel,
@@ -170,6 +171,7 @@ export const validateReferenceCoverage = function validateReferenceCoverage(cove
     partitions,
     previousFileIndex: -1,
   };
+
   const unitContext = { ...context, partitions, coverageSourceContext, seenUnits: new Set() };
 
   for (const [index, entry] of coverage.units.entries()) {

@@ -1,23 +1,11 @@
 import path from "node:path";
 import os from "node:os";
 import { randomUUID } from "node:crypto";
-import {
-  hash,
-  now,
-  object,
-  string,
-  requireThat,
-  KnowledgeError,
-  inside,
-  readPrivate,
-  readJson,
-  writeJson,
-  loadPolicy,
-  loadStore,
-  locations,
-  lock,
-  defaultConfig,
-} from "./state.mjs";
+import { hash, now } from "./content-identity.mjs";
+import { object, string, requireThat, KnowledgeError, inside } from "./knowledge-input.mjs";
+import { readPrivate, readJson, writeJson } from "./state.mjs";
+import { loadPolicy, defaultConfig } from "./collection-policy.mjs";
+import { loadStore, locations, lock } from "./collection-store.mjs";
 import { snapshot, localFingerprints, git } from "./git.mjs";
 import { validateSnapshot } from "./snapshot-validation.mjs";
 import { connect } from "./karakeep.mjs";

@@ -71,6 +71,7 @@ export const inspectRenderTools = function inspectRenderTools(root) {
     "rsvg-convert",
     runTool("rsvg-convert", ["--version"], root),
   );
+
   const ffmpegVersion = publicToolVersion("ffmpeg", runTool("ffmpeg", ["-version"], root));
   verifyFfmpegCapabilities(root);
 

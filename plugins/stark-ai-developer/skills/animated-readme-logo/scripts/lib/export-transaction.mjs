@@ -19,8 +19,10 @@ const recheckOutputParents = function recheckOutputParents(root, config, stages)
 
 export const captureExportFailure = function captureExportFailure(error, context) {
   const { root, config, stages } = context;
+
   let preserveStageDirectories =
     context.preserveStageDirectories || Boolean(error?.preserveStageDirectories);
+
   let primaryError = error;
 
   try {

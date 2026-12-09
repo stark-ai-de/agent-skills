@@ -5,16 +5,11 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
-import {
-  discoverDrawioCandidates,
-  inspectDrawioExecutable,
-  supportsDescriptorAnchoredChild,
-} from "./render-drawio.mjs";
+import { discoverDrawioCandidates, supportsDescriptorAnchoredChild } from "./render-drawio.mjs";
+import { CHROMIUM_VERSION } from "./lib/raster-browser.mjs";
 import { drawioCapabilities } from "./lib/render-command.mjs";
 import { candidateAvailable } from "./lib/render-executable-permissions.mjs";
 import { unavailableSmoke } from "./lib/render-discovery-diagnostics.mjs";
-import { resolveCommandPath } from "./lib/resolve-command-path.mjs";
-import { CHROMIUM_VERSION } from "./lib/raster-browser.mjs";
 import {
   MAX_COMMAND_OUTPUT_CHARS as MAX_OUTPUT_CHARS,
   capabilityRedaction,
@@ -22,8 +17,16 @@ import {
   truncateDiagnostic as truncate,
 } from "./lib/render-command-diagnostics.mjs";
 
-const { redactPath, redactCommand, redactEndpoint, redactDistro, redactDiagnostic } =
-  capabilityRedaction;
+import { executableInfo, probeNode, probePython } from "./lib/toolset-runtime-probe.mjs";
+import { findBrowserCandidates, probeAgentBrowser } from "./lib/toolset-browser-probe.mjs";
+import {
+  probeHostedPreview,
+  probeMcp,
+  probeNixProposal,
+  probePackageManagers,
+} from "./lib/toolset-environment-probe.mjs";
+
+const { redactPath, redactCommand, redactDistro, redactDiagnostic } = capabilityRedaction;
 
 const MAX_SPAWN_OUTPUT_CHARS = 64 * 1024;
 const MAX_CANDIDATES = 12;
@@ -36,77 +39,6 @@ const {
   validateSmokeArtifact,
 } = drawioCapabilities;
 const SMOKE_DRAWIO_SOURCE = `<mxfile host="app.diagrams.net"><diagram name="Capability probe"><mxGraphModel dx="800" dy="600" grid="1" gridSize="8" page="1" pageScale="1" pageWidth="827" pageHeight="1169"><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="probe" value="Capability probe" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="40" y="40" width="180" height="60" as="geometry"/></mxCell></root></mxGraphModel></diagram></mxfile>`;
-
-const BROWSER_COMMANDS = [
-  "chromium",
-  "chromium-browser",
-  "google-chrome",
-  "google-chrome-stable",
-  "chrome",
-  "msedge",
-  "firefox",
-];
-
-const PACKAGE_COMMANDS = ["pnpm", "npm", "yarn", "bun", "nix"];
-const MCP_PACKAGE_CANDIDATES = ["@drawio/mcp", "drawio-mcp-server", "@next-ai-drawio/mcp-server"];
-
-const executableInfo = function executableInfo(
-  command,
-  { args = ["--version"], env = process.env, timeout = 2000, runProbe = true } = {},
-) {
-  const commandOptions = {
-    pathValue: env.PATH ?? process.env.PATH ?? "",
-    platform: process.platform,
-    pathext: env.PATHEXT,
-  };
-
-  const resolved = resolveCommandPath(command, commandOptions);
-  const descriptor = inspectDrawioExecutable(command, commandOptions);
-
-  const available = Boolean(descriptor.executable && !descriptor.stale);
-
-  const result = {
-    command: redactCommand(command),
-    path: redactPath(descriptor.resolvedPath || resolved),
-    terminalPath: redactPath(descriptor.terminalPath),
-    available,
-    status: available ? "indeterminate" : "missing",
-    executable: Boolean(descriptor.executable),
-    stale: Boolean(descriptor.stale),
-    version: null,
-    diagnostics: descriptor.diagnostics?.map((item) => redactDiagnostic(item)).slice(0, 4) || [],
-  };
-
-  if (!result.available || !runProbe || descriptor.crossBoundary) {
-    return result;
-  }
-
-  const probeCommand =
-    descriptor.probeCommand ||
-    (/^node(?:\.exe)?$/iu.test(path.basename(command)) ? process.execPath : command);
-
-  const probe = spawnSync(probeCommand, args, {
-    encoding: "utf-8",
-    env,
-    timeout,
-    maxBuffer: MAX_SPAWN_OUTPUT_CHARS,
-  });
-
-  if (!probe.error && probe.status === 0) {
-    result.status = "available";
-    result.version = redactDiagnostic(
-      commandOutput(probe, MAX_OUTPUT_CHARS, { stdoutFirst: true }),
-    );
-  } else if (probe.error?.code === "ETIMEDOUT") {
-    result.diagnostics.push("version probe timed out");
-  } else if (probe.error) {
-    result.diagnostics.push(`version probe failed for ${redactCommand(command)}`);
-  } else {
-    result.diagnostics.push(`version probe exited ${probe.status}`);
-  }
-
-  return result;
-};
 
 export const parseArgs = function parseArgs(argv) {
   let json = false;
@@ -122,36 +54,6 @@ export const parseArgs = function parseArgs(argv) {
   }
 
   return { help: false, json };
-};
-
-export const probeRuntime = function probeRuntime(command, { env = process.env } = {}) {
-  const result = executableInfo(command, { env });
-
-  return {
-    ...result,
-    name: redactCommand(command),
-    platform: process.platform,
-    arch: process.arch,
-  };
-};
-
-export const probePython = function probePython({ env = process.env } = {}) {
-  const result = probeRuntime("python3", { env });
-
-  return { ...result, validatorAvailable: result.status === "available" };
-};
-
-export const probeNode = function probeNode({ env = process.env } = {}) {
-  const result = probeRuntime("node", { env });
-  const majorMatch = result.version?.match(/(?:^|\s)v?(?<major>\d+)(?:\.|\s|$)/u);
-  const major = majorMatch ? Number(majorMatch[1]) : null;
-
-  return {
-    ...result,
-    requiredMajor: 18,
-    major,
-    supported: Boolean(result.status === "available" && major >= 18),
-  };
 };
 
 const smokeDrawioCandidate = function smokeDrawioCandidate(command, { env = process.env } = {}) {
@@ -373,224 +275,6 @@ export const probeDrawio = function probeDrawio({ env = process.env } = {}) {
   };
 };
 
-const findBrowserCandidates = function findBrowserCandidates({ env = process.env } = {}) {
-  const configured = ["SVG_RASTER_BROWSER", "AGENT_BROWSER_EXECUTABLE_PATH"].find(
-    (name) => env[name],
-  );
-
-  const values = configured
-    ? [{ command: env[configured], source: `env:${configured}` }]
-    : BROWSER_COMMANDS.map((command) => ({ command, source: "PATH" }));
-
-  const seen = new Set();
-  const candidates = [];
-
-  for (const item of values) {
-    if (seen.has(item.command)) {
-      continue;
-    }
-
-    seen.add(item.command);
-    const result = executableInfo(item.command, { env, args: ["--version"] });
-
-    if (result.available || item.source.startsWith("env:")) {
-      candidates.push({ ...result, source: item.source });
-    }
-  }
-
-  return candidates.slice(0, MAX_CANDIDATES);
-};
-
-export const probeBrowser = function probeBrowser({ env = process.env } = {}) {
-  const candidates = findBrowserCandidates({ env }).map((candidate) => {
-    let status = "missing";
-
-    if (candidate.available) {
-      status = CHROMIUM_VERSION.test(candidate.version || "") ? "present" : "indeterminate";
-    }
-
-    return { ...candidate, status };
-  });
-
-  const selected = candidates.find((candidate) => candidate.status === "present") || null;
-  let status = "missing";
-
-  if (selected) {
-    status = "present";
-  } else if (candidates.some((candidate) => candidate.status === "indeterminate")) {
-    status = "indeterminate";
-  }
-
-  return {
-    available: Boolean(selected),
-    status,
-    selected,
-    candidates,
-    fixedThemeRasterization: {
-      available: Boolean(selected),
-      browser: selected?.command || null,
-      approval: "local-browser-path-only",
-    },
-  };
-};
-
-export const probeAgentBrowser = function probeAgentBrowser({ env = process.env } = {}) {
-  const result = executableInfo("agent-browser", { env, args: ["--version"] });
-  let help = "";
-
-  if (result.available) {
-    const helpResult = spawnSync("agent-browser", ["--help"], {
-      encoding: "utf-8",
-      env,
-      timeout: 2000,
-      maxBuffer: MAX_SPAWN_OUTPUT_CHARS,
-    });
-
-    help = commandOutput(helpResult, MAX_OUTPUT_CHARS, { stdoutFirst: true });
-  }
-
-  let status = "indeterminate";
-
-  if (result.status === "missing") {
-    status = "missing";
-  } else if (result.status === "available" && result.version) {
-    status = "present";
-  }
-
-  return {
-    ...result,
-    status,
-    command: result.command || "agent-browser",
-    browserExecutableReuse: Boolean(env.AGENT_BROWSER_EXECUTABLE_PATH),
-    skillsCoreHint: /skills\s+get\s+core/u.test(help),
-  };
-};
-
-const commandExists = function commandExists(command, env = process.env) {
-  return Boolean(
-    resolveCommandPath(command, {
-      pathValue: env.PATH ?? process.env.PATH ?? "",
-      platform: process.platform,
-      pathext: env.PATHEXT,
-    }),
-  );
-};
-
-export const probePackageManagers = function probePackageManagers({ env = process.env } = {}) {
-  const candidates = PACKAGE_COMMANDS.flatMap((command) => {
-    const result = executableInfo(command, { env, args: ["--version"] });
-
-    return result.status === "available" ? [{ name: command, ...result }] : [];
-  });
-
-  let active = null;
-  const userAgent = env.npm_config_user_agent || env.NPM_CONFIG_USER_AGENT || "";
-  const userAgentMatch = userAgent.match(/^(?<manager>pnpm|npm|yarn|bun)\//iu);
-
-  if (userAgentMatch) {
-    active = userAgentMatch[1].toLowerCase();
-  }
-
-  if (!active) {
-    try {
-      const packageJson = JSON.parse(
-        fs.readFileSync(path.join(process.cwd(), "package.json"), "utf-8"),
-      );
-
-      active = packageJson.packageManager?.split("@")[0] || null;
-    } catch {
-      active = null;
-    }
-  }
-
-  if (!active) {
-    active =
-      candidates.find((candidate) => candidate.name !== "nix")?.name || candidates[0]?.name || null;
-  }
-
-  let nix = candidates.find((candidate) => candidate.name === "nix");
-
-  if (!nix) {
-    const available = commandExists("nix", env);
-
-    nix = {
-      name: "nix",
-      available,
-      status: available ? "indeterminate" : "missing",
-    };
-  }
-
-  return {
-    active,
-    candidates,
-    nix,
-  };
-};
-
-export const probeMcp = function probeMcp({ env = process.env } = {}) {
-  const npxAvailable = commandExists("npx", env);
-  const configuredEndpoint = env.DRAWIO_MCP_URL || env.MCP_DRAWIO_URL || null;
-
-  return {
-    local: {
-      available: false,
-      status: "indeterminate",
-      npx: npxAvailable,
-      packages: MCP_PACKAGE_CANDIDATES,
-      installRequired: true,
-      configuredEndpoint: redactEndpoint(configuredEndpoint),
-    },
-    hosted: {
-      configured: Boolean(configuredEndpoint),
-      endpoint: configuredEndpoint ? redactEndpoint(configuredEndpoint) : "https://mcp.draw.io/mcp",
-      available: configuredEndpoint ? true : null,
-      status: configuredEndpoint ? "present" : "indeterminate",
-      requiresApproval: true,
-      contentTransfer: "diagram XML may be sent to the hosted endpoint",
-    },
-  };
-};
-
-export const probeHostedPreview = function probeHostedPreview({ env = process.env } = {}) {
-  const configured = env.DRAWIO_HOSTED_PREVIEW_URL || env.DRAWIO_MCP_URL || null;
-
-  return {
-    ...(configured
-      ? {
-          available: true,
-          status: "present",
-          endpoint: redactEndpoint(configured),
-          mode: "configured-hosted",
-        }
-      : {
-          available: null,
-          status: "indeterminate",
-          endpoint: "https://app.diagrams.net/",
-          mode: "browser-url-fallback",
-        }),
-    requiresApproval: true,
-    sensitiveDiagramWarning: "Hosted previews and browser URL fragments can expose diagram content",
-  };
-};
-
-export const probeNixProposal = function probeNixProposal({ env = process.env } = {}) {
-  const nix = executableInfo("nix", { env, args: ["--version"] });
-  const nixOs = fs.existsSync("/etc/NIXOS") || Boolean(env.NIXOS_VERSION) || Boolean(env.NIX_PATH);
-
-  return {
-    nixOs,
-    available: nix.status === "available",
-    userProfile: {
-      proposal: "nix profile install nixpkgs#drawio",
-      command: "nix profile install nixpkgs#drawio",
-      package: "nixpkgs#drawio",
-      appliesTo: "current-user",
-      approvalRequired: true,
-      executed: false,
-    },
-  };
-};
-
 export const probeDrawioToolset = function probeDrawioToolset({ env = process.env } = {}) {
   const runtime = {
     python: probePython({ env }),
@@ -628,6 +312,39 @@ export const probeDrawioToolset = function probeDrawioToolset({ env = process.en
     hostedPreview: probeHostedPreview({ env }),
     packageManagers: probePackageManagers({ env }),
     nixProposal: probeNixProposal({ env }),
+  };
+};
+
+export const probeBrowser = function probeBrowser({ env = process.env } = {}) {
+  const candidates = findBrowserCandidates({ env }).map((candidate) => {
+    let status = "missing";
+
+    if (candidate.available) {
+      status = CHROMIUM_VERSION.test(candidate.version || "") ? "present" : "indeterminate";
+    }
+
+    return { ...candidate, status };
+  });
+
+  const selected = candidates.find((candidate) => candidate.status === "present") || null;
+  let status = "missing";
+
+  if (selected) {
+    status = "present";
+  } else if (candidates.some((candidate) => candidate.status === "indeterminate")) {
+    status = "indeterminate";
+  }
+
+  return {
+    available: Boolean(selected),
+    status,
+    selected,
+    candidates,
+    fixedThemeRasterization: {
+      available: Boolean(selected),
+      browser: selected?.command || null,
+      approval: "local-browser-path-only",
+    },
   };
 };
 

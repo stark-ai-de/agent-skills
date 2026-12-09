@@ -31,6 +31,7 @@ const signatures = {
 export const validateRasterDataUrl = function validateRasterDataUrl(value, field = "image") {
   const match =
     /^data:image\/(?<mime>png|jpeg|webp);base64,(?<encoded>[A-Za-z0-9+/]+={0,2})$/u.exec(value);
+
   assert(match, `${field}: canonical PNG, JPEG or WebP data URL required`);
   const { mime, encoded } = match.groups;
   const bytes = Buffer.from(encoded, "base64");

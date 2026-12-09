@@ -1,5 +1,6 @@
 import { eligible, git, localFingerprints, repository } from "./git.mjs";
-import { hash, requireThat } from "./state.mjs";
+import { hash } from "./content-identity.mjs";
+import { requireThat } from "./knowledge-input.mjs";
 
 export const validateSnapshot = async function validateSnapshot(s, p) {
   if (p.scope === "collection") {

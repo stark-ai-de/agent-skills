@@ -88,9 +88,11 @@ const compareDirectories = function compareDirectories(left, right) {
 
 export const compareTrees = function compareTrees(leftRoot, rightRoot, options = {}) {
   const fileDrift = compareFiles(fileIndex(leftRoot, options), fileIndex(rightRoot, options));
+
   const leftDirectories = new Set(
     directoryModes(leftRoot, "", options).map(({ relative }) => relative),
   );
+
   const rightDirectories = new Set(
     directoryModes(rightRoot, "", options).map(({ relative }) => relative),
   );

@@ -40,6 +40,7 @@ export const closeTraversalBracket = function closeTraversalBracket(context) {
     readOptions,
     resolvedRoot,
   } = context;
+
   const state = { completedStat: undefined, witness: null, stable: true };
 
   try {

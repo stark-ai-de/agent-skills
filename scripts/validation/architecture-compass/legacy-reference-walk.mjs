@@ -63,6 +63,7 @@ export const walkFiles = function walkFiles(root, directory, errors, options) {
   const resolvedRoot = path.resolve(root);
   const resolvedDirectory = path.resolve(directory);
   const rel = toPosix(path.relative(resolvedRoot, resolvedDirectory));
+
   const directoryContext = {
     anchoredEntryName,
     anchoredParent,
@@ -71,6 +72,7 @@ export const walkFiles = function walkFiles(root, directory, errors, options) {
     resolvedRoot,
     resolvedDirectory,
   };
+
   const initial = inspectInitialDirectory(directoryContext);
 
   if (!initial) {

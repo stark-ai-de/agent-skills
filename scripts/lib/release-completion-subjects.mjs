@@ -104,6 +104,7 @@ export const verifySubjectAssets = (release, subject, tag, failure) => {
 
   for (const [subjectKey, assetName] of subjectNames) {
     const expectedSubject = subject.subjects?.[subjectKey];
+
     const error = verifyAsset(
       { asset: assets.get(assetName), assetName, expectedSubject },
       failure,

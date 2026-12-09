@@ -16,6 +16,7 @@ const existingBookmark = function existingBookmark(bookmark, payload, send) {
 
 const createBookmark = function createBookmark({ req, payload, state, send }) {
   const { objects, faults } = state;
+
   const old = [...objects.values()].find(
     (item) => payload.type === "link" && item.content.url === payload.url,
   );

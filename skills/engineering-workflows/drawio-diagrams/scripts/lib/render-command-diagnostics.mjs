@@ -64,6 +64,7 @@ const redactPath = function redactPath(value) {
   const normalized = text.replaceAll("\\", "/");
   const home = os.homedir().replaceAll("\\", "/");
   const cwd = process.cwd().replaceAll("\\", "/");
+
   const roots = [
     [home, "<home>"],
     [cwd, "<workspace>"],

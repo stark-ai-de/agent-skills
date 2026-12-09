@@ -10,6 +10,7 @@ const hasGitHubSignature = (commit) => {
   const { committer: actor, commit: details } = commit ?? {};
   const committer = details?.committer ?? {};
   const verification = details?.verification ?? {};
+
   const actual = [
     actor?.login,
     committer.name,
@@ -17,6 +18,7 @@ const hasGitHubSignature = (commit) => {
     verification.verified,
     verification.reason,
   ];
+
   const expected = ["web-flow", "GitHub", "noreply@github.com", true, "valid"];
 
   return actual.every((value, index) => value === expected[index]);

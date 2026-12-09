@@ -55,6 +55,7 @@ const recordPackage = async (pkg, directory, state, visit) => {
   }
 
   const entries = await fs.readdir(directory);
+
   const files = entries
     .filter((file) => /^(?:licen[sc]e|copying|notice)(?:[.-]|$)/iu.test(file))
     .toSorted();

@@ -108,6 +108,7 @@ const trackSource = function trackSource(entry, context) {
     forbiddenRuntimeBasenames,
     seenSourcePaths,
   } = context;
+
   const { sourcePath } = entry;
   seenSourcePaths.set(sourcePath, (seenSourcePaths.get(sourcePath) ?? 0) + 1);
 
