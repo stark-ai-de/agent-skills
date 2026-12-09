@@ -1,3 +1,4 @@
+import { asString } from "./openai-directory-skill-records.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -99,14 +100,14 @@ export const validateOpenAiYaml = function validateOpenAiYaml(root, entry, { req
     }
 
     if (
-      typeof metadata.interface.display_name !== "string" ||
+      asString(metadata.interface.display_name) === undefined ||
       !metadata.interface.display_name.trim()
     ) {
       errors.push(`${entry.source}/agents/openai.yaml interface.display_name is required`);
     }
 
     if (
-      typeof metadata.interface.short_description !== "string" ||
+      asString(metadata.interface.short_description) === undefined ||
       metadata.interface.short_description.length < 25 ||
       metadata.interface.short_description.length > 64
     ) {
@@ -116,7 +117,7 @@ export const validateOpenAiYaml = function validateOpenAiYaml(root, entry, { req
     }
 
     if (
-      typeof metadata.interface.default_prompt !== "string" ||
+      asString(metadata.interface.default_prompt) === undefined ||
       !metadata.interface.default_prompt.trim()
     ) {
       errors.push(`${entry.source}/agents/openai.yaml interface.default_prompt is required`);
@@ -138,7 +139,7 @@ export const validateOpenAiYaml = function validateOpenAiYaml(root, entry, { req
       );
     }
 
-    if (typeof metadata.policy.allow_implicit_invocation !== "boolean") {
+    if (![true, false].includes(metadata.policy.allow_implicit_invocation)) {
       errors.push(
         `${entry.source}/agents/openai.yaml policy.allow_implicit_invocation must be boolean`,
       );
@@ -192,8 +193,8 @@ const validateMcpSubmission = function validateMcpSubmission(root, submission, e
     );
 
     if (
-      typeof review.commerce !== "boolean" ||
-      typeof review.commerce_description !== "string" ||
+      ![true, false].includes(review.commerce) ||
+      asString(review.commerce_description) === undefined ||
       !review.commerce_description.trim()
     ) {
       errors.push("listing.mcpSubmission.review commerce fields are invalid");
@@ -212,7 +213,7 @@ const validateMcpSubmission = function validateMcpSubmission(root, submission, e
     return;
   }
 
-  if (typeof publication.release_notes !== "string" || !publication.release_notes.trim()) {
+  if (asString(publication.release_notes) === undefined || !publication.release_notes.trim()) {
     errors.push("listing.mcpSubmission.publication.release_notes is required");
   }
 
@@ -220,7 +221,7 @@ const validateMcpSubmission = function validateMcpSubmission(root, submission, e
     "countries" in publication &&
     (!Array.isArray(publication.countries) ||
       publication.countries.some(
-        (country) => typeof country !== "string" || !ISO_3166_ALPHA_2.has(country),
+        (country) => asString(country) === undefined || !ISO_3166_ALPHA_2.has(country),
       ))
   ) {
     errors.push("listing.mcpSubmission.publication.countries must contain ISO country codes");
@@ -229,10 +230,10 @@ const validateMcpSubmission = function validateMcpSubmission(root, submission, e
   if (
     !isMapping(publication.translations) ||
     !isMapping(publication.translations["de-DE"]) ||
-    typeof publication.translations["de-DE"].subtitle !== "string" ||
+    asString(publication.translations["de-DE"].subtitle) === undefined ||
     !publication.translations["de-DE"].subtitle.trim() ||
     publication.translations["de-DE"].subtitle.length > 30 ||
-    typeof publication.translations["de-DE"].description !== "string" ||
+    asString(publication.translations["de-DE"].description) === undefined ||
     !publication.translations["de-DE"].description.trim() ||
     publication.translations["de-DE"].description.length > 4000
   ) {
@@ -274,7 +275,7 @@ export const validateOpenAiListing = function validateOpenAiListing(root) {
       errors.push("[REL-001] listing.plugin.version must match the release descriptor");
     }
 
-    if (typeof plugin.version === "string") {
+    if (asString(plugin.version) !== undefined) {
       validateReadmeListingShield(root, plugin.version, errors);
     }
 
@@ -290,19 +291,19 @@ export const validateOpenAiListing = function validateOpenAiListing(root) {
     }
   }
 
-  if (typeof plugin.displayName !== "string" || plugin.displayName.length > 30) {
+  if (asString(plugin.displayName) === undefined || plugin.displayName.length > 30) {
     errors.push("listing.plugin.displayName must be at most 30 characters");
   }
 
-  if (typeof plugin.shortDescription !== "string" || plugin.shortDescription.length > 30) {
+  if (asString(plugin.shortDescription) === undefined || plugin.shortDescription.length > 30) {
     errors.push("listing.plugin.shortDescription must be at most 30 characters");
   }
 
-  if (typeof plugin.longDescription !== "string" || plugin.longDescription.length > 4000) {
+  if (asString(plugin.longDescription) === undefined || plugin.longDescription.length > 4000) {
     errors.push("listing.plugin.longDescription must be at most 4000 characters");
   }
 
-  if (typeof plugin.developerName !== "string" || plugin.developerName.length > 80) {
+  if (asString(plugin.developerName) === undefined || plugin.developerName.length > 80) {
     errors.push("listing.plugin.developerName must be at most 80 characters");
   }
 
@@ -318,7 +319,7 @@ export const validateOpenAiListing = function validateOpenAiListing(root) {
     !Array.isArray(plugin.capabilities) ||
     plugin.capabilities.length > 20 ||
     plugin.capabilities.some(
-      (capability) => typeof capability !== "string" || capability.length > 120,
+      (capability) => asString(capability) === undefined || capability.length > 120,
     )
   ) {
     errors.push(
@@ -332,7 +333,7 @@ export const validateOpenAiListing = function validateOpenAiListing(root) {
     new Set(plugin.starterPrompts).size !== plugin.starterPrompts.length ||
     plugin.starterPrompts.some(
       (prompt) =>
-        typeof prompt !== "string" ||
+        asString(prompt) === undefined ||
         prompt.length > 128 ||
         prompt.includes("\n") ||
         prompt.includes("@"),
@@ -343,13 +344,13 @@ export const validateOpenAiListing = function validateOpenAiListing(root) {
     );
   }
 
-  if (typeof plugin.longDescription === "string" && plugin.longDescription.length > 1024) {
+  if (asString(plugin.longDescription) !== undefined && plugin.longDescription.length > 1024) {
     errors.push("listing.plugin.longDescription exceeds the top-level description limit");
   }
 
   checkListingAssets(root, plugin, { isMapping, contrastRatio }, errors);
 
-  if (!isMapping(listing.publisher) || typeof listing.publisher.legalName !== "string") {
+  if (!isMapping(listing.publisher) || asString(listing.publisher.legalName) === undefined) {
     errors.push("listing.publisher.legalName is required");
   } else {
     const privatePublisherFields = Object.keys(listing.publisher).filter(
@@ -397,7 +398,7 @@ export const validateOpenAiListing = function validateOpenAiListing(root) {
     if (
       !Array.isArray(listed.products) ||
       listed.products.some((product) => !["CHAT", "CODEX"].includes(product)) ||
-      typeof listed.allowImplicitInvocation !== "boolean"
+      ![true, false].includes(listed.allowImplicitInvocation)
     ) {
       errors.push(`listing.skills.${entry.name} has invalid routing`);
     }

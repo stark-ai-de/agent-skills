@@ -1,3 +1,5 @@
+import { asString } from "./openai-directory-skill-records.mjs";
+
 const TRUSTED_ISSUE_AUTHORS = new Set(["servrox"]);
 
 export const trustedOpenAiReleaseIssue = function trustedOpenAiReleaseIssue(issue) {
@@ -11,7 +13,7 @@ export const trustedOpenAiReleaseIssue = function trustedOpenAiReleaseIssue(issu
 
   return (
     user?.type === "User" &&
-    typeof login === "string" &&
+    asString(login) !== undefined &&
     TRUSTED_ISSUE_AUTHORS.has(login.toLowerCase())
   );
 };
@@ -20,7 +22,7 @@ export const openAiReleaseIssueMatches = function openAiReleaseIssueMatches(issu
   return Boolean(
     !issue?.pull_request &&
     trustedOpenAiReleaseIssue(issue) &&
-    typeof issue?.body === "string" &&
+    asString(issue?.body) !== undefined &&
     issue.body.split(/\r?\n/u, 1)[0] === marker,
   );
 };
