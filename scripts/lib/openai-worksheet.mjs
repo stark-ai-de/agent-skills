@@ -38,6 +38,39 @@ export function openAiIssueMarker(pluginName, pluginVersion) {
   return `<!-- openai-plugin-release:${pluginName}@${pluginVersion} -->`;
 }
 
+const releaseDetails = (
+  plugin,
+  { tag, releaseUrl, releaseSha, openaiAssetName, openaiAssetUrl, openaiSha256 },
+) => [
+  openAiIssueMarker(plugin.name, plugin.version),
+  `# Release OpenAI Plugin: ${plugin.displayName}`,
+  "",
+  "This issue is the public handoff for an update prepared from a published GitHub release.",
+  "Complete the checklist manually and close the issue after publication.",
+  "It confirms the GitHub release only; it does not assert an OpenAI upload, approval, or public portal state.",
+  "",
+  "## Release",
+  "",
+  `- Package name: \`${plugin.name}\``,
+  `- Version: \`${plugin.version}\``,
+  `- Release: [${tag}](${releaseUrl})`,
+  `- Source commit: \`${releaseSha}\``,
+  `- OpenAI archive: [${openaiAssetName}](${openaiAssetUrl})`,
+  `- OpenAI archive SHA-256: \`${openaiSha256}\``,
+  "",
+];
+
+export const renderOpenAiPackageHandoff = (plugin, release) =>
+  [
+    ...releaseDetails(plugin, release),
+    "## Publish in OpenAI",
+    "",
+    "- Download the linked ZIP and check its SHA-256.",
+    `- Upload that ZIP to the existing ${plugin.displayName} listing in the OpenAI portal.`,
+    "- Close this issue after publication.",
+    "",
+  ].join("\n");
+
 export function renderOpenAiSubmissionChecklist(
   listing,
   {
@@ -54,22 +87,14 @@ export function renderOpenAiSubmissionChecklist(
   const { plugin, publisher, releaseNotes, skills } = listing;
   publicPublisher(listing);
   const lines = [
-    openAiIssueMarker(plugin.name, plugin.version),
-    `# Release OpenAI Plugin: ${plugin.displayName}`,
-    "",
-    "This issue is the public handoff for an update prepared from a published GitHub release.",
-    "Complete the checklist manually and close the issue after publication.",
-    "It confirms the GitHub release only; it does not assert an OpenAI upload, approval, or public portal state.",
-    "",
-    "## Release",
-    "",
-    `- Package name: \`${plugin.name}\``,
-    `- Version: \`${plugin.version}\``,
-    `- Release: [${tag}](${releaseUrl})`,
-    `- Source commit: \`${releaseSha}\``,
-    `- OpenAI archive: [${openaiAssetName}](${openaiAssetUrl})`,
-    `- OpenAI archive SHA-256: \`${openaiSha256}\``,
-    "",
+    ...releaseDetails(plugin, {
+      tag,
+      releaseUrl,
+      releaseSha,
+      openaiAssetName,
+      openaiAssetUrl,
+      openaiSha256,
+    }),
     "## Public listing",
     "",
     `- Display name: ${plugin.displayName}`,

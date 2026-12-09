@@ -333,8 +333,9 @@ job polls for up to ten minutes at 15-second intervals. It checks the annotated
 tag and exact release commit, the selected assets and their subject-bound
 digests, successful exact-tag Post-release Evidence after the latest release
 mutation, final Release Please labels, and both duplicate-free Developer OpenAI
-handoffs. The post-release receipt identifies any optional archive for a
-separate manual portal handoff.
+handoffs. When a published release includes Focus, Publish creates one handoff
+issue for its plugin version with the ZIP link and SHA-256. Upload that ZIP in
+the OpenAI portal. The post-release receipt identifies all selected archives.
 It has no write permissions and does not use the `release` environment. A red
 completion job does not roll back an already-published release: repair or retry
 Post-release Evidence, then rerun only failed jobs with

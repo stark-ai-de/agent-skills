@@ -6,6 +6,7 @@ import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
 import { sha256File } from "../lib/release-subject.mjs";
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 import { changedSubject } from "../release/optional-plugin-subjects.mjs";
+import "./focus-handoff-fixtures.mjs";
 import { assertAttestedOptionalMembership } from "./release-membership-fixtures.mjs";
 
 const archive = (directory, name, bytes) => {
@@ -45,6 +46,14 @@ const writeFixture = (directory, product) => {
   assert.throws(
     () => changedSubject(record, { ...record, contentSha256: "b".repeat(64) }),
     /new plugin version/u,
+  );
+  assert.throws(
+    () => changedSubject(record, { ...record, version: "0.9.9", contentSha256: "b".repeat(64) }),
+    /higher than 1.0.0/u,
+  );
+  assert.equal(
+    changedSubject(record, { ...record, version: "1.0.1", contentSha256: "b".repeat(64) }),
+    true,
   );
 };
 

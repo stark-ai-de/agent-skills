@@ -4,6 +4,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
+import compare from "semver/functions/compare.js";
+
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 import { previousSubjects } from "./previous-plugin-subjects.mjs";
 
@@ -48,8 +50,10 @@ export const changedSubject = (baseline, candidate) => {
     return false;
   }
 
-  if (baseline?.version === candidate.version) {
-    throw new Error(`${candidate.pluginId} package changed without a new plugin version`);
+  if (baseline && compare(candidate.version, baseline.version) <= 0) {
+    throw new Error(
+      `${candidate.pluginId} package changed without a new plugin version higher than ${baseline.version}`,
+    );
   }
 
   return true;

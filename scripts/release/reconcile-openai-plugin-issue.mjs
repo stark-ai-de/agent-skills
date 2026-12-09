@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -11,7 +10,13 @@ import valid from "semver/functions/valid.js";
 import { pluginArtifactPaths, PLUGIN_SOURCE_PATH } from "../lib/release-descriptor.mjs";
 import { openAiIdentityFromSource } from "../lib/listing-identity.mjs";
 import { listingForOpenAiIdentity } from "../lib/openai-profiles.mjs";
-import { resolveTagCommit } from "../lib/github-release-reconciliation.mjs";
+import {
+  githubHandoffRequest,
+  parseArgs,
+  readJsonAtCommit,
+  readJsonFile,
+  readTagCommit,
+} from "../lib/openai-handoff-source.mjs";
 import {
   matchingOpenAiReleaseIssues,
   openAiReleaseIssueReference,
@@ -20,107 +25,21 @@ import {
   automatedReleaseVersionSupported,
   FIRST_AUTOMATED_RELEASE_VERSION,
 } from "../lib/release-please.mjs";
-import { renderOpenAiSubmissionChecklist, openAiIssueMarker } from "../lib/openai-worksheet.mjs";
+import {
+  openAiIssueMarker,
+  renderOpenAiPackageHandoff,
+  renderOpenAiSubmissionChecklist,
+} from "../lib/openai-worksheet.mjs";
 import { validateReleaseSubjectDocument } from "../lib/release-subject-validation.mjs";
 import { RELEASE_SUBJECT_SCHEMA_PATH } from "../lib/release-subject.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const { json: ghJson, bytes: ghBytes } = githubHandoffRequest;
+
 const ISSUE_TITLE = "Release OpenAI Plugin";
 const ISSUE_MARKER_PATTERN =
   /^<!-- openai-plugin-release:([A-Za-z0-9_.-]+)@([0-9]+\.[0-9]+\.[0-9]+) -->$/;
 const SHA256_PATTERN = /^[a-f0-9]{64}$/;
-const COMMIT_PATTERN = /^[0-9a-f]{40}$/;
-
-function argument(argv, name) {
-  const index = argv.indexOf(name);
-  const value = index === -1 ? null : (argv[index + 1] ?? null);
-  return value && !value.startsWith("--") ? value : null;
-}
-
-function parseArgs(argv) {
-  const mode = argv[0];
-  const repository = argument(argv, "--repository");
-  const tag = argument(argv, "--tag");
-  const releaseSha = argument(argv, "--release-sha");
-  if (!["plan", "apply"].includes(mode) || !repository || !tag || !releaseSha) {
-    throw new Error(
-      "Usage: reconcile-openai-plugin-issue.mjs <plan|apply> --repository <owner/repo> --tag <vX.Y.Z> --release-sha <sha> [--subject-file <file>] [--github-output <file>]",
-    );
-  }
-  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) {
-    throw new Error(`Invalid repository: ${repository}`);
-  }
-  if (!/^v\d+\.\d+\.\d+$/.test(tag)) throw new Error(`Invalid release tag: ${tag}`);
-  if (!COMMIT_PATTERN.test(releaseSha)) {
-    throw new Error("Release SHA must be a full lowercase 40-hex commit");
-  }
-  return {
-    mode,
-    repository,
-    tag,
-    releaseSha,
-    releaseVersion: tag.slice(1),
-    profileId: argument(argv, "--profile"),
-    subjectFile: argument(argv, "--subject-file"),
-    githubOutput: argument(argv, "--github-output"),
-  };
-}
-
-function commandResult(command, args, { binary = false } = {}) {
-  try {
-    return execFileSync(command, args, {
-      cwd: process.cwd(),
-      encoding: binary ? null : "utf8",
-      maxBuffer: 16 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-  } catch (error) {
-    const stderr = error.stderr?.toString("utf8") ?? "";
-    throw new Error(`${command} ${args.join(" ")} failed: ${stderr.trim() || error.message}`);
-  }
-}
-
-function ghJson(args) {
-  const output = commandResult("gh", ["api", ...args]);
-  try {
-    return JSON.parse(output);
-  } catch (error) {
-    throw new Error(`GitHub API returned invalid JSON: ${error.message}`);
-  }
-}
-
-function ghBytes(args) {
-  return commandResult("gh", ["api", ...args], { binary: true });
-}
-
-function readJsonFile(filePath) {
-  try {
-    return JSON.parse(fs.readFileSync(path.resolve(filePath), "utf8"));
-  } catch (error) {
-    throw new Error(`Could not read release subject ${filePath}: ${error.message}`);
-  }
-}
-
-function readJsonAtCommit(commit, relativePath) {
-  try {
-    return JSON.parse(commandResult("git", ["show", `${commit}:${relativePath}`]));
-  } catch (error) {
-    throw new Error(`Could not read ${relativePath} at release commit ${commit}: ${error.message}`);
-  }
-}
-
-function readTagCommit(repository, tag) {
-  const response = ghJson([`repos/${repository}/git/ref/tags/${encodeURIComponent(tag)}`]);
-  const object = response?.object;
-  const commit = resolveTagCommit(
-    object,
-    (tagObjectSha) => ghJson([`repos/${repository}/git/tags/${tagObjectSha}`]).object,
-  );
-  if (!COMMIT_PATTERN.test(commit ?? "")) {
-    throw new Error(`Release tag ${tag} did not resolve to a commit SHA`);
-  }
-  return commit;
-}
 
 function releaseAsset(release, name) {
   const matches = Array.isArray(release?.assets)
@@ -199,7 +118,9 @@ export function applyOpenAiReleasePlan(
 ) {
   const currentIssues = listAllIssues(context.repository, jsonRequest);
   const currentPlan = buildOpenAiReleasePlan({ ...context, issues: currentIssues });
-  if (currentPlan.status === "noop") return currentPlan;
+  if (currentPlan.status === "noop") {
+    return currentPlan;
+  }
 
   assertNoConcurrentPublication(context.repository, jsonRequest, currentRunId);
   const created = jsonRequest([
@@ -304,6 +225,39 @@ function validateCurrentSubject(subject, options) {
   return subject;
 }
 
+function handoffReason(focus, previousVersion) {
+  if (focus) return "selected_plugin_release";
+  return previousVersion ? "plugin_version_changed" : "first_automated_plugin_release";
+}
+
+function selectHandoffSubject(subject, profileId) {
+  const subjects = subject.subjects ?? {};
+  if (profileId === "focus") {
+    const selected = (subject.optionalPlugins ?? {}).focus;
+    const selectedArchive = subjects.focus;
+    if (!selected || !selectedArchive) {
+      throw new Error("Focus was not selected for this release");
+    }
+    return { selected, selectedArchive };
+  }
+  if (subject.schemaVersion >= 2 && profileId === "existing-skills-only") {
+    return {
+      selected: subject.openaiSkillsOnlyProfile,
+      selectedArchive: subjects.openaiSkillsOnly,
+    };
+  }
+  return { selected: subject.openaiProfile, selectedArchive: subjects.openai };
+}
+
+function renderHandoffBody(focus, listing, details) {
+  if (focus) return renderOpenAiPackageHandoff(listing.plugin, details);
+  const { repository, releaseSha } = details;
+  return renderOpenAiSubmissionChecklist(listing, {
+    ...details,
+    firstPublicationUrl: `https://github.com/${repository}/blob/${releaseSha}/docs/listing/openai/${listing.canonicalPluginName ?? listing.plugin.name}-first-publication.md#composer-icon-handoff`,
+  });
+}
+
 export function buildOpenAiReleasePlan({
   repository,
   tag,
@@ -317,17 +271,14 @@ export function buildOpenAiReleasePlan({
   profileId,
 }) {
   assertPublicListing(listing);
-  if (subject.schemaVersion >= 2 && !["existing-skills-only", "new-remote"].includes(profileId)) {
+  const focus = profileId === "focus";
+  if (
+    subject.schemaVersion >= 2 &&
+    !["existing-skills-only", "new-remote", "focus"].includes(profileId)
+  ) {
     throw new Error("A multi-profile handoff requires an explicit selected profile");
   }
-  const selected =
-    subject.schemaVersion >= 2 && profileId === "existing-skills-only"
-      ? subject.openaiSkillsOnlyProfile
-      : subject.openaiProfile;
-  const selectedArchive =
-    subject.schemaVersion >= 2 && profileId === "existing-skills-only"
-      ? subject.subjects?.openaiSkillsOnly
-      : subject.subjects?.openai;
+  const { selected, selectedArchive } = selectHandoffSubject(subject, profileId);
   const currentVersion = selected?.version ?? subject.pluginVersion;
   const currentName = selected?.pluginId ?? listing.plugin?.name;
   if (listing.plugin?.version !== currentVersion || listing.plugin?.name !== currentName) {
@@ -392,37 +343,63 @@ export function buildOpenAiReleasePlan({
     throw new Error(`published ${assetName} digest does not match release-subject.json`);
   }
   const releaseUrl = release.html_url ?? `https://github.com/${repository}/releases/tag/${tag}`;
-  const body = renderOpenAiSubmissionChecklist(listing, {
-    repository,
-    tag,
-    releaseSha,
-    releaseUrl,
-    openaiAssetUrl: openAi.browser_download_url,
-    openaiAssetName: assetName,
-    openaiSha256: openAiSha256,
-    firstPublicationUrl: `https://github.com/${repository}/blob/${releaseSha}/docs/listing/openai/${listing.canonicalPluginName ?? listing.plugin.name}-first-publication.md#composer-icon-handoff`,
-  });
   return {
     status: "create",
-    reason: previousVersion ? "plugin_version_changed" : "first_automated_plugin_release",
+    reason: handoffReason(focus, previousVersion),
     pluginVersionChanged: true,
     marker,
     title:
       subject.schemaVersion >= 2 ? `${ISSUE_TITLE}: ${listing.plugin.displayName}` : ISSUE_TITLE,
-    body,
+    body: renderHandoffBody(focus, listing, {
+      repository,
+      tag,
+      releaseSha,
+      releaseUrl,
+      openaiAssetUrl: openAi.browser_download_url,
+      openaiAssetName: assetName,
+      openaiSha256: openAiSha256,
+    }),
     pluginVersion: currentVersion,
     releaseUrl,
     assetUrl: openAi.browser_download_url,
   };
 }
 
-function readCurrentContext(options) {
+function focusHandoffListing(releaseSha) {
+  const { name, version, displayName, publisher } = readJsonAtCommit(
+    releaseSha,
+    "plugins/stark-ai-focus.source.json",
+  );
+  return { plugin: { name, version, displayName }, publisher: { legalName: publisher } };
+}
+
+function readHandoffListing(options, releases) {
+  if (options.profileId === "focus") {
+    return { listing: focusHandoffListing(options.releaseSha) };
+  }
   const listingPath = pluginArtifactPaths(process.cwd()).listing;
   const releaseSource = readJsonAtCommit(options.releaseSha, PLUGIN_SOURCE_PATH);
   const listing = listingForOpenAiIdentity(
     readJsonAtCommit(options.releaseSha, listingPath),
     openAiIdentityFromSource(releaseSource, options.profileId),
   );
+  const previous = previousReleaseForIdentity({
+    releases,
+    currentReleaseVersion: options.releaseVersion,
+    pluginId: listing.plugin.name,
+    legacyPluginId: releaseSource.pluginId,
+    readValidatedSubject: (historicalRelease) => {
+      const historicalSha = readTagCommit(options.repository, historicalRelease.tag_name);
+      return validateCurrentSubject(subjectFromRelease(options.repository, historicalRelease), {
+        releaseSha: historicalSha,
+        releaseVersion: historicalRelease.tag_name.slice(1),
+      });
+    },
+  });
+  return { listing, ...previous };
+}
+
+function readCurrentContext(options) {
   const tagCommit = readTagCommit(options.repository, options.tag);
   if (tagCommit !== options.releaseSha) {
     throw new Error(`release tag ${options.tag} does not point to ${options.releaseSha}`);
@@ -446,29 +423,15 @@ function readCurrentContext(options) {
       : subjectFromRelease(options.repository, release),
     options,
   );
-  const { previousRelease, previousSubject } = previousReleaseForIdentity({
-    releases,
-    currentReleaseVersion: options.releaseVersion,
-    pluginId: listing.plugin.name,
-    legacyPluginId: releaseSource.pluginId,
-    readValidatedSubject: (historicalRelease) => {
-      const historicalSha = readTagCommit(options.repository, historicalRelease.tag_name);
-      return validateCurrentSubject(subjectFromRelease(options.repository, historicalRelease), {
-        releaseSha: historicalSha,
-        releaseVersion: historicalRelease.tag_name.slice(1),
-      });
-    },
-  });
+  const handoff = readHandoffListing(options, releases);
   return {
     repository: options.repository,
     tag: options.tag,
     releaseSha: options.releaseSha,
     release,
-    listing,
+    ...handoff,
     subject,
     profileId: options.profileId,
-    previousRelease,
-    previousSubject,
     issues: listAllIssues(options.repository),
   };
 }
