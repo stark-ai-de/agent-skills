@@ -8,7 +8,7 @@ import { MCP_REQUEST_BYTES, MCP_RESPONSE_BYTES, ADS_RESPONSE_BYTES } from "../sr
 import { createNodeServer } from "../src/server.mjs";
 import { countLeases, createTestStore } from "./helpers/database.mjs";
 
-import { fixture } from "./helpers/integration.mjs";
+import { fixture, waitForPendingCampaigns } from "./helpers/integration.mjs";
 import {
   integrationAuthorization,
   assertProtectedResourceDiscovery,
@@ -496,17 +496,7 @@ test(
     try {
       await openResponses(call, [app, second], open);
 
-      const waitForPending = async (remaining = 100) => {
-        if (pending.length >= 6 || remaining === 0) {
-          return;
-        }
-
-        await waitForTimeout(10);
-
-        return waitForPending(remaining - 1);
-      };
-
-      await waitForPending();
+      await waitForPendingCampaigns(pending);
 
       const pendingCount = pending.length;
       const { status } = await call(second);

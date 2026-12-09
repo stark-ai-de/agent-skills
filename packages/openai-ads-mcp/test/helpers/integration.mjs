@@ -1,3 +1,4 @@
+import { setTimeout as waitForTimeout } from "node:timers/promises";
 import { createApplication } from "../../src/http.mjs";
 import { createTestStore } from "./database.mjs";
 import { createMockAdsService } from "./ads-client.mjs";
@@ -29,4 +30,14 @@ export const fixture = async function fixture(
   t.after(() => application.close());
 
   return { application, config, calls, pending, database, fetchImpl };
+};
+
+export const waitForPendingCampaigns = async (pending, remaining = 100) => {
+  if (pending.length >= 6 || remaining === 0) {
+    return;
+  }
+
+  await waitForTimeout(10);
+
+  return waitForPendingCampaigns(pending, remaining - 1);
 };
