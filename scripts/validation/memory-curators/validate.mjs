@@ -433,6 +433,23 @@ const runBackupContract = async function runBackupContract(curator) {
     );
   }
 
+  const checkInvalidDiscoveryRoot = (invalidRootFixture, invalidRoot) => {
+    const invalidRootArgs = curator.backupArgs(invalidRootFixture, []);
+    invalidRootArgs.push(
+      curator.runtime === "claude" ? "--memory-dir" : "--memory-bank",
+      invalidRoot,
+    );
+    const invalidRootResult = runBackup(script, invalidRootArgs);
+
+    if (invalidRootResult.status === 0 || !invalidRootResult.stderr.includes("must")) {
+      fail(`${scriptRelative}: an explicit discovery root with invalid type must fail closed`);
+    }
+
+    if (backupRoots(curator, invalidRootFixture).length !== 0) {
+      fail(`${scriptRelative}: invalid-root rejection must precede backup-root creation`);
+    }
+  };
+
   const checkPreservedSources = (fingerprints, caseName) => {
     for (const [file, fingerprint] of fingerprints) {
       if (!fs.existsSync(file) || sha256(file) !== fingerprint) {
@@ -1906,20 +1923,7 @@ const runBackupContract = async function runBackupContract(curator) {
       const invalidRoot = "/dev/null";
 
       if (fs.existsSync(invalidRoot)) {
-        const invalidRootArgs = curator.backupArgs(invalidRootFixture, []);
-        invalidRootArgs.push(
-          curator.runtime === "claude" ? "--memory-dir" : "--memory-bank",
-          invalidRoot,
-        );
-        const invalidRootResult = runBackup(script, invalidRootArgs);
-
-        if (invalidRootResult.status === 0 || !invalidRootResult.stderr.includes("must")) {
-          fail(`${scriptRelative}: an explicit discovery root with invalid type must fail closed`);
-        }
-
-        if (backupRoots(curator, invalidRootFixture).length !== 0) {
-          fail(`${scriptRelative}: invalid-root rejection must precede backup-root creation`);
-        }
+        checkInvalidDiscoveryRoot(invalidRootFixture, invalidRoot);
       }
     }
 
