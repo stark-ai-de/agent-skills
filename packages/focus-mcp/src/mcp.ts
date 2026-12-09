@@ -11,7 +11,8 @@ import { input, output } from "./schema.js";
 import { READER_RESOURCE_URI } from "./limits.js";
 import { reserveFormatting } from "./rate-budget.js";
 import { pooledFormatMarkdown } from "./worker-pool.js";
-import { createToolHandler, SERVICE_VERSION } from "./tools.js";
+import { createToolHandler } from "./tools.js";
+import { SERVICE_VERSION } from "./build-info.generated.js";
 
 // The SDK exposes each Standard Schema issue to callers. Keep that diagnostic bounded.
 const toolInput = {

@@ -10,6 +10,8 @@ export * from "./input-contract.js";
 
 export * from "./tools.js";
 
+export * from "./build-info.generated.js";
+
 // Load the SDK and its worker pool when a server is requested.
 export const buildMcpServer = async (): Promise<McpServer> => {
   const { buildMcpServer: createServer } = await import("./mcp.js");

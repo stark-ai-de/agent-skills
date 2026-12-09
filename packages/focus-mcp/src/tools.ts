@@ -9,10 +9,6 @@ import type { ReaderErrorResult, ReaderToolOutput } from "./reader-errors.js";
 import type { ReaderResult } from "./reader-options.js";
 import type { Formatter } from "./format.js";
 
-export { FORMATTER_VERSION };
-
-export { SERVICE_VERSION };
-
 const defaultAdmission = new AdmissionController({
   workers: 2,
   maxQueued: 8,

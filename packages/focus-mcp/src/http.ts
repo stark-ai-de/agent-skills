@@ -10,7 +10,7 @@ import { ReaderContractError } from "./reader-errors.js";
 import { reserveFormatting } from "./rate-budget.js";
 import { MAX_HTTP_BYTES } from "./limits.js";
 import { buildMcpServer } from "./mcp.js";
-import { FORMATTER_VERSION, SERVICE_VERSION } from "./tools.js";
+import { FORMATTER_VERSION, SERVICE_VERSION } from "./build-info.generated.js";
 
 const allowedOrigins = new Set(
   (process.env.ALLOWED_ORIGINS ?? "https://chatgpt.com,https://chat.openai.com")
