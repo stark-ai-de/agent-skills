@@ -9,7 +9,7 @@ import { loadActiveSnapshotFacts } from "./contract-snapshots.mjs";
 import { validateMcpSubmission } from "./openai-listing-submission.mjs";
 import { checkListingAssets, checkListingTextLengths } from "./openai-listing-presentation.mjs";
 import { readOpenAiListing } from "./openai-listing.mjs";
-import { PORTAL_GLYPHS } from "./openai-directory-policy.mjs";
+import { checkListingSkills } from "./openai-listing-skills.mjs";
 import { checkListingIdentity, checkPublisher } from "./openai-listing-validation.mjs";
 import { checkYamlSections } from "./openai-listing-yaml.mjs";
 
@@ -151,68 +151,7 @@ export const validateOpenAiListing = function validateOpenAiListing(root) {
     errors.push("listing.availability is not a portal field; omit it");
   }
 
-  const expectedNames = bundle.skills.map((entry) => entry.name);
-
-  const listedNames = Array.isArray(listing.skills)
-    ? listing.skills.map((entry) => entry.name)
-    : [];
-
-  if (JSON.stringify(listedNames) !== JSON.stringify(expectedNames)) {
-    errors.push("listing.skills must match the ordered bundle membership");
-  }
-
-  for (const [index, entry] of bundle.skills.entries()) {
-    const listed = listing.skills?.[index];
-
-    if (!listed || listed.name !== entry.name) {
-      continue;
-    }
-
-    if (
-      !Array.isArray(listed.products) ||
-      listed.products.some((product) => !["CHAT", "CODEX"].includes(product)) ||
-      ![true, false].includes(listed.allowImplicitInvocation)
-    ) {
-      errors.push(`listing.skills.${entry.name} has invalid routing`);
-    }
-
-    if (!PORTAL_GLYPHS.includes(listed.portalGlyph) || listed.portalGlyph === "cursor") {
-      errors.push(
-        `listing.skills.${entry.name} portalGlyph must be a reviewed Apps Management glyph other than cursor`,
-      );
-    }
-
-    errors.push(...validateOpenAiYaml(root, entry));
-
-    try {
-      const metadata = parseYaml(
-        fs.readFileSync(path.join(root, entry.source, "agents", "openai.yaml"), "utf-8"),
-      );
-
-      if (
-        JSON.stringify(metadata.policy?.products) !== JSON.stringify(listed.products) ||
-        metadata.policy?.allow_implicit_invocation !== listed.allowImplicitInvocation
-      ) {
-        errors.push(`listing.skills.${entry.name} routing does not match agents/openai.yaml`);
-      }
-    } catch {
-      // The detailed metadata error is emitted by validateOpenAiYaml.
-    }
-
-    const combinedIdentity = `${bundle.distributions.openaiPlugin}:${entry.name}`;
-
-    if (combinedIdentity.length > 64) {
-      errors.push(`combined OpenAI identity exceeds 64 characters: ${combinedIdentity}`);
-    }
-  }
-
-  const portalGlyphs = Array.isArray(listing.skills)
-    ? listing.skills.map((skill) => skill.portalGlyph).filter(Boolean)
-    : [];
-
-  if (new Set(portalGlyphs).size !== portalGlyphs.length) {
-    errors.push("listing.skills portalGlyph values must be unique");
-  }
+  checkListingSkills({ root, listing, bundle, validateOpenAiYaml }, errors);
 
   const serialized = JSON.stringify(listing);
 
