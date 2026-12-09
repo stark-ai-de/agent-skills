@@ -225,6 +225,22 @@ const ascendToBackupRoot = function ascendToBackupRoot(directoryStack, backup) {
   }
 };
 
+const overwriteBackupBytes = (descriptor, size) => {
+  const zeroes = Buffer.alloc(64 * 1024);
+  let position = 0;
+
+  while (position < size) {
+    const length = Math.min(zeroes.length, size - position);
+    const written = fs.writeSync(descriptor, zeroes, 0, length, position);
+
+    if (written === 0) {
+      throw new Error("scrub made no write progress");
+    }
+
+    position += written;
+  }
+};
+
 const scrubTaskOwnedFiles = function scrubTaskOwnedFiles(taskOwnedFiles) {
   const ownedIdentities = new Set(
     [...taskOwnedFiles.values()].map((observation) => observation.identity),
@@ -291,19 +307,7 @@ const scrubTaskOwnedFiles = function scrubTaskOwnedFiles(taskOwnedFiles) {
           throw new Error("scrub leaf identity changed");
         }
 
-        const zeroes = Buffer.alloc(64 * 1024);
-        let position = 0;
-
-        while (position < Number(opened.size)) {
-          const length = Math.min(zeroes.length, Number(opened.size) - position);
-          const written = fs.writeSync(descriptor, zeroes, 0, length, position);
-
-          if (written === 0) {
-            throw new Error("scrub made no write progress");
-          }
-
-          position += written;
-        }
+        overwriteBackupBytes(descriptor, Number(opened.size));
 
         fs.fsyncSync(descriptor);
         fs.ftruncateSync(descriptor, 0);
