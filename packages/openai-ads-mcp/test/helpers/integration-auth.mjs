@@ -77,3 +77,18 @@ export const connect = async function connect(app, key, write = true) {
 
   return { ...(await exchanged.json()), cookie };
 };
+
+export const assertProtectedResourceDiscovery = async (app, calls) => {
+  const anonymous = await app.handle(new Request(`${origin}/mcp`, { method: "POST" }));
+  assert.equal(anonymous.status, 401);
+  assert.match(anonymous.headers.get("www-authenticate"), /oauth-protected-resource\/mcp/u);
+
+  const discoveryResponse = await app.handle(
+    new Request(`${origin}/.well-known/oauth-protected-resource/mcp`),
+  );
+
+  const discovery = await discoveryResponse.json();
+
+  assert.equal(discovery.resource, `${origin}/mcp`);
+  assert.equal(calls.length, 0);
+};

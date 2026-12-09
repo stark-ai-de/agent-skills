@@ -11,6 +11,7 @@ import { countLeases, createTestStore } from "./helpers/database.mjs";
 import { fixture } from "./helpers/integration.mjs";
 import {
   integrationAuthorization,
+  assertProtectedResourceDiscovery,
   fields,
   postForm,
   connect,
@@ -29,18 +30,7 @@ const { origin, redirectUri, verifier } = integrationAuthorization;
 
 test("real OAuth-to-MCP path discovers tools, reads the connected account and enforces read-only scope", async (t) => {
   const { application: app, calls } = await fixture(t);
-  const anonymous = await app.handle(new Request(`${origin}/mcp`, { method: "POST" }));
-  assert.equal(anonymous.status, 401);
-  assert.match(anonymous.headers.get("www-authenticate"), /oauth-protected-resource\/mcp/u);
-
-  const discoveryResponse = await app.handle(
-    new Request(`${origin}/.well-known/oauth-protected-resource/mcp`),
-  );
-
-  const discovery = await discoveryResponse.json();
-
-  assert.equal(discovery.resource, `${origin}/mcp`);
-  assert.equal(calls.length, 0);
+  await assertProtectedResourceDiscovery(app, calls);
   const session = await connect(app, "synthetic-advertiser-key-a", false);
 
   await assertAdsToolDiscovery(app, session.access_token);
