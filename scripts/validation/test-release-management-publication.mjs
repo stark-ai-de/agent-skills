@@ -167,11 +167,11 @@ assert.match(
   /selectPostReleaseEvidenceRun\(evidenceRuns, tag, \{ requireSuccess: true \}\)/u,
 );
 
-assert.match(managerScript, /JSON\.stringify\(assetNames\) !== JSON\.stringify\(required\)/u);
+assert.match(read("scripts/release/release-handoff-archives.mjs"), /JSON\.stringify\(assetNames\) !== JSON\.stringify\(required\)/u);
 
-assert.match(managerScript, /tagIdentity\.annotated !== true/u);
+assert.match(read("scripts/release/release-handoff-archives.mjs"), /tagIdentity\.annotated === true/u);
 
-assert.match(managerScript, /subject\?\.sourceRevision\?\.commit !== tagIdentity\.commit/u);
+assert.match(read("scripts/release/release-handoff-archives.mjs"), /subject\?\.sourceRevision\?\.commit === tagIdentity\.commit/u);
 
 assert.match(read("scripts/release/release-setup-check.mjs"), /\.github\/workflows\/publish-release\.yml/u);
 

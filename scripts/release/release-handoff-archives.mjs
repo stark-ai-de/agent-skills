@@ -85,3 +85,33 @@ export const handoffArchiveLines = ({ repository, tag, subject, releaseAssets, r
 
   return handoffLines;
 };
+
+const matchesReleaseSubject = (subject, tagIdentity, tag) =>
+  tagIdentity.annotated === true &&
+  subject?.sourceRevision?.commit === tagIdentity.commit &&
+  subject?.sourceRevision?.state === "clean" &&
+  subject?.releaseVersion === tag.slice(1) &&
+  subject?.status === "pass";
+
+export const verifyHandoffRelease = ({
+  release,
+  tag,
+  stateChangedAt,
+  assetNames,
+  required,
+  tagIdentity,
+  subject,
+}) => {
+  if (
+    release.tag_name !== tag ||
+    release.draft !== false ||
+    release.prerelease !== false ||
+    !stateChangedAt ||
+    JSON.stringify(assetNames) !== JSON.stringify(required) ||
+    !matchesReleaseSubject(subject, tagIdentity, tag)
+  ) {
+    throw new Error(
+      `${tag} is not an annotated, revision-bound latest release with its exact direct assets`,
+    );
+  }
+};

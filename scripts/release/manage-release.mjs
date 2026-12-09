@@ -6,7 +6,7 @@ import {
   validateTag,
 } from "../lib/release-cli-arguments.mjs";
 import { spawnSync } from "node:child_process";
-import { handoffArchiveLines } from "./release-handoff-archives.mjs";
+import { handoffArchiveLines, verifyHandoffRelease } from "./release-handoff-archives.mjs";
 import fs from "node:fs";
 import { setupCheck } from "./release-setup-check.mjs";
 import path from "node:path";
@@ -300,22 +300,15 @@ const openAiHandoff = function openAiHandoff(repository, tag) {
     ? releaseSubjectAsset(repository, subjectAsset, commandResult)
     : null;
 
-  if (
-    release.tag_name !== tag ||
-    release.draft !== false ||
-    release.prerelease !== false ||
-    !stateChangedAt ||
-    JSON.stringify(assetNames) !== JSON.stringify(required) ||
-    tagIdentity.annotated !== true ||
-    subject?.sourceRevision?.commit !== tagIdentity.commit ||
-    subject?.sourceRevision?.state !== "clean" ||
-    subject?.releaseVersion !== tag.slice(1) ||
-    subject?.status !== "pass"
-  ) {
-    throw new Error(
-      `${tag} is not an annotated, revision-bound latest release with its exact direct assets`,
-    );
-  }
+  verifyHandoffRelease({
+    release,
+    tag,
+    stateChangedAt,
+    assetNames,
+    required,
+    tagIdentity,
+    subject,
+  });
 
   const evidenceRuns = ghJson([
     "run",
