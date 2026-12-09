@@ -1,4 +1,4 @@
-import { projectReadiness, unadoptedStatus } from "./collection-status.mjs";
+import { discoverProjectRemotes, projectReadiness, unadoptedStatus } from "./collection-status.mjs";
 import { readBookmarkInventory } from "./bookmark-reads.mjs";
 import { validateLists } from "./bookmark-memberships.mjs";
 import path from "node:path";
@@ -8,7 +8,7 @@ import { object, string, requireThat, KnowledgeError, inside } from "./knowledge
 import { readPrivate, readJson, writeJson } from "./state.mjs";
 import { loadPolicy, defaultConfig } from "./collection-policy.mjs";
 import { loadStore, locations, lock } from "./collection-store.mjs";
-import { snapshot, git } from "./git.mjs";
+import { snapshot } from "./git.mjs";
 import { validateSnapshot } from "./snapshot-validation.mjs";
 import { connect } from "./karakeep.mjs";
 import { normalizeItem } from "./intent-item.mjs";
@@ -386,23 +386,7 @@ export const check = async function check({ repo, config = defaultConfig() }) {
     "config",
     "Unsupported installation descriptor.",
   );
-  const rootResult = await git(repo, ["rev-parse", "--show-toplevel"]);
-  const root = rootResult.trim();
-  const remoteNames = await git(root, ["remote"]);
-
-  // Policies accept these names; other remotes cannot be selected by a policy.
-  const selectableRemotes = remoteNames.trim().split("\n").filter((name) =>
-    /^[a-zA-Z0-9_-]+$/u.test(name)
-  );
-
-  const remoteEntries = await Promise.all(selectableRemotes.map(async (name) => {
-    const remoteUrl = await git(root, ["remote", "get-url", name]);
-
-    return [name, remoteUrl.trim()];
-  }));
-
-  const remotes = new Map(remoteEntries);
-  const remoteUrls = new Set(remotes.values());
+  const { root, remotes, remoteUrls } = await discoverProjectRemotes(repo);
 
   const matches = await Array.fromAsync(descriptor.projects, async (entry) => {
     object(entry, ["remote", "policy"]);

@@ -1,5 +1,5 @@
 import { hash } from "./content-identity.mjs";
-import { localFingerprints } from "./git.mjs";
+import { git, localFingerprints } from "./git.mjs";
 import { requireThat } from "./knowledge-input.mjs";
 import os from "node:os";
 import { loadPolicy } from "./collection-policy.mjs";
@@ -134,4 +134,25 @@ export const projectReadiness = async (root, p, policyFile) => {
     writer: os.hostname() === p.writerHost,
     reason: "Local readiness only; canonical freshness is verified by inspect.",
   };
+};
+
+export const discoverProjectRemotes = async (repo) => {
+  const rootResult = await git(repo, ["rev-parse", "--show-toplevel"]);
+  const root = rootResult.trim();
+  const remoteNames = await git(root, ["remote"]);
+
+  // Policies accept these names; other remotes cannot be selected by a policy.
+  const selectableRemotes = remoteNames.trim().split("\n").filter((name) =>
+    /^[a-zA-Z0-9_-]+$/u.test(name)
+  );
+
+  const remoteEntries = await Promise.all(selectableRemotes.map(async (name) => {
+    const remoteUrl = await git(root, ["remote", "get-url", name]);
+
+    return [name, remoteUrl.trim()];
+  }));
+
+  const remotes = new Map(remoteEntries);
+
+  return { root, remotes, remoteUrls: new Set(remotes.values()) };
 };
