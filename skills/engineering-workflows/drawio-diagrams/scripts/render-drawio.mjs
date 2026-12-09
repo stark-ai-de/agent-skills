@@ -217,6 +217,58 @@ export const findDrawio = function findDrawio(options = {}) {
   return options.details ? { selected, candidates } : selected?.command || null;
 };
 
+const renderStagedArtifacts = ({ drawio, pageArgs, childInput, childStagedPng, childStagedSvg, stagedPng, stagedSvg, inheritedDirectories, verifyBindings }) => {
+  let pngIdentity;
+  let svgIdentity;
+
+  const pngResult = runDrawio(
+    drawio,
+    ["-x", "-f", "png", "-s", "2", "-b", "10", ...pageArgs, "-o", childStagedPng, childInput],
+    inheritedDirectories,
+  );
+
+  verifyBindings();
+
+  try {
+    pngIdentity = validatePng(stagedPng);
+  } catch (error) {
+    throw withCommandOutput(error, pngResult);
+  }
+
+  verifyBindings();
+
+  const svgResult = runDrawio(
+    drawio,
+    [
+      "-x",
+      "-f",
+      "svg",
+      "--svg-theme",
+      "dark",
+      "-e",
+      "-b",
+      "10",
+      ...pageArgs,
+      "-o",
+      childStagedSvg,
+      childInput,
+    ],
+    inheritedDirectories,
+  );
+
+  verifyBindings();
+
+  try {
+    svgIdentity = validateSvg(stagedSvg);
+  } catch (error) {
+    throw withCommandOutput(error, svgResult);
+  }
+
+  verifyBindings();
+
+  return { pngIdentity, svgIdentity };
+};
+
 const main = function main() {
   let args;
 
@@ -258,8 +310,6 @@ const main = function main() {
   let stagingBinding;
   let preserveStagingDirectory = true;
   let cleanupAttempted = false;
-  let pngIdentity;
-  let svgIdentity;
 
   try {
     parentBinding = openRenderDirectoryBinding(path.dirname(inputPath));
@@ -292,50 +342,17 @@ const main = function main() {
 
     verifyBindings();
 
-    const pngResult = runDrawio(
+    const { pngIdentity, svgIdentity } = renderStagedArtifacts({
       drawio,
-      ["-x", "-f", "png", "-s", "2", "-b", "10", ...pageArgs, "-o", childStagedPng, childInput],
+      pageArgs,
+      childInput,
+      childStagedPng,
+      childStagedSvg,
+      stagedPng,
+      stagedSvg,
       inheritedDirectories,
-    );
-
-    verifyBindings();
-
-    try {
-      pngIdentity = validatePng(stagedPng);
-    } catch (error) {
-      throw withCommandOutput(error, pngResult);
-    }
-
-    verifyBindings();
-
-    const svgResult = runDrawio(
-      drawio,
-      [
-        "-x",
-        "-f",
-        "svg",
-        "--svg-theme",
-        "dark",
-        "-e",
-        "-b",
-        "10",
-        ...pageArgs,
-        "-o",
-        childStagedSvg,
-        childInput,
-      ],
-      inheritedDirectories,
-    );
-
-    verifyBindings();
-
-    try {
-      svgIdentity = validateSvg(stagedSvg);
-    } catch (error) {
-      throw withCommandOutput(error, svgResult);
-    }
-
-    verifyBindings();
+      verifyBindings,
+    });
 
     const committedArtifacts = [
       { staged: stagedPng, destination: anchoredLightPng, expectedIdentity: pngIdentity },
