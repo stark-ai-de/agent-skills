@@ -22,13 +22,33 @@ const validateStderr = function validateStderr(outcome, fail) {
   }
 };
 
-export const validateVisualOutcome = function validateVisualOutcome(outcome, fail) {
+export const validateVisualOutcome = function validateVisualOutcome(smoke, { promptMarker, smokeStarted, fail }) {
+  if (smoke.status !== 0) {
+    fail(
+      `visual rollout read-isolation smoke failed: ${smoke.status}\n${smoke.stdout}\n${smoke.stderr}`,
+    );
+  }
+
+  if (`${smoke.stdout || ""}\n${smoke.stderr || ""}`.includes(promptMarker)) {
+    fail("target rollout prompt leaked into subprocess logs");
+  }
+
+  if (Date.now() - smokeStarted > 5000) {
+    fail("successful visual rollout waited for an inherited helper pipe timeout");
+  }
+
+  const parsed = JSON.parse(smoke.stdout);
+  const { outcome } = parsed;
+
+
   if (outcome.returncode !== 0 || outcome.response.trim() !== "VISUAL_ISOLATION_READY") {
     fail(`visual rollout fake Codex failed: ${JSON.stringify(outcome)}`);
   }
 
   validateStdout(outcome, fail);
   validateStderr(outcome, fail);
+
+  return parsed;
 };
 
 const validateTransport = function validateTransport(parsed, childReport, { promptMarker, fail }) {

@@ -387,95 +387,17 @@ const validateVisualRolloutReadIsolation = async function validateVisualRolloutR
     );
     writeFile(
       fakeCodex,
-      `#!/usr/bin/env python3
-import hashlib
-import json
-import os
-import pathlib
-import subprocess
-import sys
-
-args = sys.argv[1:]
-prompt_bytes = sys.stdin.buffer.read()
-prompt = prompt_bytes.decode("utf-8", errors="strict")
-output_index = args.index("--output-last-message")
-pathlib.Path(args[output_index + 1]).write_text("VISUAL_ISOLATION_READY\\n", encoding="utf-8")
-helper = subprocess.Popen(
-    [sys.executable, "-c", "import signal,time; signal.signal(signal.SIGTERM, lambda *_: None); time.sleep(3600)"],
-)
-pathlib.Path(${JSON.stringify(childPidFile)}).write_text(str(helper.pid), encoding="utf-8")
-pathlib.Path(${JSON.stringify(childReportFile)}).write_text(json.dumps({
-    "args": args,
-    "environment_keys": sorted(os.environ),
-    "stdin_bytes": len(prompt_bytes),
-    "stdin_sha256": hashlib.sha256(prompt_bytes).hexdigest(),
-    "stdin_has_marker": ${JSON.stringify(promptMarker)} in prompt,
-}), encoding="utf-8")
-sys.stdout.buffer.write(b"child-stdout-prefix\\n" + prompt_bytes + b"\\nchild-stdout-suffix\\n")
-sys.stderr.buffer.write(b"child-stderr-prefix\\n" + prompt_bytes + b"\\nchild-stderr-suffix\\n")
-`,
+      fs.readFileSync(new URL("visual-isolation-codex.py", import.meta.url), "utf-8")
+        .replace('"__PID__"', JSON.stringify(childPidFile))
+        .replace('"__REPORT__"', JSON.stringify(childReportFile))
+        .replace('"__PROMPT__"', JSON.stringify(promptMarker)),
     );
     writeFile(fakeDrawio, "#!/bin/sh\nexit 0\n");
     fs.chmodSync(fakeCodex, 0o755);
     fs.chmodSync(fakeDrawio, 0o755);
 
-    const python = `
-import hashlib
-import json
-import os
-import runpy
-from pathlib import Path
-
-module = runpy.run_path(os.environ["ROLLOUT_TEMPLATE"])
-prompt_marker = ${JSON.stringify(promptMarker)}
-unicode_suffix = "Gr\\u00fc\\u00dfe \\U0001f44b"
-artifact_workspace = Path(os.environ["TEST_ROOT"]) / "artifact-workspace"
-artifact_workspace.mkdir()
-(artifact_workspace / "genuine.svg").write_text(
-    '<svg xmlns="http://www.w3.org/2000/svg"><text>safe</text></svg>',
-    encoding="utf-8",
-)
-outside = Path(os.environ["TEST_ROOT"]) / "outside.svg"
-outside.write_text('<svg xmlns="http://www.w3.org/2000/svg"><text>outside</text></svg>', encoding="utf-8")
-(artifact_workspace / "leak.svg").symlink_to(outside)
-
-rollout = module["AgentSkillsRollout"]({
-    "codex_exec_path": os.environ["FAKE_CODEX"],
-    "tool_rollout_for_visual_assertions": True,
-    "require_drawio_cli_for_visual_rollouts": True,
-    "visual_exec_timeout": 10,
-})
-rollout_globals = rollout.run.__globals__
-real_process_io = rollout_globals["BoundedProcessIO"]
-transport = {}
-
-class RecordingProcessIO(real_process_io):
-    def __init__(self, process, prompt, *args, **kwargs):
-        encoded = str(prompt or "").encode("utf-8", errors="replace")
-        transport["stdin_bytes"] = len(encoded)
-        transport["stdin_sha256"] = hashlib.sha256(encoded).hexdigest()
-        super().__init__(process, prompt, *args, **kwargs)
-
-rollout_globals["BoundedProcessIO"] = RecordingProcessIO
-try:
-    outcome = rollout.run(
-        {
-            "id": "visual-isolation-smoke",
-            "skill_name": "missing-test-skill",
-            "prompt": prompt_marker + ":" + unicode_suffix + ":" + ("r" * (140 * 1024)),
-            "fixtures": [],
-            "visual_assertions": ["artifact_exists: *.svg"],
-        },
-        "# Test Skill",
-    )
-finally:
-    rollout_globals["BoundedProcessIO"] = real_process_io
-print(json.dumps({
-    "outcome": outcome,
-    "transport": transport,
-    "artifact_paths": [item["path"] for item in module["collect_artifacts"](artifact_workspace)],
-}))
-`;
+    const python = fs.readFileSync(new URL("visual-isolation-rollout.py", import.meta.url), "utf-8")
+      .replace('"__PROMPT__"', JSON.stringify(promptMarker));
 
     const smokeStarted = Date.now();
 
@@ -497,24 +419,7 @@ print(json.dumps({
       timeout: 30_000,
     });
 
-    if (smoke.status !== 0) {
-      fail(
-        `visual rollout read-isolation smoke failed: ${smoke.status}\n${smoke.stdout}\n${smoke.stderr}`,
-      );
-    }
-
-    if (`${smoke.stdout || ""}\n${smoke.stderr || ""}`.includes(promptMarker)) {
-      fail("target rollout prompt leaked into subprocess logs");
-    }
-
-    if (Date.now() - smokeStarted > 5000) {
-      fail("successful visual rollout waited for an inherited helper pipe timeout");
-    }
-
-    const parsed = JSON.parse(smoke.stdout);
-    const { outcome } = parsed;
-
-    validateVisualOutcome(outcome, fail);
+    const parsed = validateVisualOutcome(smoke, { promptMarker, smokeStarted, fail });
 
     const childReport = JSON.parse(fs.readFileSync(childReportFile, "utf-8"));
     validateVisualChildReport(parsed, childReport, {
