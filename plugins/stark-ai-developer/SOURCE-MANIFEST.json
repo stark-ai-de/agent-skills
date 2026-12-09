@@ -2853,10 +2853,10 @@
       "sha256": "26da765eef799575ae99db278b5901418df2ae00e83fe2b48b796ab961fab3d8"
     },
     {
-      "byteLength": 5412,
+      "byteLength": 5220,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/lib/raster-browser.mjs",
-      "sha256": "5798361c0a322facf51c44b6e0a7c186041b2f00d9dec15f9a959f90edab132b"
+      "sha256": "146faa7ce8c05a633a8964e3429ce1579d1aedb23ebdbe761ba534b0581d950c"
     },
     {
       "byteLength": 7610,
@@ -4239,5 +4239,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "d179ce07e17479e5074b0bdc572a72727af8290acea71886f4451c986936c7b8"
+  "treeHash": "e3f1db2398cf9d47f4e7473868efb53b5bae4cd2bd0cfdbde1a6afa59516db17"
 }

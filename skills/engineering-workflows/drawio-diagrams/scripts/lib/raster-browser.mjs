@@ -20,10 +20,6 @@ export const probeBrowserVersion = function probeBrowserVersion(browser) {
   return CHROMIUM_VERSION.test(`${result.stdout}\n${result.stderr}`);
 };
 
-const isPathCandidate = function isPathCandidate(candidate) {
-  return path.isAbsolute(candidate) || candidate.includes("/") || candidate.includes("\\");
-};
-
 const windowsPath = function windowsPath(file) {
   if (process.platform === "win32") {
     return file;
@@ -67,20 +63,12 @@ const browserPaths = function browserPaths(browser, input, output, profile) {
     : { inputUrl: pathToFileURL(input).href, output, profile };
 };
 
-export const isolatedBrowserProfile = function isolatedBrowserProfile(browser, stagingDirectory) {
-  const windowsBrowser = process.platform === "win32" || /\.exe$/iu.test(browser);
-
-  if (!windowsBrowser || process.platform === "win32") {
-    return fs.mkdtempSync(path.join(stagingDirectory, "browser-profile-"));
-  }
-
-  let windowsTemp = null;
-
+const windowsTempPath = () => {
   for (const powershell of [
     "powershell.exe",
     "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
   ]) {
-    if (isPathCandidate(powershell) && !fs.existsSync(powershell)) {
+    if (path.isAbsolute(powershell) && !fs.existsSync(powershell)) {
       continue;
     }
 
@@ -95,16 +83,21 @@ export const isolatedBrowserProfile = function isolatedBrowserProfile(browser, s
     );
 
     if (!result.error && result.status === 0 && result.stdout?.trim()) {
-      windowsTemp = result.stdout.trim();
-      break;
+      return result.stdout.trim();
     }
   }
 
-  if (!windowsTemp) {
-    throw new Error("Windows browser selected, but its local temp path could not be resolved");
+  throw new Error("Windows browser selected, but its local temp path could not be resolved");
+};
+
+export const isolatedBrowserProfile = function isolatedBrowserProfile(browser, stagingDirectory) {
+  const windowsBrowser = process.platform === "win32" || /\.exe$/iu.test(browser);
+
+  if (!windowsBrowser || process.platform === "win32") {
+    return fs.mkdtempSync(path.join(stagingDirectory, "browser-profile-"));
   }
 
-  const translated = spawnSync("wslpath", ["-u", windowsTemp], {
+  const translated = spawnSync("wslpath", ["-u", windowsTempPath()], {
     encoding: "utf-8",
     timeout: 5000,
   });
