@@ -65,4 +65,20 @@ export const checkPublisher = (root, listing, isMapping, errors) => {
       errors.push("listing.plugin.developerName must match listing.publisher.legalName");
     }
   }
+
+  if ("availability" in listing) {
+    errors.push("listing.availability is not a portal field; omit it");
+  }
+};
+
+export const checkListingPrivacy = (listing, errors) => {
+  const serialized = JSON.stringify(listing);
+
+  if (
+    /(?:\/home\/(?!<)[^/\s]+\/|\/Users\/(?!<)[^/\s]+\/|BEGIN (?:RSA|OPENSSH) PRIVATE KEY|ghp_|(?:^|[^A-Za-z0-9])sk-[A-Za-z0-9])/u.test(
+      serialized,
+    )
+  ) {
+    errors.push("listing contains a private path, credential, or token-like value");
+  }
 };

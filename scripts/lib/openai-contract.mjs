@@ -9,7 +9,7 @@ import { validateMcpSubmission } from "./openai-listing-submission.mjs";
 import { checkListingAssets, checkListingPromptsAndCapabilities, checkListingTextLengths } from "./openai-listing-presentation.mjs";
 import { readOpenAiListing } from "./openai-listing.mjs";
 import { checkListingSkills } from "./openai-listing-skills.mjs";
-import { checkListingIdentity, checkPublisher } from "./openai-listing-validation.mjs";
+import { checkListingIdentity, checkListingPrivacy, checkPublisher } from "./openai-listing-validation.mjs";
 import { checkYamlSections } from "./openai-listing-yaml.mjs";
 
 
@@ -78,6 +78,17 @@ export const validateOpenAiYaml = function validateOpenAiYaml(root, entry, { req
   return errors;
 };
 
+const checkListingCategory = (root, category, errors) => {
+  try {
+    if (!allowedCategories(root).has(category)) {
+      errors.push(`listing.category is unsupported: ${category}`);
+    }
+  } catch (error) {
+    errors.push(error.message);
+  }
+
+};
+
 export const validateOpenAiListing = function validateOpenAiListing(root) {
   const errors = [];
   const bundle = loadValidatedBundle(root);
@@ -101,34 +112,16 @@ export const validateOpenAiListing = function validateOpenAiListing(root) {
   checkListingIdentity({ root, plugin, bundle }, errors);
   checkListingTextLengths(plugin, errors);
 
-  try {
-    if (!allowedCategories(root).has(plugin.category)) {
-      errors.push(`listing.plugin.category is unsupported: ${plugin.category}`);
-    }
-  } catch (error) {
-    errors.push(error.message);
-  }
+  checkListingCategory(root, plugin.category, errors);
 
   checkListingPromptsAndCapabilities(plugin, errors);
   checkListingAssets(root, plugin, { isMapping, contrastRatio }, errors);
 
   checkPublisher(root, listing, isMapping, errors);
 
-  if ("availability" in listing) {
-    errors.push("listing.availability is not a portal field; omit it");
-  }
-
   checkListingSkills({ root, listing, bundle, validateOpenAiYaml }, errors);
 
-  const serialized = JSON.stringify(listing);
-
-  if (
-    /(?:\/home\/(?!<)[^/\s]+\/|\/Users\/(?!<)[^/\s]+\/|BEGIN (?:RSA|OPENSSH) PRIVATE KEY|ghp_|(?:^|[^A-Za-z0-9])sk-[A-Za-z0-9])/u.test(
-      serialized,
-    )
-  ) {
-    errors.push("listing contains a private path, credential, or token-like value");
-  }
+  checkListingPrivacy(listing, errors);
 
   return { bundle, listing, errors: [...new Set(errors)] };
 };
