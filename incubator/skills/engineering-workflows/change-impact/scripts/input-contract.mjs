@@ -6,9 +6,7 @@ export const requireValue = (condition, message) => {
   }
 };
 
-export const isNonnegativeInteger = (value) => Number.isSafeInteger(value) && value >= 0;
-
-const isPrimitiveString = (value) => value !== Object(value) && value === String(value);
+export const isPrimitiveString = (value) => value !== Object(value) && value === String(value);
 
 export const text = (value, label, limit = 4000) => {
   requireValue(

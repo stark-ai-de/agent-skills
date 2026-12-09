@@ -1,8 +1,8 @@
-import { cancelBody, readResponseWithUsage, retryDelay } from "./response-body.mjs";
+import { isNonnegativeInteger, cancelBody, readResponseWithUsage, retryDelay } from "./response-body.mjs";
 import { setTimeout as delay } from "node:timers/promises";
 import { MODEL, requestBody } from "./request-body.mjs";
 import { digest, sensitive, verifyPacket } from "./collect.mjs";
-import { integer, isNonnegativeInteger, requireValue } from "./input-contract.mjs";
+import { integer, isPrimitiveString, requireValue } from "./input-contract.mjs";
 
 const ENDPOINT = "https://api.typesafe.ai/v1/systemone";
 
@@ -267,7 +267,7 @@ const executeRanking = async function executeRanking(packet, options = {}) {
     },
   };
 
-  if (typeof apiKey !== "string" || !apiKey.trim() || /[\r\n]/u.test(apiKey)) {
+  if (!isPrimitiveString(apiKey) || !apiKey.trim() || /[\r\n]/u.test(apiKey)) {
     result.errors.push({ reason: "missing-or-invalid-key" });
 
     return result;

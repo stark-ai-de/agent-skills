@@ -1,3 +1,4 @@
+import { isString } from "./input-shape.mjs";
 import { selectCodeRepository } from "./code-source-selection.mjs";
 import path from "node:path";
 import * as fs from "node:fs/promises";
@@ -33,7 +34,7 @@ export const validateCodeGrant = function validateCodeGrant(p) {
     path.isAbsolute(g.registryFile) &&
       Array.isArray(g.roots) &&
       g.roots.length > 0 &&
-      g.roots.every((x) => typeof x === "string" && path.isAbsolute(x)),
+      g.roots.every((x) => isString(x) && path.isAbsolute(x)),
     "code_policy",
     "Use explicit registry and source roots.",
   );
@@ -43,7 +44,7 @@ export const validateCodeGrant = function validateCodeGrant(p) {
       Array.isArray(patterns) &&
         patterns.length > 0 &&
         patterns.every(
-          (x) => typeof x === "string" && !path.isAbsolute(x) && !x.split("/").includes(".."),
+          (x) => isString(x) && !path.isAbsolute(x) && !x.split("/").includes(".."),
         ),
       "code_policy",
       "Code scope requires bounded relative include and exclude patterns.",
@@ -62,7 +63,7 @@ export const validateCodeGrant = function validateCodeGrant(p) {
 
 // Only repository-location evidence is retained, never URL credentials or query tokens.
 export const sanitizeCodeRemote = function sanitizeCodeRemote(value) {
-  if (typeof value !== "string" || value.length > 4096 || /\s/u.test(value)) {
+  if (!isString(value) || value.length > 4096 || /\s/u.test(value)) {
     return null;
   }
 

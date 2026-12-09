@@ -1,4 +1,6 @@
-import { isNonnegativeInteger, requireValue } from "./input-contract.mjs";
+import { requireValue } from "./input-contract.mjs";
+
+export const isNonnegativeInteger = (value) => Number.isSafeInteger(value) && value >= 0;
 
 export const cancelBody = async function cancelBody(response) {
   try {

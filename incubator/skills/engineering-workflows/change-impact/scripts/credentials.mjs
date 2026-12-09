@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { isPrimitiveString } from "./input-contract.mjs";
 
 const readCredentialFile = function readCredentialFile(env) {
   let fd;
@@ -52,7 +53,7 @@ export const credential = function credential(env = process.env) {
     ({ key } = result);
   }
 
-  if (typeof key !== "string" || !key.trim()) {
+  if (!isPrimitiveString(key) || !key.trim()) {
     return { source, reason: "credential-missing" };
   }
 
