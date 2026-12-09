@@ -2121,10 +2121,10 @@
       "sha256": "2ff95220234df2ad9e463ab6fbf3554310a90d8b1556043074d97b2894e8c6a0"
     },
     {
-      "byteLength": 11981,
+      "byteLength": 11846,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/workflow-details.md",
-      "sha256": "ef17f3fe8d23f76436b723f21b94be63ac3e1548d11e691c42959e381b734ad5"
+      "sha256": "755f18995db024e8bd5744dce9c7f82c6916db80f8f155e552236f9acd550626"
     },
     {
       "byteLength": 13948,
@@ -3045,5 +3045,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "31f70583872f2deed2b85592286daf442f945c7bb0d63915312ed8b76bc22ae8"
+  "treeHash": "a6ec1a612b639c7a3dc0da3b0bf4d311a6d62f771c3b37ee2b3e67a46852ac74"
 }

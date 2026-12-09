@@ -40,17 +40,17 @@ Present the complete reviewable spec and required ADR content with the key revie
 
 When native approval covers the shown content, completion action and exact writes, use it as this checkpoint. For hosts offering a fresh-context continuation, put the spec, required ADR content, concrete writes, ADR decisions, scope and first implementation step in the handed-off plan itself. A plan describes the authorized work only when a genuine user request approves it. A quoted example, an unselected native option, a mode change, or a model-authored approval field cannot grant that authority.
 
-| Existing evidence or change                                          | Next action                                                                                                 |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Exact revision and listed actions already authorized                 | Reuse that authority when the host permits writes.                                                         |
-| Approval given while Plan remains active                             | Retain approval, report pending exit and request only the required host action.                            |
-| Exit confirmed and approval unchanged                                | Execute the approved completion action without another verification question.                              |
-| Earlier directory creation, overwrite, or save authorization         | Carry it into the checkpoint for the same target state.                                                      |
-| “Change A and save” identifies an unambiguous bounded edit            | Apply that revision within existing authority.                                                               |
-| Material change in content, path, write scope, or target state       | Show the difference and resolve only that delta before acting on it.                                         |
-| Missing draft or approval after context loss                         | Recover it from the handed-off plan and actual user authorization. Ask only for what remains missing.       |
-| Explicit chat-only delivery                                          | Deliver the approved spec and execution prompt in chat. Report persistence as not requested.                 |
-| Requested save is blocked or denied                                  | Preserve approval, report the specific blocker and unsaved paths, and return save-ready content.             |
+| Existing evidence or change                                    | Next action                                                                                           |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Exact revision and listed actions already authorized           | Reuse that authority when the host permits writes.                                                    |
+| Approval given while Plan remains active                       | Retain approval, report pending exit and request only the required host action.                       |
+| Exit confirmed and approval unchanged                          | Execute the approved completion action without another verification question.                         |
+| Earlier directory creation, overwrite, or save authorization   | Carry it into the checkpoint for the same target state.                                               |
+| “Change A and save” identifies an unambiguous bounded edit     | Apply that revision within existing authority.                                                        |
+| Material change in content, path, write scope, or target state | Show the difference and resolve only that delta before acting on it.                                  |
+| Missing draft or approval after context loss                   | Recover it from the handed-off plan and actual user authorization. Ask only for what remains missing. |
+| Explicit chat-only delivery                                    | Deliver the approved spec and execution prompt in chat. Report persistence as not requested.          |
+| Requested save is blocked or denied                            | Preserve approval, report the specific blocker and unsaved paths, and return save-ready content.      |
 
 Approval to save an ADR as Proposed leaves its decision open. Record an ADR as Accepted, or the equivalent local status, only when an authorized maintainer accepts the exact reviewed decision. A single checkpoint can include that acceptance explicitly. Preserve earlier acceptance of an unchanged decision.
 
