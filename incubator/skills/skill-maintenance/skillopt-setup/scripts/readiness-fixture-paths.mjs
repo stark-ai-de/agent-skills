@@ -1,7 +1,5 @@
 import path from "node:path";
 
-import { bullets, section } from "./readiness-eval-markdown.mjs";
-
 export const isPrimitiveString = (value) => {
   const boxed = new Object(value);
 
@@ -40,13 +38,6 @@ export const canonicalFixturePath = (value) => {
 };
 
 const sortedUniquePaths = (fixtures) => [...new Set(fixtures)].toSorted();
-
-export const canonicalFixturePaths = (text) => {
-  const fixtures = [...bullets(section(text, "Fixture")), ...bullets(section(text, "Fixtures"))];
-  const canonical = fixtures.map(canonicalFixturePath);
-
-  return canonical.every(Boolean) ? sortedUniquePaths(canonical) : null;
-};
 
 const validFixtureFamily = (value) => {
   const fixtures = value.slice("fixture:".length).split("|");

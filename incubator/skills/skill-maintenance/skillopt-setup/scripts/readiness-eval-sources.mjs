@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { bullets, section, shouldTrigger, visualAssertionBullets } from "./readiness-eval-markdown.mjs";
 import { walk } from "./readiness-file-inputs.mjs";
-import { canonicalFixturePaths } from "./readiness-fixture-paths.mjs";
+import { canonicalFixturePath } from "./readiness-fixture-paths.mjs";
 import { sha256 } from "./readiness-adapter-manifest.mjs";
 
 export const duplicateExpectedIds = function duplicateExpectedIds(items) {
@@ -91,6 +91,13 @@ export const evalCaseCounts = (evalDir) => {
   }
 
   return counts;
+};
+
+const canonicalFixturePaths = (text) => {
+  const fixtures = [...bullets(section(text, "Fixture")), ...bullets(section(text, "Fixtures"))];
+  const canonical = fixtures.map(canonicalFixturePath);
+
+  return canonical.every(Boolean) ? [...new Set(canonical)].toSorted() : null;
 };
 
 export const expectedCases = function expectedCases(root, skillName, expectedTextOnly) {
