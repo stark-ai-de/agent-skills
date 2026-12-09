@@ -100,8 +100,11 @@ export function inspectCodexVisualContract(skill, adapter) {
     [adapter, /silence.*(?:preselected|timeout)/i, "pending input boundary"],
     [adapter, /(?:never|do not).*Plan.*(?:write|persist)/i, "plan no-write boundary"],
     [adapter, /(?:unknown|unverified).*render/i, "render verification boundary"],
-  ])
-    if (!pattern.test(text)) errors.push(message);
+  ]) {
+    if (!pattern.test(text)) {
+      errors.push(message);
+    }
+  }
 
   return errors;
 }
@@ -163,7 +166,10 @@ export function validateInterviewerContracts(root) {
       }
 
       for (const match of text.matchAll(/\[[^\]]*\]\(([^\s)]+\.md)(?:#[^)]*)?\)/g)) {
-        if (/^https?:/.test(match[1])) continue;
+        if (/^https?:/u.test(match[1])) {
+          continue;
+        }
+
         const destination = path.resolve(path.dirname(file), match[1]);
 
         if (!destination.startsWith(`${dir}${path.sep}`) || !fs.existsSync(destination)) {
@@ -190,13 +196,15 @@ export function validateInterviewerContracts(root) {
     const ids = new Set();
 
     for (const scenario of matrix.cases ?? []) {
-      if (!scenario.id || ids.has(scenario.id))
+      if (!scenario.id || ids.has(scenario.id)) {
         errors.push("interviewer scenario IDs must be present and unique");
+      }
       ids.add(scenario.id);
 
       for (const key of ["context", "prompt", "answer_card"]) {
-        if (typeof scenario[key] !== "string" || !scenario[key].trim())
+        if (typeof scenario[key] !== "string" || !scenario[key].trim()) {
           errors.push(`${scenario.id}: missing ${key}`);
+        }
       }
 
       for (const key of ["required", "forbidden"]) {
@@ -211,7 +219,9 @@ export function validateInterviewerContracts(root) {
     }
 
     for (const id of requiredScenarioIds) {
-      if (!ids.has(id)) errors.push(`interviewer scenario inventory missing ${id}`);
+      if (!ids.has(id)) {
+        errors.push(`interviewer scenario inventory missing ${id}`);
+      }
     }
   } catch (error) {
     errors.push(`interviewer scenario inventory invalid: ${error.message}`);
@@ -256,8 +266,10 @@ export function testInterviewerContractChecks() {
     [],
   );
 
-  for (const key of hostOnlyKeys)
+  for (const key of hostOnlyKeys) {
     assert.notDeepEqual(inspectPortableMetadata({ name: "sample", [key]: true }), []);
+  }
+
   console.log(
     "Validated interviewer metadata/template fixtures; scenario inventory is not live behavioral proof.",
   );
