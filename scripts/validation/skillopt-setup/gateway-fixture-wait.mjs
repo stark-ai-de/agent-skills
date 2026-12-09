@@ -107,3 +107,12 @@ export const stopFixtureDescendants = (workspace) => {
 
   return cleanupError;
 };
+
+export const assertFixtureProcessExited = async (pidFile, label, fail) => {
+  await waitForFile(pidFile);
+  const pid = Number(fs.readFileSync(pidFile, "utf-8"));
+
+  if (!Number.isInteger(pid) || !(await waitForProcessExit(pid))) {
+    fail(`${label} ${pid} alive`);
+  }
+};

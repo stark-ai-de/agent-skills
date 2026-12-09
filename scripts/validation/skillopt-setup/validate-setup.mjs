@@ -10,7 +10,6 @@ import { assertNotIncludes, validateNoPrivatePayload, walk } from "./private-pay
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import fs from "node:fs";
-import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 
@@ -18,8 +17,8 @@ import {
   validateGatewayEarlyExitStdinSafety,
   validateGatewaySpawnFailureRedaction,
 } from "./gateway-failure-fixtures.mjs";
-import { requestJson } from "./gateway-fixture-http.mjs";
-import { stopFixtureDescendants, waitForFile, waitForGateway, waitForProcessExit } from "./gateway-fixture-wait.mjs";
+import { requestJson, startAbortProbe, validateGatewayOverrides, validateGatewayRequestLimits } from "./gateway-fixture-http.mjs";
+import { assertFixtureProcessExited, stopFixtureDescendants, waitForFile, waitForGateway, waitForProcessExit } from "./gateway-fixture-wait.mjs";
 import { validateActiveSplitDataFloor } from "./active-split-floor.mjs";
 import {
   validateLocalArtifactAudit,
@@ -168,10 +167,9 @@ const validateCodexJudgeAndReflectorIsolation =
         );
       }
 
-      if (
-        `${smoke.stdout || ""}\n${smoke.stderr || ""}`.includes(promptMarker) ||
-        `${smoke.stdout || ""}\n${smoke.stderr || ""}`.includes(failureMarker)
-      ) {
+      const output = [smoke.stdout, smoke.stderr].join("\n");
+
+      if ([promptMarker, failureMarker].some((marker) => output.includes(marker))) {
         fail("Codex judge/reflector prompt leaked into subprocess logs");
       }
 
@@ -182,12 +180,7 @@ const validateCodexJudgeAndReflectorIsolation =
       await validateCodexAnalysisReport("judge", reportContext);
       await validateCodexAnalysisReport("reflector", reportContext);
 
-      await waitForFile(noReadChildPidFile);
-      const noReadChildPid = Number(fs.readFileSync(noReadChildPidFile, "utf-8"));
-
-      if (!Number.isInteger(noReadChildPid) || !(await waitForProcessExit(noReadChildPid))) {
-        fail(`large no-read stdin timeout left descendant process ${noReadChildPid} alive`);
-      }
+      await assertFixtureProcessExited(noReadChildPidFile, "large no-read stdin timeout left descendant process", fail);
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }
@@ -429,12 +422,7 @@ const validateVisualRolloutReadIsolation = async function validateVisualRolloutR
       fail,
     });
 
-    await waitForFile(childPidFile);
-    const childPid = Number(fs.readFileSync(childPidFile, "utf-8"));
-
-    if (!Number.isInteger(childPid) || !(await waitForProcessExit(childPid))) {
-      fail(`successful visual rollout left descendant process ${childPid} alive`);
-    }
+    await assertFixtureProcessExited(childPidFile, "successful visual rollout left descendant process", fail);
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
@@ -674,49 +662,7 @@ process.stdin.on("end", () => {
 
     validateGatewayInvocation(invocation, fail);
 
-    const deniedWorkspace = await requestJson(port, "POST", "/v1/chat/completions", {
-      payload: {
-        model: "codex",
-        metadata: { codex: { workspace: "shared" } },
-        messages: [{ role: "user", content: "hello" }],
-      },
-      headers: authHeaders,
-    });
-
-    if (deniedWorkspace.status !== 400) {
-      fail(`gateway smoke workspace override expected 400, got ${deniedWorkspace.status}`);
-    }
-
-    const deniedProfile = await requestJson(port, "POST", "/v1/chat/completions", {
-      payload: {
-        model: "codex",
-        metadata: { codex: { profile: "host-profile" } },
-        messages: [{ role: "user", content: "hello" }],
-      },
-      headers: authHeaders,
-    });
-
-    if (
-      deniedProfile.status !== 400 ||
-      deniedProfile.body?.error?.code !== "unsupported_metadata"
-    ) {
-      fail(
-        `gateway smoke profile override expected unsupported_metadata, got ${JSON.stringify(deniedProfile)}`,
-      );
-    }
-
-    const allowedWorkspace = await requestJson(port, "POST", "/v1/chat/completions", {
-      payload: {
-        model: "codex-shared",
-        metadata: { codex: { workspace: "shared" } },
-        messages: [{ role: "user", content: "hello" }],
-      },
-      headers: authHeaders,
-    });
-
-    if (allowedWorkspace.status !== 200) {
-      fail(`gateway smoke allowlisted workspace expected 200, got ${allowedWorkspace.status}`);
-    }
+    await validateGatewayOverrides(port, authHeaders, fail);
 
     const splitJsonUsage = await requestJson(port, "POST", "/v1/chat/completions", {
       payload: {
@@ -754,37 +700,9 @@ process.stdin.on("end", () => {
     }
 
     const successChildPidFile = path.join(workspace, "success-child.pid");
-    await waitForFile(successChildPidFile);
-    const successChildPid = Number(fs.readFileSync(successChildPidFile, "utf-8"));
+    await assertFixtureProcessExited(successChildPidFile, "gateway successful request left descendant process", fail);
 
-    if (!Number.isInteger(successChildPid) || !(await waitForProcessExit(successChildPid))) {
-      fail(`gateway successful request left descendant process ${successChildPid} alive`);
-    }
-
-    const invalidCwd = await requestJson(port, "POST", "/v1/chat/completions", {
-      payload: {
-        model: "codex",
-        metadata: { codex: { cwd_subdir: "missing" } },
-        messages: [{ role: "user", content: "hello" }],
-      },
-      headers: authHeaders,
-    });
-
-    if (invalidCwd.status !== 400) {
-      fail(`gateway smoke cwd_subdir expected 400, got ${invalidCwd.status}`);
-    }
-
-    const tooLarge = await requestJson(port, "POST", "/v1/chat/completions", {
-      payload: JSON.stringify({
-        model: "codex",
-        messages: [{ role: "user", content: "x".repeat(512) }],
-      }),
-      headers: authHeaders,
-    });
-
-    if (tooLarge.status !== 413) {
-      fail(`gateway smoke body limit expected 413, got ${tooLarge.status}`);
-    }
+    await validateGatewayRequestLimits(port, authHeaders, fail);
 
     const timeout = await requestJson(port, "POST", "/v1/chat/completions", {
       payload: {
@@ -802,38 +720,9 @@ process.stdin.on("end", () => {
     }
 
     const timeoutChildPidFile = path.join(workspace, "timeout-child.pid");
-    await waitForFile(timeoutChildPidFile);
-    const timeoutChildPid = Number(fs.readFileSync(timeoutChildPidFile, "utf-8"));
+    await assertFixtureProcessExited(timeoutChildPidFile, "gateway timeout left descendant process", fail);
 
-    if (!Number.isInteger(timeoutChildPid) || !(await waitForProcessExit(timeoutChildPid))) {
-      fail(`gateway timeout left descendant process ${timeoutChildPid} alive`);
-    }
-
-    const abortBody = JSON.stringify({
-      model: "codex",
-      messages: [{ role: "user", content: "SPAWN_CHILD_IGNORE_SIGTERM CLIENT_ABORT" }],
-    });
-
-    const abortRequest = http.request(
-      {
-        host: "127.0.0.1",
-        port,
-        method: "POST",
-        path: "/v1/chat/completions",
-        headers: {
-          ...authHeaders,
-          "content-type": "application/json",
-          "content-length": Buffer.byteLength(abortBody),
-        },
-      },
-      (response) => response.resume(),
-    );
-
-    abortRequest.on("error", () => {
-      // The request is deliberately aborted below.
-    });
-    abortRequest.write(abortBody);
-    abortRequest.end();
+    const abortRequest = startAbortProbe(port, authHeaders);
     const abortChildPidFile = path.join(workspace, "abort-child.pid");
     await waitForFile(abortChildPidFile);
     abortRequest.destroy();
