@@ -393,6 +393,7 @@ const runBackupContract = async function runBackupContract(curator) {
     };
 
     const codexMarkerFiles = {
+      inspectPath: "backup-source-paths.mjs",
       "legacy discovery could not read directory": "backup-source-paths.mjs",
       "fs.constants.O_NONBLOCK": "backup-path-security.mjs",
       "destination collision": "backup-plan.mjs",

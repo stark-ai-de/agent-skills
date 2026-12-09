@@ -1,6 +1,5 @@
 import { findGitWorktreeRoot, rejectBackupRootWithinMemories } from "./backup-root-boundaries.mjs";
 import {
-  inspectPath,
   requireReadableDirectory,
   requireReadableRegularFile,
   walkRegularFiles,
