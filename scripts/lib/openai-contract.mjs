@@ -74,19 +74,23 @@ export function validateOpenAiYaml(root, entry, { requireProducts = true } = {})
   const errors = [];
   const metadataPath = path.join(root, entry.source, "agents", "openai.yaml");
   let metadata;
+
   try {
     metadata = parseYaml(fs.readFileSync(metadataPath, "utf-8"));
   } catch (error) {
     return [`${entry.source}/agents/openai.yaml: ${error.message}`];
   }
+
   if (!isMapping(metadata)) {
     return [`${entry.source}/agents/openai.yaml must be a mapping`];
   }
+
   for (const key of Object.keys(metadata)) {
     if (!["interface", "policy", "dependencies"].includes(key)) {
       errors.push(`${entry.source}/agents/openai.yaml has unsupported key ${key}`);
     }
   }
+
   if (!isMapping(metadata.interface)) {
     errors.push(`${entry.source}/agents/openai.yaml interface must be a mapping`);
   } else {
@@ -95,12 +99,14 @@ export function validateOpenAiYaml(root, entry, { requireProducts = true } = {})
         errors.push(`${entry.source}/agents/openai.yaml interface has unsupported key ${key}`);
       }
     }
+
     if (
       typeof metadata.interface.display_name !== "string" ||
       !metadata.interface.display_name.trim()
     ) {
       errors.push(`${entry.source}/agents/openai.yaml interface.display_name is required`);
     }
+
     if (
       typeof metadata.interface.short_description !== "string" ||
       metadata.interface.short_description.length < 25 ||
@@ -110,6 +116,7 @@ export function validateOpenAiYaml(root, entry, { requireProducts = true } = {})
         `${entry.source}/agents/openai.yaml interface.short_description must be 25-64 characters`,
       );
     }
+
     if (
       typeof metadata.interface.default_prompt !== "string" ||
       !metadata.interface.default_prompt.trim()
@@ -117,6 +124,7 @@ export function validateOpenAiYaml(root, entry, { requireProducts = true } = {})
       errors.push(`${entry.source}/agents/openai.yaml interface.default_prompt is required`);
     }
   }
+
   if (!isMapping(metadata.policy)) {
     errors.push(`${entry.source}/agents/openai.yaml policy must be a mapping`);
   } else {
@@ -125,21 +133,25 @@ export function validateOpenAiYaml(root, entry, { requireProducts = true } = {})
         errors.push(`${entry.source}/agents/openai.yaml policy has unsupported key ${key}`);
       }
     }
+
     if (!validSkillProducts(metadata.policy.products, requireProducts)) {
       errors.push(
         `${entry.source}/agents/openai.yaml policy.products must contain unique CHAT/CODEX values`,
       );
     }
+
     if (typeof metadata.policy.allow_implicit_invocation !== "boolean") {
       errors.push(
         `${entry.source}/agents/openai.yaml policy.allow_implicit_invocation must be boolean`,
       );
     }
   }
+
   if (metadata.dependencies !== undefined) {
     if (!isMapping(metadata.dependencies) || !Array.isArray(metadata.dependencies.tools)) {
       errors.push(`${entry.source}/agents/openai.yaml dependencies.tools must be an array`);
     }
+
     if (isMapping(metadata.dependencies)) {
       for (const key of Object.keys(metadata.dependencies)) {
         if (key !== "tools") {
@@ -148,9 +160,11 @@ export function validateOpenAiYaml(root, entry, { requireProducts = true } = {})
       }
     }
   }
+
   if (JSON.stringify(metadata).includes("Narrow trigger")) {
     errors.push(`${entry.source}/agents/openai.yaml contains unsupported Narrow trigger policy`);
   }
+
   return errors;
 }
 
@@ -161,10 +175,13 @@ function validateMcpSubmission(root, submission, errors) {
 
   if (!isMapping(submission)) {
     errors.push("listing.mcpSubmission must be a mapping");
+
     return;
   }
+
   const review = submission.review;
   const publication = submission.publication;
+
   if (!isMapping(review) || !isMapping(review.test_cases)) {
     errors.push("listing.mcpSubmission.review.test_cases must be a mapping");
   } else {
@@ -174,6 +191,7 @@ function validateMcpSubmission(root, submission, errors) {
         loadActiveSnapshotFacts(root, "openaiSubmission").reviewCaseCounts,
       ),
     );
+
     if (
       typeof review.commerce !== "boolean" ||
       typeof review.commerce_description !== "string" ||
@@ -186,12 +204,16 @@ function validateMcpSubmission(root, submission, errors) {
       errors,
     );
   }
+
   if (!isMapping(publication)) {
     errors.push("listing.mcpSubmission.publication must be a mapping");
+
     return;
   }
+
   if (typeof publication.release_notes !== "string" || !publication.release_notes.trim())
     errors.push("listing.mcpSubmission.publication.release_notes is required");
+
   if (
     "countries" in publication &&
     (!Array.isArray(publication.countries) ||
@@ -200,6 +222,7 @@ function validateMcpSubmission(root, submission, errors) {
       ))
   )
     errors.push("listing.mcpSubmission.publication.countries must contain ISO country codes");
+
   if (
     !isMapping(publication.translations) ||
     !isMapping(publication.translations["de-DE"]) ||
@@ -217,34 +240,44 @@ export function validateOpenAiListing(root) {
   const errors = [];
   const bundle = loadValidatedBundle(root);
   let listing;
+
   try {
     listing = readOpenAiListing(root);
   } catch (error) {
     return { bundle, listing: null, errors: [error.message] };
   }
+
   validateMcpSubmission(root, listing.mcpSubmission, errors);
   const plugin = listing.plugin;
+
   if (!isMapping(plugin)) {
     errors.push("listing.plugin must be a mapping");
+
     return { bundle, listing, errors };
   }
   // The base listing is anchored to listingId below; projections apply the selected OpenAI identity.
+
   let identity;
+
   try {
     identity = pluginIdentity(root);
   } catch (error) {
     errors.push(error.message);
   }
+
   if (identity) {
     if (plugin.version !== identity.version) {
       errors.push("[REL-001] listing.plugin.version must match the release descriptor");
     }
+
     if (typeof plugin.version === "string") {
       validateReadmeListingShield(root, plugin.version, errors);
     }
+
     if (plugin.name !== identity.listingId) {
       errors.push("[REL-001] listing.plugin.name must match the release listingId");
     }
+
     if (
       identity.publicListingStrategy === "single-plugin-six-bundled-skills" &&
       bundle.skills.length !== 6
@@ -252,18 +285,23 @@ export function validateOpenAiListing(root) {
       errors.push("[REL-001] one-listing strategy requires exactly six bundled skills");
     }
   }
+
   if (typeof plugin.displayName !== "string" || plugin.displayName.length > 30) {
     errors.push("listing.plugin.displayName must be at most 30 characters");
   }
+
   if (typeof plugin.shortDescription !== "string" || plugin.shortDescription.length > 30) {
     errors.push("listing.plugin.shortDescription must be at most 30 characters");
   }
+
   if (typeof plugin.longDescription !== "string" || plugin.longDescription.length > 4000) {
     errors.push("listing.plugin.longDescription must be at most 4000 characters");
   }
+
   if (typeof plugin.developerName !== "string" || plugin.developerName.length > 80) {
     errors.push("listing.plugin.developerName must be at most 80 characters");
   }
+
   try {
     if (!allowedCategories(root).has(plugin.category)) {
       errors.push(`listing.plugin.category is unsupported: ${plugin.category}`);
@@ -271,6 +309,7 @@ export function validateOpenAiListing(root) {
   } catch (error) {
     errors.push(error.message);
   }
+
   if (
     !Array.isArray(plugin.capabilities) ||
     plugin.capabilities.length > 20 ||
@@ -282,6 +321,7 @@ export function validateOpenAiListing(root) {
       "listing.plugin.capabilities must contain at most 20 strings of at most 120 characters",
     );
   }
+
   if (
     !Array.isArray(plugin.starterPrompts) ||
     plugin.starterPrompts.length > 3 ||
@@ -298,6 +338,7 @@ export function validateOpenAiListing(root) {
       "listing.plugin.starterPrompts must contain at most three unique one-line prompts of at most 128 characters",
     );
   }
+
   if (typeof plugin.longDescription === "string" && plugin.longDescription.length > 1024) {
     errors.push("listing.plugin.longDescription exceeds the top-level description limit");
   }
@@ -310,33 +351,43 @@ export function validateOpenAiListing(root) {
     const privatePublisherFields = Object.keys(listing.publisher).filter(
       (key) => key !== "legalName",
     );
+
     if (privatePublisherFields.length > 0) {
       errors.push(
         `[PRV-001] listing.publisher contains private fields: ${privatePublisherFields.join(", ")}`,
       );
     }
+
     const authorName = packageAuthorName(readRepoPackage(root));
+
     if (!authorName || listing.publisher.legalName !== authorName) {
       errors.push("listing.publisher.legalName must match package.json author.name");
     }
+
     if (listing.plugin.developerName !== listing.publisher.legalName) {
       errors.push("listing.plugin.developerName must match listing.publisher.legalName");
     }
   }
+
   if ("availability" in listing) {
     errors.push("listing.availability is not a portal field; omit it");
   }
 
   const expectedNames = bundle.skills.map((entry) => entry.name);
+
   const listedNames = Array.isArray(listing.skills)
     ? listing.skills.map((entry) => entry.name)
     : [];
+
   if (JSON.stringify(listedNames) !== JSON.stringify(expectedNames)) {
     errors.push("listing.skills must match the ordered bundle membership");
   }
+
   for (const [index, entry] of bundle.skills.entries()) {
     const listed = listing.skills?.[index];
+
     if (!listed || listed.name !== entry.name) continue;
+
     if (
       !Array.isArray(listed.products) ||
       listed.products.some((product) => !["CHAT", "CODEX"].includes(product)) ||
@@ -344,16 +395,20 @@ export function validateOpenAiListing(root) {
     ) {
       errors.push(`listing.skills.${entry.name} has invalid routing`);
     }
+
     if (!PORTAL_GLYPHS.includes(listed.portalGlyph) || listed.portalGlyph === "cursor") {
       errors.push(
         `listing.skills.${entry.name} portalGlyph must be a reviewed Apps Management glyph other than cursor`,
       );
     }
+
     errors.push(...validateOpenAiYaml(root, entry));
+
     try {
       const metadata = parseYaml(
         fs.readFileSync(path.join(root, entry.source, "agents", "openai.yaml"), "utf-8"),
       );
+
       if (
         JSON.stringify(metadata.policy?.products) !== JSON.stringify(listed.products) ||
         metadata.policy?.allow_implicit_invocation !== listed.allowImplicitInvocation
@@ -363,18 +418,23 @@ export function validateOpenAiListing(root) {
     } catch {
       // The detailed metadata error is emitted by validateOpenAiYaml.
     }
+
     const identity = `${bundle.distributions.openaiPlugin}:${entry.name}`;
+
     if (identity.length > 64)
       errors.push(`combined OpenAI identity exceeds 64 characters: ${identity}`);
   }
+
   const portalGlyphs = Array.isArray(listing.skills)
     ? listing.skills.map((skill) => skill.portalGlyph).filter(Boolean)
     : [];
+
   if (new Set(portalGlyphs).size !== portalGlyphs.length) {
     errors.push("listing.skills portalGlyph values must be unique");
   }
 
   const serialized = JSON.stringify(listing);
+
   if (
     /(?:\/home\/(?!<)[^/\s]+\/|\/Users\/(?!<)[^/\s]+\/|BEGIN (?:RSA|OPENSSH) PRIVATE KEY|ghp_|(?:^|[^A-Za-z0-9])sk-[A-Za-z0-9])/u.test(
       serialized,
@@ -382,6 +442,7 @@ export function validateOpenAiListing(root) {
   ) {
     errors.push("listing contains a private path, credential, or token-like value");
   }
+
   return { bundle, listing, errors: [...new Set(errors)] };
 }
 

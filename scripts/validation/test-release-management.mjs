@@ -728,7 +728,7 @@ try {
   fs.rmSync(invalidBootstrapFixture.root, { recursive: true, force: true });
 }
 
-const appId = 12345;
+const appId = 12_345;
 const appSlug = "release-please-test";
 const botLogin = `${appSlug}[bot]`;
 const releaseCommitSha = "a".repeat(40);
@@ -746,7 +746,7 @@ const releasePullRequest = {
     repo: { full_name: "stark-ai-de/agent-skills" },
   },
   user: {
-    id: 67890,
+    id: 67_890,
     login: botLogin,
     type: "Bot",
     avatar_url: `https://avatars.githubusercontent.com/in/${appId}?v=4`,
@@ -1063,7 +1063,7 @@ const recoveryCandidateSha = advancedMainSha;
 const recoveryControllerSha = "e".repeat(40);
 
 const recoveryValidationRun = {
-  databaseId: 123456,
+  databaseId: 123_456,
   event: "push",
   headBranch: "main",
   headSha: recoveryOriginSha,
@@ -1083,7 +1083,7 @@ const recoveryReleasePullRequest = {
 };
 
 const recoveryPullRequestValidationRun = {
-  databaseId: 123455,
+  databaseId: 123_455,
   event: "pull_request",
   headBranch: recoveryReleasePullRequest.head.ref,
   headSha: recoveryReleasePullRequest.head.sha,
