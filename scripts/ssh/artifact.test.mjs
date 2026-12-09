@@ -100,6 +100,54 @@ test("symlink files and roots are rejected", { skip: process.platform === "win32
   assert.throws(() => validateRuntimeArtifact(linked, pin), /regular directory/u);
 });
 
+const checkDaemonAccess = async (url, state) => {
+  const unauthenticated = await fetch(`${url}/v1/openapi.json`);
+  assert.equal(unauthenticated.status, 401);
+  const viewer = await fetch(url);
+  assert.equal(viewer.status, 200);
+  assert.match(await viewer.text(), /terminal/iu);
+  const token = fs.readFileSync(path.join(state, "agent.token"), "utf-8").trim();
+
+  const registration = await fetch(`${url}/v1/clients`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: "{}",
+  });
+
+  assert.equal(registration.status, 200);
+
+  const {
+    data: { token: clientToken },
+  } = await registration.json();
+
+  const authenticated = await fetch(`${url}/v1/openapi.json`, {
+    headers: { authorization: `Bearer ${clientToken}` },
+  });
+
+  assert.equal(authenticated.status, 200);
+};
+
+const waitForMcpExit = async (mcp, readStderr) => {
+  const exit = Promise.withResolvers();
+
+  const exitTimeout = setTimeout(() => {
+    mcp.kill();
+    exit.reject(new Error("MCP exit timed out"));
+  }, 10_000);
+
+  mcp.once("exit", (code) => {
+    clearTimeout(exitTimeout);
+
+    if (code === 0) {
+      exit.resolve();
+    } else {
+      exit.reject(new Error(`MCP failed: ${readStderr()}`));
+    }
+  });
+  mcp.once("error", exit.reject);
+  await exit.promise;
+};
+
 test("standalone artifact starts authenticated daemon and viewer without producer or Mechas", async (t) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ssh-artifact-standalone-"));
   const runtime = path.join(directory, "isolated-runtime");
@@ -130,30 +178,7 @@ test("standalone artifact starts authenticated daemon and viewer without produce
     }
   });
   const started = JSON.parse(run("start"));
-  const unauthenticated = await fetch(`${started.url}/v1/openapi.json`);
-  assert.equal(unauthenticated.status, 401);
-  const viewer = await fetch(started.url);
-  assert.equal(viewer.status, 200);
-  assert.match(await viewer.text(), /terminal/iu);
-  const token = fs.readFileSync(path.join(state, "agent.token"), "utf-8").trim();
-
-  const registration = await fetch(`${started.url}/v1/clients`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: "{}",
-  });
-
-  assert.equal(registration.status, 200);
-
-  const {
-    data: { token: clientToken },
-  } = await registration.json();
-
-  const authenticated = await fetch(`${started.url}/v1/openapi.json`, {
-    headers: { authorization: `Bearer ${clientToken}` },
-  });
-
-  assert.equal(authenticated.status, 200);
+  await checkDaemonAccess(started.url, state);
 
   const mcp = spawn(process.execPath, [path.join(runtime, "mcp.mjs"), "--state-directory", state], {
     cwd: directory,
@@ -202,24 +227,7 @@ test("standalone artifact starts authenticated daemon and viewer without produce
   receive();
   await initialization.promise;
   mcp.stdin.end();
-  const exit = Promise.withResolvers();
-
-  const exitTimeout = setTimeout(() => {
-    mcp.kill();
-    exit.reject(new Error("MCP exit timed out"));
-  }, 10_000);
-
-  mcp.once("exit", (code) => {
-    clearTimeout(exitTimeout);
-
-    if (code === 0) {
-      exit.resolve();
-    } else {
-      exit.reject(new Error(`MCP failed: ${stderr}`));
-    }
-  });
-  mcp.once("error", exit.reject);
-  await exit.promise;
+  await waitForMcpExit(mcp, () => stderr);
   const { status } = await fetch(started.url);
   assert.deepEqual([/protocolVersion/u.test(stdout), status], [true, 200]);
 });
