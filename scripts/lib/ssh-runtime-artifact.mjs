@@ -1,3 +1,4 @@
+import { ok } from "node:assert/strict";
 import { isReleaseEvidenceString } from "./release-validation-runs.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -119,9 +120,7 @@ export const validateRuntimeArtifact = function validateRuntimeArtifact(director
 
   const root = path.resolve(directory);
 
-  if (!fs.lstatSync(root).isDirectory()) {
-    fail("root must be a regular directory");
-  }
+  ok(fs.lstatSync(root).isDirectory(), "SSH runtime artifact: root must be a regular directory");
 
   const actual = collectArtifactFiles(root);
   const manifest = readArtifactManifest(actual, pin);
@@ -134,9 +133,7 @@ export const validateRuntimeArtifact = function validateRuntimeArtifact(director
     }
   }
 
-  if (required.some((name) => !actual.has(name))) {
-    fail("required runtime file missing");
-  }
+  ok(required.every((name) => actual.has(name)), "SSH runtime artifact: required runtime file missing");
 
   if (
     !actual.get("NOTICE.txt").length ||
@@ -148,9 +145,8 @@ export const validateRuntimeArtifact = function validateRuntimeArtifact(director
   const buildRaw = actual.get("BUILD-MANIFEST.json");
   const build = JSON.parse(buildRaw);
 
-  if (hashBytes(buildRaw) !== manifest.buildManifestSha256 || build.nativeAddons !== false) {
-    fail("build provenance mismatch");
-  }
+  ok(hashBytes(buildRaw) === manifest.buildManifestSha256, "SSH runtime artifact: build provenance mismatch");
+  ok(build.nativeAddons === false, "SSH runtime artifact: build provenance mismatch");
 
   return { manifest, files: actual };
 };
@@ -171,9 +167,7 @@ export const artifactEntry = function artifactEntry(root) {
   for (const component of ARTIFACT_PATH.split("/")) {
     directory = path.join(directory, component);
 
-    if (!fs.lstatSync(directory).isDirectory()) {
-      fail("artifact ancestors must be regular directories");
-    }
+    ok(fs.lstatSync(directory).isDirectory(), "SSH runtime artifact: artifact ancestors must be regular directories");
   }
 
   return { entry, directory };
