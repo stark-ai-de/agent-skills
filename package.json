@@ -56,7 +56,7 @@
   "scripts": {
     "list": "bun --bun scripts/catalog/list-skills.mjs",
     "list:incubator": "bun --bun scripts/catalog/list-skills.mjs --incubator",
-    "validate": "bun exec \"pnpm run validate:quality && pnpm run validate:metadata-mcp && pnpm run validate:ads-mcp && pnpm run validate:ads-plugin && pnpm run validate:ssh && pnpm run validate:skills && pnpm run validate:memory-curators && pnpm run validate:adrs && pnpm run validate:runtime-matrix && pnpm run validate:ownership && pnpm run validate:bundles && pnpm run validate:release-descriptor && pnpm run validate:contract-snapshots && pnpm run validate:traceability && pnpm run validate:openai && pnpm run validate:projections && pnpm run validate:plugin-evals && pnpm run validate:network-endpoints && pnpm run verify:supply-chain && pnpm run validate:architecture-compass && pnpm run validate:product-planning && pnpm run lint:actions && pnpm run validate:scripts && pnpm run validate:release-subject && pnpm run validate:codegraph-ast-grep && pnpm run validate:drawio && pnpm run validate:animated-readme-logo && pnpm run validate:change-impact && pnpm run validate:review-fix-swarm && pnpm run validate:visual-reports && pnpm run validate:site\"",
+    "validate": "bun exec \"pnpm run validate:quality && pnpm run validate:metadata-mcp && pnpm run validate:mcp-hosting && pnpm run validate:ads-mcp && pnpm run validate:ads-plugin && pnpm run validate:ssh && pnpm run validate:skills && pnpm run validate:memory-curators && pnpm run validate:adrs && pnpm run validate:runtime-matrix && pnpm run validate:ownership && pnpm run validate:bundles && pnpm run validate:release-descriptor && pnpm run validate:contract-snapshots && pnpm run validate:traceability && pnpm run validate:openai && pnpm run validate:projections && pnpm run validate:plugin-evals && pnpm run validate:network-endpoints && pnpm run verify:supply-chain && pnpm run validate:architecture-compass && pnpm run validate:product-planning && pnpm run lint:actions && pnpm run validate:scripts && pnpm run validate:release-subject && pnpm run validate:codegraph-ast-grep && pnpm run validate:drawio && pnpm run validate:animated-readme-logo && pnpm run validate:change-impact && pnpm run validate:review-fix-swarm && pnpm run validate:visual-reports && pnpm run validate:site\"",
     "release:prepare": "bun --bun scripts/release/prepare-release.mjs",
     "release:intent": "bun --bun scripts/release/check-release-intent.mjs",
     "release:validate": "bun --bun scripts/release/validate-release.mjs",
@@ -164,8 +164,9 @@
     "quality:lint:types": "node scripts/quality/lint-types.mjs",
     "quality:architecture:site": "depcruise --config .dependency-cruiser.mjs --ts-config site/tsconfig.json --no-ignore-known --no-cache --output-type err site/src",
     "quality:architecture:focus": "depcruise --config .dependency-cruiser.mjs --ts-config packages/focus-mcp/tsconfig.json --no-ignore-known --no-cache --output-type err packages/focus-mcp/src",
-    "quality:architecture:explorer": "depcruise --config .dependency-cruiser.mjs --ts-config packages/focus-explorer/tsconfig.json --no-ignore-known --no-cache --output-type err packages/focus-explorer/src",
-    "sync:skill-runtimes": "bun --bun scripts/plugin/sync-skill-runtimes.mjs"
+    "sync:skill-runtimes": "bun --bun scripts/plugin/sync-skill-runtimes.mjs",
+    "validate:mcp-hosting": "node scripts/validation/mcp-hosting/build.mjs && node --test scripts/validation/mcp-hosting/*.test.mjs",
+    "quality:architecture:explorer": "depcruise --config .dependency-cruiser.mjs --ts-config packages/focus-explorer/tsconfig.json --no-ignore-known --no-cache --output-type err packages/focus-explorer/src"
   },
   "devDependencies": {
     "@lucide/icons": "1.59.0",

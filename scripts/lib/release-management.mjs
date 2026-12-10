@@ -256,7 +256,7 @@ export function releaseRecoverySubjectErrors(origin, candidate) {
         sha256: document.subjects?.openai?.sha256,
         bytes: document.subjects?.openai?.bytes,
       },
-      ...(document.schemaVersion === 2
+      ...(document.schemaVersion >= 2
         ? { openaiSkillsOnly: document.subjects?.openaiSkillsOnly }
         : {}),
       portable: {
@@ -265,11 +265,10 @@ export function releaseRecoverySubjectErrors(origin, candidate) {
         bytes: document.subjects?.portable?.bytes,
       },
     },
+    optionalPlugins: document.optionalPlugins,
     differences: Array.isArray(document.differences) ? [...document.differences] : null,
   });
-  const originComparable = comparable(origin);
-  const candidateComparable = comparable(candidate);
-  if (JSON.stringify(originComparable) !== JSON.stringify(candidateComparable)) {
+  if (JSON.stringify(comparable(origin)) !== JSON.stringify(comparable(candidate))) {
     errors.push("origin and replacement release subjects are not payload-equivalent");
   }
   if (
@@ -278,30 +277,25 @@ export function releaseRecoverySubjectErrors(origin, candidate) {
   ) {
     errors.push("pre-publication recovery subjects must retain the untagged validation marker");
   }
-  const expectedLegacy = {
-    schemaVersion: 1,
-    openaiName: "openai.zip",
-    profileKeys: ["openai", "portable"],
-  };
+  const legacyKeys = ["openai", "portable"];
   const expectedMultiProfile = {
-    schemaVersion: 2,
+    schemaVersion: [2, 3],
     openaiName: "openai-tools.zip",
     profileKeys: ["openai", "openaiSkillsOnly", "portable"],
   };
   const expected = isMultiProfileReleaseTag(`v${origin.releaseVersion}`)
     ? expectedMultiProfile
-    : expectedLegacy;
-  for (const [label, document] of [
-    ["origin", origin],
-    ["replacement", candidate],
-  ]) {
-    if (document.schemaVersion !== expected.schemaVersion) {
+    : { schemaVersion: [1], openaiName: "openai.zip", profileKeys: legacyKeys };
+  for (const [label, document] of Object.entries({ origin, replacement: candidate })) {
+    if (!expected.schemaVersion.includes(document.schemaVersion)) {
       errors.push(`${label} subject schema does not match release tag profile`);
     }
     if (document.subjects?.openai?.name !== expected.openaiName) {
       errors.push(`${label} OpenAI subject name does not match release tag profile`);
     }
-    const keys = Object.keys(document.subjects ?? {}).sort();
+    const keys = Object.keys(document.subjects ?? {})
+      .toSorted()
+      .filter((key) => !Object.hasOwn(document.optionalPlugins ?? {}, key));
     if (JSON.stringify(keys) !== JSON.stringify([...expected.profileKeys].sort())) {
       errors.push(`${label} subject membership does not match release tag profile`);
     }

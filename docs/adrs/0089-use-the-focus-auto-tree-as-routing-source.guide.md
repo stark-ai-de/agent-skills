@@ -1,6 +1,6 @@
-# ADR-0087: Use the Focus Auto tree as routing source
+# ADR-0089: Use the Focus Auto tree as routing source
 
-ID: ADR-0087
+ID: ADR-0089
 Title: Use the Focus Auto tree as routing source
 Status: Accepted
 Date: 2026-12-09
@@ -12,14 +12,14 @@ Applies when: Changing or distributing Focus Auto routing.
 Adoptable: false
 Variant: Guide
 Canonical variant: Long
-Supersedes: ADR-0086
+Supersedes: ADR-0088
 Superseded by: None
 Guide verified: 2026-12-09
 Gist: One Focus-owned Auto tree drives the Explorer and the distributed skill instructions.
 
-Variants: [Short](0087-use-the-focus-auto-tree-as-routing-source.short.md) · [Long, canonical](0087-use-the-focus-auto-tree-as-routing-source.long.md) · **Guide**
+Variants: [Short](0089-use-the-focus-auto-tree-as-routing-source.short.md) · [Long, canonical](0089-use-the-focus-auto-tree-as-routing-source.long.md) · **Guide**
 
-This guide is non-normative. [Long](0087-use-the-focus-auto-tree-as-routing-source.long.md) is authoritative.
+This guide is non-normative. [Long](0089-use-the-focus-auto-tree-as-routing-source.long.md) is authoritative.
 
 ## How to apply
 

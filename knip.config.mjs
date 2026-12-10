@@ -7,17 +7,23 @@ export default {
   workspaces: {
     ".": {
       entry: [
+        // Vercel loads each declared product route independently.
+        "api/**/*.{ts,mjs}",
+        // Vercel invokes this command from the root vercel.json.
+        "scripts/build-mcp-hosting.mjs",
         // Direct CLI entrypoints launched by publishing workflows or qualification scripts.
         "scripts/catalog/validate-skills.mjs",
         "scripts/focus-profiles/build.mjs",
         "scripts/plugin/validate-{bundles,network-endpoints,plugin-evals,release-descriptor}.mjs",
-        "scripts/release/{prepare-release-subjects,resolve-release-tag}.mjs",
+        "scripts/release/{prepare-release-subjects,resolve-release-tag,verify-release-subject-attestation}.mjs",
         "scripts/repo/validate-scripts.mjs",
         "scripts/ssh/import-artifact.mjs",
         "scripts/validation/animated-readme-logo/{validate-evals,validate-runtime}.mjs",
         "scripts/validation/architecture-compass/{validate,verify-legacy-reference-source-lock}.mjs",
         "scripts/validation/change-impact/real-repository-witness.mjs",
         "scripts/validation/drawio-diagrams/{validate-fixtures,validate-visual-evals}.mjs",
+        // The membership fixture copies this executable onto its isolated PATH as gh.
+        "scripts/validation/release-membership-gh-fixture.mjs",
         "skill-evals/**/{validate-contract,validate-examples}.mjs",
         "skills/engineering-workflows/visual-reports/{assets/report-runtime.js,assets/graphite-grain/configurator.mjs,tests/browser*.mjs,scripts/lib/generator-entry.mjs}",
         "skills/**/scripts/*.{js,mjs,cjs}",
@@ -31,10 +37,18 @@ export default {
       ignoreDependencies: ["release-please"],
       project: [
         ".github/**/*.{js,mjs,cjs}",
+        "api/**/*.{ts,mjs}",
         "scripts/**/*.{js,mjs,cjs,ts}",
         "{skills,incubator,skill-evals}/**/*.{js,jsx,mjs,cjs,ts,tsx}",
         "*.config.mjs",
       ],
+      // Shared Vercel routes load the same services after their native builds.
+      paths: {
+        "../../packages/focus-mcp/dist/handlers/*": ["./packages/focus-mcp/src/handlers/*"],
+        "../../packages/skill-metadata-mcp/dist/http.mjs": [
+          "./packages/skill-metadata-mcp/src/http.mjs",
+        ],
+      },
     },
     site: { entry: ["scripts/*.mjs"], project: ["src/**/*", "scripts/*.mjs", "*.config.mjs"] },
     "packages/bionic-reading": {
@@ -56,7 +70,10 @@ export default {
       ],
       project: ["{api,src,scripts,test}/**/*.{ts,mjs,css}"],
       // The API shims load the TypeScript service after compilation.
-      paths: { "../dist/http.js": ["./src/http.ts"] },
+      paths: {
+        "../dist/http.js": ["./src/http.ts"],
+        "../dist/handlers/*": ["./src/handlers/*"],
+      },
       // Deployment installs its separately pinned native CLI through install-vercel-cli.sh.
       ignoreBinaries: ["vercel"],
     },

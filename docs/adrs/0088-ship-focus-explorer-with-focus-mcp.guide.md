@@ -1,6 +1,6 @@
-# ADR-0086: Ship Focus Explorer with Focus MCP
+# ADR-0088: Ship Focus Explorer with Focus MCP
 
-ID: ADR-0086
+ID: ADR-0088
 Title: Ship Focus Explorer with Focus MCP
 Status: Superseded
 Date: 2026-12-09
@@ -13,13 +13,13 @@ Adoptable: false
 Variant: Guide
 Canonical variant: Long
 Supersedes: None
-Superseded by: ADR-0087
+Superseded by: ADR-0089
 Guide verified: 2026-12-09
 Gist: An independent static Focus Explorer ships through the Focus MCP project while the skill owns runtime routing.
 
-Variants: [Short](0086-ship-focus-explorer-with-focus-mcp.short.md) · [Long, canonical](0086-ship-focus-explorer-with-focus-mcp.long.md) · **Guide**
+Variants: [Short](0088-ship-focus-explorer-with-focus-mcp.short.md) · [Long, canonical](0088-ship-focus-explorer-with-focus-mcp.long.md) · **Guide**
 
-This guide is non-normative. [Long](0086-ship-focus-explorer-with-focus-mcp.long.md) is authoritative.
+This guide is non-normative. [Long](0088-ship-focus-explorer-with-focus-mcp.long.md) is authoritative.
 
 ## How to apply
 

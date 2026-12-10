@@ -4,7 +4,7 @@ Status: Approved
 
 ## Goal
 
-Use the active Focus Explorer decision tree as the authority for the installed Focus Mode skill. Implement [ADR-0087](../adrs/0087-use-the-focus-auto-tree-as-routing-source.short.md) ([Long, canonical](../adrs/0087-use-the-focus-auto-tree-as-routing-source.long.md) · [Guide](../adrs/0087-use-the-focus-auto-tree-as-routing-source.guide.md)) after the maintainer's plan approval. ADR-0086 described the earlier ownership model. ADR-0083 still governs the reviewed profile dependencies.
+Use the active Focus Explorer decision tree as the authority for the installed Focus Mode skill. Implement [ADR-0089](../adrs/0089-use-the-focus-auto-tree-as-routing-source.short.md) ([Long, canonical](../adrs/0089-use-the-focus-auto-tree-as-routing-source.long.md) · [Guide](../adrs/0089-use-the-focus-auto-tree-as-routing-source.guide.md)) after the maintainer's plan approval. ADR-0088 described the earlier ownership model. ADR-0083 still governs the reviewed profile dependencies.
 
 ## Implementation
 
