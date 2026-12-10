@@ -2829,10 +2829,10 @@
       "sha256": "393736f6c1e9203dd5dcd1373bf84d0594042952f7c12e433017faae98858f26"
     },
     {
-      "byteLength": 5059,
+      "byteLength": 5419,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/lib/embedded-image-data.mjs",
-      "sha256": "315f2941c9515b7028e33c2d681890f26b1de6addaa3ff3e84d54c620fb2197c"
+      "sha256": "c9de94e3cf264f0e637561ffac9d5cffcc4676c9a808cced10397772018153dc"
     },
     {
       "byteLength": 3434,
@@ -2841,10 +2841,10 @@
       "sha256": "ad4bf75afe875e6e5b2e838b3323fce3ef9c96518a6f098b8e5c5351f93da002"
     },
     {
-      "byteLength": 3159,
+      "byteLength": 4039,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/lib/embedded-svg-points.mjs",
-      "sha256": "d0b906a8079f999faf43ca1e7adaa549d0df95c925f6837eacfe792d57dd2cd2"
+      "sha256": "8434f395b9fd91f8e673e743d291c1f48f495d89b152b468b58a74b10dd8b320"
     },
     {
       "byteLength": 3540,
@@ -3081,10 +3081,10 @@
       "sha256": "574b144be1757cf6b0c2e0a13410a3d5983b954ff75bdd84c2756fb407c03f48"
     },
     {
-      "byteLength": 6525,
+      "byteLength": 5691,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/validate-drawio-diagram-rules.mjs",
-      "sha256": "a783434ac8630112d109e96b0b3440e185231beeb7b7dd786557be5e9a14ed2b"
+      "sha256": "15aae912db33654b100b3a9c57c73cbd1fb75a02d110ee96d0e8ae767473ca0a"
     },
     {
       "byteLength": 82242,
@@ -4281,5 +4281,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "c3dbd5cf25fa36852ed41632e7fb2fa2a158534a21f462fb181ec7b24f7d9e9a"
+  "treeHash": "ab2fc4358d040ef27194841c50cbe973f76c97526a80c2deee37e3993b862f1d"
 }

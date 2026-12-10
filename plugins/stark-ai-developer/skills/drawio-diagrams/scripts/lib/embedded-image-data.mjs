@@ -1,4 +1,4 @@
-import { svgHasBounds, svgPointPairs, svgPointsHaveArea } from "./embedded-svg-points.mjs";
+import { svgPointPairs, svgPointsHaveArea } from "./embedded-svg-points.mjs";
 import { svgLocalName, svgNumber, svgStyle, svgPaintVisible } from "./embedded-svg-paint.mjs";
 import { indexSvgIds, parseSvgTree, svgNodeIsHidden, visitSvgReference } from "./embedded-svg-tree.mjs";
 import { validatePngBuffer } from "./render-png.mjs";
@@ -134,7 +134,25 @@ const svgHasRenderableGraphic = function svgHasRenderableGraphic(root, svgPathGe
   return visit(root);
 };
 
-const svgHasNamespace = ({ xmlns }) => !xmlns || xmlns === "http://www.w3.org/2000/svg";
+const svgHasValidRoot = (attrs) => {
+  const { xmlns } = attrs;
+
+  if (![undefined, "", "http://www.w3.org/2000/svg"].includes(xmlns)) {
+    return false;
+  }
+
+  const viewBox = String(attrs.viewBox || attrs.viewbox || "")
+    .trim()
+    .split(/[\s,]+/u)
+    .map(Number);
+
+  return (
+    (viewBox.length === 4 &&
+      viewBox.every(Number.isFinite) &&
+      viewBox.slice(2).every((dimension) => dimension > 0)) ||
+    (svgNumber(attrs.width) > 0 && svgNumber(attrs.height) > 0)
+  );
+};
 
 export const isValidEmbeddedImage = function isValidEmbeddedImage(source, svgPathGeometry) {
   const decoded = decodeEmbeddedImage(source);
@@ -166,5 +184,5 @@ export const isValidEmbeddedImage = function isValidEmbeddedImage(source, svgPat
     return false;
   }
 
-  return svgHasNamespace(root.attrs) && svgHasBounds(root.attrs) && svgHasRenderableGraphic(root, svgPathGeometry);
+  return svgHasValidRoot(root.attrs) && svgHasRenderableGraphic(root, svgPathGeometry);
 };

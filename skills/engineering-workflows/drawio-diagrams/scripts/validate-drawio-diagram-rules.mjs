@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { svgPathEndpoint, svgPathReader } from "./lib/embedded-svg-points.mjs";
+import { svgPathEndpoint, svgPathReader, walkSvgPath } from "./lib/embedded-svg-points.mjs";
 import { checkVertexIcons } from "./lib/diagram-icon-rules.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -9,192 +9,132 @@ import { extractModels } from "./lib/drawio-models.mjs";
 import { parseCells } from "./lib/drawio-cells.mjs";
 import { checkEdge } from "./lib/drawio-segment-clipping.mjs";
 
-const SVG_PATH_ARITY = new Map([
-  ["m", 2],
-  ["l", 2],
-  ["h", 1],
-  ["v", 1],
-  ["c", 6],
-  ["s", 4],
-  ["q", 4],
-  ["t", 2],
-  ["a", 7],
-]);
+const recordFillPoint = (state, candidate) => {
+  if (!state.subpathStart || (candidate[0] === state.subpathStart[0] && candidate[1] === state.subpathStart[1])) {
+    return;
+  }
 
-const SVG_PATH_COMMAND = /^[MmZzLlHhVvCcSsQqTtAa]$/u;
+  if (!state.fillDirection) {
+    state.fillDirection = [...candidate];
+
+    return;
+  }
+
+  const first = [state.fillDirection[0] - state.subpathStart[0], state.fillDirection[1] - state.subpathStart[1]];
+  const next = [candidate[0] - state.subpathStart[0], candidate[1] - state.subpathStart[1]];
+
+  if (first[0] * next[1] !== first[1] * next[0]) {
+    state.fillable = true;
+  }
+};
+
+const recordCurve = (state, numbers, point, differs) => {
+  const points = [point(numbers[0], numbers[1]), point(numbers[2], numbers[3])];
+
+  if (state.command === "c") {
+    points.push(point(numbers[4], numbers[5]));
+  }
+
+  const hasExtent = points.some(differs);
+  state.drewSegment ||= hasExtent;
+  state.drewZeroLengthSegment ||= !hasExtent;
+
+  for (const candidate of points) {
+    recordFillPoint(state, candidate);
+  }
+
+  state.current = points.at(-1);
+};
+
+const recordEndpoint = (state, endpoint, differs) => {
+  if (!endpoint) {
+    return;
+  }
+
+  state.drewSegment ||= differs(endpoint);
+  state.drewZeroLengthSegment ||= !differs(endpoint);
+  recordFillPoint(state, endpoint);
+  state.current = endpoint;
+};
+
+const recordSegment = (state, numbers, groupCount) => {
+  const origin = [...state.current];
+  const relativeCoordinates = state.relative;
+  const point = (x, y) => (relativeCoordinates ? [origin[0] + x, origin[1] + y] : [x, y]);
+  const differs = (candidate) => candidate[0] !== origin[0] || candidate[1] !== origin[1];
+  const endpoint = svgPathEndpoint(state.command, numbers, origin, point);
+
+  if (state.command === "m" && groupCount === 0) {
+    state.current = endpoint;
+    state.subpathStart = [...state.current];
+    state.fillDirection = null;
+
+    return;
+  }
+
+  if (["c", "s", "q"].includes(state.command)) {
+    recordCurve(state.command, numbers, point, differs);
+  }
+
+  if (state.command === "a" && numbers.slice(0, 2).every((radius) => radius > 0) && differs(endpoint)) {
+    state.fillable = true;
+  }
+
+  recordEndpoint(state, endpoint, differs);
+};
 
 const svgPathGeometry = function svgPathGeometry(value) {
   const data = String(value || "").trim();
 
   const reader = svgPathReader(data);
-  let command = null;
-  let relative = false;
-  let sawCommand = false;
-  let drewSegment = false;
-  let drewZeroLengthSegment = false;
-  let fillable = false;
-  let current = [0, 0];
-  let subpathStart = null;
-  let fillDirection = null;
 
-  const recordFillPoint = (candidate) => {
-    if (!subpathStart || (candidate[0] === subpathStart[0] && candidate[1] === subpathStart[1])) {
-      return;
-    }
-
-    if (!fillDirection) {
-      fillDirection = [...candidate];
-
-      return;
-    }
-
-    const first = [fillDirection[0] - subpathStart[0], fillDirection[1] - subpathStart[1]];
-    const next = [candidate[0] - subpathStart[0], candidate[1] - subpathStart[1]];
-
-    if (first[0] * next[1] !== first[1] * next[0]) {
-      fillable = true;
-    }
-  };
-
-  const recordCurve = (curveCommand, numbers, point, differs) => {
-    const points = [point(numbers[0], numbers[1]), point(numbers[2], numbers[3])];
-
-    if (curveCommand === "c") {
-      points.push(point(numbers[4], numbers[5]));
-    }
-
-    const hasExtent = points.some(differs);
-    drewSegment ||= hasExtent;
-    drewZeroLengthSegment ||= !hasExtent;
-
-    for (const candidate of points) {
-      recordFillPoint(candidate);
-    }
-
-    current = points.at(-1);
-  };
-
-  const recordEndpoint = (endpoint, differs) => {
-    if (!endpoint) {
-      return;
-    }
-
-    drewSegment ||= differs(endpoint);
-    drewZeroLengthSegment ||= !differs(endpoint);
-    recordFillPoint(endpoint);
-    current = endpoint;
-  };
-
-  const recordSegment = (numbers, groupCount) => {
-    const origin = [...current];
-    const relativeCoordinates = relative;
-    const point = (x, y) => (relativeCoordinates ? [origin[0] + x, origin[1] + y] : [x, y]);
-    const differs = (candidate) => candidate[0] !== origin[0] || candidate[1] !== origin[1];
-    const endpoint = svgPathEndpoint(command, numbers, origin, point);
-
-    if (command === "m" && groupCount === 0) {
-      current = endpoint;
-      subpathStart = [...current];
-      fillDirection = null;
-
-      return;
-    }
-
-    if (["c", "s", "q"].includes(command)) {
-      recordCurve(command, numbers, point, differs);
-    }
-
-    if (command === "a" && numbers.slice(0, 2).every((radius) => radius > 0) && differs(endpoint)) {
-      fillable = true;
-    }
-
-    recordEndpoint(endpoint, differs);
-  };
-
-  const readSegments = (parameterCount) => {
-    let groupCount = 0;
-
-    while (true) {
-      const numbers = reader.consumeParameters(command, parameterCount, groupCount);
-
-      if (!numbers || (command === "a" && numbers.slice(0, 2).some((number) => number < 0))) {
-        return false;
-      }
-
-      recordSegment(numbers, groupCount);
-      groupCount += 1;
-
-      reader.skipWhitespace();
-
-      if (reader.done()) {
-        return true;
-      }
-
-      if (SVG_PATH_COMMAND.test(reader.peek())) {
-        return true;
-      }
-    }
+  const state = {
+    command: null,
+    relative: false,
+    sawCommand: false,
+    drewSegment: false,
+    drewZeroLengthSegment: false,
+    fillable: false,
+    current: [0, 0],
+    subpathStart: null,
+    fillDirection: null,
   };
 
   const readCommand = () => {
     const raw = reader.peek();
 
-    if (!SVG_PATH_COMMAND.test(raw)) {
-      return command !== null;
+    if (!reader.atCommand()) {
+      return state.command !== null;
     }
 
-    command = raw.toLowerCase();
-    relative = raw === command;
+    state.command = raw.toLowerCase();
+    state.relative = raw === state.command;
 
-    if (!sawCommand && command !== "m") {
+    if (!state.sawCommand && state.command !== "m") {
       return false;
     }
 
-    sawCommand = true;
+    state.sawCommand = true;
     reader.advance();
 
-    if (command === "z") {
+    if (state.command === "z") {
       closeSubpath();
-      command = null;
+      state.command = null;
     }
 
     return true;
   };
 
   const closeSubpath = () => {
-    if (subpathStart) {
-      drewSegment ||= current[0] !== subpathStart[0] || current[1] !== subpathStart[1];
-      current = [...subpathStart];
+    if (state.subpathStart) {
+      state.drewSegment ||= state.current[0] !== state.subpathStart[0] || state.current[1] !== state.subpathStart[1];
+      state.current = [...state.subpathStart];
     }
   };
 
-  const readPath = () => {
-    while (!reader.done()) {
-      reader.skipWhitespace();
+  const valid = walkSvgPath(reader, readCommand, () => state.command, (numbers, count) => recordSegment(state, numbers, count));
 
-      if (reader.done()) {
-        break;
-      }
-
-      if (!readCommand()) {
-        return [false, false, false];
-      }
-
-      if (command === null) {
-        continue;
-      }
-
-      const parameterCount = SVG_PATH_ARITY.get(command);
-
-      if (!parameterCount || !readSegments(parameterCount)) {
-        return [false, false, false];
-      }
-    }
-
-    return [drewSegment, fillable, drewZeroLengthSegment];
-  };
-
-  return readPath();
+  return valid ? [state.drewSegment, state.fillable, state.drewZeroLengthSegment] : [false, false, false];
 };
 
 const USAGE = "Usage: node scripts/validate-drawio-diagram-rules.mjs path/to/file.drawio";

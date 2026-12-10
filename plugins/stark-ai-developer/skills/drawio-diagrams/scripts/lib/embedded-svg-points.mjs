@@ -1,5 +1,3 @@
-import { svgNumber } from "./embedded-svg-paint.mjs";
-
 export const svgPointPairs = function svgPointPairs(value) {
   const numbers = [
     ...String(value || "").matchAll(/[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[Ee][-+]?\d+)?/gu),
@@ -35,20 +33,6 @@ export const svgPointsHaveArea = function svgPointsHaveArea(points) {
   return points
     .slice(1)
     .some((point) => first[0] * (point[1] - origin[1]) !== first[1] * (point[0] - origin[0]));
-};
-
-export const svgHasBounds = (attrs) => {
-  const viewBox = String(attrs.viewBox || attrs.viewbox || "")
-    .trim()
-    .split(/[\s,]+/u)
-    .map(Number);
-
-  return (
-    (viewBox.length === 4 &&
-      viewBox.every(Number.isFinite) &&
-      viewBox.slice(2).every((dimension) => dimension > 0)) ||
-    (svgNumber(attrs.width) > 0 && svgNumber(attrs.height) > 0)
-  );
 };
 
 export const svgPathEndpoint = (command, numbers, origin, point) => {
@@ -134,8 +118,81 @@ export const svgPathReader = (data) => {
     consumeParameters,
     done: () => index >= data.length,
     peek: () => data[index],
+    atCommand: () => SVG_PATH_COMMAND.test(data[index]),
     advance: () => {
       index += 1;
     },
   };
+};
+
+const SVG_PATH_ARITY = new Map([
+  ["m", 2],
+  ["l", 2],
+  ["h", 1],
+  ["v", 1],
+  ["c", 6],
+  ["s", 4],
+  ["q", 4],
+  ["t", 2],
+  ["a", 7],
+]);
+
+const SVG_PATH_COMMAND = /^[MmZzLlHhVvCcSsQqTtAa]$/u;
+
+const readSegments = (reader, command, recordSegment) => {
+  const parameterCount = SVG_PATH_ARITY.get(command);
+
+  if (!parameterCount) {
+    return false;
+  }
+
+  let groupCount = 0;
+
+  while (true) {
+    const numbers = reader.consumeParameters(command, parameterCount, groupCount);
+
+    if (!numbers || (command === "a" && numbers.slice(0, 2).some((number) => number < 0))) {
+      return false;
+    }
+
+    recordSegment(numbers, groupCount);
+    groupCount += 1;
+
+    reader.skipWhitespace();
+
+    if (reader.done()) {
+      return true;
+    }
+
+    if (reader.atCommand()) {
+      return true;
+    }
+  }
+};
+
+
+export const walkSvgPath = (reader, readCommand, currentCommand, recordSegment) => {
+  while (!reader.done()) {
+    reader.skipWhitespace();
+
+    if (reader.done()) {
+      break;
+    }
+
+    if (!readCommand()) {
+      return false;
+    }
+
+    const command = currentCommand();
+
+    if (command === null) {
+      continue;
+    }
+
+    if (!readSegments(reader, command, recordSegment)) {
+      return false;
+    }
+  }
+
+  return true;
 };
