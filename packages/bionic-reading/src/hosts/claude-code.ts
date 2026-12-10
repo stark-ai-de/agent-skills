@@ -1,6 +1,8 @@
 import path from "node:path";
 import { digest, readOptional } from "../install/edits.js";
 import { parseObject, setJsonProperty } from "../install/json.js";
+import { CorruptStateError } from "../install/corrupt-state-error.js";
+import { statePath } from "../install/state-paths.js";
 import type { PreparedInstallation } from "../install/operation-types.js";
 import type { PlanRequest } from "../install/plan-types.js";
 import type { InstallationState, OwnedEffect } from "../install/state-types.js";
@@ -10,9 +12,10 @@ import {
   claudePreview,
   claudeOwnershipConflict,
   conflictingStyle,
+  parsePriorClaudeValue,
   valueDigest,
 } from "./claude-support.js";
-import type { JsonValue } from "./claude-support.js";
+import type { JsonValue } from "../install/json.js";
 
 const STYLE = "stark-bionic-reading";
 
@@ -26,10 +29,7 @@ const readSettings = (
   settingsBefore: Buffer | null,
 ): ClaudeSettings | null => {
   try {
-    // SAFETY: parseObject establishes a strict JSON object before this narrower property view.
-    return (
-      settingsBefore ? parseObject(settingsBefore.toString("utf-8"), false) : {}
-    ) as ClaudeSettings;
+    return settingsBefore ? parseObject(settingsBefore.toString("utf-8"), false) : {};
   } catch (error) {
     const duplicate = error instanceof Error && error.message.startsWith("duplicate-key");
     prepared.publicPlan.conflicts.push({
@@ -55,14 +55,11 @@ const restoreSetting = (
   context: ClaudeContext,
   effect: OwnedEffect,
 ) => {
-  // SAFETY: installation state writes this exact object shape for json-value effects.
-  const prior = effect.beforeValue as { present?: boolean; value?: JsonValue } | undefined;
-
   const after = Buffer.from(
     setJsonProperty(
       context.settingsBefore?.toString("utf-8") ?? "{}",
       "outputStyle",
-      prior?.present ? prior.value : undefined,
+      parsePriorClaudeValue(effect),
     ),
   );
 
@@ -89,7 +86,21 @@ const planUninstall = (
   styleEffect: OwnedEffect | undefined,
 ) => {
   if (settingEffect) {
-    restoreSetting(prepared, context, settingEffect);
+    try {
+      restoreSetting(prepared, context, settingEffect);
+    } catch (error) {
+      if (!(error instanceof CorruptStateError)) {
+        throw error;
+      }
+
+      prepared.publicPlan.conflicts.push({
+        code: "corrupt-state",
+        target: statePath(prepared.request.target),
+        message: error.message,
+      });
+
+      return;
+    }
   }
 
   if (styleEffect && context.styleBefore) {
@@ -112,7 +123,7 @@ const planInstall = (
     `---\nname: ${STYLE}\nkeep-coding-instructions: true\n---\n\n${createFallbackPrompt(optionsFor(request))}\n`,
   );
 
-  if (!context.styleBefore?.equals(styleAfter)) {
+  if (context.styleBefore?.equals(styleAfter) !== true) {
     prepared.execution.push({
       kind: "write-file",
       path: context.stylePath,
@@ -126,7 +137,7 @@ const planInstall = (
     setJsonProperty(context.settingsBefore?.toString("utf-8") ?? "{}", "outputStyle", STYLE),
   );
 
-  if (!context.settingsBefore?.equals(settingsAfter)) {
+  if (context.settingsBefore?.equals(settingsAfter) !== true) {
     prepared.execution.push({
       kind: "write-file",
       path: context.settingsPath,
@@ -207,7 +218,7 @@ export const planClaudeCode = async (
     prepared.publicPlan.conflicts.push({
       code: "style-conflict",
       target: settingsPath,
-      message: `Claude currently selects ${String(settings.outputStyle)}. Replacing it with ${STYLE} requires explicit approval.`,
+      message: `Claude currently selects ${settings.outputStyle}. Replacing it with ${STYLE} requires explicit approval.`,
     });
 
     return prepared;

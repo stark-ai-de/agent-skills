@@ -12,19 +12,23 @@ const shadow = (target: string, message: string): Conflict => ({
   message,
 });
 
-const detectCodex = async (target: Target, state: InstallationState | null) => {
+const detectCodex = async (
+  target: Target,
+  state: InstallationState | null,
+): Promise<Conflict | undefined> => {
   const block = state?.effects.find((effect) => effect.kind === "markdown-block");
 
   if (!block) {
-    return;
+    return undefined;
   }
 
   const override = path.join(target.configRoot, "AGENTS.override.md");
   const content = await readOptional(override);
 
-  const selected = content?.toString("utf-8").trim()
-    ? override
-    : path.join(target.configRoot, "AGENTS.md");
+  const selected =
+    (content?.toString("utf-8").trim() ?? "") === ""
+      ? path.join(target.configRoot, "AGENTS.md")
+      : override;
 
   if (selected !== block.path) {
     return shadow(
@@ -32,9 +36,11 @@ const detectCodex = async (target: Target, state: InstallationState | null) => {
       "Codex now selects a different personal instruction file from the one configured at setup.",
     );
   }
+
+  return undefined;
 };
 
-const detectClaude = async (directory: string) => {
+const detectClaude = async (directory: string): Promise<Conflict | undefined> => {
   const files = ["settings.local.json", "settings.json"].map((name) => path.join(directory, name));
 
   const documents = await Promise.all(
@@ -64,6 +70,8 @@ const detectClaude = async (directory: string) => {
   if (await readOptional(style)) {
     return shadow(style, "A project output style overrides the personal Bionic style.");
   }
+
+  return undefined;
 };
 
 const packageEntry = z.union([
@@ -71,12 +79,12 @@ const packageEntry = z.union([
   z.object({ source: z.string() }).transform((item) => item.source),
 ]);
 
-const detectPi = async (directory: string) => {
+const detectPi = async (directory: string): Promise<Conflict | undefined> => {
   const file = path.join(directory, "settings.json");
   const bytes = await readOptional(file);
 
   if (!bytes) {
-    return;
+    return undefined;
   }
 
   const settings = z
@@ -90,6 +98,8 @@ const detectPi = async (directory: string) => {
   ) {
     return shadow(file, "The project declares its own Bionic Pi package.");
   }
+
+  return undefined;
 };
 
 export const precedenceConflict = async (
@@ -105,7 +115,7 @@ export const precedenceConflict = async (
     const directory = path.resolve(cwd, target.agent === "pi" ? ".pi" : ".claude");
 
     if (directory === target.configRoot) {
-      return;
+      return undefined;
     }
 
     if (target.agent === "pi") {
@@ -122,4 +132,6 @@ export const precedenceConflict = async (
       message: "Applicable host settings could not be read or validated.",
     };
   }
+
+  return undefined;
 };

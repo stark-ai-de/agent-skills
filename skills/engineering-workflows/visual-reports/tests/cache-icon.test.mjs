@@ -6,11 +6,13 @@ import { fileURLToPath } from "node:url";
 
 const script = fileURLToPath(new URL("../scripts/cache_icon.py", import.meta.url));
 const check = `import importlib.util\nspec=importlib.util.spec_from_file_location("cache_icon", ${JSON.stringify(script)})\nm=importlib.util.module_from_spec(spec)\nspec.loader.exec_module(m)\n`;
+
 const python = (body) =>
   execFileSync("python3", ["-B", "-c", check + body], {
-    encoding: "utf8",
+    encoding: "utf-8",
     stdio: ["ignore", "pipe", "ignore"],
   });
+
 const url = (scheme, authority, resource = "/a") =>
   `${scheme}:${"/".repeat(2)}${authority}${resource}`;
 
@@ -19,6 +21,7 @@ test("SVG cache accepts static local fragments and rejects active XML, namespace
   python(
     `m.validate_svg(b'<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g"/></defs><rect fill="url(#g)"/></svg>')`,
   );
+
   for (const payload of [
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:x="urn:svg"><x:script/></svg>`,
     `<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:u\\\\72l(${external})"/></svg>`,
@@ -41,8 +44,10 @@ test("public asset identities and redirects reject credentials before use withou
     url("https", "printer"),
     url("https", "host.invalid"),
   ];
+
   const initial = url("https", "example.com");
   const redirect = url("https", "user:secret@example.com", "/b");
+
   const result = python(`
 import urllib.request
 for url in ${JSON.stringify(urls)}:
@@ -55,6 +60,7 @@ try: m.PublicHttpsRedirectHandler().redirect_request(request, object(), 302, "Fo
 except ValueError as e: assert "secret" not in str(e)
 else: raise AssertionError("credential redirect accepted")
 `);
+
   assert.equal(result, "");
 });
 
@@ -113,11 +119,15 @@ opener=m.build_public_opener()
 assert not any(isinstance(handler, urllib.request.ProxyHandler) and handler.proxies for handler in opener.handlers)
 m.socket.getaddrinfo = original_getaddrinfo
 `);
+
   assert.equal(result, "");
 });
 
-test("cache traversal rejects linked directory components", { skip: process.platform === "win32" }, () => {
-  const result = python(`
+test(
+  "cache traversal rejects linked directory components",
+  { skip: process.platform === "win32" },
+  () => {
+    const result = python(`
 import os, tempfile
 from pathlib import Path
 for linked_index in range(len(m.CACHE_COMPONENTS)):
@@ -141,11 +151,12 @@ for linked_index in range(len(m.CACHE_COMPONENTS)):
    raise AssertionError("linked cache component accepted")
   assert victim.read_text() == "unchanged"
 `);
-  assert.equal(result, "");
-});
 
-test("cache entries use bounded no-follow reads and atomic writes", { skip: process.platform === "win32" }, () => {
-  const result = python(`
+    assert.equal(result, "");
+  },
+);
+
+const cacheEntryOperations = `
 import os, tempfile
 from pathlib import Path
 with tempfile.TemporaryDirectory(prefix="cache-icon-entries-") as temporary:
@@ -196,12 +207,23 @@ with tempfile.TemporaryDirectory(prefix="cache-icon-entries-") as temporary:
   assert oversized.is_dir()
  finally:
   os.close(descriptor)
-`);
-  assert.equal(result, "");
-});
+`;
 
-test("atomic replacement cannot follow a concurrent destination link", { skip: process.platform === "win32" }, () => {
-  const result = python(`
+test(
+  "cache entries use bounded no-follow reads and atomic writes",
+  { skip: process.platform === "win32" },
+  () => {
+    const result = python(cacheEntryOperations);
+
+    assert.equal(result, "");
+  },
+);
+
+test(
+  "atomic replacement cannot follow a concurrent destination link",
+  { skip: process.platform === "win32" },
+  () => {
+    const result = python(`
 import os, tempfile
 from pathlib import Path
 with tempfile.TemporaryDirectory(prefix="cache-icon-race-") as temporary:
@@ -230,5 +252,7 @@ with tempfile.TemporaryDirectory(prefix="cache-icon-race-") as temporary:
   m.os.replace=original_replace
   os.close(descriptor)
 `);
-  assert.equal(result, "");
-});
+
+    assert.equal(result, "");
+  },
+);

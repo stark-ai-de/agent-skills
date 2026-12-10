@@ -1,3 +1,4 @@
+import { walkFiles } from "../lib/source-walk.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -7,21 +8,6 @@ const { values } = parseArgs({ options: { incubator: { type: "boolean" } } });
 const skillsDir = values.incubator
   ? path.join(root, "incubator", "skills")
   : path.join(root, "skills");
-
-function walk(dir) {
-  if (!fs.existsSync(dir)) return [];
-
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  const files = [];
-
-  for (const entry of entries) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...walk(full));
-    if (entry.isFile() && entry.name === "SKILL.md") files.push(full);
-  }
-
-  return files;
-}
 
 function parseFrontmatter(file) {
   const text = fs.readFileSync(file, "utf8");
@@ -44,7 +30,10 @@ function parseFrontmatter(file) {
   return data;
 }
 
-for (const file of walk(skillsDir).sort()) {
+for (const file of walkFiles(
+  skillsDir,
+  (candidate) => path.basename(candidate) === "SKILL.md",
+).sort()) {
   const fm = parseFrontmatter(file);
   const rel = path.relative(root, file);
   console.log(

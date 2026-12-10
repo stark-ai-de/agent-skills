@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { redactGatewayOutput as redact } from "./diagnostic-redaction.mjs";
 import { spawn } from "node:child_process";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
@@ -588,11 +589,16 @@ function readJsonBody(req, limitBytes) {
     req.on("end", () => {
       if (settled) return;
       settled = true;
+      let parsed;
+
       try {
-        resolve(JSON.parse(body || "{}"));
+        parsed = JSON.parse(body || "{}");
       } catch {
         reject(new GatewayError(400, "Request body must be valid JSON", "invalid_json"));
+        return;
       }
+
+      resolve(parsed);
     });
     req.on("aborted", () =>
       failOnce(new GatewayError(499, "Client disconnected", "client_disconnected")),
@@ -1056,18 +1062,6 @@ function buildSafeEnv() {
     if (process.env[key]) env[key] = process.env[key];
   }
   return env;
-}
-
-function redact(text) {
-  const home = process.env.HOME ? path.resolve(process.env.HOME) : "";
-  return String(text || "")
-    .replaceAll(home, "~")
-    .replace(/sk-[A-Za-z0-9_-]{20,}/g, "[redacted-token]")
-    .replace(
-      /\b(?:ghp_|github_pat_|xox[baprs]-|AKIA|ASIA)[A-Za-z0-9_/-]{12,}\b/g,
-      "[redacted-token]",
-    )
-    .replace(/[A-Za-z0-9+/=._-]{48,}/g, "[redacted-long-token]");
 }
 
 function appendLimited(current, chunk, maxBytes) {

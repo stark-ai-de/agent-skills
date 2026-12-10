@@ -1,17 +1,10 @@
-import path from "node:path";
+import { rootArgument } from "../lib/plugin-cli-arguments.mjs";
 import process from "node:process";
 
 import { validateOpenAiListing } from "../lib/openai-contract.mjs";
 
-function parseArgs(argv) {
-  const rootIndex = argv.indexOf("--root");
-  return {
-    root: rootIndex === -1 ? process.cwd() : path.resolve(argv[rootIndex + 1]),
-  };
-}
-
 try {
-  const result = validateOpenAiListing(parseArgs(process.argv.slice(2)).root);
+  const result = validateOpenAiListing(rootArgument(process.argv.slice(2)));
   if (result.errors.length > 0) {
     console.error("OpenAI listing validation errors:");
     for (const error of result.errors) console.error(`- ${error}`);

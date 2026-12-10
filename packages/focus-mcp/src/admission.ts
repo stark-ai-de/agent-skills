@@ -21,7 +21,7 @@ export class AdmissionController {
   }
 
   private async acquire(signal?: AbortSignal) {
-    if (signal?.aborted) {
+    if (signal?.aborted === true) {
       throw cancelled();
     }
 
@@ -36,7 +36,10 @@ export class AdmissionController {
     }
 
     const slot = Promise.withResolvers<undefined>();
-    const granted = () => slot.resolve(undefined);
+
+    const granted = () => {
+      slot.resolve(undefined);
+    };
 
     const fail = (error: ReaderContractError) => {
       if (this.queue.delete(granted)) {
@@ -44,8 +47,14 @@ export class AdmissionController {
       }
     };
 
-    const abort = () => fail(cancelled());
-    const timer = setTimeout(() => fail(timedOut()), this.limits.queueTimeoutMs);
+    const abort = () => {
+      fail(cancelled());
+    };
+
+    const timer = setTimeout(() => {
+      fail(timedOut());
+    }, this.limits.queueTimeoutMs);
+
     this.queue.add(granted);
     signal?.addEventListener("abort", abort, { once: true });
 
@@ -60,7 +69,7 @@ export class AdmissionController {
   private release() {
     const next = this.queue.values().next();
 
-    if (next.done) {
+    if (next.done === true) {
       this.active -= 1;
 
       return;
@@ -85,7 +94,11 @@ export class AdmissionController {
     }
 
     const stopped = Promise.withResolvers<never>();
-    const abort = () => stopped.reject(cancelled());
+
+    const abort = () => {
+      stopped.reject(cancelled());
+    };
+
     const execution = new AbortController();
     const operationSignal = AbortSignal.any([signal, execution.signal]);
 
@@ -98,8 +111,10 @@ export class AdmissionController {
 
     // Keep the worker slot until the actual operation settles, even if its caller times out.
     const work = Promise.resolve()
-      .then(() => task(operationSignal))
-      .finally(() => this.release());
+      .then(async () => await task(operationSignal))
+      .finally(() => {
+        this.release();
+      });
 
     try {
       return await Promise.race([work, stopped.promise]);

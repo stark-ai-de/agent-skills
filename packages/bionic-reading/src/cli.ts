@@ -227,11 +227,11 @@ const cli = {
     command === "setup" || command === "update" || command === "doctor" || command === "uninstall",
 
   routeTarget: async (parsed: Parsed): Promise<number> => {
-    if (!parsed.agent) {
+    if (parsed.agent === undefined || parsed.agent === "") {
       return cli.targetRequired(parsed);
     }
 
-    if (parsed.scope && parsed.scope !== "user") {
+    if (parsed.scope !== undefined && parsed.scope !== "" && parsed.scope !== "user") {
       return cli.unsupportedScope(parsed, parsed.agent);
     }
 

@@ -1,4 +1,4 @@
-export const LEGACY_RELEASE_ZIP_ASSET_NAMES = Object.freeze(["openai.zip", "portable.zip"]);
+const LEGACY_RELEASE_ZIP_ASSET_NAMES = Object.freeze(["openai.zip", "portable.zip"]);
 export const RELEASE_ZIP_ASSET_NAMES = Object.freeze([
   "openai-skills-only.zip",
   "openai-tools.zip",

@@ -1,3 +1,4 @@
+import { interruptedCreate, resumeWithoutWrites } from "./recovery-fixtures.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
@@ -261,6 +262,16 @@ const report = (contentFile, id = "session-one") => ({
   contentFile,
   references: [],
 });
+
+const assertReadOnlyReady = async (f, config) => {
+  const result = await check({ repo: f.root, config });
+
+  assert.equal(result.status, "ready");
+  assert.equal(result.connection, "ready");
+  assert.equal(result.sync, "not_enabled");
+  assert.equal(f.writes.length, 0);
+};
+
 test("literal secrets match shell-literal parsing without executing substitutions", () => {
   assert.equal(literal("'literal $(never-run)' # comment"), "literal $(never-run)");
   assert.equal(literal('"a\\$b"'), "a\\$b");
@@ -335,12 +346,8 @@ test("changed input, tampered plan, wrong account and read-only key never silent
   assert.equal(f.objects.size, 0);
 });
 test("uncertain create resumes by its persisted identity without a duplicate", async (t) => {
-  const f = await fixture(t),
-    file = await f.text(),
-    r = await f.prepare([report(file)]);
-  f.lose();
-  await assert.rejects(r.apply(), (e) => e.code === "unreachable");
-  assert.equal(f.objects.size, 1);
+  const f = await fixture(t);
+  const { file, r } = await interruptedCreate(f, report);
   const result = await resume({ operation: r.planned.operation, policy: f.policyFile });
   assert.equal(result.status, "complete");
   assert.equal(f.objects.size, 1);
@@ -523,11 +530,7 @@ test("unadopted startup reports available reads and disabled sync without enroll
   await exec("git", ["init", f.root]);
   const descriptor = path.join(f.root, "config.json");
   await writeJson(descriptor, { schemaVersion: 1, projects: [], collectionPolicy: f.policyFile });
-  const result = await check({ repo: f.root, config: descriptor });
-  assert.equal(result.status, "ready");
-  assert.equal(result.connection, "ready");
-  assert.equal(result.sync, "not_enabled");
-  assert.equal(f.writes.length, 0);
+  await assertReadOnlyReady(f, descriptor);
 });
 
 test("a missing project remote still allows the configured collection read check", async (t) => {
@@ -552,11 +555,7 @@ test("a missing project remote still allows the configured collection read check
     projects: [{ remote: "https://example.test/project.git", policy: projectFile }],
     collectionPolicy: f.policyFile,
   });
-  const result = await check({ repo: f.root, config });
-  assert.equal(result.status, "ready");
-  assert.equal(result.connection, "ready");
-  assert.equal(result.sync, "not_enabled");
-  assert.equal(f.writes.length, 0);
+  await assertReadOnlyReady(f, config);
 });
 
 test("an unconfigured or unreachable collection is not reported as read ready", async (t) => {
@@ -622,17 +621,10 @@ test("a saved URL alone cannot be claimed as a verified source reference", async
 });
 
 test("uncertain creation can be reconciled after semantic input changes without replaying old content", async (t) => {
-  const f = await fixture(t),
-    file = await f.text(),
-    r = await f.prepare([report(file)]);
-  f.lose();
-  await assert.rejects(r.apply(), (e) => e.code === "unreachable");
-  assert.equal(f.objects.size, 1);
+  const f = await fixture(t);
+  const { file, r } = await interruptedCreate(f, report);
   await f.text(file, "Updated factual work after the interruption.");
-  const before = f.writes.length,
-    result = await resume({ policy: f.policyFile, operation: r.planned.operation });
-  assert.equal(result.status, "pending");
-  assert.equal(f.writes.length, before);
+  const result = await resumeWithoutWrites(f, r.planned.operation);
   assert.equal(Object.values(result.results)[0].status, "reconciled");
   const current = await f.prepare([report(file)]);
   assert.equal(current.planned.operations[0].status, "update");
@@ -672,10 +664,7 @@ test("recovery never adopts a known reused bookmark from an operation marker", a
   const changed = await readJson(r.intentFile);
   changed.items[0].title = "Changed after interruption";
   await writeJson(r.intentFile, changed);
-  const before = f.writes.length,
-    result = await resume({ policy: f.policyFile, operation: r.planned.operation });
-  assert.equal(result.status, "pending");
-  assert.equal(f.writes.length, before);
+  await resumeWithoutWrites(f, r.planned.operation);
   const store = await loadStore(f.p);
   assert.equal(store.entries[identity("source", url)].owned, false);
   assert.equal(b.title, "Human title");

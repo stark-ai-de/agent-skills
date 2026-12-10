@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { pngCrc } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/validate-drawio-diagram-rules.mjs";
+import { ADAM7_PASSES } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/lib/png-layout.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -6,6 +8,8 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import zlib from "node:zlib";
+
+import { pngFixtureHeader } from "./png-fixture-header.mjs";
 
 import {
   evaluateAssertion,
@@ -15,21 +19,6 @@ import {
   validateVisualEvalCases,
   walkFiles,
 } from "./visual-assertions.mjs";
-
-const ADAM7_PASSES = [
-  [0, 0, 8, 8],
-  [4, 0, 8, 8],
-  [0, 4, 4, 8],
-  [2, 0, 4, 4],
-  [0, 2, 2, 4],
-  [1, 0, 2, 2],
-  [0, 1, 1, 2],
-];
-const CRC32_TABLE = Array.from({ length: 256 }, (_, value) => {
-  let crc = value;
-  for (let bit = 0; bit < 8; bit += 1) crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
-  return crc >>> 0;
-});
 
 function expectFailure(callback, message) {
   try {
@@ -75,20 +64,12 @@ function runMultilineAssertionRegression() {
   }
 }
 
-function crc32(...buffers) {
-  let crc = 0xffffffff;
-  for (const buffer of buffers) {
-    for (const byte of buffer) crc = CRC32_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
 function pngChunk(type, data) {
   const header = Buffer.alloc(8);
   header.writeUInt32BE(data.length, 0);
   header.write(type, 4, "ascii");
   const checksum = Buffer.alloc(4);
-  checksum.writeUInt32BE(crc32(header.subarray(4), data), 0);
+  checksum.writeUInt32BE(pngCrc.checksum(header.subarray(4), data), 0);
   return Buffer.concat([header, data, checksum]);
 }
 
@@ -99,14 +80,7 @@ function makeRgbaPng(
   { interlaced = false, zlibSuffix = Buffer.alloc(0) } = {},
 ) {
   const signature = Buffer.from("89504e470d0a1a0a", "hex");
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 6;
-  ihdr[10] = 0;
-  ihdr[11] = 0;
-  ihdr[12] = interlaced ? 1 : 0;
+  const ihdr = pngFixtureHeader(width, height, 6, interlaced);
 
   const rows = [];
   const passes = interlaced ? ADAM7_PASSES : [[0, 0, 1, 1]];
@@ -139,11 +113,7 @@ function makeRgbaPng(
 
 function makeRgbPng(width, height, pixelAt) {
   const signature = Buffer.from("89504e470d0a1a0a", "hex");
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 2;
+  const ihdr = pngFixtureHeader(width, height, 2);
 
   const rows = [];
   for (let y = 0; y < height; y += 1) {
@@ -168,14 +138,7 @@ function makeRgbPng(width, height, pixelAt) {
 
 function makeIndexedPng(width, height, palette, transparency, indexAt) {
   const signature = Buffer.from("89504e470d0a1a0a", "hex");
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 3;
-  ihdr[10] = 0;
-  ihdr[11] = 0;
-  ihdr[12] = 0;
+  const ihdr = pngFixtureHeader(width, height, 3);
 
   const rows = [];
   for (let y = 0; y < height; y += 1) {

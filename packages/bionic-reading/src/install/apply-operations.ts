@@ -23,7 +23,7 @@ const executeNative = async (
   prepared: PreparedInstallation,
   applied: AppliedOperations,
   operation: ProcessOperation,
-) => {
+): Promise<Awaited<ReturnType<typeof receipt>> | undefined> => {
   try {
     await runProcess(operation, applied.paths);
   } catch (error) {
@@ -58,17 +58,22 @@ const executeNative = async (
   }
 
   applied.processes.push(operation);
+
+  return undefined;
 };
 
 // The iterator advances only after the previous host mutation has settled.
-export const executeOperations = (prepared: PreparedInstallation, applied: AppliedOperations) => {
+export const executeOperations = async (
+  prepared: PreparedInstallation,
+  applied: AppliedOperations,
+) => {
   const iterator = prepared.execution.values();
 
   const next = async (): Promise<Awaited<ReturnType<typeof receipt>> | undefined> => {
     const item = iterator.next();
 
-    if (item.done) {
-      return;
+    if (item.done === true) {
+      return undefined;
     }
 
     const operation = item.value;
@@ -85,10 +90,10 @@ export const executeOperations = (prepared: PreparedInstallation, applied: Appli
       applied.paths.push(written.path);
     }
 
-    return next();
+    return await next();
   };
 
-  return next();
+  return await next();
 };
 
 const restore = async (file: WriteFileOperation) => {
@@ -117,10 +122,12 @@ const undoInReverse = async <T>(
 
   await undo(operation);
 
-  return undoInReverse(remaining, undo);
+  await undoInReverse(remaining, undo);
 };
 
 export const compensate = async (applied: AppliedOperations) => {
   await undoInReverse(applied.files, restore);
-  await undoInReverse(applied.processes, (operation) => undoNative(operation, applied.paths));
+  await undoInReverse(applied.processes, async (operation) => {
+    await undoNative(operation, applied.paths);
+  });
 };

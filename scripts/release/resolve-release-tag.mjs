@@ -1,16 +1,11 @@
 #!/usr/bin/env node
+import { argument } from "../lib/cli-arguments.mjs";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
 import { HISTORICAL_RELEASES } from "../lib/release-subject.mjs";
-
-function argument(argv, name) {
-  const index = argv.indexOf(name);
-  const value = index === -1 ? null : (argv[index + 1] ?? null);
-  return value && !value.startsWith("--") ? value : null;
-}
 
 function parseArgs(argv) {
   const tag = argument(argv, "--tag") ?? process.env.RELEASE_TAG;

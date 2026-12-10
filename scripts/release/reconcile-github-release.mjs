@@ -1,10 +1,12 @@
 #!/usr/bin/env node
+import { parseGitHubJson } from "../lib/github-cli.mjs";
+import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
 import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
   applyReleaseReconciliation,
@@ -23,24 +25,16 @@ import {
   selectPostReleaseEvidenceRun,
 } from "../lib/post-release-evidence.mjs";
 import { RELEASE_SUBJECT_FILE } from "../lib/release-subject.mjs";
-import { validateReleaseSubjectFile } from "../lib/release-subject-validation.mjs";
+import {
+  releaseSubjectSchemaPath as schemaPath,
+  validateReleaseSubjectFile,
+} from "../lib/release-subject-validation.mjs";
 
-const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const schemaPath = path.join(
-  repositoryRoot,
-  "skill-evals/stark-ai-developer/evidence/release-subject.schema.json",
-);
 const observationRetryWait = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
 
 function waitForReleaseObservation(observationRetry) {
   const delayMilliseconds = Math.min(1_000 * 2 ** (observationRetry - 1), 8_000);
   Atomics.wait(observationRetryWait, 0, 0, delayMilliseconds);
-}
-
-function argument(argv, name) {
-  const index = argv.indexOf(name);
-  const value = index === -1 ? null : (argv[index + 1] ?? null);
-  return value && !value.startsWith("--") ? value : null;
 }
 
 function parseArgs(argv) {
@@ -97,12 +91,7 @@ function commandResult(command, args, { binary = false, allowFailure = false } =
 }
 
 function ghJson(args) {
-  const result = commandResult("gh", args);
-  try {
-    return JSON.parse(result.stdout);
-  } catch (error) {
-    throw new Error(`GitHub API returned invalid JSON: ${error.message}`);
-  }
+  return parseGitHubJson(commandResult("gh", args).stdout, "GitHub API returned invalid JSON");
 }
 
 function missingGitHubResource(result) {
@@ -587,11 +576,4 @@ export function runCli(argv = process.argv.slice(2)) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  try {
-    runCli();
-  } catch (error) {
-    console.error(`GitHub release reconciliation failed: ${error.message}`);
-    process.exitCode = 1;
-  }
-}
+await runCliWhenInvoked(import.meta.url, runCli, "GitHub release reconciliation failed: ");

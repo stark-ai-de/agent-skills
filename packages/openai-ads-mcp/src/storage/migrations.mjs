@@ -7,7 +7,7 @@ const files = [
   { version: "001", file: new URL("../../migrations/001_initial.sql", import.meta.url) },
 ];
 let manifestPromise;
-export function validateDeploymentEnvironment(environment) {
+function validateDeploymentEnvironment(environment) {
   if (!["production", "preview", "development", "test"].includes(environment))
     throw new Error("A valid credential database deployment environment is required.");
   return environment;

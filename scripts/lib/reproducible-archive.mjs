@@ -25,20 +25,20 @@ for (let index = 0; index < 256; index += 1) {
   CRC_TABLE[index] = crc >>> 0;
 }
 
-export const ARCHIVE_PROFILE = "zip-store-v1";
-export const RELEASE_BUILD_ENV = {
+const ARCHIVE_PROFILE = "zip-store-v1";
+const RELEASE_BUILD_ENV = {
   TZ: "UTC",
   LC_ALL: "C",
   SOURCE_DATE_EPOCH: "315532800",
 };
 
-export function applyReleaseBuildEnvironment() {
+function applyReleaseBuildEnvironment() {
   for (const [key, value] of Object.entries(RELEASE_BUILD_ENV)) {
     process.env[key] = value;
   }
 }
 
-export function crc32(bytes) {
+function crc32(bytes) {
   let crc = 0xffffffff;
   for (const value of bytes) {
     crc = CRC_TABLE[(crc ^ value) & 0xff] ^ (crc >>> 8);

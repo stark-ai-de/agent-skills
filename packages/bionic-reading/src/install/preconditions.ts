@@ -2,13 +2,17 @@ import { piSettingsPath } from "../hosts/pi-packages.js";
 import { writableDestination } from "./writable-destination.js";
 import { atomicWrite, fileDestination, insideProfile } from "./file-operations.js";
 import { digest, readOptional } from "./edits.js";
+import type { Conflict } from "./plan-types.js";
 import type {
   PreparedInstallation,
   PreparedOperation,
   WriteFileOperation,
 } from "./operation-types.js";
 
-export const checkDestination = async (file: string, root: string) => {
+export const checkDestination = async (
+  file: string,
+  root: string,
+): Promise<Conflict | undefined> => {
   if (!(await insideProfile(file, root))) {
     return {
       code: "path-outside-profile",
@@ -24,9 +28,14 @@ export const checkDestination = async (file: string, root: string) => {
       message: "The planned file or its containing directory does not permit writes.",
     };
   }
+
+  return undefined;
 };
 
-const checkFile = async (operation: PreparedOperation, root: string) => {
+const checkFile = async (
+  operation: PreparedOperation,
+  root: string,
+): Promise<Conflict | undefined> => {
   const file = operation.kind === "process" ? piSettingsPath(operation.cwd) : operation.path;
   const conflict = await checkDestination(file, root);
 
@@ -41,12 +50,14 @@ const checkFile = async (operation: PreparedOperation, root: string) => {
       message: "The target changed after planning.",
     };
   }
+
+  return undefined;
 };
 
 export const checkFiles = async (prepared: PreparedInstallation) => {
   const results = await Promise.all(
-    prepared.execution.map((operation) =>
-      checkFile(operation, prepared.publicPlan.target.configRoot),
+    prepared.execution.map(
+      async (operation) => await checkFile(operation, prepared.publicPlan.target.configRoot),
     ),
   );
 

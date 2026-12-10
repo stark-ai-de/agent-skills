@@ -66,15 +66,12 @@ const unwrapGenerated = (node: Nodes, generated: Set<string>, found: Set<string>
   for (const child of node.children) {
     const key = generatedKey(child, generated);
 
-    if (key === undefined) {
+    if (key === undefined || child.type !== "strong") {
       unwrapGenerated(child, generated, found);
       normalized.push(child);
     } else {
       found.add(key);
-      // SAFETY: generatedKey returns a value only for a positioned strong parent.
-      const generatedStrong = child as MutableParent;
-
-      normalized.push(...generatedStrong.children);
+      normalized.push(...child.children);
     }
   }
 

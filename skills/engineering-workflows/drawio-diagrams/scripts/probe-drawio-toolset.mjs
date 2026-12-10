@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { truncateDiagnostic as truncate } from "./lib/diagnostics.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,7 +17,6 @@ import {
 
 const MAX_OUTPUT_CHARS = 4 * 1024;
 const MAX_SPAWN_OUTPUT_CHARS = 64 * 1024;
-const MAX_DIAGNOSTIC_CHARS = 512;
 const MAX_CANDIDATES = 12;
 const MAX_SMOKE_ARTIFACT_BYTES = 16 * 1024 * 1024;
 const SMOKE_TIMEOUT_MS = 5_000;
@@ -34,16 +34,6 @@ const BROWSER_COMMANDS = [
 ];
 const PACKAGE_COMMANDS = ["pnpm", "npm", "yarn", "bun", "nix"];
 const MCP_PACKAGE_CANDIDATES = ["@drawio/mcp", "drawio-mcp-server", "@next-ai-drawio/mcp-server"];
-
-function truncate(value, limit = MAX_DIAGNOSTIC_CHARS) {
-  const text = [...String(value ?? "")]
-    .map((character) => {
-      const codePoint = character.codePointAt(0);
-      return codePoint < 0x20 && ![0x09, 0x0a, 0x0d].includes(codePoint) ? "?" : character;
-    })
-    .join("");
-  return text.length <= limit ? text : `${text.slice(0, Math.max(0, limit - 1))}…`;
-}
 
 function commandOutput(result, limit = MAX_OUTPUT_CHARS) {
   return truncate(

@@ -17,7 +17,7 @@ export function claudeArchivePath(root) {
   return path.join(root, "dist", "claude", `${identity.name}-${identity.version}.zip`);
 }
 
-export function stageClaudeProjection({ root = process.cwd(), gitRoot = root } = {}) {
+function stageClaudeProjection({ root = process.cwd(), gitRoot = root } = {}) {
   root = path.resolve(root);
   const bundle = loadValidatedBundle(root);
   const stage = withTempStage("claude-plugin-stage-", (directory) => {

@@ -98,7 +98,7 @@ export const boundedQuery = (pool, sql, parameters) =>
   withTransaction(pool, (client) => client.query(sql, parameters));
 
 /** Namespaced signed 64-bit advisory-lock key, stable across processes and pools. */
-export const advisoryKey = (name) =>
+const advisoryKey = (name) =>
   createHash("sha256").update(`stark-ai.ads:${name}`).digest().readBigInt64BE().toString();
 
 export const lockTransaction = (client, name) =>

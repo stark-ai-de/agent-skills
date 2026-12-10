@@ -14,7 +14,9 @@ export const unmeasuredSelectorCandidates = [
   { label: "skill-router (Lomesh)", sourceUrl: "https://github.com/lomeshdutta/skill-router" },
 ];
 
+/** @param {string} label - Feature label. @param {string} value - Display text. */
 const feature = (label, value, status = "supported") => ({ label, value, status });
+/** @type {Record<string, ReturnType<typeof feature>[]>} */
 const productFeatures = {
   jev_session: [
     feature("Skill recommendations", "Chooses from your available skills"),
@@ -70,12 +72,46 @@ const definitions = [
   },
 ];
 
-/** Every public comparison requires the source-bound Native observation audit. */
+/** @param {ReturnType<typeof joinNativeNextSkill>["nativeGroups"]["all"]} group - Audited group. */
+const nativeGroup = (group) => ({
+  ...group,
+  selection_latency_ms: { median: group.median_ms, p95: group.p95_ms },
+});
+
+/** @param {string} id - Comparison row id. @param {number|null} factor - Qualified ratio. */
+const speedLabel = (id, factor) => {
+  if (id === "native") {
+    return "Native baseline";
+  }
+
+  if (factor === null) {
+    return "Speed factor withheld";
+  }
+
+  if (factor > 1) {
+    return "Faster skill selection";
+  }
+
+  return factor < 1 ? "Native selects faster" : "Same median selection speed";
+};
+
+/**
+ * Every public comparison requires the source-bound Native observation audit.
+ * @param {import("./jev-next-skill-benchmarks.mjs").NextSkillReport} report - Recorded Jev studies.
+ * @param {import("./jev-native-next-skill.mjs").NativeNextSkillReport} nativeEvidence - Recorded Native study.
+ */
 export function promoComparison(report, nativeEvidence) {
   const evidence = nextSkillComparison(report);
   const confirmation = evidence.cohorts.find((cohort) => cohort.id === "next-skill-hidden32");
-  const study = report.studies.find((entry) => entry.study_id === confirmation.id);
+  const study = report.studies.find((entry) => entry.study_id === confirmation?.id);
+
+  if (confirmation === undefined || study === undefined) {
+    throw new Error("Jev next-skill comparison: missing confirmation study");
+  }
+
   const audited = joinNativeNextSkill(nativeEvidence, study);
+  const { nativeGroups } = audited;
+
   const native = {
     model: audited.model.requested,
     reasoning: audited.model.reasoning,
@@ -83,15 +119,11 @@ export function promoComparison(report, nativeEvidence) {
       started_at: audited.measurement.started_at,
       summary_written_at: audited.measurement.completed_at,
     },
-    groups: Object.fromEntries(
-      Object.entries(audited.nativeGroups).map(([category, group]) => [
-        category,
-        {
-          ...group,
-          selection_latency_ms: { median: group.median_ms, p95: group.p95_ms },
-        },
-      ]),
-    ),
+    groups: {
+      all: nativeGroup(nativeGroups.all),
+      none: nativeGroup(nativeGroups.none),
+      skill: nativeGroup(nativeGroups.skill),
+    },
   };
   const allRows = definitions
     .map((definition) => {
@@ -107,7 +139,7 @@ export function promoComparison(report, nativeEvidence) {
       const timeouts =
         definition.id === "native"
           ? native.groups.skill.timeouts
-          : skillRows.filter((row) => row.error?.includes("timeout")).length;
+          : skillRows.filter((row) => row.error?.includes("timeout") === true).length;
       const abstentions = skillRows.filter(
         (row) => row.status === "abstained" && row.error === null,
       ).length;
@@ -120,29 +152,22 @@ export function promoComparison(report, nativeEvidence) {
       return {
         ...definition,
         info:
-          definition.info &&
-          definition.info +
-            (definition.id === "hussi_original"
-              ? ` This run: ${skill.correct}/${skill.n} accepted correct choices; ${abstentions} abstentions and ${timeouts} timeout${timeouts === 1 ? "" : "s"}. Abstention is not necessarily a wrong guess.${speedQualified ? "" : " The median includes failure returns; no selection-speed factor is claimed."}`
-              : ""),
+          definition.info === undefined
+            ? undefined
+            : definition.info +
+              (definition.id === "hussi_original"
+                ? ` This run: ${skill.correct}/${skill.n} accepted correct choices; ${abstentions} abstentions and ${timeouts} timeout${timeouts === 1 ? "" : "s"}. Abstention is not necessarily a wrong guess.${speedQualified ? "" : " The median includes failure returns; no selection-speed factor is claimed."}`
+                : ""),
         features,
         sourceUrl: definition.id === "hussi_original" ? evidence.hussiSource : undefined,
         githubAriaLabel: `Open ${definition.id === "jev_session" ? "Jev Capability Advisor" : "Hussi9 skill-router"} on GitHub (new tab)`,
         factor,
         speedQualified,
-        errorLabel: skill.errors
-          ? `${skill.errors} ${timeouts === skill.errors ? "timeout" : "error"}${skill.errors === 1 ? "" : "s"}`
-          : null,
-        speedLabel:
-          definition.id === "native"
-            ? "Native baseline"
-            : !speedQualified
-              ? "Speed factor withheld"
-              : factor > 1
-                ? "Faster skill selection"
-                : factor < 1
-                  ? "Native selects faster"
-                  : "Same median selection speed",
+        errorLabel:
+          skill.errors > 0
+            ? `${skill.errors} ${timeouts === skill.errors ? "timeout" : "error"}${skill.errors === 1 ? "" : "s"}`
+            : null,
+        speedLabel: speedLabel(definition.id, factor),
         medianSeconds,
         p95Seconds: skill.selection_latency_ms.p95 / 1000,
         correct: skill.correct,
@@ -150,12 +175,16 @@ export function promoComparison(report, nativeEvidence) {
         noneCorrect: none.correct,
         noneObservations: none.n,
         errors: all.errors,
-        announcement: `${definition.label}${definition.experimental ? " (internal, unpublished experiment)" : ""}: ${medianSeconds.toFixed(2)} seconds median. ${definition.id === "native" ? "Native baseline" : factor === null ? "Speed factor withheld because the comparison includes an error" : `${factor.toFixed(2)} times the native selection speed`}. ${skill.correct} of ${skill.n} correct accepted choices; ${skill.errors} error${skill.errors === 1 ? "" : "s"}. Product features: ${features.map((item) => `${item.label}: ${item.value}`).join("; ")}.`,
+        announcement: `${definition.label}${definition.experimental === true ? " (internal, unpublished experiment)" : ""}: ${medianSeconds.toFixed(2)} seconds median. ${definition.id === "native" ? "Native baseline" : factor === null ? "Speed factor withheld because the comparison includes an error" : `${factor.toFixed(2)} times the native selection speed`}. ${skill.correct} of ${skill.n} correct accepted choices; ${skill.errors} error${skill.errors === 1 ? "" : "s"}. Product features: ${features.map((item) => `${item.label}: ${item.value}`).join("; ")}.`,
       };
     })
     .sort((left, right) => left.medianSeconds - right.medianSeconds);
   const ours = allRows.find((row) => row.id === "jev_session");
   const hussi = allRows.find((row) => row.id === "hussi_original");
+  if (ours === undefined || hussi === undefined) {
+    throw new Error("Jev next-skill comparison: missing selector comparison");
+  }
+
   const publicRows = allRows.filter((row) => visibleVariantIds.includes(row.id));
   const rows = publicRows.filter((row) => row.speedQualified);
   return {

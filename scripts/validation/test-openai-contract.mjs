@@ -1,3 +1,4 @@
+import { copyReleaseDescriptorFixture } from "./lib/release-fixture-files.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -10,25 +11,13 @@ import { validateOpenAiListing } from "../lib/openai-contract.mjs";
 import { LISTING_PATH, openAiManifestFromListing } from "../lib/openai-projection.mjs";
 import { listingForProfile } from "../lib/openai-profiles.mjs";
 import { renderOpenAiSubmissionChecklist } from "../lib/openai-worksheet.mjs";
-import {
-  PLUGIN_SOURCE_PATH,
-  PLUGIN_SOURCE_SCHEMA_PATH,
-  pluginArtifactPaths,
-} from "../lib/release-descriptor.mjs";
+import { pluginArtifactPaths } from "../lib/release-descriptor.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 function createFixture() {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), "agent-skills-openai-contract-"));
-  fs.mkdirSync(path.join(fixture, "plugins"), { recursive: true, mode: 0o755 });
-  fs.copyFileSync(
-    path.join(repositoryRoot, PLUGIN_SOURCE_PATH),
-    path.join(fixture, PLUGIN_SOURCE_PATH),
-  );
-  fs.copyFileSync(
-    path.join(repositoryRoot, PLUGIN_SOURCE_SCHEMA_PATH),
-    path.join(fixture, PLUGIN_SOURCE_SCHEMA_PATH),
-  );
+  copyReleaseDescriptorFixture(repositoryRoot, fixture);
   fs.cpSync(path.join(repositoryRoot, "skills"), path.join(fixture, "skills"), {
     recursive: true,
   });

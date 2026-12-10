@@ -7,15 +7,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { renderReport, validateReport, extractReport } from "../scripts/render-report.mjs";
-import { parseMarkdown } from "../scripts/lib/markdown-input.mjs";
+import { parseMarkdown, publishRevision } from "./report-actions.mjs";
 import { starter, templates, profiles } from "../scripts/lib/templates.mjs";
 import { CHART_TYPES, renderExtra, validateSvg } from "../scripts/lib/blocks-v2.mjs";
-import {
-  publishRevision,
-  currentRevision,
-  readRevision,
-  history,
-} from "../scripts/lib/report-store.mjs";
+import { currentRevision, readRevision, history } from "../scripts/lib/report-store.mjs";
 import { serveReport } from "../scripts/lib/preview.mjs";
 import { exampleReport } from "../assets/report-recipes.mjs";
 import { workingReport } from "../scripts/lib/report-state.mjs";
