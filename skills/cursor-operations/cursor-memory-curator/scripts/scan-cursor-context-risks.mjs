@@ -87,4 +87,4 @@ if (format === "json") {
   printContextRisks("Cursor", scan, maxFindings);
 }
 
-process.exit(findings.length > 0 ? 1 : 0);
+process.exitCode = findings.length > 0 ? 1 : 0;

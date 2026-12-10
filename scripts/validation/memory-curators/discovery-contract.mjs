@@ -1,3 +1,4 @@
+import { memoryCuratorNode } from "./fixture-runtime.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -14,7 +15,7 @@ const write = function write(root, relative, text = "must retain this context\n"
 
 const invoke = function invoke(runtime, script, args) {
   const result = spawnSync(
-    process.execPath,
+    memoryCuratorNode,
     [
       path.resolve(`skills/${runtime}-operations/${runtime}-memory-curator/scripts`, script),
       ...args,
@@ -124,7 +125,7 @@ const checkCursorFileBackup = function checkCursorFileBackup(temp) {
   fs.mkdirSync(repo);
 
   const result = spawnSync(
-    process.execPath,
+    memoryCuratorNode,
     [
       path.resolve(
         "skills/cursor-operations/cursor-memory-curator/scripts/backup-cursor-context.mjs",

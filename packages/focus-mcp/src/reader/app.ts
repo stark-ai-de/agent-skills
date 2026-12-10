@@ -9,7 +9,7 @@ import { renderSafeMarkdown } from "./render.js";
 import { permanentFailure, parseBridgeInput, parseBridgeResult } from "./validation.js";
 
 const app = new App(
-  { name: "stark AI Focus Reader", version: "1.0.5" },
+  { name: "stark AI Focus Reader", version: "1.0.6" },
   { tools: {} },
   { strict: true },
 );
@@ -82,9 +82,9 @@ app.addEventListener("toolinput", ({ arguments: args }) => {
   const input = parseBridgeInput(args);
 
   if (input) {
-    reader.receiveInput(input);
+    reader.receive({ kind: "input", input });
   } else {
-    reader.reportInvalidBridgeData();
+    reader.receive({ kind: "invalid" });
   }
 
   render();
@@ -93,9 +93,9 @@ app.addEventListener("toolinput", ({ arguments: args }) => {
 app.addEventListener("toolresult", (result) => {
   if (result.isError === true) {
     if (permanentFailure(result.structuredContent)) {
-      reader.reportInvalidBridgeData();
+      reader.receive({ kind: "invalid" });
     } else {
-      reader.reportUnavailable();
+      reader.receive({ kind: "unavailable" });
     }
 
     render();
@@ -106,9 +106,9 @@ app.addEventListener("toolresult", (result) => {
   const data = parseBridgeResult(result.structuredContent);
 
   if (data) {
-    reader.receiveResult(data);
+    reader.receive({ kind: "result", result: data });
   } else {
-    reader.reportInvalidBridgeData();
+    reader.receive({ kind: "invalid" });
   }
 
   render();
@@ -132,7 +132,7 @@ const commitRatio = () => {
     return false;
   }
 
-  reader.setRatio(value);
+  reader.edit({ kind: "ratio", prefixRatio: value });
 
   return true;
 };
@@ -145,7 +145,7 @@ const refreshRatio = () => {
 
 const changeView = (enabled: boolean) => {
   commitRatio();
-  reader.setEnabled(enabled);
+  reader.edit({ kind: "enabled", enabled });
   refreshView();
 };
 
@@ -185,17 +185,19 @@ minimum.addEventListener("change", () => {
     return;
   }
 
-  reader.setMinWordLength(Number(minimum.value));
+  reader.edit({ kind: "minimum", minWordLength: Number(minimum.value) });
   refreshView();
 });
 
 $("apply").addEventListener("click", () => {
   const { original } = reader.snapshot();
-  reader.applySource(
-    original !== undefined && source.value === original.replaceAll(/\r\n?/gu, "\n")
-      ? original
-      : source.value,
-  );
+  reader.edit({
+    kind: "source",
+    markdown:
+      original !== undefined && source.value === original.replaceAll(/\r\n?/gu, "\n")
+        ? original
+        : source.value,
+  });
   refreshView();
 });
 
@@ -204,7 +206,7 @@ $("retry").addEventListener("click", refreshView);
 reset.addEventListener("click", () => {
   clearTimeout(keyboardTimer);
   draftRatio = undefined;
-  reader.reset();
+  reader.edit({ kind: "reset" });
   refreshView();
 });
 

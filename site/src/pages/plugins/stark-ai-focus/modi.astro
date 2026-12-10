@@ -1,11 +1,14 @@
 ---
-import BaseLayout from "../../../layouts/BaseLayout.astro";
+import BaseLayout from "../../../layouts/base-layout.astro";
 import { breadcrumbStructuredData, webPageStructuredData } from "../../../lib/seo";
-import { absoluteSiteUrl, FOCUS_PLUGIN_PATH, withBase } from "../../../lib/site";
+import { absoluteSiteUrl, withBase } from "../../../lib/site";
+import { siteContent } from "../../../lib/site-content";
 import { steps } from "../../../../../scripts/focus-profiles/auto-steps.ts";
 import type { StepId } from "../../../../../scripts/focus-profiles/auto-steps.ts";
 import { connections } from "../../../../../scripts/focus-profiles/auto-tree.ts";
 import logo from "../../../../../plugins/assets/stark-ai-focus/logo.png";
+
+const { FOCUS_PLUGIN_PATH } = siteContent;
 
 const title = "Focus: Modi und Profile";
 const description = "So wählt stark AI Focus den Modus für Antworten, Dokumente und Berichte. Bionic Reading, Reader und Ponytail bleiben unabhängig steuerbar.";

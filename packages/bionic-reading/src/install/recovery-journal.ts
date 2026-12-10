@@ -6,7 +6,7 @@ import { digest } from "./edits.js";
 import { journalPath, recoveryPath } from "./state-paths.js";
 import type { PreparedInstallation, PreparedOperation } from "./operation-types.js";
 
-export const recordRecovery = async (prepared: PreparedInstallation) => {
+export const recordRecovery = async (prepared: PreparedInstallation): Promise<string> => {
   const { target } = prepared.publicPlan;
   const recovery = recoveryPath(target, prepared.publicPlan.planId);
 

@@ -89,11 +89,21 @@ const assertIncompleteRollback = (replaceOutputs, targets, options) => {
   });
 };
 
-export default {
+const outputFixture = {
   anchoredOutput(staged, stagedMutationPath, destination, destinationMutationPath) {
     return { staged, stagedMutationPath, destination, destinationMutationPath };
   },
   assertIncompleteRollback,
+  assertNoClobberRollback(replaceOutputs, fixture) {
+    const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated, operations } =
+      fixture;
+
+    assertIncompleteRollback(
+      replaceOutputs,
+      outputFixture.outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
+      { operations, replace: false },
+    );
+  },
   existingOutputs,
   linkFile,
   mappedRegularFileBytes,
@@ -106,3 +116,5 @@ export default {
   },
   transactionOperations,
 };
+
+export default outputFixture;

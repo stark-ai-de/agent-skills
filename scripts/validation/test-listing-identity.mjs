@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import {
   githubRepositorySlug,
@@ -9,14 +8,14 @@ import {
   listingIdentityFromSource,
   publicRepositoryUrl,
 } from "../lib/listing-identity.mjs";
+import { loadValidatedPluginSource } from "../lib/release-descriptor.mjs";
 import {
   githubRepositorySlug as releaseGithubRepositorySlug,
-  loadValidatedPluginSource,
-  pluginArtifactPaths,
   publicRepositoryUrl as releasePublicRepositoryUrl,
-} from "../lib/release-descriptor.mjs";
+} from "../lib/release-package-metadata.mjs";
+import { pluginArtifactPaths } from "../lib/release-plugin-artifacts.mjs";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const repoRoot = path.resolve(import.meta.dirname, "../..");
 const source = loadValidatedPluginSource(repoRoot);
 const identity = listingIdentityFromSource(source);
 
@@ -24,18 +23,22 @@ assert.equal(
   publicRepositoryUrl("git+https://github.com/stark-ai-de/agent-skills.git/"),
   "https://github.com/stark-ai-de/agent-skills",
 );
+
 assert.equal(
   githubRepositorySlug("git@github.com:stark-ai-de/agent-skills.git"),
   "stark-ai-de/agent-skills",
 );
+
 assert.equal(
   githubRepositorySlug("ssh://git@github.com/stark-ai-de/agent-skills.git"),
   "stark-ai-de/agent-skills",
 );
+
 assert.equal(
   githubRepositorySlug({ url: "https://github.com/stark-ai-de/agent-skills/" }),
   "stark-ai-de/agent-skills",
 );
+
 for (const invalidRepository of [
   "https://example.com/stark-ai-de/agent-skills",
   "https://notgithub.com/stark-ai-de/agent-skills",
@@ -54,6 +57,7 @@ for (const invalidRepository of [
 
 const sharedPaths = listingArtifactPaths(identity);
 const releasePaths = pluginArtifactPaths(repoRoot);
+
 for (const key of [
   "listing",
   "firstPublication",
@@ -69,14 +73,18 @@ for (const key of [
 
 const siteListingSource = fs.readFileSync(
   path.join(repoRoot, "site/src/lib/plugin-listing.ts"),
-  "utf8",
+  "utf-8",
 );
+
 assert.equal(siteListingSource.includes("function githubRepositorySlug"), false);
-assert.match(siteListingSource, /listingArtifactPaths/);
+
+assert.match(siteListingSource, /listingArtifactPaths/u);
+
 assert.equal(
   releasePublicRepositoryUrl({ repository: "git+https://github.com/stark-ai-de/agent-skills.git" }),
   "https://github.com/stark-ai-de/agent-skills",
 );
+
 assert.equal(
   releaseGithubRepositorySlug({
     repository: "git+https://github.com/stark-ai-de/agent-skills.git",

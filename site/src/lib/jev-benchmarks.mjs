@@ -1,7 +1,7 @@
 import { inspectRuntimeSources } from "./jev-runtime-evidence.mjs";
 import { selectorComparison } from "./jev-selector-comparison.mjs";
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import nodePath from "node:path";
 import nextSkillEvidence from "../../../skill-evals/jev-capability-advisor/benchmarks/next-skill-2026-09-25.json" with { type: "json" };
 
 export const jevBenchmarks = {
@@ -10,18 +10,19 @@ export const jevBenchmarks = {
   methodsPath: "skill-evals/jev-capability-advisor/README.md",
 };
 
-export function getJevPromoComparison() {
+export const getJevPromoComparison = function getJevPromoComparison() {
   const cwd = process.cwd();
-  const root = existsSync(join(cwd, "skill-evals")) ? cwd : resolve(cwd, "..");
+  const root = existsSync(nodePath.join(cwd, "skill-evals")) ? cwd : nodePath.resolve(cwd, "..");
+
   // No fallback to a partial campaign, historical timing series, or synthetic fixture.
   /** @type {unknown} */
   const report = JSON.parse(
     readFileSync(
-      join(
+      nodePath.join(
         root,
         "skill-evals/jev-capability-advisor/benchmarks/selector-comparison-2026-09-26.json",
       ),
-      "utf8",
+      "utf-8",
     ),
   );
 
@@ -37,4 +38,4 @@ export function getJevPromoComparison() {
     ...comparison,
     runtime: inspectRuntimeSources(measured, undefined, revision),
   };
-}
+};

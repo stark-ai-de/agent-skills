@@ -3,6 +3,7 @@ import { atomicWrite } from "./file-operations.js";
 import { runProcess } from "./native-operation.js";
 import { removalActions, retainPiDeclaration } from "./pi-removal.js";
 import { recoveryActions } from "./recovery-diagnosis.js";
+import type { OperationReceipt } from "./state-types.js";
 import { receipt } from "./receipt.js";
 import { digest, readOptional } from "./edits.js";
 import type {
@@ -66,7 +67,7 @@ const executeNative = async (
 export const executeOperations = async (
   prepared: PreparedInstallation,
   applied: AppliedOperations,
-) => {
+): Promise<OperationReceipt | undefined> => {
   const iterator = prepared.execution.values();
 
   const next = async (): Promise<Awaited<ReturnType<typeof receipt>> | undefined> => {
@@ -125,7 +126,7 @@ const undoInReverse = async <T>(
   await undoInReverse(remaining, undo);
 };
 
-export const compensate = async (applied: AppliedOperations) => {
+export const compensate = async (applied: AppliedOperations): Promise<void> => {
   await undoInReverse(applied.files, restore);
   await undoInReverse(applied.processes, async (operation) => {
     await undoNative(operation, applied.paths);

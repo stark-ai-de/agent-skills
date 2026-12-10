@@ -2,9 +2,17 @@ import type { JSONSchema } from "zod/v4/core";
 import { input, output } from "./schema.js";
 import { MAX_MARKDOWN_BYTES } from "./limits.js";
 import { resolveOptions } from "./reader-options.js";
+import type { ReaderOptions } from "./reader-options.js";
 import { ReaderContractError } from "./reader-errors.js";
 
-export const parseReaderInput = (payload: Parameters<typeof input.safeParse>[0]) => {
+interface ParsedReaderInput {
+  markdown: string;
+  options: ReaderOptions;
+}
+
+export const parseReaderInput = (
+  payload: Parameters<typeof input.safeParse>[0],
+): ParsedReaderInput => {
   const result = input.safeParse(payload);
 
   if (!result.success) {

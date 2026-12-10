@@ -1,36 +1,24 @@
 ---
-import ChatGptLink from "../../../components/ChatGptLink.astro";
-import CommandBlock from "../../../components/CommandBlock.astro";
-import ContextTooltip from "../../../components/ContextTooltip.astro";
-import HeroLogo from "../../../components/HeroLogo.astro";
-import SkillCard from "../../../components/SkillCard.astro";
-import StarkAi from "../../../components/StarkAi.astro";
-import BaseLayout from "../../../layouts/BaseLayout.astro";
-import {
-  getStarkAiDeveloperListing,
-  pluginAddCommand,
-  pluginMarketplaceAddCommand,
-  resolvePluginCatalogSkills,
-  standaloneSkillsInstallCommand,
-} from "../../../lib/plugin-listing";
-import {
-  breadcrumbStructuredData,
-  howToStructuredData,
-  pluginSoftwareStructuredData,
-  skillListStructuredData,
-  webPageStructuredData,
-} from "../../../lib/seo";
+import ChatGptLink from "../../../components/chat-gpt-link.astro";
+import CommandBlock from "../../../components/command-block.astro";
+import ContextTooltip from "../../../components/context-tooltip.astro";
+import HeroLogo from "../../../components/hero-logo.astro";
+import SkillCard from "../../../components/skill-card.astro";
+import StarkAi from "../../../components/stark-ai.astro";
+import BaseLayout from "../../../layouts/base-layout.astro";
+import { getStarkAiDeveloperListing, resolvePluginCatalogSkills } from "../../../lib/plugin-listing";
+import { pluginAddCommand, pluginMarketplaceAddCommand, standaloneSkillsInstallCommand } from "../../../lib/plugin-commands";
+import { breadcrumbStructuredData, webPageStructuredData } from "../../../lib/seo";
+import { howToStructuredData, pluginSoftwareStructuredData } from "../../../lib/seo-plugin";
+import { skillListStructuredData } from "../../../lib/seo-skills";
 import { getPublicSkills } from "../../../lib/skills";
-import {
-  absoluteSiteUrl,
-  GITHUB_REPO_URL,
-  PLUGIN_PATH,
-  PLUGIN_SEO_DESCRIPTION,
-  withBase,
-  withStarkAi,
-} from "../../../lib/site";
+import { absoluteSiteUrl, withBase, withStarkAi } from "../../../lib/site";
+import { siteContent } from "../../../lib/site-content";
+
+const { GITHUB_REPO_URL, PLUGIN_PATH, PLUGIN_SEO_DESCRIPTION } = siteContent;
 
 const listing = getStarkAiDeveloperListing();
+
 const {
   displayName,
   longDescription,
@@ -39,11 +27,14 @@ const {
   version,
   urls,
 } = listing.plugin;
+
 const chatgptPluginUrl = urls.chatgptPlugin;
+
 const descriptionParagraphs = longDescription
-  .split(/\n\n/)
+  .split("\n\n")
   .map((paragraph) => paragraph.trim())
   .filter(Boolean);
+
 const heroLead = descriptionParagraphs[0] ?? longDescription;
 const supportingCopy = descriptionParagraphs.slice(1);
 const bundledSkills = resolvePluginCatalogSkills(listing, await getPublicSkills());
@@ -53,6 +44,7 @@ const skillsCliCommand = standaloneSkillsInstallCommand(listing);
 const canonicalUrl = absoluteSiteUrl(PLUGIN_PATH);
 const pluginName = withStarkAi(displayName);
 const description = PLUGIN_SEO_DESCRIPTION;
+
 const structuredData = [
   webPageStructuredData({
     canonicalUrl,

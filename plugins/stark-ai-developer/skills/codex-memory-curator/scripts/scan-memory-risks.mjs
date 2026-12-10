@@ -109,4 +109,4 @@ if (format === "json") {
   console.log(`Summary: ${JSON.stringify(payload.summary_by_category)}`);
 }
 
-process.exit(findings.length > 0 ? 1 : 0);
+process.exitCode = findings.length > 0 ? 1 : 0;

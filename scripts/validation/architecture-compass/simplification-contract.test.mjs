@@ -4,22 +4,25 @@ import path from "node:path";
 import { simplificationContractErrors } from "./simplification-contract.mjs";
 
 const root = path.join(process.cwd(), "skills/engineering-workflows/architecture-compass");
+
 const source = {
-  skill: fs.readFileSync(path.join(root, "SKILL.md"), "utf8"),
+  skill: fs.readFileSync(path.join(root, "SKILL.md"), "utf-8"),
   worksheet: fs.readFileSync(
     path.join(root, "references/ac-adr-006-assign-workspace-ownership-and-source-roles.guide.md"),
-    "utf8",
+    "utf-8",
   ),
   lifecycle: fs.readFileSync(
     path.join(
       root,
       "references/ac-adr-064-preserve-approved-scope-through-capability-aware-planning.guide.md",
     ),
-    "utf8",
+    "utf-8",
   ),
-  report: fs.readFileSync(path.join(root, "assets/refactor-report-template.md"), "utf8"),
+  report: fs.readFileSync(path.join(root, "assets/refactor-report-template.md"), "utf-8"),
 };
+
 assert.deepEqual(simplificationContractErrors(source), [], "current instruction contract");
+
 const cases = [
   ["skill", "#simplification-loop", "#missing-loop", "SIM-001"],
   ["lifecycle", "#simplification-loop", "#missing-loop", "SIM-002"],
@@ -58,6 +61,7 @@ const cases = [
     "SIM-016",
   ],
 ];
+
 for (const [field, before, after, code] of cases) {
   const candidate = { ...source, [field]: source[field].replaceAll(before, after) };
   assert.notEqual(candidate[field], source[field], `${code}: mutation must apply`);
@@ -66,6 +70,7 @@ for (const [field, before, after, code] of cases) {
     `${code}: malformed instruction must fail`,
   );
 }
+
 // Wrapping/line endings are presentation, not a missing invariant.
 assert.deepEqual(
   simplificationContractErrors(
@@ -75,9 +80,13 @@ assert.deepEqual(
   ),
   [],
 );
+
 const missing = simplificationContractErrors({});
+
 assert.ok(missing.some((message) => message.startsWith("[SIM-001]")));
+
 assert.ok(missing.some((message) => message.startsWith("[SIM-016]")));
+
 console.log(
   `Simplification instruction contracts passed: baseline, ${cases.length} malformed candidates, line-ending and missing-input checks (not live agent evaluations).`,
 );

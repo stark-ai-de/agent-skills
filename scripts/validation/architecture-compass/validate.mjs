@@ -1,29 +1,179 @@
-import { validateMetadataDates, validateVariantMetadata } from "./triplet-metadata.mjs";
-import { tripletSource, variantDecision, validateVariantCounts } from "./triplet-variants.mjs";
-import { walkFiles } from "../../lib/source-walk.mjs";
-import { sectionText, fenceTransition } from "../lib/markdown-contract.mjs";
-import crypto from "node:crypto";
+import { sharedQualityContractErrors } from "./shared-quality-contract.mjs";
+import { validateVariantMetadata } from "./triplet-metadata.mjs";
+import { tripletSource, validateVariantCounts } from "./triplet-variants.mjs";
+import { validateReceiptAsset } from "./receipt-asset-validation.mjs";
+import { readInternalMetadata, readPublicMetadata } from "./adr-metadata-reader.mjs";
+import { validateInternalTripletMetadata } from "./adr-internal-metadata.mjs";
+import { validatePublicTripletMetadata } from "./adr-public-metadata.mjs";
+import { validateTripletConsistency } from "./adr-triplet-metadata.mjs";
+import { validateDecisionSections } from "./adr-decision-sections.mjs";
+import { createLineageTextFormatter, validateGuideLineage } from "./adr-lineage-targets.mjs";
+import { validateVariantNavigation } from "./adr-variant-navigation.mjs";
+import { readDecisionLineage } from "./adr-decision-lineage.mjs";
+import { readDecisionLocks, validateDecisionLock } from "./adr-decision-lock.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { TextDecoder } from "node:util";
 
 import { PUBLIC_ARCHITECTURE_ADR_IDS } from "../../lib/architecture-compass-inventory.mjs";
 
 import { validateLegacyReferenceEvidence } from "./verify-legacy-reference-source-lock.mjs";
+import { sha256 } from "../lib/legacy-file-identity.mjs";
 import { validateLegacyCaseLineage } from "../lib/legacy-case-lineage.mjs";
 
-import { sharedQualityContractErrors } from "./shared-quality-contract.mjs";
+import { headingCount } from "./markdown-headings.mjs";
+import { sectionText } from "../lib/markdown-contract.mjs";
+import { createPayloadFileReaders } from "./payload-files.mjs";
+import { validateSupersession } from "./adr-supersession.mjs";
 import { simplificationContractErrors } from "./simplification-contract.mjs";
 
+const fail = function fail(message) {
+  errors.push(message);
+};
+
+const parseTriplet = function parseTriplet(file, match) {
+  const { text, rel, stem, rawId, slug, variant, idNumber, lines } = tripletSource(file, match, {
+    readRegularFile,
+    relative,
+  });
+  const titleMatch = /^# (?<id>AC-ADR-\d{3}): (?<title>.+)$/u.exec(lines[0] ?? "");
+
+  if (!titleMatch) {
+    fail(`${rel}: first line must be "# AC-ADR-NNN: Title"`);
+  }
+
+  const { metadata, cursor } = readPublicMetadata(lines, { fields: metadataFields, rel, fail });
+
+  validateVariantNavigation(
+    {
+      lines,
+      rel,
+      stem,
+      variant,
+      directory: path.dirname(file),
+      navigationIndex: cursor,
+    },
+    { variants, fail },
+  );
+
+  validatePublicTripletMetadata({
+    metadata,
+    rawId,
+    titleMatch,
+    rel,
+    stem,
+    idNumber,
+    fail,
+    allowedStatuses,
+    expectedStems,
+    skillRuntimeIds,
+    allowedCategories,
+    expectedCategories,
+  });
+
+  validateVariantMetadata(rel, metadata, variant, fail);
+
+  const decision = validateDecisionSections({
+    text,
+    rel,
+    variant,
+    fail,
+    requiresPrimarySource: true,
+  });
+
+  return { file, rel, text, stem, slug, idNumber, rawId, variant, metadata, decision };
+};
+
+const parseInternalTriplet = function parseInternalTriplet(file, match) {
+  const { text, rel, stem, rawId, slug, variant, idNumber, lines } = tripletSource(file, match, {
+    readRegularFile,
+    relative,
+  });
+  const expectedId = `AC-INTERNAL-${rawId}`;
+  const titleMatch = new RegExp(`^# (${expectedId}): (.+)$`, "u").exec(lines[0] ?? "");
+  const navigationIndex = lines.findIndex((line) => line.startsWith("Variants: "));
+
+  if (!titleMatch) {
+    fail(`${rel}: first line must be "# ${expectedId}: Title"`);
+  }
+
+  const metadata = readInternalMetadata(lines, {
+    fields: internalMetadataFields,
+    navigationIndex,
+    rel,
+    fail,
+  });
+
+  validateVariantNavigation(
+    {
+      lines,
+      rel,
+      stem,
+      variant,
+      directory: path.dirname(file),
+      navigationIndex,
+    },
+    { variants, fail },
+  );
+
+  validateInternalTripletMetadata({
+    metadata,
+    expectedId,
+    titleMatch,
+    rel,
+    fail,
+    allowedStatuses,
+    expectedInternalStems,
+    idNumber,
+    stem,
+    internalAllowedCategories,
+  });
+
+  validateVariantMetadata(rel, metadata, variant, fail);
+
+  if (!/(?:non-authority|not .*authority|not .*public|not .*portable)/iu.test(text)) {
+    fail(
+      `${rel}: internal record must explicitly state that it is not public or portable authority`,
+    );
+  }
+
+  const decision = validateDecisionSections({
+    text,
+    rel,
+    variant,
+    fail,
+    requiresPrimarySource: false,
+  });
+
+  return { file, rel, text, stem, slug, idNumber, rawId, variant, metadata, decision };
+};
+
+const setupCount = function setupCount(pattern, label) {
+  const matches = [...setupReportText.matchAll(pattern)];
+
+  if (matches.length !== 1) {
+    fail(`${setupReportRel}: expected exactly one ${label} declaration; found ${matches.length}`);
+
+    return null;
+  }
+
+  return Number(matches[0][1]);
+};
+
 const root = process.cwd();
-const strictUtf8Decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+const errors = [];
+
+const { relative, readRegularFile, markdownFiles, regularFiles } = createPayloadFileReaders(
+  root,
+  fail,
+);
+
 const skillDir = path.join(root, "skills", "engineering-workflows", "architecture-compass");
 const referencesDir = path.join(skillDir, "references");
 const internalReferencesDir = path.join(referencesDir, "internal");
 const assetsDir = path.join(skillDir, "assets");
 const skillFile = path.join(skillDir, "SKILL.md");
 const catalogFile = path.join(referencesDir, "adr-catalog.md");
+
 const decisionLockFile = path.join(
   root,
   "scripts",
@@ -31,6 +181,7 @@ const decisionLockFile = path.join(
   "architecture-compass",
   "decision-lock.tsv",
 );
+
 const decisionLineageFile = path.join(
   root,
   "scripts",
@@ -38,12 +189,13 @@ const decisionLineageFile = path.join(
   "architecture-compass",
   "decision-lineage.json",
 );
+
 const repositoryAdrsDir = path.join(root, "docs", "adrs");
-const errors = [];
 const expectedAdrIds = [...PUBLIC_ARCHITECTURE_ADR_IDS];
 const expectedAdrIdSet = new Set(expectedAdrIds);
 
 const variants = ["short", "long", "guide"];
+
 const expectedPublicWorkflows = [
   "setup",
   "audit",
@@ -51,6 +203,7 @@ const expectedPublicWorkflows = [
   "plan-refactor",
   "plan-run-refactor",
 ];
+
 const metadataFields = [
   "ID",
   "Title",
@@ -69,7 +222,9 @@ const metadataFields = [
   "Guide verified",
   "Gist",
 ];
+
 const identityFields = metadataFields.filter((field) => field !== "Variant");
+
 const allowedCategories = new Set([
   "governance",
   "agent-lifecycle",
@@ -81,11 +236,14 @@ const allowedCategories = new Set([
   "stack-tooling",
   "quality-delivery",
 ]);
+
 const internalAllowedCategories = new Set([...allowedCategories, "implementation-policy"]);
 const allowedStatuses = new Set(["Accepted", "Superseded"]);
+
 const skillRuntimeIds = new Set([
   1, 2, 3, 4, 26, 36, 39, 43, 44, 45, 46, 48, 50, 51, 52, 53, 64, 68, 71,
 ]);
+
 const expectedCategories = new Map([
   [1, "governance"],
   [2, "governance"],
@@ -163,6 +321,7 @@ const expectedCategories = new Map([
   [74, "stack-tooling"],
   [75, "stack-tooling"],
 ]);
+
 const expectedStems = new Map([
   [74, "ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill"],
   [75, "ac-adr-075-adopt-shared-quality-in-the-public-skill-repository-profile"],
@@ -249,11 +408,14 @@ const expectedStems = new Map([
   [65, "ac-adr-065-require-qualified-jev-host-advice-after-repository-adoption"],
   [66, "ac-adr-066-use-portless-for-local-development-endpoints"],
 ]);
+
 const expectedInternalStems = new Map([
   [1, "internal-adr-001-resolve-persistence-surfaces-before-writes"],
   [2, "internal-adr-002-select-capability-aware-receipt-renderers"],
 ]);
+
 const allowedLineageRelations = new Set(["adapts", "consolidates", "generalizes", "diverges-from"]);
+
 const legacyReferenceFiles = [
   "adoption-workflows.md",
   "backend-runtime-patterns.md",
@@ -264,6 +426,7 @@ const legacyReferenceFiles = [
   "repository-source-structure.md",
   "rule-extraction-and-conflict-resolution.md",
 ];
+
 const baselineEvalCases = [
   "clear-setup-intent.md",
   "clear-audit-intent.md",
@@ -327,6 +490,7 @@ const baselineEvalCases = [
   "reentry-material-drift.md",
   "audit-and-pr-review-routing.md",
 ];
+
 const routedLibraryEvalCases = [
   "shared-quality-new-repository.md",
   "shared-quality-existing-baseline.md",
@@ -399,6 +563,7 @@ const routedLibraryEvalCases = [
   "internal-public-adr-namespace-separation.md",
   "receipt-accessibility-fallback.md",
 ];
+
 const measurableTestingEvalCases = [
   "testing-tiny-ts.md",
   "testing-monorepo-cost.md",
@@ -415,6 +580,7 @@ const measurableTestingEvalCases = [
   "testing-selective-routing.md",
   "testing-promotion-integrity.md",
 ];
+
 const shadcnLintEvalCases = [
   "shadcn-lint-default-profile.md",
   "shadcn-lint-ownership-and-compatibility.md",
@@ -422,13 +588,16 @@ const shadcnLintEvalCases = [
   "shadcn-lint-discovery-and-freshness.md",
   "shadcn-lint-component-and-evidence-boundaries.md",
 ];
+
 const expectedEvalCases = [
   ...baselineEvalCases,
   ...routedLibraryEvalCases,
   ...measurableTestingEvalCases,
   ...shadcnLintEvalCases,
 ];
+
 const legacyCaseSourceCommit = "1d454f06375f3b74ba506fef54b664a2517674c0";
+
 const legacyCaseSources = [
   {
     path: "skill-evals/architecture-compass/cases/conditional-plan-routing-matrix.md",
@@ -472,560 +641,18 @@ const legacyCaseSources = [
   },
 ];
 
-function fail(message) {
-  errors.push(message);
-}
-
-function relative(file) {
-  return path.relative(root, file).split(path.sep).join("/");
-}
-
-function readRegularFile(file) {
-  const rel = relative(file);
-  if (!fs.existsSync(file)) {
-    fail(`${rel}: missing required file`);
-    return "";
-  }
-  const stat = fs.lstatSync(file);
-  if (!stat.isFile() || stat.isSymbolicLink()) {
-    fail(`${rel}: expected a regular, non-symlink file`);
-    return "";
-  }
-  try {
-    return strictUtf8Decoder.decode(fs.readFileSync(file));
-  } catch {
-    fail(`${rel}: must be valid UTF-8`);
-    return "";
-  }
-}
-
-const markdownFiles = (dir) =>
-  walkFiles(dir, (file) => file.endsWith(".md"), {
-    onSymlink: (full) =>
-      fail(`${relative(full)}: symlinks are not permitted in the Architecture Compass payload`),
-  }).sort();
-const regularFiles = (dir) => walkFiles(dir).sort();
-
-function markdownHeadings(value) {
-  const headings = [];
-  let fence = null;
-  for (const [index, line] of value.split(/\r?\n/).entries()) {
-    const nextFence = fenceTransition(line, fence);
-    if (nextFence !== undefined) {
-      fence = nextFence;
-      continue;
-    }
-    if (fence) continue;
-
-    const match = /^ {0,3}(#{1,6})[ \t]+(.+?)[ \t]*$/.exec(line);
-    if (!match) continue;
-    const text = match[2].replace(/[ \t]+#+[ \t]*$/, "").trim();
-    headings.push({ index, level: match[1].length, text });
-  }
-  return headings;
-}
-
-function headingCount(value, heading) {
-  const target = heading.toLowerCase();
-  return markdownHeadings(value).filter(({ text }) => text.toLowerCase() === target).length;
-}
-
-function withoutHeadingSections(value, heading) {
-  const lines = value.split(/\r?\n/);
-  const headings = markdownHeadings(value);
-  const target = heading.toLowerCase();
-  const excluded = new Set();
-  for (const current of headings.filter(({ text }) => text.toLowerCase() === target)) {
-    const next = headings.find(
-      ({ index, level }) => index > current.index && level <= current.level,
-    );
-    const end = next?.index ?? lines.length;
-    for (let index = current.index; index < end; index += 1) excluded.add(index);
-  }
-  return lines.filter((_, index) => !excluded.has(index)).join("\n");
-}
-
-function sha256(value) {
-  return crypto.createHash("sha256").update(value).digest("hex");
-}
-
-function hasExactKeys(value, expected) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const actual = Object.keys(value).sort();
-  return actual.length === expected.length && expected.every((key, index) => key === actual[index]);
-}
-
-function readDecisionLineage() {
-  const rel = relative(decisionLineageFile);
-  const text = readRegularFile(decisionLineageFile);
-  let manifest;
-  try {
-    manifest = JSON.parse(text);
-  } catch (error) {
-    fail(`${rel}: invalid JSON: ${error.message}`);
-    return new Map();
-  }
-
-  if (!hasExactKeys(manifest, ["decisions", "schema"])) {
-    fail(`${rel}: top level must contain exactly schema and decisions`);
-    return new Map();
-  }
-  if (manifest.schema !== 1) fail(`${rel}: schema must be 1`);
-  if (!Array.isArray(manifest.decisions)) {
-    fail(`${rel}: decisions must be an array`);
-    return new Map();
-  }
-  if (manifest.decisions.length !== expectedAdrIds.length) {
-    fail(
-      `${rel}: expected ${expectedAdrIds.length} lineage dispositions; found ${manifest.decisions.length}`,
-    );
-  }
-
-  const decisions = new Map();
-  let previousNumber = 0;
-  for (const [index, entry] of manifest.decisions.entries()) {
-    const entryRel = `${rel}:decisions[${index}]`;
-    if (!hasExactKeys(entry, ["disposition", "id", "relations"])) {
-      fail(`${entryRel}: must contain exactly id, disposition, and relations`);
-      continue;
-    }
-    if (!/^AC-ADR-\d{3}$/.test(entry.id ?? "")) {
-      fail(`${entryRel}: id must be AC-ADR-NNN`);
-      continue;
-    }
-    const idNumber = Number(entry.id.slice("AC-ADR-".length));
-    if (idNumber <= previousNumber) fail(`${entryRel}: decisions must be sorted by ascending ID`);
-    previousNumber = idNumber;
-    if (decisions.has(entry.id)) {
-      fail(`${entryRel}: duplicate ${entry.id}`);
-      continue;
-    }
-    if (!new Set(["material", "independent"]).has(entry.disposition)) {
-      fail(`${entryRel}: disposition must be material or independent`);
-    }
-    if (!Array.isArray(entry.relations)) {
-      fail(`${entryRel}: relations must be an array`);
-      continue;
-    }
-    if (entry.disposition === "material" && entry.relations.length === 0) {
-      fail(`${entryRel}: material disposition requires at least one relation`);
-    }
-    if (entry.disposition === "independent" && entry.relations.length !== 0) {
-      fail(`${entryRel}: independent disposition must not define relations`);
-    }
-
-    const relationTypes = new Set();
-    const sourceIds = new Set();
-    for (const [relationIndex, relation] of entry.relations.entries()) {
-      const relationRel = `${entryRel}.relations[${relationIndex}]`;
-      if (!hasExactKeys(relation, ["sources", "type"])) {
-        fail(`${relationRel}: must contain exactly type and sources`);
-        continue;
-      }
-      if (!allowedLineageRelations.has(relation.type)) {
-        fail(`${relationRel}: unsupported relation ${JSON.stringify(relation.type)}`);
-      }
-      if (relationTypes.has(relation.type)) {
-        fail(`${relationRel}: duplicate relation type ${relation.type}`);
-      }
-      relationTypes.add(relation.type);
-      if (!Array.isArray(relation.sources) || relation.sources.length === 0) {
-        fail(`${relationRel}: sources must be a non-empty array`);
-        continue;
-      }
-      if (relation.type === "consolidates" && relation.sources.length < 2) {
-        fail(`${relationRel}: consolidates requires at least two sources`);
-      }
-      for (const source of relation.sources) {
-        if (!/^ADR-\d{4}$/.test(source ?? "")) {
-          fail(`${relationRel}: source must be ADR-NNNN; found ${JSON.stringify(source)}`);
-        } else if (sourceIds.has(source)) {
-          fail(`${relationRel}: duplicate lineage source ${source}`);
-        }
-        sourceIds.add(source);
-      }
-    }
-    decisions.set(entry.id, entry);
-  }
-
-  return decisions;
-}
-
-const repositoryAdrSources = new Map();
-function repositoryAdrSource(sourceId) {
-  if (!/^ADR-\d{4}$/.test(sourceId ?? "")) return null;
-  if (repositoryAdrSources.has(sourceId)) return repositoryAdrSources.get(sourceId);
-  const label = sourceId.slice("ADR-".length);
-  const matches = fs.existsSync(repositoryAdrsDir)
-    ? fs
-        .readdirSync(repositoryAdrsDir)
-        .filter((name) => name.startsWith(`${label}-`) && name.endsWith(".long.md"))
-    : [];
-  if (matches.length !== 1) {
-    fail(
-      `${relative(decisionLineageFile)}: ${sourceId} must resolve to exactly one repository Long ADR; found ${matches.length}`,
-    );
-    return null;
-  }
-  const file = path.join(repositoryAdrsDir, matches[0]);
-  const text = readRegularFile(file);
-  const rel = relative(file);
-  const lines = text.split(/\r?\n/);
-  const metadata = (field) => {
-    const prefix = `${field}: `;
-    const values = lines.filter((line) => line.startsWith(prefix));
-    if (values.length !== 1) {
-      fail(`${rel}: lineage target must contain exactly one ${field} field`);
-      return null;
-    }
-    return values[0].slice(prefix.length);
-  };
-  if (!(lines[0] ?? "").startsWith(`# ${sourceId}: `)) {
-    fail(`${rel}: lineage target H1 must identify ${sourceId}`);
-  }
-  if (metadata("ID") !== sourceId) {
-    fail(`${rel}: lineage target ID must be ${sourceId}`);
-  }
-  const status = metadata("Status");
-  if (!new Set(["Accepted", "Superseded"]).has(status)) {
-    fail(`${rel}: lineage target Status must be Accepted or Superseded`);
-  }
-  if (metadata("Variant") !== "Long") {
-    fail(`${rel}: lineage target Variant must be Long`);
-  }
-  if (metadata("Canonical variant") !== "Long") {
-    fail(`${rel}: lineage target Canonical variant must be Long`);
-  }
-  const source = {
-    id: sourceId,
-    url: `https://github.com/stark-ai-de/agent-skills/blob/main/docs/adrs/${matches[0]}`,
-  };
-  repositoryAdrSources.set(sourceId, source);
-  return source;
-}
-
-function expectedLineageText(entry) {
-  return entry.relations
-    .map((relation) => {
-      const sources = (Array.isArray(relation?.sources) ? relation.sources : [])
-        .map(repositoryAdrSource)
-        .filter(Boolean)
-        .map((source) => `[${source.id}](${source.url})`)
-        .join(", ");
-      return `- \`${relation?.type}\`: ${sources}.`;
-    })
-    .join("\n");
-}
-
-function readDecisionLocks() {
-  const locks = new Map();
-  const rel = relative(decisionLockFile);
-  if (!fs.existsSync(decisionLockFile)) {
-    fail(`${rel}: missing accepted-decision lock`);
-    return locks;
-  }
-  const lines = readRegularFile(decisionLockFile).split(/\r?\n/);
-  if (lines[0] !== "# schema=1 algorithm=sha256") fail(`${rel}: invalid schema header`);
-  if (lines[1] !== "# id\tstem\tshort_decision_sha256\tlong_decision_sha256") {
-    fail(`${rel}: invalid column header`);
-  }
-  for (const [index, line] of lines.slice(2).entries()) {
-    if (!line) continue;
-    const [id, stem, shortDigest, longDigest, ...extra] = line.split("\t");
-    const publicIdentity =
-      /^AC-ADR-\d{3}$/.test(id ?? "") && /^ac-adr-\d{3}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(stem ?? "");
-    const internalIdentity =
-      /^AC-INTERNAL-\d{3}$/.test(id ?? "") &&
-      /^internal-adr-\d{3}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(stem ?? "");
-    if (
-      extra.length ||
-      (!publicIdentity && !internalIdentity) ||
-      !/^[a-f0-9]{64}$/.test(shortDigest ?? "") ||
-      !/^[a-f0-9]{64}$/.test(longDigest ?? "")
-    ) {
-      fail(`${rel}:${index + 3}: malformed decision lock row`);
-      continue;
-    }
-    if (locks.has(id)) {
-      fail(`${rel}: duplicate ${id}`);
-      continue;
-    }
-    locks.set(id, { stem, shortDigest, longDigest });
-  }
-  return locks;
-}
-
-function expectedNavigation(stem, variant) {
-  if (variant === "short") {
-    return `Variants: **Short** · [Long, canonical](${stem}.long.md) · [Guide](${stem}.guide.md)`;
-  }
-  if (variant === "long") {
-    return `Variants: [Short](${stem}.short.md) · **Long, canonical** · [Guide](${stem}.guide.md)`;
-  }
-  return `Variants: [Short](${stem}.short.md) · [Long, canonical](${stem}.long.md) · **Guide**`;
-}
-
-function validateVariantNavigation({ lines, rel, stem, variant, directory, navigationIndex }) {
-  const expectedNav = expectedNavigation(stem, variant);
-  const navigationLines = lines.filter((line) => line.startsWith("Variants: "));
-  const navigation = lines[navigationIndex] ?? "";
-
-  if (navigation !== expectedNav) {
-    fail(`${rel}: variant navigation must be exactly "${expectedNav}"`);
-  }
-  if (navigationLines.length !== 1) {
-    fail(`${rel}: expected exactly one Variants navigation line`);
-  }
-
-  const links = [...navigation.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]);
-  const expectedLinks = variants
-    .filter((candidate) => candidate !== variant)
-    .map((candidate) => `${stem}.${candidate}.md`);
-  if (links.length !== expectedLinks.length) {
-    fail(`${rel}: variant navigation must contain exactly two sibling links`);
-  } else if (links.some((link, index) => link !== expectedLinks[index])) {
-    fail(`${rel}: variant navigation sibling links must match the approved triplet variants`);
-  }
-
-  for (const link of links) {
-    const resolved = path.resolve(directory, link);
-    const relativeTarget = path.relative(directory, resolved);
-    const escapesDirectory =
-      path.isAbsolute(link) ||
-      relativeTarget === ".." ||
-      relativeTarget.startsWith(`..${path.sep}`) ||
-      path.isAbsolute(relativeTarget);
-    if (escapesDirectory) {
-      fail(`${rel}: variant navigation target must remain within its reference namespace: ${link}`);
-      continue;
-    }
-    if (!fs.existsSync(resolved)) {
-      fail(`${rel}: variant navigation target is missing: ${link}`);
-      continue;
-    }
-    const stat = fs.lstatSync(resolved);
-    if (!stat.isFile() || stat.isSymbolicLink()) {
-      fail(`${rel}: variant navigation target must be a regular, non-symlink file: ${link}`);
-    }
-  }
-}
-
-function parseTriplet(file, match) {
-  const { text, rel, stem, rawId, slug, variant, idNumber, lines } = tripletSource(file, match, {
-    readRegularFile,
-    relative,
-  });
-  const titleMatch = /^# (AC-ADR-\d{3}): (.+)$/.exec(lines[0] ?? "");
-
-  if (!titleMatch) {
-    fail(`${rel}: first line must be "# AC-ADR-NNN: Title"`);
-  }
-
-  let cursor = 1;
-  const metadata = new Map();
-  for (const field of metadataFields) {
-    while (lines[cursor]?.trim() === "") cursor += 1;
-    const prefix = `${field}: `;
-    const line = lines[cursor] ?? "";
-    if (!line.startsWith(prefix) || line.slice(prefix.length).trim() === "") {
-      fail(`${rel}: expected non-empty "${field}:" metadata in the canonical field order`);
-      continue;
-    }
-    metadata.set(field, line.slice(prefix.length));
-    cursor += 1;
-  }
-
-  for (const field of metadataFields) {
-    const count = lines.filter((line) => line.startsWith(`${field}: `)).length;
-    if (count !== 1) fail(`${rel}: expected exactly one "${field}:" field; found ${count}`);
-  }
-
-  while (lines[cursor]?.trim() === "") cursor += 1;
-  validateVariantNavigation({
-    lines,
-    rel,
-    stem,
-    variant,
-    directory: path.dirname(file),
-    navigationIndex: cursor,
-  });
-
-  const expectedId = `AC-ADR-${rawId}`;
-  if (metadata.get("ID") !== expectedId) {
-    fail(`${rel}: ID must be ${expectedId}`);
-  }
-  if (titleMatch?.[1] !== expectedId) {
-    fail(`${rel}: heading ID must be ${expectedId}`);
-  }
-  if (titleMatch && metadata.get("Title") !== titleMatch[2]) {
-    fail(`${rel}: Title metadata must match the H1 title byte-for-byte`);
-  }
-  if (!allowedStatuses.has(metadata.get("Status"))) {
-    fail(`${rel}: Architecture Compass guardrails must be Accepted or Superseded`);
-  }
-  const expectedStem = expectedStems.get(idNumber);
-  if (expectedStem && stem !== expectedStem) {
-    fail(`${rel}: approved inventory stem for ${expectedId} is ${expectedStem}`);
-  }
-  validateMetadataDates(rel, metadata, fail);
-  if (metadata.get("Owner") !== "stark-ai-de") {
-    fail(`${rel}: Owner must be stark-ai-de`);
-  }
-
-  const expectedScope = skillRuntimeIds.has(idNumber) ? "skill-runtime" : "target-repository";
-  if (metadata.get("Scope") !== expectedScope) {
-    fail(`${rel}: Scope must be ${expectedScope} for AC-ADR-${rawId}`);
-  }
-  const category = metadata.get("Category");
-  if (!allowedCategories.has(category)) {
-    fail(`${rel}: Category "${category}" is not in the Architecture Compass taxonomy`);
-  }
-  const expectedCategory = expectedCategories.get(idNumber);
-  if (expectedCategory && category !== expectedCategory) {
-    fail(`${rel}: Category must be ${expectedCategory} for AC-ADR-${rawId}`);
-  }
-  const expectedAdoptable =
-    skillRuntimeIds.has(idNumber) || metadata.get("Status") === "Superseded" ? "false" : "true";
-  if (metadata.get("Adoptable") !== expectedAdoptable) {
-    const adoptabilityScope = skillRuntimeIds.has(idNumber)
-      ? "skill-runtime ADRs"
-      : metadata.get("Status") === "Superseded"
-        ? "Superseded target-repository ADRs"
-        : "target-repository ADRs";
-    fail(`${rel}: Adoptable must be ${expectedAdoptable} for ${adoptabilityScope}`);
-  }
-  validateVariantMetadata(rel, metadata, variant, fail);
-
-  const decision = variantDecision(rel, text, variant, fail);
-  if (variant === "guide" && !/https:\/\//.test(withoutHeadingSections(text, "Decision lineage"))) {
-    fail(`${rel}: Guide must include at least one primary source link outside Decision lineage`);
-  }
-
-  return { file, rel, text, stem, slug, idNumber, rawId, variant, metadata, decision };
-}
-
-function parseAdrList(value, rel, field) {
-  if (value === "none") return [];
-  if (!/^AC-ADR-\d{3}(?:, AC-ADR-\d{3})*$/.test(value ?? "")) {
-    fail(`${rel}: ${field} must be "none" or a comma-space-separated AC-ADR ID list`);
-    return [];
-  }
-  return value.split(", ");
-}
-
-function parseInternalAdrList(value, rel, field) {
-  if (value === "none") return [];
-  if (!/^AC-INTERNAL-\d{3}(?:, AC-INTERNAL-\d{3})*$/.test(value ?? "")) {
-    fail(`${rel}: ${field} must be "none" or a comma-space-separated AC-INTERNAL ID list`);
-    return [];
-  }
-  return value.split(", ");
-}
-
-function validateSupersessionGraph(edges, namespaceLabel) {
-  const states = new Map();
-  const trail = [];
-
-  function visit(id) {
-    const state = states.get(id);
-    if (state === "visited") return;
-    if (state === "visiting") {
-      const cycleStart = trail.indexOf(id);
-      const cycle = [...trail.slice(cycleStart), id];
-      fail(`${namespaceLabel} supersession cycle detected: ${cycle.join(" -> ")}`);
-      return;
-    }
-
-    states.set(id, "visiting");
-    trail.push(id);
-    for (const targetId of edges.get(id) ?? []) {
-      if (edges.has(targetId)) visit(targetId);
-    }
-    trail.pop();
-    states.set(id, "visited");
-  }
-
-  for (const id of edges.keys()) visit(id);
-}
+const expectedLineageText = createLineageTextFormatter({
+  repositoryAdrsDir,
+  decisionLineageFile,
+  relative,
+  readRegularFile,
+  fail,
+});
 
 const internalMetadataFields = [...metadataFields, "Visibility", "Public catalog"];
+
 const internalTripletPattern =
-  /^(internal-adr-(\d{3})-([a-z0-9]+(?:-[a-z0-9]+)*))\.(short|long|guide)\.md$/;
-
-function parseInternalTriplet(file, match) {
-  const { text, rel, stem, rawId, slug, variant, idNumber, lines } = tripletSource(file, match, {
-    readRegularFile,
-    relative,
-  });
-  const expectedId = `AC-INTERNAL-${rawId}`;
-  const titleMatch = new RegExp(`^# (${expectedId}): (.+)$`).exec(lines[0] ?? "");
-  const navigationIndex = lines.findIndex((line) => line.startsWith("Variants: "));
-
-  if (!titleMatch) {
-    fail(`${rel}: first line must be "# ${expectedId}: Title"`);
-  }
-
-  const metadata = new Map();
-  const metadataLines = lines.slice(1, Math.max(1, navigationIndex));
-  for (const field of internalMetadataFields) {
-    const prefix = `${field}: `;
-    const values = metadataLines
-      .filter((line) => line.startsWith(prefix))
-      .map((line) => line.slice(prefix.length).trim());
-    if (values.length !== 1 || !values[0]) {
-      fail(
-        `${rel}: expected exactly one non-empty "${field}:" metadata field; found ${values.length}`,
-      );
-    } else {
-      metadata.set(field, values[0]);
-    }
-  }
-
-  validateVariantNavigation({
-    lines,
-    rel,
-    stem,
-    variant,
-    directory: path.dirname(file),
-    navigationIndex,
-  });
-
-  if (metadata.get("ID") !== expectedId) fail(`${rel}: ID must be ${expectedId}`);
-  if (titleMatch?.[1] !== expectedId) fail(`${rel}: heading ID must be ${expectedId}`);
-  if (titleMatch && metadata.get("Title") !== titleMatch[2]) {
-    fail(`${rel}: Title metadata must match the H1 title byte-for-byte`);
-  }
-  if (!allowedStatuses.has(metadata.get("Status"))) {
-    fail(`${rel}: internal Status must be Accepted or Superseded for shipped runtime records`);
-  }
-  const expectedStem = expectedInternalStems.get(idNumber);
-  if (expectedStem && stem !== expectedStem) {
-    fail(`${rel}: approved internal inventory stem for ${expectedId} is ${expectedStem}`);
-  }
-  validateMetadataDates(rel, metadata, fail);
-  if (metadata.get("Owner") !== "stark-ai-de") fail(`${rel}: Owner must be stark-ai-de`);
-  if (metadata.get("Scope") !== "skill-runtime-internal") {
-    fail(`${rel}: Scope must be skill-runtime-internal`);
-  }
-  if (!internalAllowedCategories.has(metadata.get("Category"))) {
-    fail(`${rel}: Category must use the Architecture Compass taxonomy`);
-  }
-  if (metadata.get("Adoptable") !== "false") fail(`${rel}: Adoptable must be false`);
-  if (metadata.get("Visibility") !== "Internal") fail(`${rel}: Visibility must be Internal`);
-  if (metadata.get("Public catalog") !== "Excluded") {
-    fail(`${rel}: Public catalog must be Excluded`);
-  }
-  validateVariantMetadata(rel, metadata, variant, fail);
-  if (!/(?:non-authority|not .*authority|not .*public|not .*portable)/i.test(text)) {
-    fail(
-      `${rel}: internal record must explicitly state that it is not public or portable authority`,
-    );
-  }
-
-  const decision = variantDecision(rel, text, variant, fail);
-
-  return { file, rel, text, stem, slug, idNumber, rawId, variant, metadata, decision };
-}
+  /^(?<stem>internal-adr-(?<id>\d{3})-(?<slug>[a-z0-9]+(?:-[a-z0-9]+)*))\.(?<variant>short|long|guide)\.md$/u;
 
 if (!fs.existsSync(referencesDir)) {
   fail(`${relative(referencesDir)}: missing references directory`);
@@ -1034,6 +661,7 @@ if (!fs.existsSync(referencesDir)) {
 const referenceEntries = fs.existsSync(referencesDir)
   ? fs.readdirSync(referencesDir, { withFileTypes: true })
   : [];
+
 for (const entry of referenceEntries) {
   if (entry.isDirectory()) {
     if (entry.name !== "internal") {
@@ -1045,86 +673,111 @@ for (const entry of referenceEntries) {
     fail(`${relative(path.join(referencesDir, entry.name))}: references must be Markdown files`);
   }
 }
+
 const referenceMarkdown = referenceEntries
   .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
   .map((entry) => entry.name)
-  .sort();
-const tripletPattern = /^(ac-adr-(\d{3})-([a-z0-9]+(?:-[a-z0-9]+)*))\.(short|long|guide)\.md$/;
+  .toSorted();
+
+const tripletPattern =
+  /^(?<stem>ac-adr-(?<id>\d{3})-(?<slug>[a-z0-9]+(?:-[a-z0-9]+)*))\.(?<variant>short|long|guide)\.md$/u;
+
 const records = [];
 
 for (const fileName of referenceMarkdown) {
-  if (fileName === "adr-catalog.md") continue;
+  if (fileName === "adr-catalog.md") {
+    continue;
+  }
+
   const match = tripletPattern.exec(fileName);
+
   if (!match) {
     fail(
       `${relative(path.join(referencesDir, fileName))}: references may contain only adr-catalog.md and AC-ADR triplets`,
     );
     continue;
   }
+
   records.push(parseTriplet(path.join(referencesDir, fileName), match));
 }
 
 const internalRecords = [];
+
 if (!fs.existsSync(internalReferencesDir)) {
   fail(`${relative(internalReferencesDir)}: missing internal reference namespace`);
-} else if (!fs.lstatSync(internalReferencesDir).isDirectory()) {
-  fail(`${relative(internalReferencesDir)}: internal reference namespace must be a directory`);
-} else {
+} else if (fs.lstatSync(internalReferencesDir).isDirectory()) {
   const internalEntries = fs.readdirSync(internalReferencesDir, { withFileTypes: true });
+
   for (const entry of internalEntries) {
     const file = path.join(internalReferencesDir, entry.name);
+
     if (entry.isDirectory()) {
       fail(`${relative(file)}: nested internal reference directories are not permitted`);
       continue;
     }
+
     if (!entry.isFile() || !entry.name.endsWith(".md")) {
       fail(`${relative(file)}: internal references must be Markdown files`);
       continue;
     }
-    if (entry.name === "internal-adr-index.md") continue;
+
+    if (entry.name === "internal-adr-index.md") {
+      continue;
+    }
+
     const match = internalTripletPattern.exec(entry.name);
+
     if (!match) {
       fail(
         `${relative(file)}: internal references may contain only internal-adr-index.md and internal ADR triplets`,
       );
       continue;
     }
+
     internalRecords.push(parseInternalTriplet(file, match));
   }
+} else {
+  fail(`${relative(internalReferencesDir)}: internal reference namespace must be a directory`);
 }
 
 const internalRecordsById = new Map();
+
 for (const record of internalRecords) {
-  if (!internalRecordsById.has(record.idNumber)) internalRecordsById.set(record.idNumber, []);
+  if (!internalRecordsById.has(record.idNumber)) {
+    internalRecordsById.set(record.idNumber, []);
+  }
+
   internalRecordsById.get(record.idNumber).push(record);
 }
+
 for (const [idNumber, stem] of expectedInternalStems) {
   const label = String(idNumber).padStart(3, "0");
   const idRecords = internalRecordsById.get(idNumber) ?? [];
+
   if (idRecords.length !== 3) {
     fail(`AC-INTERNAL-${label}: expected exactly three variants; found ${idRecords.length}`);
   }
+
   const stems = new Set(idRecords.map((record) => record.stem));
+
   if (stems.size > 1) {
-    fail(`AC-INTERNAL-${label}: ID collision across stems: ${[...stems].sort().join(", ")}`);
+    fail(`AC-INTERNAL-${label}: ID collision across stems: ${[...stems].toSorted().join(", ")}`);
   }
+
   if (stems.size === 1 && !stems.has(stem)) {
     fail(`AC-INTERNAL-${label}: approved stem is ${stem}`);
   }
+
   validateVariantCounts(idRecords, `AC-INTERNAL-${label}`, { fail, variants });
-  const baseline = idRecords.find((record) => record.variant === "long") ?? idRecords[0];
-  if (baseline) {
-    for (const record of idRecords) {
-      for (const field of internalMetadataFields.filter((field) => field !== "Variant")) {
-        if (record.metadata.get(field) !== baseline.metadata.get(field)) {
-          fail(
-            `${record.rel}: ${field} metadata drifts from ${baseline.rel}; only Variant may differ within an internal triplet`,
-          );
-        }
-      }
-    }
-  }
+
+  validateTripletConsistency(
+    idRecords,
+    internalMetadataFields.filter((field) => field !== "Variant"),
+    "an internal triplet",
+    fail,
+  );
 }
+
 for (const idNumber of internalRecordsById.keys()) {
   if (!expectedInternalStems.has(idNumber)) {
     fail(
@@ -1132,17 +785,24 @@ for (const idNumber of internalRecordsById.keys()) {
     );
   }
 }
+
 const internalIndexFile = path.join(internalReferencesDir, "internal-adr-index.md");
 const internalIndexText = readRegularFile(internalIndexFile);
 const internalIndexRel = relative(internalIndexFile);
 const internalTripletNames = new Set(internalRecords.map((record) => path.basename(record.file)));
-const internalLinks = [...internalIndexText.matchAll(/\[[^\]]+\]\(([^)\s]+)\)/g)].map(
+
+const internalLinks = [...internalIndexText.matchAll(/\[[^\]]+\]\((?<link>[^)\s]+)\)/gu)].map(
   (match) => match[1],
 );
+
 const internalAdrLinks = internalLinks.filter((link) => link.startsWith("internal-adr-"));
+
 for (const name of internalTripletNames) {
-  if (!internalAdrLinks.includes(name)) fail(`${internalIndexRel}: missing direct link to ${name}`);
+  if (!internalAdrLinks.includes(name)) {
+    fail(`${internalIndexRel}: missing direct link to ${name}`);
+  }
 }
+
 for (const link of internalAdrLinks) {
   if (link !== path.basename(link) || !internalTripletPattern.test(link)) {
     fail(
@@ -1160,29 +820,34 @@ for (const legacy of legacyReferenceFiles) {
 }
 
 const recordsById = new Map();
+
 for (const record of records) {
-  if (!recordsById.has(record.idNumber)) recordsById.set(record.idNumber, []);
+  if (!recordsById.has(record.idNumber)) {
+    recordsById.set(record.idNumber, []);
+  }
+
   recordsById.get(record.idNumber).push(record);
 }
 
-const decisionLocks = readDecisionLocks();
-const decisionLineage = readDecisionLineage();
+const decisionLocks = readDecisionLocks({ decisionLockFile, relative, readRegularFile, fail });
+
+const decisionLineage = readDecisionLineage({
+  decisionLineageFile,
+  relative,
+  readRegularFile,
+  fail,
+  expectedAdrIds,
+  allowedLineageRelations,
+});
+
 const decisionLineageHash =
   fs.existsSync(decisionLineageFile) && fs.lstatSync(decisionLineageFile).isFile()
     ? sha256(fs.readFileSync(decisionLineageFile))
     : null;
 
-const validateDecisionDigests = (lockId, lock, decisions) => {
-  if (lock.shortDigest !== sha256(decisions.short.decision)) {
-    fail(`${lockId}: Short Decision summary drifted from its accepted lock`);
-  }
-  if (lock.longDigest !== sha256(decisions.long.decision)) {
-    fail(`${lockId}: Long Decision drifted from its accepted lock`);
-  }
-};
-
 const canonicalInternalRecords = new Map(
   internalRecords
+    .values()
     .filter((record) => record.variant === "long" && expectedInternalStems.has(record.idNumber))
     .map((record) => [`AC-INTERNAL-${record.rawId}`, record]),
 );
@@ -1194,79 +859,26 @@ for (const [idNumber, stem] of expectedInternalStems) {
   const short = idRecords.find((record) => record.variant === "short");
   const long = idRecords.find((record) => record.variant === "long");
   const lock = decisionLocks.get(lockId);
-  if (!lock) {
-    fail(`${relative(decisionLockFile)}: missing ${lockId} accepted-decision lock`);
-  } else if (short && long) {
-    if (lock.stem !== stem) fail(`${lockId}: accepted stem drifted from ${lock.stem}`);
-    validateDecisionDigests(lockId, lock, { short, long });
-  }
+
+  validateDecisionLock({
+    lock,
+    lockId,
+    lockFile: relative(decisionLockFile),
+    short,
+    long,
+    stem,
+    fail,
+  });
 }
 
-const validateSupersession = (id, record, supersedes, supersededBy) => {
-  const status = record.metadata.get("Status");
-
-  if (supersedes.includes(id) || supersededBy.includes(id)) {
-    fail(`${record.rel}: ${id} cannot supersede itself`);
-  }
-  if (status === "Superseded" && supersededBy.length === 0) {
-    fail(`${record.rel}: Status Superseded requires Superseded by`);
-  }
-  if (status !== "Superseded" && supersededBy.length > 0) {
-    fail(`${record.rel}: only Status Superseded may declare Superseded by`);
-  }
-};
-
-const internalSupersessionEdges = new Map();
-for (const [id, record] of canonicalInternalRecords) {
-  const supersedes = parseInternalAdrList(
-    record.metadata.get("Supersedes"),
-    record.rel,
-    "Supersedes",
-  );
-  const supersededBy = parseInternalAdrList(
-    record.metadata.get("Superseded by"),
-    record.rel,
-    "Superseded by",
-  );
-  internalSupersessionEdges.set(id, supersedes);
-  validateSupersession(id, record, supersedes, supersededBy);
-  for (const targetId of supersedes) {
-    const target = canonicalInternalRecords.get(targetId);
-    if (!target) {
-      fail(`${record.rel}: Supersedes references missing ${targetId}`);
-      continue;
-    }
-    const reverse = parseInternalAdrList(
-      target.metadata.get("Superseded by"),
-      target.rel,
-      "Superseded by",
-    );
-    if (!reverse.includes(id)) {
-      fail(`${record.rel}: ${targetId} must reciprocally list ${id} in Superseded by`);
-    }
-  }
-  for (const sourceId of supersededBy) {
-    const source = canonicalInternalRecords.get(sourceId);
-    if (!source) {
-      fail(`${record.rel}: Superseded by references missing ${sourceId}`);
-      continue;
-    }
-    const reverse = parseInternalAdrList(
-      source.metadata.get("Supersedes"),
-      source.rel,
-      "Supersedes",
-    );
-    if (!reverse.includes(id)) {
-      fail(`${record.rel}: ${sourceId} must reciprocally list ${id} in Supersedes`);
-    }
-  }
-}
-validateSupersessionGraph(internalSupersessionEdges, "Internal ADR");
+validateSupersession(canonicalInternalRecords, "internal", fail);
 
 for (const file of regularFiles(skillDir)) {
   const matchesName = path.basename(file) === "decision-lineage.json";
+
   const matchesBytes =
     decisionLineageHash !== null && sha256(fs.readFileSync(file)) === decisionLineageHash;
+
   if (matchesName || matchesBytes) {
     fail(
       `${relative(file)}: repo-only decision-lineage manifest must not enter the skill payload by filename or exact content hash`,
@@ -1277,74 +889,67 @@ for (const file of regularFiles(skillDir)) {
 for (const id of expectedAdrIds) {
   const label = String(id).padStart(3, "0");
   const idRecords = recordsById.get(id) ?? [];
+
   if (idRecords.length !== 3) {
     fail(`AC-ADR-${label}: expected exactly three variants; found ${idRecords.length}`);
   }
+
   const stems = new Set(idRecords.map((record) => record.stem));
+
   if (stems.size > 1) {
-    fail(`AC-ADR-${label}: ID collision across stems: ${[...stems].sort().join(", ")}`);
+    fail(`AC-ADR-${label}: ID collision across stems: ${[...stems].toSorted().join(", ")}`);
   }
+
   validateVariantCounts(idRecords, `AC-ADR-${label}`, { fail, variants });
 
-  const baseline = idRecords.find((record) => record.variant === "long") ?? idRecords[0];
-  if (baseline) {
-    for (const record of idRecords) {
-      for (const field of identityFields) {
-        if (record.metadata.get(field) !== baseline.metadata.get(field)) {
-          fail(
-            `${record.rel}: ${field} metadata drifts from ${baseline.rel}; only Variant may differ within a triplet`,
-          );
-        }
-      }
-    }
-  }
+  validateTripletConsistency(idRecords, identityFields, "a triplet", fail);
 
   const lockId = `AC-ADR-${label}`;
   const lock = decisionLocks.get(lockId);
   const short = idRecords.find((record) => record.variant === "short");
   const long = idRecords.find((record) => record.variant === "long");
-  if (!lock) {
-    fail(`${relative(decisionLockFile)}: missing ${lockId} accepted-decision lock`);
-  } else if (short && long) {
-    if (lock.stem !== long.stem) fail(`${lockId}: accepted stem drifted from ${lock.stem}`);
-    validateDecisionDigests(lockId, lock, { short, long });
-  }
+
+  validateDecisionLock({
+    lock,
+    lockId,
+    lockFile: relative(decisionLockFile),
+    short,
+    long,
+    stem: long?.stem,
+    fail,
+  });
 
   const lineage = decisionLineage.get(lockId);
+
   if (!lineage) {
     fail(`${relative(decisionLineageFile)}: missing ${lockId} lineage disposition`);
   }
+
   for (const record of idRecords) {
     if (headingCount(record.text, "Source provenance") > 0) {
       fail(`${record.rel}: legacy Source provenance heading is forbidden`);
     }
+
     if (record.variant !== "guide" && headingCount(record.text, "Decision lineage") > 0) {
       fail(`${record.rel}: Decision lineage is permitted only in Guide`);
     }
   }
+
   const guide = idRecords.find((record) => record.variant === "guide");
-  if (guide && lineage) {
-    const lineageHeadingCount = headingCount(guide.text, "Decision lineage");
-    if (lineage.disposition === "independent") {
-      if (lineageHeadingCount !== 0 || /^Decision lineage:/im.test(guide.text)) {
-        fail(`${guide.rel}: independent disposition must omit Decision lineage`);
-      }
-    } else {
-      const expected = expectedLineageText(lineage);
-      if (lineageHeadingCount !== 1) {
-        fail(`${guide.rel}: material disposition requires exactly one Decision lineage section`);
-      } else if (sectionText(guide.text, "Decision lineage") !== expected) {
-        fail(`${guide.rel}: Decision lineage does not match ${relative(decisionLineageFile)}`);
-      }
-    }
-  }
+
+  validateGuideLineage(guide, lineage, {
+    fail,
+    expectedLineageText,
+    lineageFile: relative(decisionLineageFile),
+  });
 }
 
 for (const id of decisionLocks.keys()) {
-  const publicMatch = /^AC-ADR-(\d{3})$/.exec(id);
-  const internalMatch = /^AC-INTERNAL-(\d{3})$/.exec(id);
+  const publicMatch = /^AC-ADR-(?<id>\d{3})$/u.exec(id);
+  const internalMatch = /^AC-INTERNAL-(?<id>\d{3})$/u.exec(id);
   const validPublic = publicMatch && expectedAdrIdSet.has(Number(publicMatch[1]));
   const validInternal = internalMatch && expectedInternalStems.has(Number(internalMatch[1]));
+
   if (!validPublic && !validInternal) {
     fail(`${relative(decisionLockFile)}: orphan decision lock ${id}`);
   }
@@ -1352,12 +957,13 @@ for (const id of decisionLocks.keys()) {
 
 for (const id of decisionLineage.keys()) {
   const lineageNumber = Number(id.slice("AC-ADR-".length));
+
   if (!Number.isInteger(lineageNumber) || !expectedAdrIdSet.has(lineageNumber)) {
     fail(`${relative(decisionLineageFile)}: orphan lineage disposition ${id}`);
   }
 }
 
-for (const id of [...recordsById.keys()].sort((a, b) => a - b)) {
+for (const id of [...recordsById.keys()].toSorted((a, b) => a - b)) {
   if (!expectedAdrIdSet.has(id)) {
     fail(`AC-ADR-${String(id).padStart(3, "0")}: ID is outside the approved inventory`);
   }
@@ -1365,49 +971,21 @@ for (const id of [...recordsById.keys()].sort((a, b) => a - b)) {
 
 const canonicalRecords = new Map(
   records
+    .values()
     .filter((record) => record.variant === "long" && expectedAdrIdSet.has(record.idNumber))
     .map((record) => [`AC-ADR-${record.rawId}`, record]),
 );
-const publicSupersessionEdges = new Map();
-for (const [id, record] of canonicalRecords) {
-  const supersedes = parseAdrList(record.metadata.get("Supersedes"), record.rel, "Supersedes");
-  const supersededBy = parseAdrList(
-    record.metadata.get("Superseded by"),
-    record.rel,
-    "Superseded by",
-  );
-  publicSupersessionEdges.set(id, supersedes);
-  validateSupersession(id, record, supersedes, supersededBy);
 
-  for (const targetId of supersedes) {
-    const target = canonicalRecords.get(targetId);
-    if (!target) {
-      fail(`${record.rel}: Supersedes references missing ${targetId}`);
-      continue;
-    }
-    const reverse = parseAdrList(target.metadata.get("Superseded by"), target.rel, "Superseded by");
-    if (!reverse.includes(id)) {
-      fail(`${record.rel}: ${targetId} must reciprocally list ${id} in Superseded by`);
-    }
-  }
-  for (const sourceId of supersededBy) {
-    const source = canonicalRecords.get(sourceId);
-    if (!source) {
-      fail(`${record.rel}: Superseded by references missing ${sourceId}`);
-      continue;
-    }
-    const reverse = parseAdrList(source.metadata.get("Supersedes"), source.rel, "Supersedes");
-    if (!reverse.includes(id)) {
-      fail(`${record.rel}: ${sourceId} must reciprocally list ${id} in Supersedes`);
-    }
-  }
-}
-validateSupersessionGraph(publicSupersessionEdges, "Public ADR");
+validateSupersession(canonicalRecords, "public", fail);
 
 const catalogText = readRegularFile(catalogFile);
 const catalogRel = relative(catalogFile);
 const expectedTripletNames = new Set(records.map((record) => path.basename(record.file)));
-const catalogLinks = [...catalogText.matchAll(/\[[^\]]+\]\(([^)\s]+)\)/g)].map((match) => match[1]);
+
+const catalogLinks = [...catalogText.matchAll(/\[[^\]]+\]\((?<link>[^)\s]+)\)/gu)].map(
+  (match) => match[1],
+);
+
 const catalogAdrLinks = catalogLinks.filter((link) => link.startsWith("ac-adr-"));
 const catalogInternalLinks = catalogLinks.filter((link) => link.startsWith("internal-adr-"));
 
@@ -1416,6 +994,7 @@ for (const name of expectedTripletNames) {
     fail(`${catalogRel}: missing direct link to ${name}`);
   }
 }
+
 for (const link of catalogAdrLinks) {
   if (link !== path.basename(link) || !tripletPattern.test(link)) {
     fail(`${catalogRel}: AC-ADR catalog links must be direct triplet filenames; found ${link}`);
@@ -1423,25 +1002,31 @@ for (const link of catalogAdrLinks) {
     fail(`${catalogRel}: orphan AC-ADR link ${link}`);
   }
 }
+
 if (catalogInternalLinks.length > 0) {
   fail(`${catalogRel}: internal ADR records must be excluded from the public catalog`);
 }
+
 for (const name of internalTripletNames) {
   if (catalogText.includes(name)) {
     fail(`${catalogRel}: internal ADR triplet ${name} must not appear in the public catalog`);
   }
 }
+
 for (const idNumber of expectedInternalStems.keys()) {
   const id = `AC-INTERNAL-${String(idNumber).padStart(3, "0")}`;
+
   if (catalogText.includes(id)) {
     fail(`${catalogRel}: internal ADR ID ${id} must not appear in the public catalog`);
   }
 }
+
 for (const heading of ["## Skill runtime", "## Target repository", "## Concern views"]) {
   if (!catalogText.includes(heading)) {
     fail(`${catalogRel}: catalog must expose ${heading.slice(3)} routing`);
   }
 }
+
 for (const categoryHeading of [
   "### Governance",
   "### Agent lifecycle",
@@ -1457,32 +1042,40 @@ for (const categoryHeading of [
     fail(`${catalogRel}: catalog must expose the ${categoryHeading.slice(4)} category`);
   }
 }
+
 for (const column of ["Status", "Applies when", "Tags"]) {
-  if (!new RegExp(`\\|\\s*${column}\\s*\\|`).test(catalogText)) {
+  if (!new RegExp(`\\|\\s*${column}\\s*\\|`, "u").test(catalogText)) {
     fail(`${catalogRel}: catalog must expose the ${column} field`);
   }
 }
 
 const skillText = readRegularFile(skillFile);
 const skillRel = relative(skillFile);
+
 if (!skillText.includes("references/adr-catalog.md")) {
   fail(`${skillRel}: must link directly to references/adr-catalog.md`);
 }
-if (!/references\/ac-adr-\d{3}-[a-z0-9-]+\.short\.md/.test(skillText)) {
+
+if (!/references\/ac-adr-\d{3}-[a-z0-9-]+\.short\.md/u.test(skillText)) {
   fail(`${skillRel}: selective routing must include at least one direct Short ADR link`);
 }
-if (!/(?:select\w*|relevant|applies when)/i.test(skillText)) {
+
+if (!/(?:select\w*|relevant|applies when)/iu.test(skillText)) {
   fail(`${skillRel}: must tell agents how to select only relevant ADRs`);
 }
+
 const workflowSelection = sectionText(skillText, "Workflow selection");
-const publicWorkflows = [...workflowSelection.matchAll(/^- `([^`]+)`:/gm)].map(
+
+const publicWorkflows = [...workflowSelection.matchAll(/^- `(?<workflow>[^`]+)`:/gmu)].map(
   ([, workflow]) => workflow,
 );
+
 if (JSON.stringify(publicWorkflows) !== JSON.stringify(expectedPublicWorkflows)) {
   fail(
     `${skillRel}: public workflows must be exactly ${expectedPublicWorkflows.join(", ")} in that order`,
   );
 }
+
 for (const required of [
   "There is no `auto` workflow.",
   "state the complete workflow set, selected workflow and rationale",
@@ -1494,6 +1087,7 @@ for (const required of [
     fail(`${skillRel}: workflow selection must include ${JSON.stringify(required)}`);
   }
 }
+
 for (const required of [
   "`recommended` or `complete` coverage",
   "Only a new or evidence-empty repository receives AC-ADR-005, 006, 018, 019, 021, 022, and 049",
@@ -1524,6 +1118,7 @@ for (const currentFile of [
   lifecycleGuidePath,
 ]) {
   const currentText = readRegularFile(currentFile);
+
   for (const obsolete of [
     "only `Unavailable` permits the portable fallback",
     "stop before substantive planning",
@@ -1538,7 +1133,9 @@ for (const currentFile of [
     }
   }
 }
+
 const lifecycleGuide = readRegularFile(lifecycleGuidePath);
+
 for (const required of [
   "Reuse a prior approval of the same version/scope",
   "A mode toggle alone is not content approval.",
@@ -1551,7 +1148,9 @@ for (const required of [
     fail(`AC-ADR-071 Guide: missing approval or capability boundary ${JSON.stringify(required)}`);
   }
 }
+
 const conditionalSelector = sectionText(skillText, "Conditional stable-skill selector instruction");
+
 for (const required of [
   "stable public skill with multiple material workflows",
   "complete finite workflow disclosure, intent-bound selection and rationale, an ambiguity question",
@@ -1562,43 +1161,52 @@ for (const required of [
     fail(`${skillRel}: conditional selector contract must include ${JSON.stringify(required)}`);
   }
 }
-if (/references\/[^\s)`]*[*{}]/.test(skillText)) {
+
+if (/references\/[^\s)`]*[*{}]/u.test(skillText)) {
   fail(`${skillRel}: wildcard or brace expansion is not selective ADR routing`);
 }
-for (const line of skillText.split(/\r?\n/)) {
+
+for (const line of skillText.split(/\r?\n/u)) {
   if (
-    /\b(?:read|load|open|inspect)\b.{0,70}\b(?:all|every|entire)\b.{0,70}\b(?:ADR|reference|triplet)/i.test(
+    /\b(?:read|load|open|inspect)\b.{0,70}\b(?:all|every|entire)\b.{0,70}\b(?:ADR|reference|triplet)/iu.test(
       line,
     ) &&
-    !/\b(?:do not|don't|never|avoid|without)\b/i.test(line)
+    !/\b(?:do not|don't|never|avoid|without)\b/iu.test(line)
   ) {
     fail(`${skillRel}: read-all directive is forbidden: ${line.trim()}`);
   }
 }
 
 const skillMarkdown = markdownFiles(skillDir);
-const unsuffixedAcPath = /\bac-adr-\d{3}-[a-z0-9]+(?:-[a-z0-9]+)*\.md\b/gi;
+const unsuffixedAcPath = /\bac-adr-\d{3}-[a-z0-9]+(?:-[a-z0-9]+)*\.md\b/giu;
+
 for (const file of skillMarkdown) {
   const text = readRegularFile(file);
   const rel = relative(file);
   const unsuffixed = text.match(unsuffixedAcPath) ?? [];
+
   for (const link of unsuffixed) {
     fail(`${rel}: unsuffixed AC-ADR path is forbidden: ${link}`);
   }
+
   for (const legacy of legacyReferenceFiles) {
     if (text.includes(legacy)) {
       fail(`${rel}: stale legacy reference path ${legacy}`);
     }
   }
+
   const linkedTriplets = [
     ...text.matchAll(
-      /\[[^\]]+\]\(([^)\s]*ac-adr-\d{3}-[a-z0-9]+(?:-[a-z0-9]+)*\.(?:short|long|guide)\.md)\)/gi,
+      /\[[^\]]+\]\((?<link>[^)\s]*ac-adr-\d{3}-[a-z0-9]+(?:-[a-z0-9]+)*\.(?:short|long|guide)\.md)\)/giu,
     ),
   ];
+
   for (const match of linkedTriplets) {
     const destination = path.resolve(path.dirname(file), match[1]);
+
     const withinSkill =
       destination === skillDir || destination.startsWith(`${skillDir}${path.sep}`);
+
     if (!withinSkill || !fs.existsSync(destination) || !fs.lstatSync(destination).isFile()) {
       fail(`${rel}: orphan AC-ADR link ${match[1]}`);
     }
@@ -1609,8 +1217,10 @@ const backendLifecycleGuideFile = path.join(
   referencesDir,
   "ac-adr-011-compose-long-running-backend-runtimes-and-lifecycles-explicitly.guide.md",
 );
+
 const backendLifecycleGuideText = readRegularFile(backendLifecycleGuideFile);
 const backendLifecycleGuideRel = relative(backendLifecycleGuideFile);
+
 for (const marker of [
   "type StartupOutcome = { ok: true } | { ok: false; error: unknown };",
   "let startupOutcome: StartupOutcome = { ok: true };",
@@ -1650,43 +1260,43 @@ for (const marker of [
 for (const [label, pattern] of [
   [
     "bounded runtime acquisition call site",
-    /stage: "runtime-acquire"[\s\S]{0,320}operation: \(signal\) => runtimeOwner!\.acquire\(signal\)[\s\S]{0,240}onAbort: \(\) => runtimeOwner!\.close\(AbortSignal\.timeout\(config\.abortGraceMs\)\)[\s\S]{0,160}terminal: deps\.terminalBootstrapFailure/,
+    /stage: "runtime-acquire"[\s\S]{0,320}operation: \(signal\) => runtimeOwner!\.acquire\(signal\)[\s\S]{0,240}onAbort: \(\) => runtimeOwner!\.close\(AbortSignal\.timeout\(config\.abortGraceMs\)\)[\s\S]{0,160}terminal: deps\.terminalBootstrapFailure/u,
   ],
   [
     "observed shared shutdown",
-    /const sharedShutdown = shutdown\(reason\);[\s\S]{0,240}sharedShutdown\.then\([\s\S]{0,180}lifecycleDone\.resolve\(\{ ok: true \}\)[\s\S]{0,180}lifecycleDone\.resolve\(\{ ok: false, error \}\)/,
+    /const sharedShutdown = shutdown\(reason\);[\s\S]{0,240}sharedShutdown\.then\([\s\S]{0,180}lifecycleDone\.resolve\(\{ ok: true \}\)[\s\S]{0,180}lifecycleDone\.resolve\(\{ ok: false, error \}\)/u,
   ],
   [
     "tagged falsy-safe startup failure unwind",
-    /catch \(error\) \{\s+if \(!shutdownRequested\) startupOutcome = \{ ok: false, error \};\s+\} finally \{\s+startupSettled\.resolve\(\);\s+\}\s+if \(!startupOutcome\.ok\) \{\s+const startupFailure = startupOutcome\.error;\s+process\.exitCode = 1;[\s\S]{0,120}await shutdown\("startup-failure"\);[\s\S]{0,420}throw startupFailure;/,
+    /catch \(error\) \{\s+if \(!shutdownRequested\) startupOutcome = \{ ok: false, error \};\s+\} finally \{\s+startupSettled\.resolve\(\);\s+\}\s+if \(!startupOutcome\.ok\) \{\s+const startupFailure = startupOutcome\.error;\s+process\.exitCode = 1;[\s\S]{0,120}await shutdown\("startup-failure"\);[\s\S]{0,420}throw startupFailure;/u,
   ],
   [
     "listener closeOrTerminate call site",
-    /closeOrTerminate\([\s\S]{0,80}"listener-close"[\s\S]{0,180}listenerOwner\?\.close\(signal\)[\s\S]{0,120}config,[\s\S]{0,120}deps\.terminalShutdownFailure/,
+    /closeOrTerminate\([\s\S]{0,80}"listener-close"[\s\S]{0,180}listenerOwner\?\.close\(signal\)[\s\S]{0,120}config,[\s\S]{0,120}deps\.terminalShutdownFailure/u,
   ],
   [
     "runtime closeOrTerminate call site",
-    /closeOrTerminate\([\s\S]{0,80}"runtime-close"[\s\S]{0,180}runtimeOwner\?\.close\(signal\)[\s\S]{0,120}config,[\s\S]{0,120}deps\.terminalShutdownFailure/,
+    /closeOrTerminate\([\s\S]{0,80}"runtime-close"[\s\S]{0,180}runtimeOwner\?\.close\(signal\)[\s\S]{0,120}config,[\s\S]{0,120}deps\.terminalShutdownFailure/u,
   ],
   [
     "guaranteed signal-handler cleanup",
-    /const outcome = await lifecycleDone\.promise;[\s\S]{0,160}finally \{[\s\S]{0,180}removeSignalHandlers\(\);/,
+    /const outcome = await lifecycleDone\.promise;[\s\S]{0,160}finally \{[\s\S]{0,180}removeSignalHandlers\(\);/u,
   ],
   [
     "runtime acquisition error aggregation",
-    /catch \(primaryError\) \{[\s\S]{0,180}await close\(AbortSignal\.timeout\(config\.abortGraceMs\)\)[\s\S]{0,180}catch \(cleanupError\)[\s\S]{0,180}combineFailures\(primaryError, cleanupError, "runtime acquisition and unwind failed"\)/,
+    /catch \(primaryError\) \{[\s\S]{0,180}await close\(AbortSignal\.timeout\(config\.abortGraceMs\)\)[\s\S]{0,180}catch \(cleanupError\)[\s\S]{0,180}combineFailures\(primaryError, cleanupError, "runtime acquisition and unwind failed"\)/u,
   ],
   [
     "close terminal error preservation",
-    /function invokeTerminalPreservingFailure\(failure: TerminalFailure\): never \{[\s\S]{0,180}terminal\(failure\)[\s\S]{0,180}catch \(terminalError\)[\s\S]{0,220}combineFailures\([\s\S]{0,80}failure\.cause,[\s\S]{0,80}terminalError/,
+    /function invokeTerminalPreservingFailure\(failure: TerminalFailure\): never \{[\s\S]{0,180}terminal\(failure\)[\s\S]{0,180}catch \(terminalError\)[\s\S]{0,220}combineFailures\([\s\S]{0,80}failure\.cause,[\s\S]{0,80}terminalError/u,
   ],
   [
     "close deadline and direct-rejection escalation",
-    /async function closeOrTerminate\([\s\S]{0,900}operation: close,[\s\S]{0,260}terminal: \(failure\) => invokeTerminalPreservingFailure\(failure\)[\s\S]{0,260}if \(terminalInvoked\) throw error;[\s\S]{0,160}return invokeTerminalPreservingFailure\(\{ stage, cause: error \}\)/,
+    /async function closeOrTerminate\([\s\S]{0,900}operation: close,[\s\S]{0,260}terminal: \(failure\) => invokeTerminalPreservingFailure\(failure\)[\s\S]{0,260}if \(terminalInvoked\) throw error;[\s\S]{0,160}return invokeTerminalPreservingFailure\(\{ stage, cause: error \}\)/u,
   ],
   [
     "admission stop before drain",
-    /let admissionStopped = false;[\s\S]{0,240}try \{\s+await withDeadline\(\{[\s\S]{0,180}stage: "listener-stop-admission"[\s\S]{0,900}\}\);\s+admissionStopped = true;\s+\} catch[\s\S]{0,320}if \(admissionStopped\) \{[\s\S]{0,500}stage: "listener-drain"/,
+    /let admissionStopped = false;[\s\S]{0,240}try \{\s+await withDeadline\(\{[\s\S]{0,180}stage: "listener-stop-admission"[\s\S]{0,900}\}\);\s+admissionStopped = true;\s+\} catch[\s\S]{0,320}if \(admissionStopped\) \{[\s\S]{0,500}stage: "listener-drain"/u,
   ],
 ]) {
   if (!pattern.test(backendLifecycleGuideText)) {
@@ -1695,9 +1305,11 @@ for (const [label, pattern] of [
 }
 
 const signalRegistrationIndex = backendLifecycleGuideText.indexOf('process.on("SIGINT", onSigint)');
+
 const runtimeAcquisitionIndex = backendLifecycleGuideText.indexOf(
   "runtimeOwner = prepareRuntimeAcquisition(config, bootstrapLogger)",
 );
+
 if (
   signalRegistrationIndex === -1 ||
   runtimeAcquisitionIndex === -1 ||
@@ -1709,12 +1321,15 @@ if (
 const databaseOwnerIndex = backendLifecycleGuideText.indexOf(
   "const databaseOwner = prepareDatabaseAcquisition(config.database)",
 );
+
 const databaseDisposerIndex = backendLifecycleGuideText.indexOf(
   "closeStack.push((cleanupSignal) => databaseOwner.close(cleanupSignal))",
 );
+
 const databaseAcquireIndex = backendLifecycleGuideText.indexOf(
   "const database = await createDatabase(databaseOwner, signal)",
 );
+
 if (
   databaseOwnerIndex === -1 ||
   databaseDisposerIndex <= databaseOwnerIndex ||
@@ -1735,55 +1350,49 @@ for (const error of simplificationContractErrors({
 }
 
 const assetFiles = markdownFiles(assetsDir);
-if (assetFiles.length === 0) fail(`${relative(assetsDir)}: expected derived Markdown assets`);
+
+if (assetFiles.length === 0) {
+  fail(`${relative(assetsDir)}: expected derived Markdown assets`);
+}
+
 const receiptAssetNames = new Set([
   "setup-report-template.md",
   "refactor-report-template.md",
   "new-repo-adoption-plan-template.md",
   "testing-outcome-receipt-template.md",
 ]);
+
 const evidenceStageContract =
   "Evidence stage: source/static | local | CI | publication/install | deployed/production | external/third-party";
+
 const evidenceStatusContract = "Status: verified | failed | not run | unavailable | stale";
+
 for (const file of assetFiles) {
   const text = readRegularFile(file);
   const rel = relative(file);
-  if (!/Derived, non-normative asset/i.test(text)) {
+
+  if (!/Derived, non-normative asset/iu.test(text)) {
     fail(`${rel}: missing "Derived, non-normative asset" authority notice`);
   }
-  if (!/(?:controlling|applicable canonical) Long ADRs prevail/i.test(text)) {
+
+  if (!/(?:controlling|applicable canonical) Long ADRs prevail/iu.test(text)) {
     fail(`${rel}: authority notice must state that the controlling Long ADRs prevail`);
   }
-  if (/^Authority:\s*(?:Canonical|Normative)\b/im.test(text)) {
+
+  if (/^Authority:\s*(?:Canonical|Normative)\b/imu.test(text)) {
     fail(`${rel}: derived assets may not claim canonical or normative authority`);
   }
+
   if (
-    /Setup profile|Apply variant|audit-and-adr-apply|audit-and-apply-refactor|setup repo-relevant|wait for (?:my |an? )?explicit (?:user )?confirmation/i.test(
+    /Setup profile|Apply variant|audit-and-adr-apply|audit-and-apply-refactor|setup repo-relevant|wait for (?:my |an? )?explicit (?:user )?confirmation/iu.test(
       text,
     )
   ) {
     fail(`${rel}: derived asset contains a superseded Setup/Apply selection contract`);
   }
+
   if (receiptAssetNames.has(path.basename(file))) {
-    for (const [label, contract] of [
-      ["evidence-stage", evidenceStageContract],
-      ["status", evidenceStatusContract],
-      ["environment", "Environment:"],
-      ["observation/result", "Observation / result:"],
-    ]) {
-      const count = text.split(contract).length - 1;
-      if (count !== 1) {
-        fail(`${rel}: receipt asset must contain exactly one ${label} contract; found ${count}`);
-      }
-    }
-    if (text.includes("deployed/Preview")) {
-      fail(`${rel}: Preview is an Environment value, not an AC-ADR-004 evidence stage`);
-    }
-    for (const column of ["Stage", "Environment", "Status", "Observation/result"]) {
-      if (!new RegExp(`\\|\\s*${column.replace("/", "\\/")}\\s*\\|`).test(text)) {
-        fail(`${rel}: receipt table must expose the ${column} column`);
-      }
-    }
+    validateReceiptAsset(text, { rel, fail, evidenceStageContract, evidenceStatusContract });
   }
 }
 
@@ -1803,7 +1412,9 @@ for (const error of sharedQualityContractErrors(
 const setupReportFile = path.join(assetsDir, "setup-report-template.md");
 const setupReportText = readRegularFile(setupReportFile);
 const setupReportRel = relative(setupReportFile);
-const eligibleSetupAdrIds = [...canonicalRecords.entries()]
+
+const eligibleSetupAdrIds = canonicalRecords
+  .entries()
   .filter(
     ([, record]) =>
       record.metadata.get("Status") === "Accepted" &&
@@ -1811,30 +1422,29 @@ const eligibleSetupAdrIds = [...canonicalRecords.entries()]
       record.metadata.get("Adoptable") === "true",
   )
   .map(([id]) => id)
-  .sort((left, right) => Number(left.slice(-3)) - Number(right.slice(-3)));
+  .toArray()
+  .toSorted((left, right) => Number(left.slice(-3)) - Number(right.slice(-3)));
+
 const eligibleSetupAdrIdSet = new Set(eligibleSetupAdrIds);
 const eligibleSetupAdrCount = eligibleSetupAdrIds.length;
 
-function setupCount(pattern, label) {
-  const matches = [...setupReportText.matchAll(pattern)];
-  if (matches.length !== 1) {
-    fail(`${setupReportRel}: expected exactly one ${label} declaration; found ${matches.length}`);
-    return null;
-  }
-  return Number(matches[0][1]);
-}
-
 const declaredEligibleCount = setupCount(
-  /^- Eligible catalog count \(`Scope: target-repository`, `Adoptable: true`\): `(\d+)`$/gm,
+  /^- Eligible catalog count \(`Scope: target-repository`, `Adoptable: true`\): `(?<count>\d+)`$/gmu,
   "eligible catalog count",
 );
-const declaredMatrixCount = setupCount(/^- Matrix row count: `(\d+)`$/gm, "matrix row count");
+
+const declaredMatrixCount = setupCount(
+  /^- Matrix row count: `(?<count>\d+)`$/gmu,
+  "matrix row count",
+);
+
 const declaredTotalCount = setupCount(
-  /^- Total disposition count \(`selected` \+ `not-selected`\): `<number; must equal (\d+)>`$/gm,
+  /^- Total disposition count \(`selected` \+ `not-selected`\): `<number; must equal (?<count>\d+)>`$/gmu,
   "total disposition count",
 );
+
 const declaredEqualityCount = setupCount(
-  /^- Count equality: `selected \+ not-selected = total = (\d+)`: `pass \| fail`$/gm,
+  /^- Count equality: `selected \+ not-selected = total = (?<count>\d+)`: `pass \| fail`$/gmu,
   "count equality",
 );
 
@@ -1854,6 +1464,7 @@ for (const contract of [
   "- Not-selected count (`defer` + `reject`): `<number from completed matrix>`",
 ]) {
   const count = setupReportText.split(contract).length - 1;
+
   if (count !== 1) {
     fail(
       `${setupReportRel}: expected exactly one setup count contract ${JSON.stringify(contract)}`,
@@ -1864,30 +1475,41 @@ for (const contract of [
 if (headingCount(setupReportText, "Target adoption matrix") !== 1) {
   fail(`${setupReportRel}: expected exactly one Target adoption matrix section`);
 }
+
 const setupMatrix = sectionText(setupReportText, "Target adoption matrix");
-const setupMatrixIds = [...setupMatrix.matchAll(/^\|\s*(AC-ADR-\d{3})\s*\|/gm)].map(([, id]) => id);
+
+const setupMatrixIds = [...setupMatrix.matchAll(/^\|\s*(?<id>AC-ADR-\d{3})\s*\|/gmu)].map(
+  ([, id]) => id,
+);
+
 const setupMatrixIdCounts = new Map();
+
 for (const id of setupMatrixIds) {
   setupMatrixIdCounts.set(id, (setupMatrixIdCounts.get(id) ?? 0) + 1);
 }
+
 for (const id of eligibleSetupAdrIds) {
   const count = setupMatrixIdCounts.get(id) ?? 0;
+
   if (count === 0) {
     fail(`${setupReportRel}: setup adoption matrix is missing ${id}`);
   } else if (count > 1) {
     fail(`${setupReportRel}: setup adoption matrix contains duplicate ${id}; found ${count} rows`);
   }
 }
+
 for (const id of setupMatrixIdCounts.keys()) {
   if (!eligibleSetupAdrIdSet.has(id)) {
     fail(`${setupReportRel}: setup adoption matrix contains ineligible ${id}`);
   }
 }
+
 if (setupMatrixIds.length !== eligibleSetupAdrCount) {
   fail(
     `${setupReportRel}: setup adoption matrix must contain ${eligibleSetupAdrCount} rows; found ${setupMatrixIds.length}`,
   );
 }
+
 if (JSON.stringify(setupMatrixIds) !== JSON.stringify(eligibleSetupAdrIds)) {
   fail(
     `${setupReportRel}: setup adoption matrix must list every eligible ADR exactly once in ascending canonical order`,
@@ -1897,30 +1519,42 @@ if (JSON.stringify(setupMatrixIds) !== JSON.stringify(eligibleSetupAdrIds)) {
 const evalRoot = path.join(root, "skill-evals", "architecture-compass");
 const evalReadme = readRegularFile(path.join(evalRoot, "README.md"));
 const evalCasesDir = path.join(evalRoot, "cases");
+
 const actualEvalCases = fs
   .readdirSync(evalCasesDir)
   .filter((name) => name.endsWith(".md"))
-  .sort();
+  .toSorted();
+
 for (const unexpected of actualEvalCases.filter((name) => !expectedEvalCases.includes(name))) {
   fail(`${relative(path.join(evalCasesDir, unexpected))}: case is outside the validated inventory`);
 }
+
 for (const caseName of expectedEvalCases) {
   const caseFile = path.join(evalCasesDir, caseName);
   const text = readRegularFile(caseFile);
   const rel = relative(caseFile);
+
   for (const heading of [
     "## Should Trigger",
     "## Prompt",
     "## Deterministic Assertions",
     "## Expected Behavior",
   ]) {
-    if (!text.includes(heading)) fail(`${rel}: missing ${heading}`);
+    if (!text.includes(heading)) {
+      fail(`${rel}: missing ${heading}`);
+    }
   }
+
   const shouldTrigger = sectionText(text, "Should Trigger");
+
   if (!new Set(["Yes.", "No."]).has(shouldTrigger)) {
     fail(`${rel}: Should Trigger must be exactly Yes. or No.`);
   }
-  if (!sectionText(text, "Prompt")) fail(`${rel}: Prompt must be non-empty`);
+
+  if (!sectionText(text, "Prompt")) {
+    fail(`${rel}: Prompt must be non-empty`);
+  }
+
   if (!sectionText(text, "Expected Behavior")) {
     fail(`${rel}: Expected Behavior must be non-empty`);
   }
@@ -1929,24 +1563,38 @@ for (const caseName of expectedEvalCases) {
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
-  if (assertions.length === 0) fail(`${rel}: at least one deterministic assertion is required`);
+
+  if (assertions.length === 0) {
+    fail(`${rel}: at least one deterministic assertion is required`);
+  }
+
   const seenAssertions = new Set();
   const positiveValues = new Set();
   const negativeValues = new Set();
+
   for (const assertion of assertions) {
-    const match = /^- (contains|not_contains): (.+)$/.exec(assertion);
+    const match = /^- (?<kind>contains|not_contains): (?<value>.+)$/u.exec(assertion);
+
     if (!match) {
       fail(`${rel}: invalid deterministic assertion "${assertion}"`);
       continue;
     }
-    if (seenAssertions.has(assertion)) fail(`${rel}: duplicate assertion "${assertion}"`);
+
+    if (seenAssertions.has(assertion)) {
+      fail(`${rel}: duplicate assertion "${assertion}"`);
+    }
+
     seenAssertions.add(assertion);
     const [, kind, value] = match;
     (kind === "contains" ? positiveValues : negativeValues).add(value);
   }
+
   for (const value of positiveValues) {
-    if (negativeValues.has(value)) fail(`${rel}: contradictory assertion for "${value}"`);
+    if (negativeValues.has(value)) {
+      fail(`${rel}: contradictory assertion for "${value}"`);
+    }
   }
+
   if (!evalReadme.includes(`cases/${caseName}`)) {
     fail(
       `${relative(path.join(evalRoot, "README.md"))}: missing cases/${caseName} inventory entry`,
@@ -1958,8 +1606,10 @@ const internalNamespaceCaseFile = path.join(
   evalCasesDir,
   "internal-public-adr-namespace-separation.md",
 );
+
 const internalNamespaceCaseText = readRegularFile(internalNamespaceCaseFile);
 const internalNamespaceCaseRel = relative(internalNamespaceCaseFile);
+
 for (const assertion of [
   "- contains: public Long governs",
   "- contains: affected route blocked",
@@ -1982,6 +1632,7 @@ for (const assertion of [
 const backendRoutingCaseFile = path.join(evalCasesDir, "selective-backend-routing.md");
 const backendRoutingCaseText = readRegularFile(backendRoutingCaseFile);
 const backendRoutingCaseRel = relative(backendRoutingCaseFile);
+
 for (const assertion of [
   "- contains: signal handlers before runtime acquisition",
   "- contains: cancellable runtime acquisition with AbortSignal",
@@ -2016,6 +1667,7 @@ for (const assertion of [
 }
 
 const legacyReferenceEvidence = validateLegacyReferenceEvidence({ root });
+
 errors.push(...legacyReferenceEvidence.errors);
 
 const legacyCaseLineage = validateLegacyCaseLineage({
@@ -2037,6 +1689,7 @@ const legacyCaseLineage = validateLegacyCaseLineage({
     "skill-evals/architecture-compass/rubric.md",
   ],
 });
+
 errors.push(...legacyCaseLineage.errors);
 
 // New exposed testing decisions keep their measurement contract in canonical Longs.
@@ -2044,6 +1697,7 @@ for (const id of [59, 60, 61, 62]) {
   const stem = expectedStems.get(id);
   const file = path.join(referencesDir, `${stem}.long.md`);
   const text = readRegularFile(file);
+
   for (const heading of [
     "Intent",
     "Invariants",
@@ -2052,29 +1706,39 @@ for (const id of [59, 60, 61, 62]) {
     "Failure and exceptions",
     "Revisit",
   ]) {
-    if (!sectionText(text, heading))
+    if (!sectionText(text, heading)) {
       fail(`${relative(file)}: missing measurable testing section ${heading}`);
+    }
   }
   // A blank line ends a Markdown table even though its detached pipe rows match inventory regexes.
+
   for (const [tableFile, tableText] of [
     [catalogFile, readRegularFile(catalogFile)],
     [setupReportFile, setupReportText],
   ]) {
     const lines = tableText.split("\n");
+
     const index = lines.findIndex((line) =>
-      new RegExp(`^\\|\\s*AC-ADR-${String(id).padStart(3, "0")}\\s*\\|`).test(line),
+      new RegExp(`^\\|\\s*AC-ADR-${String(id).padStart(3, "0")}\\s*\\|`, "u").test(line),
     );
+
     let start = index;
-    while (start > 0 && lines[start - 1].startsWith("|")) start--;
-    if (index < 0 || !lines.slice(start, index).some((line) => /^\|[ :|-]+\|$/.test(line))) {
+
+    while (start > 0 && lines[start - 1].startsWith("|")) {
+      start -= 1;
+    }
+
+    if (index === -1 || !lines.slice(start, index).some((line) => /^\|[ :|-]+\|$/u.test(line))) {
       fail(
         `${relative(tableFile)}: AC-ADR-${String(id).padStart(3, "0")} must be inside its headed Markdown table`,
       );
     }
   }
 }
+
 const testingReceiptFile = path.join(assetsDir, "testing-outcome-receipt-template.md");
 const testingReceipt = readRegularFile(testingReceiptFile);
+
 for (const field of [
   "canonical content digest",
   "Population/denominator",
@@ -2085,20 +1749,27 @@ for (const field of [
   "expiry",
   "replacement evidence",
 ]) {
-  if (!testingReceipt.includes(field))
+  if (!testingReceipt.includes(field)) {
     fail(`${relative(testingReceiptFile)}: missing testing evidence field ${field}`);
+  }
 }
 
-export const validationErrors = [...new Set(errors)].sort();
+export const validationErrors = [...new Set(errors)].toSorted();
 export const validationSummary = `Architecture Compass validated: ${canonicalRecords.size} public ADRs, ${records.length} public triplet files, ${internalRecords.length} internal triplet files, ${decisionLineage.size} lineage dispositions, ${baselineEvalCases.length} lifecycle cases, ${routedLibraryEvalCases.length} routed-library cases, ${measurableTestingEvalCases.length} measurable-testing cases, ${shadcnLintEvalCases.length} shadcn-lint cases, ${legacyCaseLineage.summary.cases} legacy-case dispositions covering ${legacyCaseLineage.summary.sourceUnits} material units, ${legacyReferenceEvidence.summary.files} legacy-reference files, ${legacyReferenceEvidence.summary.units} no-loss units, ${legacyReferenceEvidence.summary.codeBlocks} historical code examples (${legacyReferenceEvidence.summary.dispositions.preserved} preserved, ${legacyReferenceEvidence.summary.dispositions.adapted} adapted, ${legacyReferenceEvidence.summary.dispositions["explicitly-rejected"]} explicitly rejected).`;
 
 const isMain =
-  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename);
+
 if (isMain) {
   if (validationErrors.length > 0) {
     console.error("Architecture Compass validation failed:");
-    for (const error of validationErrors) console.error(`- ${error}`);
+
+    for (const error of validationErrors) {
+      console.error(`- ${error}`);
+    }
+
     process.exit(1);
   }
+
   console.log(validationSummary);
 }

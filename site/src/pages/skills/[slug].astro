@@ -1,13 +1,9 @@
 ---
-import SkillPage from "../../components/SkillPage.astro";
-import BaseLayout from "../../layouts/BaseLayout.astro";
-import {
-  breadcrumbStructuredData,
-  skillPageTitle,
-  skillStructuredData,
-  webPageStructuredData
-} from "../../lib/seo";
-import type { CatalogSkill } from "../../lib/skills";
+import SkillPage from "../../components/skill-page.astro";
+import BaseLayout from "../../layouts/base-layout.astro";
+import { breadcrumbStructuredData, skillPageTitle, webPageStructuredData } from "../../lib/seo";
+import { skillStructuredData } from "../../lib/seo-skills";
+import type { CatalogSkill } from "../../lib/skill-catalog-types";
 import { getPublicSkills } from "../../lib/skills";
 import { absoluteSiteUrl } from "../../lib/site";
 
@@ -15,7 +11,7 @@ interface Props {
   skill: CatalogSkill;
 }
 
-export async function getStaticPaths() {
+export const getStaticPaths = async function getStaticPaths() {
   const skills = await getPublicSkills();
 
   return skills.map((skill) => ({
@@ -26,12 +22,13 @@ export async function getStaticPaths() {
       skill
     }
   }));
-}
+};
 
 const { skill } = Astro.props;
 const canonicalPath = `/skills/${skill.name}/`;
 const canonicalUrl = absoluteSiteUrl(canonicalPath);
 const pageTitle = skillPageTitle(skill);
+
 const structuredData = [
   webPageStructuredData({
     canonicalUrl,

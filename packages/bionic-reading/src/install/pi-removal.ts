@@ -6,7 +6,7 @@ import { statePath } from "./state-paths.js";
 import { atomicWrite } from "./file-operations.js";
 import type { Target } from "./target-types.js";
 
-export const removalActions = (directory: string, source: string) => [
+export const removalActions = (directory: string, source: string): string[] => [
   `When Pi is available, set PI_CODING_AGENT_DIR to ${JSON.stringify(directory)} and run pi remove ${source}.`,
   "Run bionic-reading uninstall again with the same --agent pi and --config-root to finish cleanup.",
 ];
@@ -46,7 +46,7 @@ export const diagnosePiInstallation = (
   result: OperationReceipt,
   state: InstallationState | null,
   hasPackage: boolean,
-) => {
+): OperationReceipt => {
   if (result.target.agent !== "pi") {
     return result;
   }

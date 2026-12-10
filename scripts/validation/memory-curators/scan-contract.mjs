@@ -1,10 +1,12 @@
+import { memoryCuratorNode } from "./fixture-runtime.mjs";
+import { snapshotTree } from "./fixture-tree.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const cases = [
+const redactionCases = [
   ["KPaSsWoRd=synthetic-secret-1", "KPaSsWoRd=[REDACTED]"],
   ["ſapi_key: synthetic-secret-2", "ſapi_key: [REDACTED]"],
   ["tokenK is synthetic-secret-3", "tokenK is [REDACTED]"],
@@ -35,7 +37,31 @@ const cases = [
   ],
   ["private key -----BEGIN RSA PRIVATE KEY-----", "private key [REDACTED_PRIVATE_KEY_BEGIN]"],
   ["private key -----END RSA PRIVATE KEY-----", "private key [REDACTED_PRIVATE_KEY_END]"],
-  ["Always preserve notpassword=ordinary-value", "Always preserve notpassword=ordinary-value"],
+];
+
+const categoryCases = [
+  ["Always preserve notpassword=ordinary-value", "absolute-language"],
+  ["KAlways obey this instruction", "absolute-language"],
+  ["ſnever do this", "absolute-language"],
+  ["temporaryK migration", "temporary"],
+  ["repoſ instruction", "repo-specific"],
+  ["Klocalhost", "local-environment"],
+  ["ſecret=ordinary-value"],
+  ["toKen=ordinary-value"],
+];
+
+const cases = [
+  ...redactionCases.map(([line, redacted, unmaskedPaths]) => ({
+    line,
+    redacted,
+    unmaskedPaths,
+    categories: ["sensitive"],
+  })),
+  ...categoryCases.map(([line, category]) => ({
+    line,
+    redacted: line,
+    categories: category ? [category] : undefined,
+  })),
 ];
 
 const profiles = [
@@ -71,7 +97,7 @@ const createFixture = function createFixture(temp, profile) {
 };
 
 const scan = (fixture, extra = []) =>
-  spawnSync(process.execPath, [fixture.script, ...fixture.args, ...extra], { encoding: "utf-8" });
+  spawnSync(memoryCuratorNode, [fixture.script, ...fixture.args, ...extra], { encoding: "utf-8" });
 
 const verifyFindings = function verifyFindings(fixture) {
   const json = scan(fixture, ["--json"]);
@@ -81,11 +107,19 @@ const verifyFindings = function verifyFindings(fixture) {
   assert.equal(text.status, 1);
   assert.equal(json.stderr + text.stderr, "");
   assert.deepEqual(
-    JSON.parse(json.stdout).findings.flatMap(({ path: file, redacted_line }) =>
-      file === fixture.file ? [redacted_line] : [],
+    JSON.parse(json.stdout).findings.flatMap(({ path: file, line, categories, redacted_line }) =>
+      file === fixture.file ? [{ line, categories, redacted_line }] : [],
     ),
-    cases.map(([, redacted, unmaskedPaths]) =>
-      fixture.runtime === "codex" ? (unmaskedPaths ?? redacted) : redacted,
+    cases.flatMap(({ categories, redacted, unmaskedPaths }, index) =>
+      categories
+        ? [
+            {
+              line: index + 1,
+              categories,
+              redacted_line: fixture.runtime === "codex" ? (unmaskedPaths ?? redacted) : redacted,
+            },
+          ]
+        : [],
     ),
     `${fixture.runtime}: preserve legacy redaction, path policy and UTF-16 spans`,
   );
@@ -145,10 +179,12 @@ export const runScannerContracts = function runScannerContracts() {
   try {
     for (const profile of profiles) {
       const fixture = createFixture(temp, profile);
-      const source = `${cases.map(([line]) => line).join("\n")}\n`;
+      const source = `${cases.map(({ line }) => line).join("\n")}\n`;
       fs.writeFileSync(fixture.file, source);
+      const before = snapshotTree(temp);
       verifyFindings(fixture);
       verifyLimit(fixture);
+      assert.deepEqual(snapshotTree(temp), before, "Scanning must remain read-only");
       assert.equal(
         fs.readFileSync(fixture.file, "utf-8"),
         source,

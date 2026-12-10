@@ -1,19 +1,22 @@
 import fs from "node:fs";
-import { enterVerifiedDirectory } from "./backup-enter-directory.mjs";
-import { statIdentity, statVersion, sameIdentity, sha256 } from "./backup-identity.mjs";
-import { secureOpenFlags, openExclusiveBackup } from "./backup-native-flags.mjs";
-import { createPathChecks } from "./backup-path-checks.mjs";
-import { createPathSnapshotChecks } from "./backup-path-snapshot.mjs";
-import { createStableFileReaders } from "./backup-stable-file.mjs";
-import { checkStorageCustody } from "./backup-storage-boundary.mjs";
-import { ensurePrivateBackupRoot } from "./backup-private-root.mjs";
-import { rejectBackupRootWithinMemories } from "./backup-memory-boundary.mjs";
-import { buildPlan, revalidatePlanSources } from "./backup-plan.mjs";
-import { toManifestPath } from "./backup-manifest-publication.mjs";
-import { timestamp } from "./backup-locations.mjs";
-import { createBackup } from "./backup-transaction.mjs";
-import { isWithin } from "./containment.mjs";
-import { fail } from "./backup-cli-support.mjs";
+
+// Keep standalone Node 20 module loading within the same descriptor budget as backups.
+// Loading these local owners in sequence prevents concurrent ESM reads from exhausting it.
+const { enterVerifiedDirectory } = await import("./backup-enter-directory.mjs");
+const { statIdentity, statVersion, sameIdentity, sha256 } = await import("./backup-identity.mjs");
+const { secureOpenFlags, openExclusiveBackup } = await import("./backup-native-flags.mjs");
+const { createPathChecks } = await import("./backup-path-checks.mjs");
+const { createPathSnapshotChecks } = await import("./backup-path-snapshot.mjs");
+const { createStableFileReaders } = await import("./backup-stable-file.mjs");
+const { checkStorageCustody } = await import("./backup-storage-boundary.mjs");
+const { ensurePrivateBackupRoot } = await import("./backup-private-root.mjs");
+const { rejectBackupRootWithinMemories } = await import("./backup-memory-boundary.mjs");
+const { buildPlan, revalidatePlanSources } = await import("./backup-plan.mjs");
+const { toManifestPath } = await import("./backup-manifest-publication.mjs");
+const { timestamp } = await import("./backup-locations.mjs");
+const { createBackup } = await import("./backup-transaction.mjs");
+const { isWithin } = await import("./containment.mjs");
+const { fail } = await import("./backup-cli-support.mjs");
 
 const { capturePathSnapshot, assertPathSnapshot } = createPathSnapshotChecks(statIdentity);
 

@@ -4,12 +4,16 @@ import { migrateDatabase } from "../src/storage/migrations.mjs";
 // Deliberately separate from server startup: this command modifies the configured database.
 try {
   const deploymentEnvironment = process.env.ADS_DEPLOYMENT_ENVIRONMENT ?? "development";
-  if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== deploymentEnvironment)
+
+  if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== deploymentEnvironment) {
     throw new Error("The credential database deployment environment does not match this service.");
+  }
+
   const result = await migrateDatabase({
     databaseUrl: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL,
     deploymentEnvironment,
   });
+
   process.stdout.write(`${JSON.stringify({ migration: "complete", ...result })}\n`);
 } catch (error) {
   // Never print a database URL, driver diagnostics, SQL values, or error causes.
@@ -27,6 +31,7 @@ try {
     "A valid credential database deployment environment is required.",
     "The credential database deployment environment does not match this service.",
   ];
+
   process.stderr.write(
     `${safe.includes(error.message) ? error.message : "Credential database migration failed; check database connectivity, permissions and migration history."}\n`,
   );

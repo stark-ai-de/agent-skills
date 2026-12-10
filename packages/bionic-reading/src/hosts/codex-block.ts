@@ -9,14 +9,24 @@ export const layoutSchema = z.object({
 
 export type BlockLayout = z.infer<typeof layoutSchema>;
 
-export const insertionLayout = (source: string, created: boolean) => {
+interface InsertionLayout {
+  leading: string;
+  trailing: string;
+  created: boolean;
+}
+
+export const insertionLayout = (source: string, created: boolean): InsertionLayout => {
   const trailing = lineEnding(source);
   const leading = source.endsWith(trailing) ? trailing : trailing.repeat(2);
 
   return { leading: source.length ? leading : "", trailing, created };
 };
 
-export const removeBlock = (source: string, block: string, layout: BlockLayout | undefined) => {
+export const removeBlock = (
+  source: string,
+  block: string,
+  layout: BlockLayout | undefined,
+): Buffer | null => {
   const index = source.indexOf(block);
   const before = source.slice(0, index);
   const after = source.slice(index + block.length);

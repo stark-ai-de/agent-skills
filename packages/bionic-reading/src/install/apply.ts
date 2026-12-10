@@ -11,6 +11,7 @@ import { legacyLockPath } from "./runtime-paths.js";
 import { lockPath, journalPath } from "./state-paths.js";
 import { compensate, executeOperations } from "./apply-operations.js";
 import type { AppliedOperations } from "./apply-operations.js";
+import type { OperationReceipt } from "./state-types.js";
 import type { Target } from "./target-types.js";
 import type { PreparedInstallation } from "./operation-types.js";
 
@@ -140,7 +141,9 @@ const applyWithLocks = async (prepared: PreparedInstallation) => {
   }
 };
 
-export const applyInstallation = async (prepared: PreparedInstallation) => {
+export const applyInstallation = async (
+  prepared: PreparedInstallation,
+): Promise<OperationReceipt> => {
   const [first] = prepared.publicPlan.conflicts;
 
   if (first) {

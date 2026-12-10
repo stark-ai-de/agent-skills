@@ -10,7 +10,7 @@ import { ReaderContractError } from "./reader-errors.js";
 import { reserveFormatting } from "./rate-budget.js";
 import { MAX_HTTP_BYTES } from "./limits.js";
 import { buildMcpServer } from "./mcp.js";
-import { FORMATTER_VERSION, SERVICE_VERSION } from "./tools.js";
+import { FORMATTER_VERSION, SERVICE_VERSION } from "./build-info.generated.js";
 import { provenanceSchema } from "./provenance.js";
 
 const isNonEmptyString = (value: string | undefined): value is string =>
@@ -32,7 +32,21 @@ const allowedHosts = new Set(
   ].flatMap((value) => (isNonEmptyString(value) ? [value.trim().toLowerCase()] : [])),
 );
 
-export const readiness = async () => {
+interface ReadinessReport {
+  ready: boolean;
+  serviceVersion: string;
+  formatterVersion: string;
+  toolSchemaVersion: number;
+  sourceRevision: string;
+  deploymentId: string | undefined;
+  lockDigest: string;
+  sdk: { server: string; node: string; extApps: string };
+  resourceUri: string;
+  resourceDigest: string | undefined;
+  serviceDigest: string | undefined;
+}
+
+export const readiness = async (): Promise<ReadinessReport> => {
   const [provenance] = await Promise.all([
     readFile(new URL("../dist/provenance.json", import.meta.url), "utf-8").then((content) =>
       provenanceSchema.parse(JSON.parse(content)),
@@ -43,6 +57,7 @@ export const readiness = async () => {
     access(new URL("../dist/reader-1.0.3.html", import.meta.url)),
     access(new URL("../dist/reader-1.0.4.html", import.meta.url)),
     access(new URL("../dist/reader-1.0.5.html", import.meta.url)),
+    access(new URL("../dist/reader-1.0.6.html", import.meta.url)),
     access(new URL("../dist/format-worker.js", import.meta.url)),
   ]);
 
@@ -190,7 +205,10 @@ const isPostRequest = (
 ): req is IncomingMessage & { method: "POST"; url: string } =>
   req.method === "POST" && typeof req.url === "string";
 
-export const handleMcpRequest = async (req: IncomingMessage, res: ServerResponse) => {
+export const handleMcpRequest = async (
+  req: IncomingMessage,
+  res: ServerResponse,
+): Promise<void> => {
   if (!isPostRequest(req)) {
     res.setHeader("allow", "POST");
     send(res, 405, { error: "Method not allowed." });

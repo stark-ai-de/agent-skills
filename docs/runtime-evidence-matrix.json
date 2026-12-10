@@ -101,7 +101,7 @@
     },
     {
       "id": "memory-curator-fail-closed-fixtures",
-      "surfaces": ["package:root:validate-memory-curators"],
+      "surfaces": ["package:root:validate-memory-curators", "ci:memory-curator-portability:node"],
       "candidates": [
         {
           "id": "bun",
@@ -116,7 +116,9 @@
           "signals": {
             "failClosedBackupRootFixtures": "pass",
             "remainingFixtures": "pass",
-            "crossPlatformHosted": "pass"
+            "crossPlatformHosted": "pass",
+            "standaloneNode20Local": "pass",
+            "standaloneNode20Hosted": "unknown"
           }
         }
       ],
@@ -124,9 +126,12 @@
       "evidenceRefs": [
         "scripts/validation/memory-curators/validate.mjs",
         "scripts/validation/skill-runtime-portability.test.mjs",
-        "pnpm run validate:memory-curators"
+        "pnpm run validate:memory-curators",
+        ".github/workflows/memory-curator-portability.yml",
+        "scripts/validation/memory-curators/fixture-runtime.mjs",
+        "scripts/validation/memory-curators/standalone-cli-cases.mjs"
       ],
-      "rationale": "Bun 1.4.0 fails three fail-closed backup-root replacement fixtures before their temporary-directory boundary; Node.js 24.18.0 preserves the required security behavior. The same Node gate executes actual isolated memory/image skill and portable-plugin trees, including required-module deletion cases without repository fallback.",
+      "rationale": "Bun 1.4.0 fails three fail-closed backup-root replacement fixtures before their temporary-directory boundary; Node.js 24.18.0 preserves the required security behavior. The same Node gate executes actual isolated memory/image skill and portable-plugin trees, including required-module deletion cases without repository fallback. The portability workflow declares a Node.js 24.18.0 harness with Node.js 20.20.2 standalone children. Hosted Node 20 qualification is tracked separately from the prior Node 24 fixture evidence.",
       "fallbackOrder": ["node"],
       "revisit": "Re-test on a Bun release that changes filesystem replacement behavior or after an independently justified fixture-boundary change."
     },
@@ -318,6 +323,25 @@
       "rationale": "Historical release verification executes scripts captured from the tagged contract; changing their runtime in place would weaken immutable evidence.",
       "fallbackOrder": ["node"],
       "revisit": "Revisit only through a successor to the historical release-evidence contract."
+    },
+    {
+      "id": "release-standalone-node-fixtures",
+      "surfaces": ["internal:release-standalone:node"],
+      "candidates": [
+        {
+          "id": "node",
+          "signals": {
+            "localStandaloneFixtures": "pass",
+            "hostedLinux": "unknown",
+            "crossPlatformHosts": "unknown"
+          }
+        }
+      ],
+      "winner": "node",
+      "evidenceRefs": ["scripts/validation/post-release-contract-cases.mjs"],
+      "rationale": "The post-release contract fixtures explicitly execute copied standalone scripts with Node, including without an installed dependency tree. The release-management fixtures inherit the Bun orchestrator through process.execPath and are not an explicit Node boundary.",
+      "fallbackOrder": ["node"],
+      "revisit": "Requalify when the standalone release script contract or its runtime changes."
     },
     {
       "id": "transient-skills-cli",

@@ -13,11 +13,14 @@ try {
   const options = projectionArguments(process.argv.slice(2));
   const runtimeDrift = syncSkillRuntimes(options.root, { check: options.check });
   const projection = syncPortableProjection(options);
+
   const marketplace = syncCommittedMarketplace({
     root: options.root,
     check: options.check,
   });
+
   const drift = [...runtimeDrift, ...projection.drift, ...marketplace.drift];
+
   if (drift.length > 0) {
     writeStderr(["Portable Agent Plugin projection drift:", ...drift.map((item) => `- ${item}`)]);
     process.exitCode = 1;

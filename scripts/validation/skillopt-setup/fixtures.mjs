@@ -3,15 +3,28 @@ import path from "node:path";
 
 import { renderSourceText } from "../../../incubator/skills/skill-maintenance/skillopt-setup/scripts/source-rendering.mjs";
 
-export const writeFile = (file, text) => {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, text, "utf-8");
-};
+export const seedSkillFixture = (
+  directory,
+  writeFile,
+  { name, description, title, agents = false },
+) => {
+  writeFile(path.join(directory, "package.json"), "{}\n");
 
-export const seedValidationRepo = (repo) => {
-  writeFile(path.join(repo, "package.json"), "{}\n");
-  writeFile(path.join(repo, "AGENTS.md"), "# Agent Instructions\n");
-  writeFile(path.join(repo, ".gitignore"), ".agents/\n");
+  if (agents) {
+    writeFile(path.join(directory, "AGENTS.md"), "# Agent Instructions\n");
+  }
+
+  writeFile(path.join(directory, ".gitignore"), ".agents/\n");
+  writeFile(
+    path.join(directory, "incubator/skills", name, "SKILL.md"),
+    `---
+name: ${name}
+description: ${description}
+---
+
+# ${title}
+`,
+  );
 };
 
 export const codexConfig = (assetRoot, skillName, replacements = {}) =>

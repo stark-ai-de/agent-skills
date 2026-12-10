@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { findRepoRoot } from "./repo-root";
 
-import type { CatalogSkill } from "./skills";
+import type { CatalogSkill } from "./skill-catalog-types";
 import { isListing, isListingIdentity } from "./listing-validation";
 import {
   githubRepositorySlug,
@@ -84,19 +84,4 @@ export function pluginMarketplaceSource(repoRoot = findRepoRoot()): string {
   }
 
   return slug;
-}
-
-const PLUGIN_MARKETPLACE_SOURCE = pluginMarketplaceSource();
-
-export function pluginMarketplaceAddCommand() {
-  return `codex plugin marketplace add ${PLUGIN_MARKETPLACE_SOURCE}`;
-}
-
-export function pluginAddCommand(listing: StarkAiDeveloperListing) {
-  return `codex plugin add ${listing.plugin.name}`;
-}
-
-export function standaloneSkillsInstallCommand(listing: StarkAiDeveloperListing) {
-  const skillNames = listing.skills.map((skill) => skill.name).join(" ");
-  return `npx skills@latest add ${PLUGIN_MARKETPLACE_SOURCE} --skill ${skillNames}`;
 }

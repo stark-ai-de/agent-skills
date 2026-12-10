@@ -5,9 +5,14 @@ import { validateOpenAiListing } from "../lib/openai-contract.mjs";
 
 try {
   const result = validateOpenAiListing(rootArgument(process.argv.slice(2)));
+
   if (result.errors.length > 0) {
     console.error("OpenAI listing validation errors:");
-    for (const error of result.errors) console.error(`- ${error}`);
+
+    for (const error of result.errors) {
+      console.error(`- ${error}`);
+    }
+
     process.exitCode = 1;
   } else {
     console.log("OpenAI listing source is valid.");

@@ -1,19 +1,23 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import nodePath from "node:path";
 
 // Historical default; current presentation supplies its reviewed measurement-series revision.
 const measuredRevision = "a4a8512dd8ebb55abb26650e08af38f301cea064";
+
 // Site builds run from site/; direct consistency checks run from the repository root.
 // Resolve from cwd, as the other site loaders do, because Astro bundles this module.
-function currentRuntimeDirectory() {
+const currentRuntimeDirectory = function currentRuntimeDirectory() {
   const cwd = process.cwd();
+
   const root =
-    existsSync(join(cwd, "skills")) && existsSync(join(cwd, "incubator"))
+    existsSync(nodePath.join(cwd, "skills")) && existsSync(nodePath.join(cwd, "incubator"))
       ? cwd
-      : resolve(cwd, "..");
-  return join(root, "skills/skill-maintenance/jev-capability-advisor/scripts");
-}
+      : nodePath.resolve(cwd, "..");
+
+  return nodePath.join(root, "skills/skill-maintenance/jev-capability-advisor/scripts");
+};
+
 const runtimeFiles = [
   "decision_cache.py",
   "https_transport.py",
@@ -24,25 +28,37 @@ const runtimeFiles = [
   "routing_metadata.py",
 ];
 
-/** @param {Record<string, string> | null | undefined} sources - Reviewed source digests. */
-const hasRuntimeDigests = (sources) =>
-  sources !== undefined &&
-  sources !== null &&
-  Object.keys(sources).length === runtimeFiles.length &&
-  runtimeFiles.every((file) => /^[a-f0-9]{64}$/.test(sources[file] ?? ""));
-
 /**
- * @param {Record<string, string>} measured - Digests from the reviewed source.
- * @param {Record<string, string>} current - Digests from the current source.
- * @param {string} revision - Measured source revision.
+ * @param {Record<string, string> | null | undefined} sources - Source hashes from evidence.
  */
-export function compareRuntimeSources(measured, current, revision = measuredRevision) {
-  if (!/^[a-f0-9]{40}$/.test(revision))
+const completeRuntimeSources = (sources) =>
+  sources !== null &&
+  sources !== undefined &&
+  Object.keys(sources).length === runtimeFiles.length &&
+  runtimeFiles.every((file) => /^[a-f0-9]{64}$/u.test(sources[file] ?? ""));
+
+/** @param {Record<string, string>} measured - Reviewed digests.
+ * @param {Record<string, string>} current - Current digests.
+ * @param {string} revision - Measured revision.
+ */
+export const compareRuntimeSources = function compareRuntimeSources(
+  measured,
+  current,
+  revision = measuredRevision,
+) {
+  if (!/^[a-f0-9]{40}$/u.test(revision)) {
     throw new Error("Jev runtime evidence: invalid source revision");
-  if (!hasRuntimeDigests(measured) || !hasRuntimeDigests(current))
-    throw new Error("Jev runtime evidence: require all seven runtime source hashes");
+  }
+
+  for (const sources of [measured, current]) {
+    if (!completeRuntimeSources(sources)) {
+      throw new Error("Jev runtime evidence: require all seven runtime source hashes");
+    }
+  }
+
   const changedFiles = runtimeFiles.filter((file) => current[file] !== measured[file]);
   const matchesCurrentRuntime = changedFiles.length === 0;
+
   return {
     measuredRevision: revision,
     measuredSourceUrl: `https://github.com/stark-ai-de/agent-skills/tree/${revision}/skills/skill-maintenance/jev-capability-advisor/scripts`,
@@ -52,10 +68,10 @@ export function compareRuntimeSources(measured, current, revision = measuredRevi
       ? "All seven current runtime files match this dated live benchmark’s source snapshot."
       : `These measurements belong to the recorded runtime snapshot. The current runtime differs in ${changedFiles.join(", ")}; it has not been live rebenchmarked. These figures do not qualify the changed runtime.`,
   };
-}
+};
 
-/** @param {Record<string, string>} measured - Digests from the reviewed source. */
-export function inspectRuntimeSources(
+/** @param {Record<string, string>} measured - Reviewed source digests. */
+export const inspectRuntimeSources = function inspectRuntimeSources(
   measured,
   directory = currentRuntimeDirectory(),
   revision = measuredRevision,
@@ -64,9 +80,10 @@ export function inspectRuntimeSources(
     runtimeFiles.map((file) => [
       file,
       createHash("sha256")
-        .update(readFileSync(join(directory, file)))
+        .update(readFileSync(nodePath.join(directory, file)))
         .digest("hex"),
     ]),
   );
+
   return compareRuntimeSources(measured, current, revision);
-}
+};

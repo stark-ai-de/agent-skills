@@ -6,7 +6,7 @@ import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { applyInstallation } from "../src/install/installer.js";
+import { applyInstallation } from "../src/install/apply.js";
 import type { JsonValue } from "../src/install/json.js";
 import { statePath } from "../src/install/state-paths.js";
 import { readState } from "../src/install/state.js";

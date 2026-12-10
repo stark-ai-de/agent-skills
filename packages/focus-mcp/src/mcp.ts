@@ -11,7 +11,8 @@ import { input, output } from "./schema.js";
 import { READER_RESOURCE_URI } from "./limits.js";
 import { reserveFormatting } from "./rate-budget.js";
 import { pooledFormatMarkdown } from "./worker-pool.js";
-import { createToolHandler, SERVICE_VERSION } from "./tools.js";
+import { createToolHandler } from "./tools.js";
+import { SERVICE_VERSION } from "./build-info.generated.js";
 
 // The SDK exposes each Standard Schema issue to callers. Keep that diagnostic bounded.
 const toolInput = {
@@ -51,7 +52,7 @@ const readerDomain = () => {
 };
 
 const registerReaderResources = (server: McpServer, uiDomain?: string) => {
-  for (const version of ["1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5"]) {
+  for (const version of ["1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5", "1.0.6"]) {
     const uri = `ui://stark-ai-focus/reader/${version}.html`;
     const readerHtmlUrl = new URL(`../dist/reader-${version}.html`, import.meta.url);
     registerAppResource(
@@ -78,7 +79,7 @@ const registerReaderResources = (server: McpServer, uiDomain?: string) => {
   }
 };
 
-export const buildMcpServer = (reserve = reserveFormatting) => {
+export const buildMcpServer = (reserve = reserveFormatting): McpServer => {
   const handler = createToolHandler(pooledFormatMarkdown, undefined, reserve);
 
   const format = async (args: Parameters<typeof handler>[0], context: ServerContext) =>

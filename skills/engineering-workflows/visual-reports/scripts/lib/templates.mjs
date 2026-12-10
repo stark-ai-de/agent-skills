@@ -64,6 +64,7 @@ export const templates = Object.freeze({
     required: ["Symptom", "Zeitbezug", "Hypothese versus Nachweis", "Rückfallweg"],
   },
 });
+
 export const profiles = Object.freeze({
   software: {
     label: "Software / Produkte",
@@ -91,11 +92,19 @@ export const profiles = Object.freeze({
     visuals: ["chart:waterfall", "chart:actual-target", "chart:stacked-bar"],
   },
 });
-export function starter({ type = "overview", profile = "software", id = "report" } = {}) {
-  if (!Object.hasOwn(templates, type) || !Object.hasOwn(profiles, profile))
+
+export const starter = function starter({
+  type = "overview",
+  profile = "software",
+  id = "report",
+} = {}) {
+  if (!Object.hasOwn(templates, type) || !Object.hasOwn(profiles, profile)) {
     throw new TypeError("Unknown template or profile; use --templates");
-  const template = templates[type],
-    domain = profiles[profile];
+  }
+
+  const template = templates[type];
+  const domain = profiles[profile];
+
   return {
     schemaVersion: 2,
     id,
@@ -116,11 +125,12 @@ export function starter({ type = "overview", profile = "software", id = "report"
       sourceIds: [],
       caveats: [],
       data: {
-        items:
+        items: [
           i === 0
-            ? [template.question]
-            : [`Offen: ${[...(template.required ?? []), ...domain.required][i - 1] ?? label}`],
+            ? template.question
+            : `Offen: ${[...(template.required ?? []), ...domain.required][i - 1] ?? label}`,
+        ],
       },
     })),
   };
-}
+};

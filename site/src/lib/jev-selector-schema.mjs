@@ -126,6 +126,7 @@ const protocol = record({
 
 const schemaId = "jev-selector-comparison/v1";
 
+/** @type {import("ajv").Schema} */
 const schema = record(
   {
     schema: { const: schemaId },

@@ -54,7 +54,7 @@ const checkFile = async (
   return undefined;
 };
 
-export const checkFiles = async (prepared: PreparedInstallation) => {
+export const checkFiles = async (prepared: PreparedInstallation): Promise<Conflict | undefined> => {
   const results = await Promise.all(
     prepared.execution.map(
       async (operation) => await checkFile(operation, prepared.publicPlan.target.configRoot),
@@ -67,7 +67,7 @@ export const checkFiles = async (prepared: PreparedInstallation) => {
 export const writePlannedFile = async (
   operation: WriteFileOperation,
   prepared: PreparedInstallation,
-) => {
+): Promise<WriteFileOperation> => {
   const resolved = { ...operation, path: await fileDestination(operation.path) };
   const conflict = await checkFile(resolved, prepared.publicPlan.target.configRoot);
 

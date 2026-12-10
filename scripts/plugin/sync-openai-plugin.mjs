@@ -7,15 +7,10 @@ import { syncOpenAiProjection } from "../lib/openai-projection.mjs";
 
 try {
   const options = projectionArguments(process.argv.slice(2));
-  if (!options.target) {
-    writeStderr([
-      `The OpenAI adapter is not a committed tree (${RETIRED_OPENAI_ADAPTER_TARGET} is retired). Use:`,
-      "  pnpm run validate:openai-plugin",
-      "  pnpm run package:openai-plugin",
-    ]);
-    process.exitCode = 1;
-  } else {
+
+  if (options.target) {
     const result = syncOpenAiProjection(options);
+
     if (result.drift.length > 0) {
       writeStderr([
         "OpenAI adapter projection drift:",
@@ -27,6 +22,13 @@ try {
         `${options.check ? "OpenAI adapter projection is up to date" : "Synchronized OpenAI adapter projection"}: ${result.target}`,
       );
     }
+  } else {
+    writeStderr([
+      `The OpenAI adapter is not a committed tree (${RETIRED_OPENAI_ADAPTER_TARGET} is retired). Use:`,
+      "  pnpm run validate:openai-plugin",
+      "  pnpm run package:openai-plugin",
+    ]);
+    process.exitCode = 1;
   }
 } catch (error) {
   writeStderr([`OpenAI adapter sync failed: ${error.message}`]);

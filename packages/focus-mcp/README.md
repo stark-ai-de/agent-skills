@@ -1,6 +1,6 @@
 # stark AI Focus MCP
 
-Remote, anonymous, read-only MCP service for the Focus Reader. It exposes `format_text`, `open_reader`, and the immutable `ui://stark-ai-focus/reader/1.0.5.html` MCP App resource.
+Remote, anonymous, read-only MCP service for the Focus Reader. It exposes `format_text`, `open_reader`, and the immutable `ui://stark-ai-focus/reader/1.0.6.html` MCP App resource.
 
 ## Runtime
 
@@ -35,6 +35,10 @@ Run `pnpm run validate:focus-mcp` from the repository root. The behavioral UI te
 The protected service workflow has two stages. Run `prepare` on the service tag to produce the complete Vercel output archive and its SHA-256. An authorized `deploy` consumes those exact bytes using the preparation run ID and approved digest. The workflow qualifies both tools and each retained UI before and after promotion. Configure the canonical HTTPS origin through `FOCUS_MCP_PRODUCTION_ORIGIN`.
 
 The catalog release builds the Focus plugin ZIP from source and records its SHA-256 in the release issue. Service qualification and rollback evidence belong to the MCP deployment.
+
+### Pending release integration
+
+PR #236 prepares service `0.1.11` and Reader `1.0.6` for the controller and import cleanup, retaining the exact accepted resources from `1.0.0` through `1.0.5`. The service version follows PR #235's reserved `0.1.10`. Further runtime changes require a new service and Reader version; accepted resource digests remain immutable. Release preparation does not deploy the service.
 
 ### Recover an interrupted rollback rehearsal
 

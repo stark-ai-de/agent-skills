@@ -29,7 +29,7 @@ const replaceField = (original: HTMLElement, field: ReactNode) => {
   render(field, host);
 };
 
-export const mountReaderControls = () => {
+export const mountReaderControls = (): void => {
   const minimum = inputElement("minimum");
   replaceField(
     minimum,
@@ -81,7 +81,7 @@ export const renderReaderView = (
   enabled: boolean,
   disabled: boolean,
   onChange: (enabled: boolean) => void,
-) => {
+): void => {
   const choices = [
     h(SegmentedControl.Option, { value: "original", children: localized("original") }),
     h(SegmentedControl.Option, { value: "formatted", children: localized("formatted") }),
@@ -107,7 +107,7 @@ export const renderReaderRatio = (
   ratio: number,
   disabled: boolean,
   onChange: (ratio: number) => void,
-) => {
+): void => {
   render(
     h(Slider, {
       label: localized("ratio"),

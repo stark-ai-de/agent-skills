@@ -42,7 +42,7 @@ const currentPlatform = (): HostPlatform => ({
   wsl: process.platform === "linux" && /microsoft/iu.test(release()),
 });
 
-export const supportsHost = (target: Target, host = currentPlatform()) => {
+export const supportsHost = (target: Target, host = currentPlatform()): boolean => {
   const matchesVersion = (row: { agent: string; version: string }) =>
     row.agent === target.agent && row.version === target.version;
 

@@ -32,3 +32,9 @@ export const median = (values) => {
 
   return sorted.length % 2 === 1 ? sorted[center] : (sorted[center - 1] + sorted[center]) / 2;
 };
+
+/**
+ * @param {unknown} observed - Flag from evidence that may be malformed at runtime.
+ * @param {boolean} expected - Required exact boolean value.
+ */
+export const matchesFlag = (observed, expected) => observed === expected;

@@ -74,7 +74,7 @@ export const claudeOwnershipConflict = (
   return undefined;
 };
 
-export const claudePreview = (operation: WriteFileOperation, stylePath: string) => {
+export const claudePreview = (operation: WriteFileOperation, stylePath: string): string => {
   if (operation.path === stylePath) {
     return operation.after?.toString("utf-8") ?? "Remove the owned Claude output style";
   }

@@ -23,9 +23,14 @@ try {
       2,
     ),
   );
+
   if (result.errors.length > 0) {
     console.error("ChatGPT directory identity check failed:");
-    for (const error of result.errors) console.error(`- ${error}`);
+
+    for (const error of result.errors) {
+      console.error(`- ${error}`);
+    }
+
     process.exitCode = 1;
   } else {
     console.error(

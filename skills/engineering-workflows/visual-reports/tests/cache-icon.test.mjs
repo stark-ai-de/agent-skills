@@ -64,8 +64,7 @@ else: raise AssertionError("credential redirect accepted")
   assert.equal(result, "");
 });
 
-test("asset fetch pins globally routed DNS answers, verifies hostname TLS, rejects mixed answers and bypasses proxies", () => {
-  const result = python(`
+const pinnedFetchFixture = `
 import http.client, socket, urllib.request
 public = "93.184.216.34"
 private = "192.168.1.8"
@@ -118,7 +117,10 @@ else: raise AssertionError("private DNS redirect accepted")
 opener=m.build_public_opener()
 assert not any(isinstance(handler, urllib.request.ProxyHandler) and handler.proxies for handler in opener.handlers)
 m.socket.getaddrinfo = original_getaddrinfo
-`);
+`;
+
+test("asset fetch pins globally routed DNS answers, verifies hostname TLS, rejects mixed answers and bypasses proxies", () => {
+  const result = python(pinnedFetchFixture);
 
   assert.equal(result, "");
 });

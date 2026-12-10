@@ -15,7 +15,10 @@ const checkTheme = async (reader: Reader, theme: "light" | "dark") => {
   check(text !== background, `Solid button label has no contrast in ${theme}`);
 };
 
-export const checkReaderAppearance = async (reader: Reader, theme: "light" | "dark") => {
+export const checkReaderAppearance = async (
+  reader: Reader,
+  theme: "light" | "dark",
+): Promise<void> => {
   await checkTheme(reader, theme);
   const thumb = reader.element('[role="slider"]');
   await until(

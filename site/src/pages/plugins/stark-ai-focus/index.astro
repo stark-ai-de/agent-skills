@@ -1,15 +1,17 @@
 ---
-import ChatGptLink from "../../../components/ChatGptLink.astro";
-import StarkAi from "../../../components/StarkAi.astro";
-import BaseLayout from "../../../layouts/BaseLayout.astro";
+import ChatGptLink from "../../../components/chat-gpt-link.astro";
+import StarkAi from "../../../components/stark-ai.astro";
+import BaseLayout from "../../../layouts/base-layout.astro";
 import { breadcrumbStructuredData, webPageStructuredData } from "../../../lib/seo";
-import { absoluteSiteUrl, FOCUS_PLUGIN_PATH, withBase } from "../../../lib/site";
+import { absoluteSiteUrl, withBase } from "../../../lib/site";
+import { siteContent } from "../../../lib/site-content";
 import focus from "../../../../../plugins/stark-ai-focus.source.json";
 import logo from "../../../../../plugins/assets/stark-ai-focus/logo.png";
 import logoDark from "../../../../../plugins/assets/stark-ai-focus/logo-dark.png";
 
 const listing: typeof focus & { chatgptPlugin?: string } = focus;
 const { chatgptPlugin, description, displayName, repository, starters } = listing;
+const { FOCUS_PLUGIN_PATH } = siteContent;
 const canonicalUrl = absoluteSiteUrl(FOCUS_PLUGIN_PATH);
 
 const policyLinks = [

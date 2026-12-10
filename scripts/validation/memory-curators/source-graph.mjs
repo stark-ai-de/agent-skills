@@ -11,13 +11,14 @@ export const readLocalScriptGraph = function readLocalScriptGraph(entry, visited
   visited.add(file);
   const source = fs.readFileSync(file, "utf-8");
 
-  const imports = source.matchAll(
-    /^import\s+(?:[\w\s*,{}$]+\s+from\s+)?["'](?<relative>\.[^"']+)["']/gmu,
-  );
+  const imports = [
+    ...source.matchAll(/^import\s+(?:[\w\s*,{}$]+\s+from\s+)?["'](?<relative>\.[^"']+)["']/gmu),
+    ...source.matchAll(/await import\(["'](?<relative>\.[^"']+)["']\)/gu),
+  ];
 
   return [
     source,
-    ...[...imports].map(({ groups }) =>
+    ...imports.map(({ groups }) =>
       readLocalScriptGraph(path.resolve(path.dirname(file), groups.relative), visited),
     ),
   ].join("\n");

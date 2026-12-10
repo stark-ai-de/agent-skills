@@ -53,7 +53,7 @@ const checkDuplicates = (node: Node, prefix: string[]) => {
   }
 };
 
-export const parseObject = (source: string, allowComments: boolean) => {
+export const parseObject = (source: string, allowComments: boolean): Record<string, JsonValue> => {
   const errors: ParseError[] = [];
   const options = { allowTrailingComma: allowComments, disallowComments: !allowComments };
   const tree = parseTree(source, errors, options);

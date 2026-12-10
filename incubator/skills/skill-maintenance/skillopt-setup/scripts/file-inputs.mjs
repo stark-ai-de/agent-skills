@@ -26,6 +26,10 @@ export const walk = (dir, predicate, excludedNames = []) => {
 };
 
 export const resolveSkillFrom = (root, skill) => {
+  if (!skill) {
+    return null;
+  }
+
   const direct = path.resolve(root, skill);
 
   if (fs.existsSync(direct) && path.basename(direct) === "SKILL.md") {

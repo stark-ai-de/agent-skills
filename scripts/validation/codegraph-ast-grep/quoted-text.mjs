@@ -1,6 +1,6 @@
 import { shellEscapePair } from "./shell-token-positions.mjs";
 
-export const consumeQuotedCharacter = (state, character, escapePair, context) => {
+const consumeQuotedCharacter = (state, character, escapePair, context) => {
   if (state.escaped) {
     state.escaped = false;
 
@@ -53,4 +53,30 @@ export const shellTokenEscape = (character, quote, { current, next }) => {
   const literalInDoubleQuotes = quote === '"' && !doubleQuoteEscapes.has(next);
 
   return shellEscapePair(character, quote) && !windowsDrivePath && !literalInDoubleQuotes;
+};
+
+export const readQuotedWord = (text, start, { escapePair, allowUnclosed = false }) => {
+  const quote = text[start];
+  let word = "";
+  let index = start + 1;
+
+  while (index < text.length) {
+    const character = text[index];
+
+    if (character === quote) {
+      return { word, next: index + 1 };
+    }
+
+    const next = text[index + 1] ?? "";
+
+    if (escapePair(character, quote, { current: word, next })) {
+      word += next;
+      index += 2;
+    } else {
+      word += character;
+      index += 1;
+    }
+  }
+
+  return allowUnclosed ? { word, next: index } : null;
 };

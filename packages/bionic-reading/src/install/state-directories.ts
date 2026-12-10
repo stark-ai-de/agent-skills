@@ -15,7 +15,7 @@ const directories = (target: Target) => {
   return [leaf, parent, path.dirname(parent)];
 };
 
-export const prepareStateDirectory = async (target: Target) => {
+export const prepareStateDirectory = async (target: Target): Promise<void> => {
   const candidates = directories(target);
   const leaf = path.dirname(statePath(target));
   const first = await mkdir(leaf, { recursive: true, mode: 0o700 });

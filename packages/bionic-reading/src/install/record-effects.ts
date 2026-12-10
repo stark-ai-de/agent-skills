@@ -29,7 +29,7 @@ const ownedEffect = (operation: PreparedOperation) => {
 export const recordEffects = async (
   prepared: PreparedInstallation,
   existing: InstallationState | null,
-) => {
+): Promise<void> => {
   const effects = prepared.execution.map(ownedEffect);
 
   const replacesPackage = effects.some((effect) => effect.kind === "pi-package");

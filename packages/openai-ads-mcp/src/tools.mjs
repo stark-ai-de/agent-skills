@@ -44,21 +44,106 @@ const resultSchema = z
   })
   .strict();
 
-function response(output, isError = false, extra = {}) {
-  return {
+const response = (output, isError = false, extra = {}) => {
+  const result = {
     structuredContent: output,
     content: [{ type: "text", text: JSON.stringify(output) }],
-    ...(isError ? { isError: true } : {}),
-    ...extra,
   };
-}
 
-export function registerTools(
-  server,
-  { principal, adsClient, credentialSink, resourceMetadataUrl } = {},
-) {
-  if (!adsClient || typeof adsClient.execute !== "function")
+  if (isError) {
+    result.isError = true;
+  }
+
+  return { ...result, ...extra };
+};
+
+const denied = (operation, resourceMetadataUrl) => {
+  const metadataParameter = resourceMetadataUrl
+    ? `resource_metadata="${resourceMetadataUrl}", `
+    : "";
+
+  const challenge = `Bearer ${metadataParameter}error="insufficient_scope", error_description="Connect an Ads account with the required permission", scope="${operation.scope}"`;
+
+  return response(
+    {
+      ok: false,
+      error: {
+        code: "insufficient_scope",
+        message: `This tool requires ${operation.scope}. Reconnect with the required permission.`,
+        uncertain: false,
+      },
+    },
+    true,
+    { _meta: { "mcp/www_authenticate": [challenge] } },
+  );
+};
+
+const operationError = (error, operation) => {
+  if (!(error instanceof AdsClientError)) {
+    return {
+      code: "internal_error",
+      message: "The Ads operation could not be completed. Inspect state before retrying a write.",
+      uncertain: !operation.readOnly,
+    };
+  }
+
+  const details = { code: error.code, message: error.message };
+
+  if (error.status !== undefined) {
+    details.status = error.status;
+  }
+
+  details.uncertain = error.uncertain;
+
+  if (error.details !== undefined) {
+    details.details = error.details;
+  }
+
+  return details;
+};
+
+const scopeAllowed = (principal, scope) =>
+  Boolean(principal?.accountId) && [...(principal.scopes ?? [])].includes(scope);
+
+const handleTool =
+  (operation, { principal, adsClient, credentialSink, resourceMetadataUrl }) =>
+  async (input) => {
+    try {
+      if (!scopeAllowed(principal, operation.scope)) {
+        return denied(operation, resourceMetadataUrl);
+      }
+
+      if (
+        operation.name !== "ads_get_account" &&
+        input.expected_account_id !== principal.accountId
+      ) {
+        throw new AdsClientError(
+          "account_mismatch",
+          "expected_account_id must match the OAuth-connected account.",
+        );
+      }
+
+      const result = await adsClient.execute(operation, input, { credentialSink });
+
+      return response(sanitize({ ok: true, ...result }, [principal.apiKey]));
+    } catch (error) {
+      const details = operationError(error, operation);
+
+      return response(sanitize({ ok: false, error: details }, [principal?.apiKey]), true);
+    }
+  };
+
+const requireClient = (adsClient) => {
+  try {
+    Function.prototype.toString.call(adsClient.execute);
+  } catch {
     throw new Error("An Ads client is required.");
+  }
+};
+
+export const registerTools = (server, context = {}) => {
+  requireClient(context.adsClient);
+
   for (const operation of OPERATIONS) {
     server.registerTool(
       operation.name,
@@ -66,60 +151,14 @@ export function registerTools(
         title: operation.name
           .slice(4)
           .replaceAll("_", " ")
-          .replace(/^./, (letter) => letter.toUpperCase()),
+          .replace(/^./u, (letter) => letter.toUpperCase()),
         description: operation.description,
         inputSchema: operation.schema,
         outputSchema: resultSchema,
         annotations: operation.annotations,
         _meta: { securitySchemes: [{ type: "oauth2", scopes: [operation.scope] }] },
       },
-      async (input) => {
-        try {
-          const scopes = new Set(principal?.scopes ?? []);
-          if (!principal?.accountId || !scopes.has(operation.scope)) {
-            const challenge = `Bearer ${resourceMetadataUrl ? `resource_metadata="${resourceMetadataUrl}", ` : ""}error="insufficient_scope", error_description="Connect an Ads account with the required permission", scope="${operation.scope}"`;
-            return response(
-              {
-                ok: false,
-                error: {
-                  code: "insufficient_scope",
-                  message: `This tool requires ${operation.scope}. Reconnect with the required permission.`,
-                  uncertain: false,
-                },
-              },
-              true,
-              { _meta: { "mcp/www_authenticate": [challenge] } },
-            );
-          }
-          if (
-            operation.name !== "ads_get_account" &&
-            input.expected_account_id !== principal.accountId
-          )
-            throw new AdsClientError(
-              "account_mismatch",
-              "expected_account_id must match the OAuth-connected account.",
-            );
-          const result = await adsClient.execute(operation, input, { credentialSink });
-          return response(sanitize({ ok: true, ...result }, [principal.apiKey]));
-        } catch (error) {
-          const details =
-            error instanceof AdsClientError
-              ? {
-                  code: error.code,
-                  message: error.message,
-                  ...(error.status !== undefined ? { status: error.status } : {}),
-                  uncertain: error.uncertain,
-                  ...(error.details !== undefined ? { details: error.details } : {}),
-                }
-              : {
-                  code: "internal_error",
-                  message:
-                    "The Ads operation could not be completed. Inspect state before retrying a write.",
-                  uncertain: !operation.readOnly,
-                };
-          return response(sanitize({ ok: false, error: details }, [principal?.apiKey]), true);
-        }
-      },
+      handleTool(operation, context),
     );
   }
-}
+};

@@ -17,7 +17,7 @@ export const DEFAULT_OPTIONS: Readonly<ReaderOptions> = Object.freeze({
 
 export type ReaderResult = z.output<typeof success>;
 
-export const resolveOptions = (options: ReaderInput["options"]) => ({
+export const resolveOptions = (options: ReaderInput["options"]): ReaderOptions => ({
   enabled: options?.enabled ?? DEFAULT_OPTIONS.enabled,
   prefixRatio: options?.prefixRatio ?? DEFAULT_OPTIONS.prefixRatio,
   minWordLength: options?.minWordLength ?? DEFAULT_OPTIONS.minWordLength,

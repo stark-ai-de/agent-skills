@@ -16,7 +16,8 @@ import path from "node:path";
 import test from "node:test";
 import { planInstallation } from "./fixtures/qualified-planner.js";
 
-import { applyInstallation, inspectInstallation } from "../src/install/installer.js";
+import { applyInstallation } from "../src/install/apply.js";
+import { inspectInstallation } from "../src/install/installer.js";
 import { journalPath, statePath } from "../src/install/state-paths.js";
 import type { Target } from "../src/install/target-types.js";
 import { readState, RUNTIME_VERSION } from "../src/install/state.js";

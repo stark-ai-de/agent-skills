@@ -1,7 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
-import { PLUGIN_SOURCE_PATH, PLUGIN_SOURCE_SCHEMA_PATH } from "../../lib/release-descriptor.mjs";
+import {
+  PLUGIN_SOURCE_PATH,
+  PLUGIN_SOURCE_SCHEMA_PATH,
+} from "../../lib/release-descriptor-paths.mjs";
 
 export const copyFixtureFiles = (sourceRoot, destinationRoot, files) => {
   for (const relative of files) {

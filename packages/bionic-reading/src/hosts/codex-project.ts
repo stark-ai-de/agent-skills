@@ -75,7 +75,10 @@ const projectConfigChecks = async (directories: string[]) => {
   return hints.filter((hint) => hint !== undefined);
 };
 
-export const codexProjectChecks = async (profile: string, cwd = process.cwd()) => {
+export const codexProjectChecks = async (
+  profile: string,
+  cwd = process.cwd(),
+): Promise<string[]> => {
   try {
     const settings = await readSettings(path.join(profile, "config.toml"));
     const directories = await projectDirectories(cwd);

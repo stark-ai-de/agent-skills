@@ -4,10 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import example from "../../skills/engineering-workflows/karakeep-knowledge/assets/code-record-policy.example.json" with { type: "json" };
-import {
-  loadPolicy,
-  writeJson,
-} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/state.mjs";
+import { loadPolicy } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/collection-policy.mjs";
+import { writeJson } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/state.mjs";
 
 for (const field of ["roots", "include", "exclude"]) {
   test(`malformed code grant ${field} entries report a policy error`, async (t) => {

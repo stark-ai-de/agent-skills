@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
-import { sha256File } from "../lib/release-subject.mjs";
+import { sha256File } from "../lib/release-subject-files.mjs";
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 import { changedSubject } from "../release/optional-plugin-subjects.mjs";
 import "./focus-handoff-fixtures.mjs";

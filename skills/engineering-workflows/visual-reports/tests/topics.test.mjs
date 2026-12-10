@@ -7,18 +7,22 @@ import { starter } from "../scripts/lib/templates.mjs";
 import { parseMarkdown } from "./report-actions.mjs";
 import { exampleReport } from "../assets/report-recipes.mjs";
 
+const singleTopic = (sectionIds) => [{ id: "one", title: "One", sectionIds }];
+
 test("v2 starts with one topic at a time and keeps full exports", async () => {
   const report = starter({ id: "topic-test" });
   delete report.presentation;
   const { html, json, markdown } = await renderReport(report);
-  assert.match(html, /class="topic-guide"/);
-  assert.equal((html.match(/class="topic-panel"/g) ?? []).length, report.sections.length);
-  assert.equal((html.match(/class="topic-radio"/g) ?? []).length, report.sections.length);
-  assert.match(html, /class="topic-slider"/);
+  assert.match(html, /class="topic-guide"/u);
+  assert.equal((html.match(/class="topic-panel"/gu) ?? []).length, report.sections.length);
+  assert.equal((html.match(/class="topic-radio"/gu) ?? []).length, report.sections.length);
+  assert.match(html, /class="topic-slider"/u);
+
   for (const section of report.sections) {
     assert.ok(html.includes(`id="block-${section.id}"`));
     assert.ok(markdown.includes(section.title));
   }
+
   assert.deepEqual(extractReport(html), report);
   assert.deepEqual(JSON.parse(json), report);
 });
@@ -36,12 +40,15 @@ test("explicit topics group ordered sections without losing content or escaping"
     { id: "action", title: "Next action", sectionIds: ["section-3"] },
   ];
   const { html, json } = await renderReport(report);
-  assert.equal((html.match(/class="topic-panel"/g) ?? []).length, 2);
-  assert.match(html, /Evidence &amp; &lt;limits&gt;/);
-  assert.doesNotMatch(html, /Evidence & <limits>/);
+  assert.equal((html.match(/class="topic-panel"/gu) ?? []).length, 2);
+  assert.match(html, /Evidence &amp; &lt;limits&gt;/u);
+  assert.doesNotMatch(html, /Evidence & <limits>/u);
   assert.deepEqual(extractReport(html), report);
   assert.deepEqual(JSON.parse(json), report);
-  for (const section of report.sections) assert.ok(html.includes(`id="block-${section.id}"`));
+
+  for (const section of report.sections) {
+    assert.ok(html.includes(`id="block-${section.id}"`));
+  }
 });
 
 test("responsive comparison labels retain escaped option conditions and complete exports", async () => {
@@ -53,7 +60,11 @@ test("responsive comparison labels retain escaped option conditions and complete
   report.sections.push(section);
   report.sources.push(...comparison.sources);
   const { html, json, markdown } = await renderReport(report);
-  const body = html.match(/<table class="comparison">[\s\S]*?<tbody>([\s\S]*?)<\/tbody>/)[1];
+
+  const {
+    groups: { body },
+  } = html.match(/<table class="comparison">[\s\S]*?<tbody>(?<body>[\s\S]*?)<\/tbody>/u);
+
   const label = `${section.data.options[0].label} · Requires an &quot;annual&quot; contract &amp; &lt;approval&gt;`;
   assert.equal(
     body.split(`data-label="${label}"`).length - 1,
@@ -61,31 +72,40 @@ test("responsive comparison labels retain escaped option conditions and complete
     "every responsive comparison row exposes the option condition",
   );
   assert.ok(body.includes(`data-label="${section.data.options[1].label}"`));
-  assert.doesNotMatch(body, /data-label="[^"]* · "/);
+  assert.doesNotMatch(body, /data-label="[^"]* · "/u);
   assert.deepEqual(extractReport(html), report);
   assert.deepEqual(JSON.parse(json), report);
-  const snapshot = JSON.parse(markdown.match(/(`{3,})json\n([\s\S]*?)\n\1/)[2]);
+
+  const {
+    groups: { contents },
+  } = markdown.match(/(?<fence>`{3,})json\n(?<contents>[\s\S]*?)\n\k<fence>/u);
+
+  const snapshot = JSON.parse(contents);
   assert.deepEqual(snapshot, { current: report, original: report });
 });
 
 test("topic grouping rejects missing, duplicate, reordered and unknown sections", () => {
   const base = starter({ id: "topic-invalid" });
+
   const bad = (topics) => {
     const report = structuredClone(base);
     report.topics = topics;
+
     return report;
   };
-  const topic = (sectionIds) => [{ id: "one", title: "One", sectionIds }];
+
   for (const ids of [
     ["section-1", "section-2"],
     ["section-1", "section-1", "section-2", "section-3"],
     ["section-2", "section-1", "section-3"],
     ["section-1", "unknown", "section-3"],
-  ])
-    assert.throws(() => validateReport(bad(topic(ids))), /topics/);
+  ]) {
+    assert.throws(() => validateReport(bad(singleTopic(ids))), /topics/u);
+  }
+
   assert.throws(
     () => validateReport(bad([{ id: "x", title: "", sectionIds: ["section-1"] }])),
-    /topic/,
+    /topic/u,
   );
 });
 
@@ -96,6 +116,7 @@ test("topic identifiers cannot collide with radio or page identifiers", async ()
     { id: "select-x", title: "Two", sectionIds: ["section-3"] },
   ];
   const { html } = await renderReport(report);
+
   for (const id of [
     "topic-select-x",
     "topic-page-x",
@@ -109,42 +130,56 @@ test("topic identifiers cannot collide with radio or page identifiers", async ()
 test("reading and legacy slides retain their existing presentation", async () => {
   const reading = starter({ id: "reading-test" });
   reading.presentation = "reading";
-  assert.doesNotMatch((await renderReport(reading)).html, /class="topic-guide"/);
+  const readingOutput = await renderReport(reading);
+
+  assert.doesNotMatch(readingOutput.html, /class="topic-guide"/u);
   const legacy = exampleReport("r09");
   assert.equal(legacy.presentation, "slides");
-  assert.doesNotMatch((await renderReport(legacy)).html, /class="topic-guide"/);
+  const legacyOutput = await renderReport(legacy);
+
+  assert.doesNotMatch(legacyOutput.html, /class="topic-guide"/u);
 });
 
 test("Markdown authors can group sections and select reading explicitly", async () => {
   const sample = await readFile(
     new URL("../assets/completion-example.md", import.meta.url),
-    "utf8",
+    "utf-8",
   );
+
   const withTopics = sample.replace(
     "::takeaway[",
     '::topic{id="overview" title="Overview" short="Start" sections="summary,latency"}\n::topic{id="details" title="Details" sections="capacity,cost,flow,schedule,observations"}\n::takeaway[',
   );
+
   const report = parseMarkdown(withTopics);
   assert.deepEqual(
     report.topics.map((topic) => topic.sectionIds.length),
     [2, 5],
   );
   assert.equal(report.topics[0].shortTitle, "Start");
-  assert.equal((await renderReport(report)).html.match(/class="topic-panel"/g).length, 2);
+  const reportOutput = await renderReport(report);
+
+  assert.equal(reportOutput.html.match(/class="topic-panel"/gu).length, 2);
+
   const reading = parseMarkdown(
     sample.replace('profile="code"', 'profile="code" presentation="reading"'),
   );
+
   assert.equal(reading.presentation, "reading");
-  assert.doesNotMatch((await renderReport(reading)).html, /class="topic-guide"/);
+  const readingOutput = await renderReport(reading);
+
+  assert.doesNotMatch(readingOutput.html, /class="topic-guide"/u);
 });
 
 test("the skill invocation prompt requests the same topic and graphic order", async () => {
-  const metadata = await readFile(new URL("../agents/openai.yaml", import.meta.url), "utf8");
+  const metadata = await readFile(new URL("../agents/openai.yaml", import.meta.url), "utf-8");
+
   const prompt = metadata
     .split("\n")
     .find((line) => line.trimStart().startsWith("default_prompt:"));
-  assert.match(prompt, /Visual Reports/);
-  assert.match(prompt, /one topic visible at a time/);
-  assert.match(prompt, /graphic above concise bullets/);
-  assert.doesNotMatch(prompt, /diagrams below/);
+
+  assert.match(prompt, /Visual Reports/u);
+  assert.match(prompt, /one topic visible at a time/u);
+  assert.match(prompt, /graphic above concise bullets/u);
+  assert.doesNotMatch(prompt, /diagrams below/u);
 });

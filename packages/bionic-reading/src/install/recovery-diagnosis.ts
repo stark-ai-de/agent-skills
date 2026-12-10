@@ -89,9 +89,10 @@ const manualReview = async (target: Target, recovery: string, legacy: boolean) =
 
   const backup = trusted && (await privateFile(recovery));
 
-  const review = backup
-    ? `Compare the recorded before-images at ${recovery}.`
-    : `No regular private recovery copy is available at ${recovery}. Use your own trusted backup before restoring files.`;
+  const review =
+    backup === true
+      ? `Compare the recorded before-images at ${recovery}.`
+      : `No regular private recovery copy is available at ${recovery}. Use your own trusted backup before restoring files.`;
 
   return [
     review,

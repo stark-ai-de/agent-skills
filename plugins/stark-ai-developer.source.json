@@ -60,13 +60,13 @@
     "openaiPlugin": "stark-ai-developer-tools"
   },
   "pluginId": "stark-ai-developer",
-  "version": "1.26.1",
+  "version": "1.26.2",
   "listingId": "stark-ai-developer",
   "submissionType": "skills-only",
   "publicListingStrategy": "single-plugin-bundled-skills",
   "outputs": {
     "portableProjection": "plugins/stark-ai-developer",
-    "openaiArchive": "dist/openai/stark-ai-developer-tools-1.5.1.zip",
+    "openaiArchive": "dist/openai/stark-ai-developer-tools-1.5.2.zip",
     "repositoryMarketplaceTarget": "plugins/stark-ai-developer"
   },
   "contractSnapshots": {
@@ -108,7 +108,7 @@
       },
       "new-remote": {
         "pluginId": "stark-ai-developer-tools",
-        "version": "1.5.1",
+        "version": "1.5.2",
         "displayName": "stark AI Developer Tools",
         "transport": "http",
         "url": "https://skills-mcp.stark-ai.de/mcp",

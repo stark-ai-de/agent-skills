@@ -1,13 +1,13 @@
 import Ajv2020 from "ajv/dist/2020.js";
 
 const validator = new Ajv2020();
+const nonblankTextSchema = { type: "string", pattern: "\\S" };
+export const validateNonblankText = validator.compile(nonblankTextSchema);
 
 const caseSchema = (required) => ({
   type: "object",
   required,
-  properties: Object.fromEntries(
-    required.map((field) => [field, { type: "string", pattern: "\\S" }]),
-  ),
+  properties: Object.fromEntries(required.map((field) => [field, nonblankTextSchema])),
 });
 
 const reviewCaseValidators = {

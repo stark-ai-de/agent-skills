@@ -1,0 +1,25 @@
+---
+import { siteContent } from "../lib/site-content";
+
+import { withStarkAi } from "../lib/site";
+
+const { STARK_AI_MARK } = siteContent;
+
+interface Props {
+  text?: string;
+}
+
+const { text = STARK_AI_MARK } = Astro.props;
+const parts = withStarkAi(text).split(STARK_AI_MARK);
+---
+
+{
+  parts.map((part, index) => (
+    <>
+      {index > 0 && (
+        <span class="brand-wordmark">stark <span class="brand-ai">AI</span></span>
+      )}
+      {part}
+    </>
+  ))
+}
