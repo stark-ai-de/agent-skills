@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { credential } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/credentials.mjs";
+import { checkCredentialFiles } from "./credential-fixtures.mjs";
 import { digest } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/collect.mjs";
 import {
   queue,
@@ -25,6 +25,106 @@ const cli = fileURLToPath(
 
 const evalCli = fileURLToPath(new URL("evaluate.mjs", import.meta.url));
 
+const operationFixture = (temporary) => {
+  const { packet } = createFixture(loadCases().cases[0], path.join(temporary, "repo-fixture"));
+
+  const records = packet.candidates.map((candidate) => ({
+    candidateId: candidate.id,
+    contractId: packet.contracts[0].id,
+    relation: "unrelated",
+    probabilities: { old_assumption: 0, compatible: 0, unrelated: 1, uncertain: 0 },
+    confidence: 1,
+    priority: 0,
+  }));
+
+  const preferred = records.find(
+    (row) => packet.candidates.find((c) => c.id === row.candidateId).path === "tools/import.mjs",
+  );
+
+  Object.assign(preferred, {
+    relation: "old_assumption",
+    probabilities: { old_assumption: 1, compatible: 0, unrelated: 0, uncertain: 0 },
+    priority: 1,
+  });
+
+  const ranking = {
+    schemaVersion: 1,
+    packetDigest: digest(packet),
+    snapshotDigest: packet.snapshot.digest,
+    model: MODEL,
+    status: "ranked",
+    records,
+    errors: [],
+    coverage: { plannedPairs: records.length, evaluatedPairs: records.length, pendingPairs: 0 },
+    usage: {
+      attempts: 1,
+      inputTokens: 100,
+      outputTokens: 30,
+      estimatedCostUsd: (100 * 0.042) / 1_000_000,
+      costComplete: true,
+      elapsedMs: 1,
+    },
+  };
+
+  return { packet, ranking };
+};
+
+const runCli = (args, input) => spawnSync(process.execPath, [cli, ...args], { input, encoding: "utf-8", stdio: "pipe" });
+
+const checkRankingCli = (check, packet, ranking) => {
+  check("CLI errors are actionable, redact raw input and enforce live opt-in", () => {
+    const rankResult = runCli(["rank"], JSON.stringify(packet));
+
+    assert.equal(rankResult.status, 2);
+    assert.equal(JSON.parse(rankResult.stderr).error.code, "live-opt-in-required");
+
+    const collectResult = runCli(["collect"], "DO_NOT_ECHO_PRIVATE_INPUT");
+
+    assert.equal(collectResult.status, 2);
+    assert.ok(!collectResult.stderr.includes("DO_NOT_ECHO_PRIVATE_INPUT"));
+
+    const first = JSON.parse(
+      execFileSync(process.execPath, [cli, "queue"], {
+        input: JSON.stringify({ packet, ranking, limit: 2 }),
+        encoding: "utf-8",
+      }),
+    );
+
+    assert.equal(first.items.length, 2);
+  });
+  check("review CLI classifies ranking failures and unrelated input distinctly", () => {
+    const invalidRanking = structuredClone(ranking);
+    invalidRanking.records[0].relation = "compatible";
+
+    for (const operation of ["queue", "report"]) {
+      const result = runCli([operation], JSON.stringify({ packet, ranking: invalidRanking }));
+
+      assert.equal(result.status, 2);
+      assert.equal(JSON.parse(result.stderr).error.code, "invalid-ranking");
+    }
+
+    const invalidInput = spawnSync(process.execPath, [cli, "report"], {
+      input: JSON.stringify({
+        packet,
+        confirmations: [{ candidateId: "unknown", contractId: packet.contracts[0].id }],
+      }),
+      encoding: "utf-8",
+      stdio: "pipe",
+    });
+
+    assert.equal(invalidInput.status, 2);
+    assert.equal(JSON.parse(invalidInput.stderr).error.code, "invalid-input-or-repository");
+
+    const invalidOption = spawnSync(process.execPath, [cli, "queue", "--unknown"], {
+      encoding: "utf-8",
+      stdio: "pipe",
+    });
+
+    assert.equal(invalidOption.status, 2);
+    assert.equal(JSON.parse(invalidOption.stderr).error.code, "invalid-option");
+  });
+};
+
 export const runOperationsChecks = async function runOperationsChecks() {
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "change-impact-operations-"));
   let count = 0;
@@ -36,45 +136,7 @@ export const runOperationsChecks = async function runOperationsChecks() {
   };
 
   try {
-    const { packet } = createFixture(loadCases().cases[0], path.join(temporary, "repo-fixture"));
-
-    const records = packet.candidates.map((candidate) => ({
-      candidateId: candidate.id,
-      contractId: packet.contracts[0].id,
-      relation: "unrelated",
-      probabilities: { old_assumption: 0, compatible: 0, unrelated: 1, uncertain: 0 },
-      confidence: 1,
-      priority: 0,
-    }));
-
-    const preferred = records.find(
-      (row) => packet.candidates.find((c) => c.id === row.candidateId).path === "tools/import.mjs",
-    );
-
-    Object.assign(preferred, {
-      relation: "old_assumption",
-      probabilities: { old_assumption: 1, compatible: 0, unrelated: 0, uncertain: 0 },
-      priority: 1,
-    });
-
-    const ranking = {
-      schemaVersion: 1,
-      packetDigest: digest(packet),
-      snapshotDigest: packet.snapshot.digest,
-      model: MODEL,
-      status: "ranked",
-      records,
-      errors: [],
-      coverage: { plannedPairs: records.length, evaluatedPairs: records.length, pendingPairs: 0 },
-      usage: {
-        attempts: 1,
-        inputTokens: 100,
-        outputTokens: 30,
-        estimatedCostUsd: (100 * 0.042) / 1_000_000,
-        costComplete: true,
-        elapsedMs: 1,
-      },
-    };
+    const { packet, ranking } = operationFixture(temporary);
 
     check(
       "mandatory source precedes provider preference and pending coverage stays explicit",
@@ -201,132 +263,10 @@ export const runOperationsChecks = async function runOperationsChecks() {
       assert.ok(batch.items.every((item) => item.mandatory));
       assert.ok(batch.items.some((item) => item.candidate.path === "nested/AGENTS.override.md"));
     });
-    const keyPath = path.join(temporary, "key");
-    fs.writeFileSync(keyPath, "synthetic-fixture-credential\n", { mode: 0o600 });
-    check("credential files and explicit environment precedence remain local and bounded", () => {
-      assert.equal(
-        credential({ TYPESAFE_API_KEY_FILE: keyPath }).key,
-        "synthetic-fixture-credential",
-      );
-      assert.equal(
-        credential({ TYPESAFE_API_KEY: "", TYPESAFE_API_KEY_FILE: keyPath }).reason,
-        "credential-missing",
-      );
-      assert.equal(credential({ TYPESAFE_API_KEY: "two words" }).reason, "credential-invalid");
-      fs.writeFileSync(keyPath, "a".repeat(4097));
-      assert.equal(
-        credential({ TYPESAFE_API_KEY_FILE: keyPath }).reason,
-        "credential-file-too-large",
-      );
-      fs.writeFileSync(keyPath, "synthetic-fixture-credential\n");
-      const link = path.join(temporary, "link");
-      fs.symlinkSync(keyPath, link);
-      assert.equal(
-        credential({ TYPESAFE_API_KEY_FILE: link }).reason,
-        "credential-file-unreadable",
-      );
-    });
-    check(
-      "installed-style CLI doctor succeeds offline without exposing credential or location",
-      () => {
-        const env = { ...process.env, TYPESAFE_API_KEY_FILE: keyPath };
-        delete env.TYPESAFE_API_KEY;
-        const output = execFileSync(process.execPath, [cli, "doctor"], { env, encoding: "utf-8" });
-        const value = JSON.parse(output);
-        assert.equal(value.status, "configured");
-        assert.equal(value.networkAttempted, false);
-        assert.ok(!output.includes(keyPath) && !output.includes("synthetic-fixture-credential"));
-        delete env.TYPESAFE_API_KEY_FILE;
+    const keyPath = checkCredentialFiles(check, temporary, cli);
 
-        const missing = spawnSync(process.execPath, [cli, "doctor"], {
-          env,
-          encoding: "utf-8",
-          stdio: "pipe",
-        });
+    checkRankingCli(check, packet, ranking);
 
-        assert.equal(missing.status, 2);
-        assert.equal(JSON.parse(missing.stdout).status, "incomplete");
-      },
-    );
-    check("a FIFO credential is rejected without waiting for a writer", () => {
-      const fifo = path.join(temporary, "credential-fifo");
-      execFileSync("mkfifo", [fifo]);
-      const env = { ...process.env, TYPESAFE_API_KEY_FILE: fifo };
-      delete env.TYPESAFE_API_KEY;
-
-      const result = spawnSync(process.execPath, [cli, "doctor"], {
-        env,
-        encoding: "utf-8",
-        stdio: "pipe",
-        timeout: 5000,
-      });
-
-      assert.equal(result.status, 2);
-      assert.equal(JSON.parse(result.stdout).credential.reason, "credential-file-not-regular");
-    });
-    check("CLI errors are actionable, redact raw input and enforce live opt-in", () => {
-      const rankResult = spawnSync(process.execPath, [cli, "rank"], {
-        input: JSON.stringify(packet),
-        encoding: "utf-8",
-        stdio: "pipe",
-      });
-
-      assert.equal(rankResult.status, 2);
-      assert.equal(JSON.parse(rankResult.stderr).error.code, "live-opt-in-required");
-
-      const collectResult = spawnSync(process.execPath, [cli, "collect"], {
-        input: "DO_NOT_ECHO_PRIVATE_INPUT",
-        encoding: "utf-8",
-        stdio: "pipe",
-      });
-
-      assert.equal(collectResult.status, 2);
-      assert.ok(!collectResult.stderr.includes("DO_NOT_ECHO_PRIVATE_INPUT"));
-
-      const first = JSON.parse(
-        execFileSync(process.execPath, [cli, "queue"], {
-          input: JSON.stringify({ packet, ranking, limit: 2 }),
-          encoding: "utf-8",
-        }),
-      );
-
-      assert.equal(first.items.length, 2);
-    });
-    check("review CLI classifies ranking failures and unrelated input distinctly", () => {
-      const invalidRanking = structuredClone(ranking);
-      invalidRanking.records[0].relation = "compatible";
-
-      for (const operation of ["queue", "report"]) {
-        const result = spawnSync(process.execPath, [cli, operation], {
-          input: JSON.stringify({ packet, ranking: invalidRanking }),
-          encoding: "utf-8",
-          stdio: "pipe",
-        });
-
-        assert.equal(result.status, 2);
-        assert.equal(JSON.parse(result.stderr).error.code, "invalid-ranking");
-      }
-
-      const invalidInput = spawnSync(process.execPath, [cli, "report"], {
-        input: JSON.stringify({
-          packet,
-          confirmations: [{ candidateId: "unknown", contractId: packet.contracts[0].id }],
-        }),
-        encoding: "utf-8",
-        stdio: "pipe",
-      });
-
-      assert.equal(invalidInput.status, 2);
-      assert.equal(JSON.parse(invalidInput.stderr).error.code, "invalid-input-or-repository");
-
-      const invalidOption = spawnSync(process.execPath, [cli, "queue", "--unknown"], {
-        encoding: "utf-8",
-        stdio: "pipe",
-      });
-
-      assert.equal(invalidOption.status, 2);
-      assert.equal(JSON.parse(invalidOption.stderr).error.code, "invalid-option");
-    });
     check("collector ignores inherited Git repository and object locations", () => {
       const env = {
         ...process.env,
