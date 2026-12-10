@@ -3,7 +3,12 @@ import test from "node:test";
 import { createApplication } from "../src/http.mjs";
 import { MCP_REQUEST_BYTES, ADS_RESPONSE_BYTES } from "../src/http-limits.mjs";
 import { fixture, waitForPendingCampaigns } from "./helpers/integration.mjs";
-import { integrationAuthorization, connect, fields, postForm } from "./helpers/integration-auth.mjs";
+import {
+  integrationAuthorization,
+  connect,
+  fields,
+  postForm,
+} from "./helpers/integration-auth.mjs";
 import { rpcRequest, rpc, openResponses } from "./helpers/integration-rpc.mjs";
 
 const { origin } = integrationAuthorization;

@@ -1,6 +1,19 @@
-import { assertDependentWritesBlocked, prepareDependencySource, seedGitRemote, writeGreppyFixtureConfig } from "./helper-fixture-data.mjs";
-import { check, status } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/collection-status.mjs";
-import { captureCodeSource, sanitizeCodeRemote, normalizeCodeRecord } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/code-records.mjs";
+import { writeAssessorRunner } from "./greppy-assessor-fixture.mjs";
+import {
+  assertDependentWritesBlocked,
+  prepareDependencySource,
+  seedGitRemote,
+  writeGreppyFixtureConfig,
+} from "./helper-fixture-data.mjs";
+import {
+  check,
+  status,
+} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/collection-status.mjs";
+import {
+  captureCodeSource,
+  sanitizeCodeRemote,
+  normalizeCodeRecord,
+} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/code-records.mjs";
 import { codeFixture, fixture, inspectBranchDrafts } from "./helper-fixture.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -15,8 +28,15 @@ import {
   resume,
 } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/reconcile.mjs";
 import { splitNote } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/managed-provenance.mjs";
-import { writeJson, readJson, readPrivate } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/state.mjs";
-import { hash, identity } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/content-identity.mjs";
+import {
+  writeJson,
+  readJson,
+  readPrivate,
+} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/state.mjs";
+import {
+  hash,
+  identity,
+} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/content-identity.mjs";
 import {
   lock,
   locations,
@@ -595,7 +615,12 @@ for (const fault of [
         f.faults[fault] = true;
       }
 
-      await assertDependentWritesBlocked({ applyPlan: () => r.apply(), writes: f.writes, before, dependentIds });
+      await assertDependentWritesBlocked({
+        applyPlan: () => r.apply(),
+        writes: f.writes,
+        before,
+        dependentIds,
+      });
       // Prior receipt success must not unblock the next apply/resume pass either.
       const resumed = await resume({ policy: f.policyFile, operation: r.planned.operation });
       assert.equal(resumed.results[identity("dossier", "policy", "topic")].status, "needs_agent");
@@ -1262,7 +1287,10 @@ test("review conventions separate unknown license, changed assessment, rename an
   rebound.codeRecord.selection.file = "renamed.js";
   rebound.codeRecord.source = await captureCodeSource(f.p, rebound.codeRecord.selection);
   await f.prepareAndApply([rebound]);
-  assert.deepEqual([f.objects.size, /Review-Konvention: draft/u.test(remote.content.text)], [1, true]);
+  assert.deepEqual(
+    [f.objects.size, /Review-Konvention: draft/u.test(remote.content.text)],
+    [1, true],
+  );
   await t.test("assessment hash must match the current source", async () => {
     rebound.codeRecord.assessmentSourceHash = "a".repeat(64);
     await assert.rejects(
@@ -1472,27 +1500,15 @@ greppyTest(
         { ...record, id: "retry", title: "Bounded retry", assessedSourceHash: source.fileHash },
       ],
     });
-    await fs.writeFile(
+    await writeAssessorRunner({ runner, inherited, checkpoint, starts });
+    await writeGreppyFixtureConfig({
+      configFile,
+      policyFile: f.policyFile,
+      componentsFile,
+      stateRoot,
       runner,
-      `#!${process.execPath}
-const fs = require("node:fs");
-const args = process.argv.slice(2);
-if (args.includes("--help")) {
-  console.log("--ignore-user-config --skip-git-repo-check");
-} else if (args[0] === "mcp") {
-  const unsafe = fs.existsSync(${JSON.stringify(inherited)}) || fs.existsSync(".codex");
-  console.log(JSON.stringify(unsafe ? [{enabled: true}] : []));
-} else {
-  const old = JSON.parse(fs.readFileSync(${JSON.stringify(checkpoint)},"utf8"));
-  fs.appendFileSync(${JSON.stringify(starts)}, JSON.stringify({args, cwd:process.cwd(), before:old["repo-one"]}) + "\\n");
-  fs.writeFileSync(args[args.indexOf("--output-last-message")+1], JSON.stringify({
-    candidates: [{file:"notes.md",symbol:"invalid",startLine:1,endLine:1}],
-  }));
-}
-`,
-      { mode: 0o700 },
-    );
-    await writeGreppyFixtureConfig({ configFile, policyFile: f.policyFile, componentsFile, stateRoot, runner, knowledgeRoot: path.dirname(path.dirname(helper)) });
+      knowledgeRoot: path.dirname(path.dirname(helper)),
+    });
 
     const run = async () => {
       const { stdout } = await exec(process.execPath, [adapter, "--config", configFile]);

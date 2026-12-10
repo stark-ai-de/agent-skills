@@ -188,8 +188,8 @@ requireCondition(
 );
 
 requireCondition(
-  requiredSurfaces.size === 28,
-  `current runtime-selection inventory must discover 28 surfaces, found ${requiredSurfaces.size}`,
+  requiredSurfaces.size === 29,
+  `current runtime-selection inventory must discover 29 surfaces, found ${requiredSurfaces.size}`,
 );
 
 requireCondition(

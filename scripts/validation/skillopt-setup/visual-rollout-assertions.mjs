@@ -22,7 +22,10 @@ const validateStderr = function validateStderr(outcome, fail) {
   }
 };
 
-export const validateVisualOutcome = function validateVisualOutcome(smoke, { promptMarker, smokeStarted, fail }) {
+export const validateVisualOutcome = function validateVisualOutcome(
+  smoke,
+  { promptMarker, smokeStarted, fail },
+) {
   if (smoke.status !== 0) {
     fail(
       `visual rollout read-isolation smoke failed: ${smoke.status}\n${smoke.stdout}\n${smoke.stderr}`,
@@ -39,7 +42,6 @@ export const validateVisualOutcome = function validateVisualOutcome(smoke, { pro
 
   const parsed = JSON.parse(smoke.stdout);
   const { outcome } = parsed;
-
 
   if (outcome.returncode !== 0 || outcome.response.trim() !== "VISUAL_ISOLATION_READY") {
     fail(`visual rollout fake Codex failed: ${JSON.stringify(outcome)}`);

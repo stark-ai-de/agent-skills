@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expectedCurrentContractCases } from "./expected-capture-cases.mjs";
-import { sha256 } from "./evidence-hashes.mjs";
+import { sha256, walk } from "./evidence-hashes.mjs";
 import { checkIndependentGrade, checkPublicCapture } from "./historical-contract-checks.mjs";
 
 const checkContractPaths = (
@@ -182,4 +182,42 @@ export const checkHistoricalContractCase = (
     },
     fail,
   );
+};
+
+export const checkHistoricalArtifactSet = (
+  currentContractRoot,
+  currentContractManifestPath,
+  { root, fail },
+) => {
+  const expectedCurrentContractFiles = new Set([
+    `${currentContractRoot}/README.md`,
+    currentContractManifestPath,
+    `${currentContractRoot}/capture-provenance.json`,
+    `${currentContractRoot}/grade-provenance.json`,
+    ...[...expectedCurrentContractCases.keys()].flatMap((caseId) => [
+      `${currentContractRoot}/${caseId}/prompt.md`,
+      `${currentContractRoot}/${caseId}/captured-output.md`,
+      `${currentContractRoot}/${caseId}/grading.json`,
+    ]),
+  ]);
+
+  const actualCurrentContractFiles = new Set(
+    walk(path.join(root, currentContractRoot)).map((file) =>
+      path.relative(root, file).split(path.sep).join("/"),
+    ),
+  );
+
+  const missingCurrentContractFiles = [...expectedCurrentContractFiles].filter(
+    (file) => !actualCurrentContractFiles.has(file),
+  );
+
+  const unexpectedCurrentContractFiles = [...actualCurrentContractFiles].filter(
+    (file) => !expectedCurrentContractFiles.has(file),
+  );
+
+  if (missingCurrentContractFiles.length > 0 || unexpectedCurrentContractFiles.length > 0) {
+    fail(
+      `${currentContractRoot}: exact captured artifact set mismatch; missing=${missingCurrentContractFiles.join(", ") || "none"}; unexpected=${unexpectedCurrentContractFiles.join(", ") || "none"}`,
+    );
+  }
 };

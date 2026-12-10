@@ -170,7 +170,6 @@ const readSegments = (reader, command, recordSegment) => {
   }
 };
 
-
 export const walkSvgPath = (reader, readCommand, currentCommand, recordSegment) => {
   while (!reader.done()) {
     reader.skipWhitespace();

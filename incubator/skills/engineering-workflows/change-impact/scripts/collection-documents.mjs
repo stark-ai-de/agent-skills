@@ -44,7 +44,8 @@ const recordDocument = ({ file, before, after, item }, output, limits, totalByte
   const buffers = [before, after].filter(Boolean);
   const bytes = buffers.reduce((sum, buffer) => sum + buffer.length, 0);
 
-  const omission = contentOmission(buffers, output.sensitive) ||
+  const omission =
+    contentOmission(buffers, output.sensitive) ||
     (totalBytes + bytes > limits.maxTotalBytes ? "byte-budget" : null);
 
   if (omission) {
@@ -53,7 +54,10 @@ const recordDocument = ({ file, before, after, item }, output, limits, totalByte
     return 0;
   }
 
-  output.documents.set(file, { before: before?.toString("utf-8"), after: after?.toString("utf-8") });
+  output.documents.set(file, {
+    before: before?.toString("utf-8"),
+    after: after?.toString("utf-8"),
+  });
 
   if (after) {
     appendCandidateExcerpts(item, after.toString("utf-8"), { limits, ...output }, output);

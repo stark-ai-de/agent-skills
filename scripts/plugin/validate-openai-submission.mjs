@@ -14,7 +14,10 @@ import { readOpenAiListing } from "../lib/openai-listing.mjs";
 import { listingForProfile, openAiProfile, profilePackageFiles } from "../lib/openai-profiles.mjs";
 import { inspectZipStoreV1 } from "../lib/reproducible-archive.mjs";
 import { assertNoPathCollisions } from "../lib/archive-paths.mjs";
-import { inspectZipCentralDirectory, validateArchivePath } from "../lib/submission-zip-directory.mjs";
+import {
+  inspectZipCentralDirectory,
+  validateArchivePath,
+} from "../lib/submission-zip-directory.mjs";
 
 const parseArgs = function parseArgs(argv) {
   const profileIndex = argv.indexOf("--profile");

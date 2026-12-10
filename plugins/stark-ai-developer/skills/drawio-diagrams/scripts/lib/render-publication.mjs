@@ -1,13 +1,32 @@
 import { ok } from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { displayArtifact, displayCommand, runDrawio, withCommandOutput } from "./render-command.mjs";
+import {
+  displayArtifact,
+  displayCommand,
+  runDrawio,
+  withCommandOutput,
+} from "./render-command.mjs";
 import { verifyRenderDirectoryBinding } from "./render-directory-binding.mjs";
-import { commitRenderArtifacts, removeRenderStagingDirectory, verifyCommittedRenderArtifacts } from "./transactional-render-output.mjs";
+import {
+  commitRenderArtifacts,
+  removeRenderStagingDirectory,
+  verifyCommittedRenderArtifacts,
+} from "./transactional-render-output.mjs";
 import { validatePng } from "./render-png.mjs";
 import { validateSvg } from "./render-svg.mjs";
 
-const renderStagedArtifacts = ({ drawio, pageArgs, childInput, childStagedPng, childStagedSvg, stagedPng, stagedSvg, inheritedDirectories, verifyBindings }) => {
+const renderStagedArtifacts = ({
+  drawio,
+  pageArgs,
+  childInput,
+  childStagedPng,
+  childStagedSvg,
+  stagedPng,
+  stagedSvg,
+  inheritedDirectories,
+  verifyBindings,
+}) => {
   const render = ({ format, options, output, staged, validate }) => {
     const result = runDrawio(
       drawio,
@@ -49,9 +68,10 @@ const renderStagedArtifacts = ({ drawio, pageArgs, childInput, childStagedPng, c
   return { pngIdentity, svgIdentity };
 };
 
-const finalizeRender = (commitResult, {
-  stagingBinding, parentBinding, stagedPngName, stagedSvgName, committedArtifacts, onCleanup,
-}) => {
+const finalizeRender = (
+  commitResult,
+  { stagingBinding, parentBinding, stagedPngName, stagedSvgName, committedArtifacts, onCleanup },
+) => {
   if (!commitResult.preserveStagingDirectory) {
     onCleanup();
     removeRenderStagingDirectory(stagingBinding, parentBinding, [stagedPngName, stagedSvgName]);
@@ -61,18 +81,15 @@ const finalizeRender = (commitResult, {
   }
 };
 
-export const renderAndCommit = ({
-  drawio, pageArgs, inputPath, lightPng, darkSvg, stagedPngName, stagedSvgName,
-  parentBinding, stagingBinding, onCleanup,
+const prepareRenderInputs = ({
+  inputPath,
+  stagedPngName,
+  stagedSvgName,
+  parentBinding,
+  stagingBinding,
+  verifyBindings,
 }) => {
-  const verifyBindings = () => {
-    verifyRenderDirectoryBinding(parentBinding, { description: "render output parent" });
-    verifyRenderDirectoryBinding(stagingBinding, { description: "render staging directory" });
-  };
-
   const anchoredInput = path.join(parentBinding.descriptorPath, path.basename(inputPath));
-  const anchoredLightPng = path.join(parentBinding.descriptorPath, path.basename(lightPng));
-  const anchoredDarkSvg = path.join(parentBinding.descriptorPath, path.basename(darkSvg));
   const stagedPng = path.join(stagingBinding.descriptorPath, stagedPngName);
   const stagedSvg = path.join(stagingBinding.descriptorPath, stagedSvgName);
   const childParent = "/proc/self/fd/3";
@@ -90,17 +107,52 @@ export const renderAndCommit = ({
 
   verifyBindings();
 
-  const { pngIdentity, svgIdentity } = renderStagedArtifacts({
-    drawio,
-    pageArgs,
+  return {
     childInput,
     childStagedPng,
     childStagedSvg,
     stagedPng,
     stagedSvg,
     inheritedDirectories,
+  };
+};
+
+export const renderAndCommit = ({
+  drawio,
+  pageArgs,
+  inputPath,
+  lightPng,
+  darkSvg,
+  stagedPngName,
+  stagedSvgName,
+  parentBinding,
+  stagingBinding,
+  onCleanup,
+}) => {
+  const verifyBindings = () => {
+    verifyRenderDirectoryBinding(parentBinding, { description: "render output parent" });
+    verifyRenderDirectoryBinding(stagingBinding, { description: "render staging directory" });
+  };
+
+  const inputs = prepareRenderInputs({
+    inputPath,
+    stagedPngName,
+    stagedSvgName,
+    parentBinding,
+    stagingBinding,
     verifyBindings,
   });
+
+  const { pngIdentity, svgIdentity } = renderStagedArtifacts({
+    drawio,
+    pageArgs,
+    verifyBindings,
+    ...inputs,
+  });
+
+  const anchoredLightPng = path.join(parentBinding.descriptorPath, path.basename(lightPng));
+  const anchoredDarkSvg = path.join(parentBinding.descriptorPath, path.basename(darkSvg));
+  const { stagedPng, stagedSvg } = inputs;
 
   const committedArtifacts = [
     { staged: stagedPng, destination: anchoredLightPng, expectedIdentity: pngIdentity },
@@ -112,7 +164,12 @@ export const renderAndCommit = ({
   });
 
   finalizeRender(commitResult, {
-    stagingBinding, parentBinding, stagedPngName, stagedSvgName, committedArtifacts, onCleanup,
+    stagingBinding,
+    parentBinding,
+    stagedPngName,
+    stagedSvgName,
+    committedArtifacts,
+    onCleanup,
   });
 
   return commitResult;

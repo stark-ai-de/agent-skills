@@ -182,11 +182,14 @@ test("Git environment cannot mutate an outer repository, index or object store",
       `outer bytes changed for environment variant ${index}`,
     );
 
-    const resolvedRoots = ["--show-toplevel", "--absolute-git-dir"].map(
-      (flag) => fs.realpathSync(git(dir, ["rev-parse", flag]).trim()),
+    const resolvedRoots = ["--show-toplevel", "--absolute-git-dir"].map((flag) =>
+      fs.realpathSync(git(dir, ["rev-parse", flag]).trim()),
     );
 
-    assert.deepEqual(resolvedRoots, [dir, path.join(dir, ".git")].map((entry) => fs.realpathSync(entry)));
+    assert.deepEqual(
+      resolvedRoots,
+      [dir, path.join(dir, ".git")].map((entry) => fs.realpathSync(entry)),
+    );
   }
 });
 

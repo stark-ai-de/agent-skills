@@ -5,10 +5,9 @@ import { pathToFileURL } from "node:url";
 
 import { isWindowsPath } from "./lib/drawio-command-paths.mjs";
 import { safeDiagnostic } from "./lib/render-command-diagnostics.mjs";
+import { displayArtifact } from "./lib/render-command.mjs";
 
-import {
-  removeRenderStagingDirectory,
-} from "./lib/transactional-render-output.mjs";
+import { removeRenderStagingDirectory } from "./lib/transactional-render-output.mjs";
 
 import {
   createRenderStagingDirectory,
@@ -16,25 +15,30 @@ import {
 } from "./lib/render-directory-binding.mjs";
 
 import { parseRenderArgs, renderUsage } from "./lib/render-cli-arguments.mjs";
-import {
-  candidateAvailable,
-} from "./lib/render-executable-permissions.mjs";
+import { candidateAvailable } from "./lib/render-executable-permissions.mjs";
 import { classifyExecutable } from "./lib/render-executable-classification.mjs";
 import { discoverCandidates } from "./lib/render-discovery.mjs";
 import { reportUnavailableRenderer } from "./lib/render-discovery-diagnostics.mjs";
-import { renderAndCommit, renderOutputPaths, printRenderOutputs } from "./lib/render-publication.mjs";
+import {
+  renderAndCommit,
+  renderOutputPaths,
+  printRenderOutputs,
+} from "./lib/render-publication.mjs";
 
 export const supportsDescriptorAnchoredChild = function supportsDescriptorAnchoredChild(drawio) {
-  const candidate = drawio !== null && Object(drawio) === drawio
-    ? drawio
-    : classifyExecutable(drawio, { maxDepth: 12 });
+  const candidate =
+    drawio !== null && Object(drawio) === drawio
+      ? drawio
+      : classifyExecutable(drawio, { maxDepth: 12 });
 
   const { executable, stale, wrapper, windows, terminalPath, resolvedPath, input } = candidate;
 
-  return process.platform === "linux" &&
+  return (
+    process.platform === "linux" &&
     Boolean(executable) &&
     ![stale, wrapper, windows].some(Boolean) &&
-    !isWindowsPath(terminalPath || resolvedPath || input);
+    !isWindowsPath(terminalPath || resolvedPath || input)
+  );
 };
 
 export const inspectDrawioExecutable = function inspectDrawioExecutable(input, options = {}) {
@@ -90,14 +94,21 @@ const readRenderRequest = () => {
 
 const main = function main() {
   const { args, inputPath, drawio } = readRenderRequest();
-  const { lightPng, darkSvg, pageArgs, stagedPngName, stagedSvgName } = renderOutputPaths(inputPath, args);
+  const { lightPng, darkSvg, pageArgs, stagedPngName, stagedSvgName } = renderOutputPaths(
+    inputPath,
+    args,
+  );
 
   let parentBinding;
   let stagingBinding;
   let cleanupAttempted = false;
 
   const cleanupFailedRender = (error) => {
-    if ([error?.preserveStagingDirectory, cleanupAttempted, !parentBinding, !stagingBinding].some(Boolean)) {
+    if (
+      [error?.preserveStagingDirectory, cleanupAttempted, !parentBinding, !stagingBinding].some(
+        Boolean,
+      )
+    ) {
       return;
     }
 
@@ -115,9 +126,18 @@ const main = function main() {
     stagingBinding = createRenderStagingDirectory(parentBinding);
 
     const commitResult = renderAndCommit({
-      drawio, pageArgs, inputPath, lightPng, darkSvg, stagedPngName, stagedSvgName,
-      parentBinding, stagingBinding,
-      onCleanup: () => { cleanupAttempted = true; },
+      drawio,
+      pageArgs,
+      inputPath,
+      lightPng,
+      darkSvg,
+      stagedPngName,
+      stagedSvgName,
+      parentBinding,
+      stagingBinding,
+      onCleanup: () => {
+        cleanupAttempted = true;
+      },
     });
 
     printRenderOutputs({ drawio, lightPng, darkSvg }, commitResult, stagingBinding);

@@ -3,7 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { MODEL } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/request-body.mjs";
 import { collect } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/collect.mjs";
-import { buildRequests, rank, validateResponse } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/rank.mjs";
+import {
+  buildRequests,
+  rank,
+  validateResponse,
+} from "../../../incubator/skills/engineering-workflows/change-impact/scripts/rank.mjs";
 
 const responseFor = function responseFor(request) {
   return {

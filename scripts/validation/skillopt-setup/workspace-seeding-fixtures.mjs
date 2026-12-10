@@ -41,9 +41,7 @@ const checkSeed = ({ tempRepo, workspace, template, python }, assertIncludes) =>
   });
 
   if (seed.status !== 0) {
-    fail(
-      `rollout workspace seeding smoke failed: ${seed.status}\n${seed.stdout}\n${seed.stderr}`,
-    );
+    fail(`rollout workspace seeding smoke failed: ${seed.status}\n${seed.stdout}\n${seed.stderr}`);
   }
 
   const parsed = JSON.parse(seed.stdout);
@@ -58,7 +56,11 @@ const checkSeed = ({ tempRepo, workspace, template, python }, assertIncludes) =>
     "scripts/helper.mjs",
   ].find((file) => !seededFiles.has(file));
 
-  equal(missingFile, undefined, `rollout workspace seeding did not copy ${missingFile}: ${seed.stdout}`);
+  equal(
+    missingFile,
+    undefined,
+    `rollout workspace seeding did not copy ${missingFile}: ${seed.stdout}`,
+  );
 
   for (const needle of [
     "./agents/ from the target skill package",
@@ -72,10 +74,7 @@ const checkSeed = ({ tempRepo, workspace, template, python }, assertIncludes) =>
 };
 
 const checkContainment = ({ tempRepo, template }, writeFile) => {
-  const outsideFixture = path.join(
-    path.dirname(tempRepo),
-    `${path.basename(tempRepo)}-outside.md`,
-  );
+  const outsideFixture = path.join(path.dirname(tempRepo), `${path.basename(tempRepo)}-outside.md`);
 
   writeFile(outsideFixture, "outside\n");
 
@@ -157,30 +156,34 @@ description: Duplicate skill used only by the SkillOpt validator.
   );
 };
 
-export const validateRolloutWorkspaceSeedingContract = function validateRolloutWorkspaceSeedingContract({ assetRoot, writeFile, assertIncludes }) {
-  if (!hasPython3()) {
-    console.warn("python3 unavailable; skipping SkillOpt rollout workspace seeding smoke");
+export const validateRolloutWorkspaceSeedingContract =
+  function validateRolloutWorkspaceSeedingContract({ assetRoot, writeFile, assertIncludes }) {
+    if (!hasPython3()) {
+      console.warn("python3 unavailable; skipping SkillOpt rollout workspace seeding smoke");
 
-    return;
-  }
-
-  const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "skillopt-rollout-seed-"));
-  const workspace = path.join(tempRepo, "rollout-workspace");
-  const template = path.join(assetRoot, "rollout.py.template");
-
-  try {
-    for (const [relative, content] of workspaceSeedFiles) {
-      writeFile(path.join(tempRepo, relative), content);
+      return;
     }
 
-    const python = fs.readFileSync(new URL("rollout-workspace-seed.py", import.meta.url), "utf-8");
+    const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "skillopt-rollout-seed-"));
+    const workspace = path.join(tempRepo, "rollout-workspace");
+    const template = path.join(assetRoot, "rollout.py.template");
 
-    const fixture = { tempRepo, workspace, template, python };
+    try {
+      for (const [relative, content] of workspaceSeedFiles) {
+        writeFile(path.join(tempRepo, relative), content);
+      }
 
-    checkSeed(fixture, assertIncludes);
-    checkContainment(fixture, writeFile);
-    checkAmbiguous(fixture, { writeFile, assertIncludes });
-  } finally {
-    fs.rmSync(tempRepo, { recursive: true, force: true });
-  }
-};
+      const python = fs.readFileSync(
+        new URL("rollout-workspace-seed.py", import.meta.url),
+        "utf-8",
+      );
+
+      const fixture = { tempRepo, workspace, template, python };
+
+      checkSeed(fixture, assertIncludes);
+      checkContainment(fixture, writeFile);
+      checkAmbiguous(fixture, { writeFile, assertIncludes });
+    } finally {
+      fs.rmSync(tempRepo, { recursive: true, force: true });
+    }
+  };

@@ -97,10 +97,7 @@ export const validateGatewayOverrides = async (port, authHeaders, fail) => {
     headers: authHeaders,
   });
 
-  if (
-    deniedProfile.status !== 400 ||
-    deniedProfile.body?.error?.code !== "unsupported_metadata"
-  ) {
+  if (deniedProfile.status !== 400 || deniedProfile.body?.error?.code !== "unsupported_metadata") {
     fail(
       `gateway smoke profile override expected unsupported_metadata, got ${JSON.stringify(deniedProfile)}`,
     );

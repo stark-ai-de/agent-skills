@@ -5,7 +5,11 @@ import { fail, testCheckpoint } from "./backup-cli-support.mjs";
 import { isWithin, resolvePhysicalPathWithMissingTail, timestamp } from "./backup-location.mjs";
 import { enterBackupRoot, enterDirectory } from "./backup-directory-entry.mjs";
 import { sameIdentity } from "./backup-write-verification.mjs";
-import { assertPathSnapshot, capturePathSnapshot, readStablePath } from "./backup-path-security.mjs";
+import {
+  assertPathSnapshot,
+  capturePathSnapshot,
+  readStablePath,
+} from "./backup-path-security.mjs";
 
 export const rejectBackupRootWithinMemories = function rejectBackupRootWithinMemories(
   backupRoot,

@@ -1,6 +1,12 @@
 import { svgPointPairs, svgPointsHaveArea } from "./embedded-svg-points.mjs";
 import { svgLocalName, svgNumber, svgStyle, svgPaintVisible } from "./embedded-svg-paint.mjs";
-import { indexSvgIds, parseSvgTree, svgNodeIsHidden, visitSvgReference } from "./embedded-svg-tree.mjs";
+import {
+  indexSvgIds,
+  parseSvgTree,
+  svgNodeIsHidden,
+  svgText,
+  visitSvgReference,
+} from "./embedded-svg-tree.mjs";
 import { validatePngBuffer } from "./render-png.mjs";
 import { decodeBase64 } from "./drawio-base64.mjs";
 
@@ -67,10 +73,6 @@ const SVG_DIMENSIONS = new Map([
   ["ellipse", ["rx", "ry"]],
 ]);
 
-const svgText = function svgText(node) {
-  return `${node.text}${node.children.map(svgText).join("")}`;
-};
-
 const paintSvgPath = (node, style, paintVisible, svgPathGeometry) => {
   const [hasSegment, hasFillArea, hasZeroLengthSegment] = svgPathGeometry(node.attrs.d);
 
@@ -83,32 +85,50 @@ const paintSvgPath = (node, style, paintVisible, svgPathGeometry) => {
     : false;
 };
 
+const svgGraphicChecks = (paintVisible, svgPathGeometry) => {
+  const checkPolygon = (node, style) => {
+    const points = svgPointPairs(node.attrs.points);
+
+    return (
+      new Set(points.map((point) => point.join(","))).size >= 2 &&
+      paintVisible(style, { fill: svgPointsHaveArea(points), stroke: true })
+    );
+  };
+
+  return new Map([
+    ...[...SVG_DIMENSIONS].map(([name, attributes]) => [
+      name,
+      (node, style) =>
+        attributes.every((attribute) => svgNumber(node.attrs[attribute]) > 0) &&
+        paintVisible(style),
+    ]),
+    ["path", (node, style) => paintSvgPath(node, style, paintVisible, svgPathGeometry)],
+    [
+      "line",
+      (node, style) =>
+        [
+          ["x1", "x2"],
+          ["y1", "y2"],
+        ].some(([start, end]) => svgNumber(node.attrs[start]) !== svgNumber(node.attrs[end])) &&
+        paintVisible(style, { fill: false }),
+    ],
+    ["polyline", checkPolygon],
+    ["polygon", checkPolygon],
+    [
+      "text",
+      (node, style) =>
+        Boolean(svgText(node).trim()) &&
+        svgNumber(style["font-size"], 16) > 0 &&
+        paintVisible(style),
+    ],
+  ]);
+};
+
 const svgHasRenderableGraphic = function svgHasRenderableGraphic(root, svgPathGeometry) {
   const byId = indexSvgIds(root);
   const paintVisible = (style, options) => svgPaintVisible(style, byId, options);
 
-  const checkPolygon = (node, style) => {
-    const points = svgPointPairs(node.attrs.points);
-
-    return new Set(points.map((point) => point.join(","))).size >= 2 &&
-      paintVisible(style, { fill: svgPointsHaveArea(points), stroke: true });
-  };
-
-  const graphicChecks = new Map([
-    ...[...SVG_DIMENSIONS].map(([name, attributes]) => [
-      name,
-      (node, style) => attributes.every((attribute) => svgNumber(node.attrs[attribute]) > 0) &&
-        paintVisible(style),
-    ]),
-    ["path", (node, style) => paintSvgPath(node, style, paintVisible, svgPathGeometry)],
-    ["line", (node, style) => [["x1", "x2"], ["y1", "y2"]].some(
-      ([start, end]) => svgNumber(node.attrs[start]) !== svgNumber(node.attrs[end]),
-    ) && paintVisible(style, { fill: false })],
-    ["polyline", checkPolygon],
-    ["polygon", checkPolygon],
-    ["text", (node, style) =>
-      Boolean(svgText(node).trim()) && svgNumber(style["font-size"], 16) > 0 && paintVisible(style)],
-  ]);
+  const graphicChecks = svgGraphicChecks(paintVisible, svgPathGeometry);
 
   const visit = (node, inherited = null, resolving = new Set(), referenced = false) => {
     const name = svgLocalName(node.name);

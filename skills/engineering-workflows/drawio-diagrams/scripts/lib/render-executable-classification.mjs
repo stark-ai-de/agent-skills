@@ -2,7 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { isWindowsPath } from "./drawio-command-paths.mjs";
 import { truncateDiagnostic } from "./render-command-diagnostics.mjs";
-import { classifyWindowsCandidate, hasExecutePermission } from "./render-executable-permissions.mjs";
+import {
+  classifyWindowsCandidate,
+  hasExecutePermission,
+} from "./render-executable-permissions.mjs";
 import { inspectExecutablePrefix } from "./render-executable-prefix.mjs";
 import { resolveCommandPath } from "./resolve-command-path.mjs";
 
@@ -81,13 +84,16 @@ const inspectTerminal = (terminal, chain, platform) => {
 };
 
 const describeResult = (terminal, chain, platform) => {
-  const {
-    diagnostic, executable, terminalPath, wrapperReasons, wrapperTarget, fileKind, shebang,
-  } = {
-    executable: false, terminalPath: null, wrapperReasons: [],
-    wrapperTarget: null, fileKind: "unknown", shebang: null,
-    ...inspectTerminal(terminal, chain, platform),
-  };
+  const { diagnostic, executable, terminalPath, wrapperReasons, wrapperTarget, fileKind, shebang } =
+    {
+      executable: false,
+      terminalPath: null,
+      wrapperReasons: [],
+      wrapperTarget: null,
+      fileKind: "unknown",
+      shebang: null,
+      ...inspectTerminal(terminal, chain, platform),
+    };
 
   const diagnostics = [];
   const failure = terminal.error || diagnostic;
@@ -108,10 +114,18 @@ const describeResult = (terminal, chain, platform) => {
   }
 
   return {
-    terminalPath, executable, wrapperReasons, wrapperTarget, fileKind, shebang, diagnostics,
+    terminalPath,
+    executable,
+    wrapperReasons,
+    wrapperTarget,
+    fileKind,
+    shebang,
+    diagnostics,
     stale: Boolean(failure || !terminalPath),
     wrapper: wrapperReasons.length > 0,
-    windows: wrapperReasons.some((reason) => /Windows|marker|\.exe|mnt|cmd|PowerShell/iu.test(reason)),
+    windows: wrapperReasons.some((reason) =>
+      /Windows|marker|\.exe|mnt|cmd|PowerShell/iu.test(reason),
+    ),
   };
 };
 
@@ -123,7 +137,10 @@ const resolveCandidate = (original, options) => {
 };
 
 const executableOptions = ({
-  pathValue = process.env.PATH || "", maxDepth = 12, platform = process.platform, pathext,
+  pathValue = process.env.PATH || "",
+  maxDepth = 12,
+  platform = process.platform,
+  pathext,
 } = {}) => ({ pathValue, maxDepth, platform, pathext });
 
 export const classifyExecutable = (input, options) => {
@@ -140,9 +157,18 @@ export const classifyExecutable = (input, options) => {
 
   if (!current) {
     return {
-      ...common, resolvedPath: null, terminalPath: null, source: "unknown", executable: false,
-      stale: true, wrapper: false, windows: false, wrapperReasons: [], wrapperTarget: null,
-      fileKind: "unknown", shebang: null,
+      ...common,
+      resolvedPath: null,
+      terminalPath: null,
+      source: "unknown",
+      executable: false,
+      stale: true,
+      wrapper: false,
+      windows: false,
+      wrapperReasons: [],
+      wrapperTarget: null,
+      fileKind: "unknown",
+      shebang: null,
       diagnostics: [`not found on PATH: ${truncateDiagnostic(original)}`],
     };
   }

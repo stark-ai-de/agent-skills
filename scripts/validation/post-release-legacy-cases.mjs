@@ -23,7 +23,11 @@ try {
     path.join(scriptsRoot, "prepare-release-subjects.mjs"),
   );
 
-  for (const file of ["release-subject.mjs", "release-subject-preparation.mjs", "release-validation-runs.mjs"]) {
+  for (const file of [
+    "release-subject.mjs",
+    "release-subject-preparation.mjs",
+    "release-validation-runs.mjs",
+  ]) {
     fs.copyFileSync(path.join(repositoryRoot, "scripts/lib", file), path.join(libRoot, file));
   }
 

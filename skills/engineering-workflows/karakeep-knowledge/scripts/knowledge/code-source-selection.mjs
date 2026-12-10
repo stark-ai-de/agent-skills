@@ -105,8 +105,7 @@ export const committedCodeRevision = async (root, file, fileHash) => {
 
   try {
     committed =
-      hash(await git(root, ["show", `${revision}:${file}`], { bytes: true })) ===
-      fileHash;
+      hash(await git(root, ["show", `${revision}:${file}`], { bytes: true })) === fileHash;
   } catch {
     /* Untracked and newly staged sources are local drafts. */
   }
@@ -115,12 +114,12 @@ export const committedCodeRevision = async (root, file, fileHash) => {
 };
 
 export const missingCodeSource = (base) => ({
-    ...base,
-    startLine: null,
-    endLine: null,
-    fileHash: null,
-    excerptHash: null,
-    revision: null,
-    sourceMode: "missing",
-    lifecycle: "retired",
+  ...base,
+  startLine: null,
+  endLine: null,
+  fileHash: null,
+  excerptHash: null,
+  revision: null,
+  sourceMode: "missing",
+  lifecycle: "retired",
 });

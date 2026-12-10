@@ -6,9 +6,15 @@ import {
   removeChangelogReleaseSection,
   splitChangelogSections,
 } from "../lib/release-changelog.mjs";
-import { automatedReleaseVersionSupported, FIRST_AUTOMATED_RELEASE_VERSION } from "../lib/release-please-version.mjs";
+import {
+  automatedReleaseVersionSupported,
+  FIRST_AUTOMATED_RELEASE_VERSION,
+} from "../lib/release-please-version.mjs";
 
-export const releaseChangelog = (version, { afterBaseline = false, preamble = "# Changelog" } = {}) => {
+export const releaseChangelog = (
+  version,
+  { afterBaseline = false, preamble = "# Changelog" } = {},
+) => {
   const section = [
     `## [${version}](https://github.com/fixture/repo/compare/v0.20.1...v${version}) (2026-08-26)`,
     "",

@@ -116,7 +116,8 @@ const normalizedItems = async function normalizedItems({
 export const plan = async function plan({
   inspection: inspectionFile,
   intent: intentFile,
-  policy: policyFile, out,
+  policy: policyFile,
+  out,
 }) {
   const grant = await loadPolicy(policyFile);
   const p = grant.policy;
@@ -232,7 +233,15 @@ export const apply = async function apply({
 
     await Array.fromAsync(orderedItems, (item) => applyItem(item, applyContext));
 
-    return await completeApplyReceipt({ receipt, store, policy: p, inspection, data, receiptFile, saveStore });
+    return await completeApplyReceipt({
+      receipt,
+      store,
+      policy: p,
+      inspection,
+      data,
+      receiptFile,
+      saveStore,
+    });
   } finally {
     await release();
   }

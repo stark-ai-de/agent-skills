@@ -129,7 +129,10 @@ const canonicalRevision = async function canonicalRevision(root, p, checkpoint) 
 
 const canonicalDocuments = async function canonicalDocuments(root, p, revision) {
   const tree = await git(root, ["ls-tree", "-r", "-z", revision]);
-  const rows = tree.split("\0").filter(Boolean).map((row) => row.split("\t"));
+  const rows = tree
+    .split("\0")
+    .filter(Boolean)
+    .map((row) => row.split("\t"));
   const selected = rows.filter(([, file]) => eligible(p, file));
 
   return Array.fromAsync(selected, async ([meta, file]) => {

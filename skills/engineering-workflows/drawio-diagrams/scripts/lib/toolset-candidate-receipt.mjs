@@ -1,5 +1,10 @@
 import { drawioCapabilities } from "./render-command.mjs";
-import { capabilityRedaction, commandOutput, MAX_COMMAND_OUTPUT_CHARS, truncateDiagnostic } from "./render-command-diagnostics.mjs";
+import {
+  capabilityRedaction,
+  commandOutput,
+  MAX_COMMAND_OUTPUT_CHARS,
+  truncateDiagnostic,
+} from "./render-command-diagnostics.mjs";
 
 const { formats: DRAWIO_FORMATS } = drawioCapabilities;
 const { redactDiagnostic, redactCommand, redactPath } = capabilityRedaction;
@@ -73,6 +78,7 @@ export const candidateIdentity = (candidate, available) => ({
   windows: Boolean(candidate.windows),
   fileKind: candidate.fileKind || "unknown",
   shebang: candidate.shebang ? redactDiagnostic(candidate.shebang) : null,
-  wrapperReasons: candidate.wrapperReasons?.map((reason) => truncateDiagnostic(reason)).slice(0, 6) || [],
+  wrapperReasons:
+    candidate.wrapperReasons?.map((reason) => truncateDiagnostic(reason)).slice(0, 6) || [],
   platform: process.platform,
 });

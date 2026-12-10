@@ -81,6 +81,18 @@ const assertOverrides = (config) => {
       env: { browser: true },
     },
     {
+      // Manifest-declared package roots preserve their existing public API.
+      // ADR-0080 permits exact entrypoint adaptations; internal owners stay checked.
+      files: ["packages/bionic-reading/src/index.ts", "packages/focus-mcp/src/index.ts"],
+      rules: { "modularity/no-reexports": "off" },
+    },
+    {
+      files: [
+        "skills/engineering-workflows/animated-readme-logo/scripts/export-readme-logo-animation.mjs",
+      ],
+      rules: { "import/no-dynamic-require": ["error", { esmodule: false }] },
+    },
+    {
       // The public ESM entrypoint and compatibility contract expose the complete API.
       // Product code imports the individual owners to avoid loading the public facade.
       files: ["packages/focus-mcp/src/index.ts", "packages/focus-mcp/src/contracts.ts"],

@@ -1,11 +1,13 @@
 import { recoverBackupFailure } from "./backup-scrub-leaf.mjs";
 import { encodeBackupManifest } from "./backup-manifest.mjs";
 import { reconcileBackupTree } from "./backup-tree-reconciliation.mjs";
+import { enterDirectory, restoreOriginalWorkingDirectory } from "./backup-directory-entry.mjs";
 import {
-  enterDirectory,
-  restoreOriginalWorkingDirectory,
-} from "./backup-directory-entry.mjs";
-import { assertStorageCustody, createBackupDirectory, ensurePrivateBackupRoot, rejectBackupRootWithinMemories } from "./backup-root-boundaries.mjs";
+  assertStorageCustody,
+  createBackupDirectory,
+  ensurePrivateBackupRoot,
+  rejectBackupRootWithinMemories,
+} from "./backup-root-boundaries.mjs";
 import {
   requireReadableDirectory,
   requireReadableRegularFile,
@@ -24,15 +26,8 @@ import {
   sha256,
   toManifestPath,
 } from "./backup-plan.mjs";
-import {
-  assertPathSnapshot,
-  secureOpenFlags,
-} from "./backup-path-security.mjs";
-import {
-  defaultBackupRoot,
-  identityHash,
-  isWithin,
-} from "./backup-location.mjs";
+import { assertPathSnapshot, secureOpenFlags } from "./backup-path-security.mjs";
+import { defaultBackupRoot, identityHash, isWithin } from "./backup-location.mjs";
 
 const manifestName = "backup-manifest.json";
 
@@ -170,7 +165,14 @@ const createBackup = function createBackup(
     backup = createBackupDirectory(storage, repo, prefix);
     directoryStack.push({ identity: statIdentity(backup.stat), relativePath: "" });
 
-    const custody = { storage, repo, backup, directoryObservations, directoryStack, taskOwnedFiles };
+    const custody = {
+      storage,
+      repo,
+      backup,
+      directoryObservations,
+      directoryStack,
+      taskOwnedFiles,
+    };
     writePayload(plan, custody);
 
     result = publishBackup({ storageLocatorRoot, mode, plan }, custody);

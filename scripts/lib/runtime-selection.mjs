@@ -1,6 +1,7 @@
 // Package scripts use a small, static shell grammar. Tokenize quoted and escaped
 // segments before interpreting unquoted separators.
-const shellTokens = /(?<escape>\\[^])|(?<single>'[^']*')|(?<double>"(?:\\[^]|[^"\\])*")|(?<separator>[;|&\n])|(?<space>\s)|(?<bare>[^\s;|&'"\\$`()<>]+)|(?<invalid>[^])/gu;
+const shellTokens =
+  /(?<escape>\\[^])|(?<single>'[^']*')|(?<double>"(?:\\[^]|[^"\\])*")|(?<separator>[;|&\n])|(?<space>\s)|(?<bare>[^\s;|&'"\\$`()<>]+)|(?<invalid>[^])/gu;
 
 const decodedToken = ({ escape, single, double, bare, invalid }) => {
   if (invalid) {
@@ -10,7 +11,9 @@ const decodedToken = ({ escape, single, double, bare, invalid }) => {
       '"': "unfinished shell quote",
     };
 
-    throw new Error(errors[invalid] ?? "unsupported shell syntax has no statically selected runtime");
+    throw new Error(
+      errors[invalid] ?? "unsupported shell syntax has no statically selected runtime",
+    );
   }
 
   if (double !== undefined) {
@@ -63,8 +66,11 @@ const shellCommands = (expression) => {
 const runtimeByExecutable = new Map([
   ["bun", (option, argument) => option === "--bun" && argument && "bun"],
   ["node", (option) => option && "node"],
-  ["python3", (...args) =>
-    ["-B", "-m", "unittest"].every((expected, index) => args[index] === expected) && "python3"],
+  [
+    "python3",
+    (...args) =>
+      ["-B", "-m", "unittest"].every((expected, index) => args[index] === expected) && "python3",
+  ],
   ["oxfmt", () => "native"],
   ["oxlint", () => "native"],
 ]);

@@ -123,10 +123,7 @@ const checkStandaloneLinks = (installed, source, file) => {
       relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative),
       `Cross-payload reference: ${source}/${file} -> ${target}`,
     );
-    assert.ok(
-      fs.existsSync(resolved),
-      `Broken standalone link: ${source}/${file} -> ${target}`,
-    );
+    assert.ok(fs.existsSync(resolved), `Broken standalone link: ${source}/${file} -> ${target}`);
   }
 
   return targets.length;

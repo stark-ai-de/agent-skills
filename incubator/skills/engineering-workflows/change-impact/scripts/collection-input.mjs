@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { relative, requireValue, text } from "./input-contract.mjs";
 
-export const collectionGit = (root, environment) => (args, encoding = "utf-8") =>
+export const collectionGit =
+  (root, environment) =>
+  (args, encoding = "utf-8") =>
     execFileSync(
       "git",
       [
@@ -39,14 +41,23 @@ export const validateCollectedEvidence = (contracts, documents) => {
 };
 
 export const contentOmission = (buffers, sensitive) => {
-  if (buffers.some((bytes) => bytes.includes(0) || !Buffer.from(bytes.toString("utf-8")).equals(bytes))) {
+  if (
+    buffers.some(
+      (bytes) => bytes.includes(0) || !Buffer.from(bytes.toString("utf-8")).equals(bytes),
+    )
+  ) {
     return "binary";
   }
 
   return buffers.some((bytes) => sensitive(bytes.toString("utf-8"))) ? "sensitive-content" : null;
 };
 
-export const appendCandidateExcerpts = (item, content, { limits, candidates, omissions }, { hash, digest }) => {
+export const appendCandidateExcerpts = (
+  item,
+  content,
+  { limits, candidates, omissions },
+  { hash, digest },
+) => {
   const { path: file } = item;
   const lines = content.split("\n");
 
@@ -115,9 +126,7 @@ export const enumerateCollectionPaths = (git, base, target, includePath) => {
           .filter(Boolean)
       : tree(target, targetModes);
 
-  const paths = [...new Set([...beforePaths, ...afterPaths])]
-    .toSorted()
-    .filter(includePath);
+  const paths = [...new Set([...beforePaths, ...afterPaths])].toSorted().filter(includePath);
 
   return { paths, baseModes, targetModes };
 };

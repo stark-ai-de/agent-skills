@@ -9,9 +9,7 @@ import { fileURLToPath } from "node:url";
 import { checkCredentialFiles } from "./credential-fixtures.mjs";
 import { digest } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/collect.mjs";
 import { MODEL } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/request-body.mjs";
-import {
-  createFixture,
-} from "./evaluate.mjs";
+import { createFixture } from "./evaluate.mjs";
 import { loadCases } from "./evaluation-datasets.mjs";
 
 const cli = fileURLToPath(
@@ -67,7 +65,8 @@ const operationFixture = (temporary) => {
   return { packet, ranking };
 };
 
-const runCli = (args, input) => spawnSync(process.execPath, [cli, ...args], { input, encoding: "utf-8", stdio: "pipe" });
+const runCli = (args, input) =>
+  spawnSync(process.execPath, [cli, ...args], { input, encoding: "utf-8", stdio: "pipe" });
 
 const checkRankingCli = (check, packet, ranking) => {
   check("CLI errors are actionable, redact raw input and enforce live opt-in", () => {

@@ -1,119 +1,112 @@
 import { MODEL } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/request-body.mjs";
 import assert from "node:assert/strict";
-import { buildRequests, probe, rank, validateRanking } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/rank.mjs";
+import {
+  buildRequests,
+  probe,
+  rank,
+  validateRanking,
+} from "../../../incubator/skills/engineering-workflows/change-impact/scripts/rank.mjs";
 
 const checkHistorical = (check, packet, valid) =>
-  check(
-    "ranking validation accepts exact results and historic optional output usage",
-    () => {
-      assert.equal(validateRanking(packet, valid), valid);
-      const historical = structuredClone(valid);
-      delete historical.usage.outputTokens;
-      assert.equal(validateRanking(packet, historical), historical);
-    },
-  );
+  check("ranking validation accepts exact results and historic optional output usage", () => {
+    assert.equal(validateRanking(packet, valid), valid);
+    const historical = structuredClone(valid);
+    delete historical.usage.outputTokens;
+    assert.equal(validateRanking(packet, historical), historical);
+  });
 
 const checkIncomplete = (check, packet, successfulTransport) =>
-  check(
-    "unsafe provider token counts fail without corrupting usage accounting",
-    async () => {
-      const result = await rank(packet, {
-        apiKey: "fixture-only",
-        transport: async (_url, { body }) => {
-          const response = await successfulTransport(_url, { body }).then((reply) => reply.json());
-          response.usage.input_tokens = Number.MAX_SAFE_INTEGER + 1;
+  check("unsafe provider token counts fail without corrupting usage accounting", async () => {
+    const result = await rank(packet, {
+      apiKey: "fixture-only",
+      transport: async (_url, { body }) => {
+        const response = await successfulTransport(_url, { body }).then((reply) => reply.json());
+        response.usage.input_tokens = Number.MAX_SAFE_INTEGER + 1;
 
-          return Response.json(response);
-        },
-      });
+        return Response.json(response);
+      },
+    });
 
-      assert.equal(result.status, "incomplete");
-      assert.equal(result.usage.inputTokens, 0);
-      assert.equal(result.usage.costComplete, false);
-      assert.equal(validateRanking(packet, result), result);
-    },
-  );
+    assert.equal(result.status, "incomplete");
+    assert.equal(result.usage.inputTokens, 0);
+    assert.equal(result.usage.costComplete, false);
+    assert.equal(validateRanking(packet, result), result);
+  });
 
 const checkTampering = (check, packet, valid) =>
-  check(
-    "ranking validation rejects false identity, duplicate pairs and invented judgments",
-    () => {
-      for (const mutate of [
-        (value) => {
-          value.model = "another-model";
-        },
-        (value) => {
-          value.packetDigest = "another-packet";
-        },
-        (value) => {
-          value.snapshotDigest = "another-snapshot";
-        },
-        (value) => {
-          value.records[0].candidateId = "unknown";
-        },
-        (value) => {
-          value.records[0].contractId = "unknown";
-        },
-        (value) => {
-          value.records[1] = structuredClone(value.records[0]);
-        },
-        (value) => {
-          value.records[0].probabilities.old_assumption = Infinity;
-        },
-        (value) => {
-          value.records[0].confidence = Number.NaN;
-        },
-        (value) => {
-          value.records[0].priority = Infinity;
-        },
-        (value) => {
-          value.records[0].priority = 0.99;
-        },
-        (value) => {
-          value.records[0].relation = "old_assumption";
-        },
-      ]) {
-        const altered = structuredClone(valid);
-        mutate(altered);
-        assert.throws(() => validateRanking(packet, altered));
-      }
-    },
-  );
+  check("ranking validation rejects false identity, duplicate pairs and invented judgments", () => {
+    for (const mutate of [
+      (value) => {
+        value.model = "another-model";
+      },
+      (value) => {
+        value.packetDigest = "another-packet";
+      },
+      (value) => {
+        value.snapshotDigest = "another-snapshot";
+      },
+      (value) => {
+        value.records[0].candidateId = "unknown";
+      },
+      (value) => {
+        value.records[0].contractId = "unknown";
+      },
+      (value) => {
+        value.records[1] = structuredClone(value.records[0]);
+      },
+      (value) => {
+        value.records[0].probabilities.old_assumption = Infinity;
+      },
+      (value) => {
+        value.records[0].confidence = Number.NaN;
+      },
+      (value) => {
+        value.records[0].priority = Infinity;
+      },
+      (value) => {
+        value.records[0].priority = 0.99;
+      },
+      (value) => {
+        value.records[0].relation = "old_assumption";
+      },
+    ]) {
+      const altered = structuredClone(valid);
+      mutate(altered);
+      assert.throws(() => validateRanking(packet, altered));
+    }
+  });
 
 const checkAccounting = (check, packet, valid) =>
-  check(
-    "ranking validation rejects false success, inconsistent coverage and accounting",
-    () => {
-      const invalidChanges = [
-        { coverage: { ...valid.coverage, plannedPairs: valid.coverage.plannedPairs + 1 } },
-        { coverage: { ...valid.coverage, evaluatedPairs: valid.coverage.evaluatedPairs - 1 } },
-        { coverage: { ...valid.coverage, pendingPairs: 1 } },
-        { status: "incomplete" },
-        { errors: [...valid.errors, { reason: "snapshot-changed" }] },
-        { errors: [...valid.errors, { reason: "fabricated" }], status: "incomplete" },
-        { usage: { ...valid.usage, attempts: 0 } },
-        { usage: { ...valid.usage, attempts: 101 } },
-        { usage: { ...valid.usage, inputTokens: 0.5 } },
-        { usage: { ...valid.usage, outputTokens: -1 } },
-        { usage: { ...valid.usage, costComplete: "true" } },
-        { usage: { ...valid.usage, estimatedCostUsd: 1 } },
-        { usage: { ...valid.usage, elapsedMs: -1 } },
-      ];
+  check("ranking validation rejects false success, inconsistent coverage and accounting", () => {
+    const invalidChanges = [
+      { coverage: { ...valid.coverage, plannedPairs: valid.coverage.plannedPairs + 1 } },
+      { coverage: { ...valid.coverage, evaluatedPairs: valid.coverage.evaluatedPairs - 1 } },
+      { coverage: { ...valid.coverage, pendingPairs: 1 } },
+      { status: "incomplete" },
+      { errors: [...valid.errors, { reason: "snapshot-changed" }] },
+      { errors: [...valid.errors, { reason: "fabricated" }], status: "incomplete" },
+      { usage: { ...valid.usage, attempts: 0 } },
+      { usage: { ...valid.usage, attempts: 101 } },
+      { usage: { ...valid.usage, inputTokens: 0.5 } },
+      { usage: { ...valid.usage, outputTokens: -1 } },
+      { usage: { ...valid.usage, costComplete: "true" } },
+      { usage: { ...valid.usage, estimatedCostUsd: 1 } },
+      { usage: { ...valid.usage, elapsedMs: -1 } },
+    ];
 
-      for (const change of invalidChanges) {
-        const altered = structuredClone({ ...valid, ...change });
+    for (const change of invalidChanges) {
+      const altered = structuredClone({ ...valid, ...change });
 
-        assert.throws(() => validateRanking(packet, altered));
-      }
+      assert.throws(() => validateRanking(packet, altered));
+    }
 
-      const partial = structuredClone(valid);
-      partial.records.pop();
-      partial.coverage.evaluatedPairs -= 1;
-      partial.coverage.pendingPairs += 1;
-      partial.status = "incomplete";
-      assert.equal(validateRanking(packet, partial), partial);
-    },
-  );
+    const partial = structuredClone(valid);
+    partial.records.pop();
+    partial.coverage.evaluatedPairs -= 1;
+    partial.coverage.pendingPairs += 1;
+    partial.status = "incomplete";
+    assert.equal(validateRanking(packet, partial), partial);
+  });
 
 const checkProbe = (check, fixture, successfulTransport) =>
   check(

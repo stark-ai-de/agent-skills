@@ -126,7 +126,11 @@ const validateLegacyReferenceEvidenceInner = function validateLegacyReferenceEvi
     retainedRecords,
   };
 
-  const { coverage, sourceFacts, forbiddenEvidence } = readLegacyEvidence(root, errors, readOptions);
+  const { coverage, sourceFacts, forbiddenEvidence } = readLegacyEvidence(
+    root,
+    errors,
+    readOptions,
+  );
 
   const skillDir = path.join(root, skillRelative);
   const payloadTraversal = walkFiles(root, skillDir, errors, { readOptions });

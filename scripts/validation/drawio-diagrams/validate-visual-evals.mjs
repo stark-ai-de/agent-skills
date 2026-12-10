@@ -3,9 +3,17 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-import { validateReviewWorkflowContract, validateToolsetCapabilityContract, validateCapabilityEvalCoverage } from "./capability-coverage.mjs";
+import {
+  validateReviewWorkflowContract,
+  validateToolsetCapabilityContract,
+  validateCapabilityEvalCoverage,
+} from "./capability-coverage.mjs";
 import { validateVisualEvalCases } from "../lib/visual-assertions.mjs";
-import { bullets, section, validateDeterministicAssertions } from "../lib/visual-assertion-markdown.mjs";
+import {
+  bullets,
+  section,
+  validateDeterministicAssertions,
+} from "../lib/visual-assertion-markdown.mjs";
 import { validateSchemaParserRegressions } from "../lib/visual-assertion-markdown-regression.mjs";
 import { listArtifacts, validateFixture, walkFiles } from "../lib/visual-artifact-walk.mjs";
 import { runVisualAssertionRegressions } from "../lib/visual-assertion-regressions.mjs";
@@ -118,7 +126,8 @@ const validateCaseSchema = function validateCaseSchema(caseFile) {
   const relative = path.relative(root, caseFile);
   const text = fs.readFileSync(caseFile, "utf-8");
 
-  const errors = requiredSections.values()
+  const errors = requiredSections
+    .values()
     .filter((heading) => !section(text, heading))
     .map((heading) => `${relative}: missing or empty ## ${heading}`)
     .toArray();

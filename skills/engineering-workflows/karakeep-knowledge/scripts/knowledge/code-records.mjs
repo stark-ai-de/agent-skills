@@ -1,6 +1,12 @@
 import { codeRecordReviewState, renderCodeRecordNote } from "./code-record-note.mjs";
 import { isString } from "./input-shape.mjs";
-import { committedCodeRevision, missingCodeSource, readCodeSource, selectCodeRepository, validateCodeLineRange } from "./code-source-selection.mjs";
+import {
+  committedCodeRevision,
+  missingCodeSource,
+  readCodeSource,
+  selectCodeRepository,
+  validateCodeLineRange,
+} from "./code-source-selection.mjs";
 import path from "node:path";
 import * as fs from "node:fs/promises";
 import { hash, identity } from "./content-identity.mjs";
@@ -43,8 +49,10 @@ export const validateCodeGrant = function validateCodeGrant(p) {
 
   for (const patterns of [g.include, g.exclude]) {
     requireThat(
-      nonemptyList(patterns, (pattern) =>
-        isString(pattern) && !path.isAbsolute(pattern) && !pattern.split("/").includes("..")
+      nonemptyList(
+        patterns,
+        (pattern) =>
+          isString(pattern) && !path.isAbsolute(pattern) && !pattern.split("/").includes(".."),
       ),
       "code_policy",
       "Code scope requires bounded relative include and exclude patterns.",
@@ -73,7 +81,9 @@ export const sanitizeCodeRemote = function sanitizeCodeRemote(value) {
   try {
     const url = new URL(raw);
 
-    if (![["https:", "http:", "ssh:", "git:"].includes(url.protocol), url.hostname].every(Boolean)) {
+    if (
+      ![["https:", "http:", "ssh:", "git:"].includes(url.protocol), url.hostname].every(Boolean)
+    ) {
       return null;
     }
 

@@ -14,11 +14,7 @@ import {
 } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/collect.mjs";
 import { buildRequests } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/rank.mjs";
 import { report } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/review.mjs";
-import {
-  compareCaptures,
-  createFixture,
-  gradeCapture,
-} from "./evaluate.mjs";
+import { compareCaptures, createFixture, gradeCapture } from "./evaluate.mjs";
 import { loadCases, loadExpected } from "./evaluation-datasets.mjs";
 
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "change-impact-validation-"));

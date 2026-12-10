@@ -121,7 +121,12 @@ export const saveApplyFailure = async (
   await writeJson(receiptFile, receipt);
 };
 
-export const recordAttempt = async (item, current, record, { policy: p, receipt, store, data, saveStore, receiptFile }) => {
+export const recordAttempt = async (
+  item,
+  current,
+  record,
+  { policy: p, receipt, store, data, saveStore, receiptFile },
+) => {
   const existingAction = record?.owned ? "update" : "reuse";
   const attempt = current ? existingAction : "create";
 
@@ -139,7 +144,15 @@ export const recordAttempt = async (item, current, record, { policy: p, receipt,
   await writeJson(receiptFile, receipt);
 };
 
-export const completeApplyReceipt = async ({ receipt, store, policy: p, inspection, data, receiptFile, saveStore }) => {
+export const completeApplyReceipt = async ({
+  receipt,
+  store,
+  policy: p,
+  inspection,
+  data,
+  receiptFile,
+  saveStore,
+}) => {
   const complete = Object.values(receipt.results).every(
     (r) => r.status === "verified" || r.status === "proposal",
   );

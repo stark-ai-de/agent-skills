@@ -1,4 +1,10 @@
-import { backupDestinations, captureStagedOutputs, finalizeOutputs, installOutputs, outputFailure } from "./transactional-output-recovery.mjs";
+import {
+  backupDestinations,
+  captureStagedOutputs,
+  finalizeOutputs,
+  installOutputs,
+  outputFailure,
+} from "./transactional-output-recovery.mjs";
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -41,7 +47,10 @@ const defaultOperations = Object.freeze({
 });
 
 const regularFileSnapshot = function regularFileSnapshot(operations, file) {
-  if (operations.snapshotRegularFileSync !== undefined && operations.snapshotRegularFileSync !== null) {
+  if (
+    operations.snapshotRegularFileSync !== undefined &&
+    operations.snapshotRegularFileSync !== null
+  ) {
     return operations.snapshotRegularFileSync(file);
   }
 
@@ -179,7 +188,13 @@ export const replaceOutputsAtomically = function replaceOutputsAtomically(
   };
 
   try {
-    const transaction = { operations, state, assertDirectoryBindings, regularFileSnapshot, sameSnapshot };
+    const transaction = {
+      operations,
+      state,
+      assertDirectoryBindings,
+      regularFileSnapshot,
+      sameSnapshot,
+    };
     captureStagedOutputs({ ...transaction, directoryChainSnapshot, dirname: nodePath.dirname });
     backupDestinations({ ...transaction, replace });
     installOutputs({ ...transaction, installStagedOutput, verifyOutputPair });
@@ -187,5 +202,16 @@ export const replaceOutputsAtomically = function replaceOutputsAtomically(
     throw outputFailure({ replace, state, collision, recoveryRequired, TransactionalOutputError });
   }
 
-  return finalizeOutputs({ operations, state, assertDirectoryBindings, regularFileSnapshot, sameSnapshot, verifyOutputPair, recoveryRequired }, replace);
+  return finalizeOutputs(
+    {
+      operations,
+      state,
+      assertDirectoryBindings,
+      regularFileSnapshot,
+      sameSnapshot,
+      verifyOutputPair,
+      recoveryRequired,
+    },
+    replace,
+  );
 };

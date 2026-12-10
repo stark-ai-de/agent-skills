@@ -1,4 +1,12 @@
-const retainReplacement = ({ operations, state, assertDirectoryBindings, regularFileSnapshot, sameSnapshot, verifyOutputPair, recoveryRequired }) => {
+const retainReplacement = ({
+  operations,
+  state,
+  assertDirectoryBindings,
+  regularFileSnapshot,
+  sameSnapshot,
+  verifyOutputPair,
+  recoveryRequired,
+}) => {
   const verifyRecoveryBackups = () => {
     for (const item of state) {
       if (!item.backedUp) {
@@ -43,7 +51,13 @@ const retainReplacement = ({ operations, state, assertDirectoryBindings, regular
   return { preserveStageDirectories: true, retainedRecovery: true };
 };
 
-const removeStagedLinks = ({ operations, state, assertDirectoryBindings, verifyOutputPair, recoveryRequired }) => {
+const removeStagedLinks = ({
+  operations,
+  state,
+  assertDirectoryBindings,
+  verifyOutputPair,
+  recoveryRequired,
+}) => {
   // Preflight all installed links before deletion. Transactions with backups returned above.
   try {
     assertDirectoryBindings(operations, state);
@@ -82,7 +96,14 @@ const removeStagedLinks = ({ operations, state, assertDirectoryBindings, verifyO
   }
 };
 
-const verifyInstalledLinks = ({ operations, state, assertDirectoryBindings, regularFileSnapshot, sameSnapshot, recoveryRequired }) => {
+const verifyInstalledLinks = ({
+  operations,
+  state,
+  assertDirectoryBindings,
+  regularFileSnapshot,
+  sameSnapshot,
+  recoveryRequired,
+}) => {
   // A mutation through a public hard link during cleanup is still a failed commit, even
   // though the inode identity remains unchanged.
   for (const item of state) {
@@ -112,13 +133,18 @@ export const finalizeOutputs = (transaction, replace) => {
   return { preserveStageDirectories: false, retainedRecovery: false };
 };
 
-export const captureStagedOutputs = ({ operations, state, assertDirectoryBindings, regularFileSnapshot, sameSnapshot, directoryChainSnapshot, dirname }) => {
+export const captureStagedOutputs = ({
+  operations,
+  state,
+  assertDirectoryBindings,
+  regularFileSnapshot,
+  sameSnapshot,
+  directoryChainSnapshot,
+  dirname,
+}) => {
   for (const item of state) {
     item.stagedDirectoryChain = directoryChainSnapshot(operations, dirname(item.staged));
-    item.destinationDirectoryChain = directoryChainSnapshot(
-      operations,
-      dirname(item.destination),
-    );
+    item.destinationDirectoryChain = directoryChainSnapshot(operations, dirname(item.destination));
   }
 
   assertDirectoryBindings(operations, state);
@@ -137,7 +163,14 @@ export const captureStagedOutputs = ({ operations, state, assertDirectoryBinding
   }
 };
 
-export const backupDestinations = ({ operations, state, assertDirectoryBindings, regularFileSnapshot, sameSnapshot, replace }) => {
+export const backupDestinations = ({
+  operations,
+  state,
+  assertDirectoryBindings,
+  regularFileSnapshot,
+  sameSnapshot,
+  replace,
+}) => {
   for (const item of state) {
     if (!replace || !operations.existsSync(item.destinationPath)) {
       continue;
@@ -156,7 +189,15 @@ export const backupDestinations = ({ operations, state, assertDirectoryBindings,
   }
 };
 
-export const installOutputs = ({ operations, state, assertDirectoryBindings, regularFileSnapshot, sameSnapshot, installStagedOutput, verifyOutputPair }) => {
+export const installOutputs = ({
+  operations,
+  state,
+  assertDirectoryBindings,
+  regularFileSnapshot,
+  sameSnapshot,
+  installStagedOutput,
+  verifyOutputPair,
+}) => {
   for (const item of state) {
     installStagedOutput(item);
 
@@ -180,7 +221,13 @@ export const installOutputs = ({ operations, state, assertDirectoryBindings, reg
   assertDirectoryBindings(operations, state);
 };
 
-export const outputFailure = ({ replace, state, collision, recoveryRequired, TransactionalOutputError }) => {
+export const outputFailure = ({
+  replace,
+  state,
+  collision,
+  recoveryRequired,
+  TransactionalOutputError,
+}) => {
   if (replace && state.some((item) => item.backedUp || item.installed)) {
     // A path-based check followed by unlink or rename would introduce another TOCTOU
     // window. Once replacement has mutated any destination, retain the complete recovery

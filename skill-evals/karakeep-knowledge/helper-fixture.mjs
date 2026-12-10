@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { inspect } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/reconcile.mjs";
 import { captureCodeSource } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/code-records.mjs";
-import { readJson, writeJson } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/state.mjs";
+import {
+  readJson,
+  writeJson,
+} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/state.mjs";
 import { createFixtureData } from "./helper-fixture-data.mjs";
 import { createTestServer } from "./helper-server.mjs";
 import * as fs from "node:fs/promises";

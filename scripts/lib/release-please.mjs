@@ -19,10 +19,7 @@ export const isGeneratedReleaseMerge = function isGeneratedReleaseMerge({
     return false;
   }
 
-  return (
-    associatedTitles.some(matchesReleaseTitle) ||
-    MERGE_TITLE_PATTERN.test(commitTitle.trim())
-  );
+  return associatedTitles.some(matchesReleaseTitle) || MERGE_TITLE_PATTERN.test(commitTitle.trim());
 };
 
 export const generatedReleasePullRequest = function generatedReleasePullRequest(
@@ -32,9 +29,7 @@ export const generatedReleasePullRequest = function generatedReleasePullRequest(
   const { merged_at: mergedAt, base, title } = pullRequest ?? {};
 
   return Boolean(
-    (!requireMerged || mergedAt) &&
-    base?.ref === "main" &&
-    matchesReleaseTitle(title),
+    (!requireMerged || mergedAt) && base?.ref === "main" && matchesReleaseTitle(title),
   );
 };
 

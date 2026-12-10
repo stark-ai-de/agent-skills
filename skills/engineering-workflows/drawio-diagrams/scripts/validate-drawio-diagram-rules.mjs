@@ -10,7 +10,10 @@ import { parseCells } from "./lib/drawio-cells.mjs";
 import { checkEdge } from "./lib/drawio-segment-clipping.mjs";
 
 const recordFillPoint = (state, candidate) => {
-  if (!state.subpathStart || (candidate[0] === state.subpathStart[0] && candidate[1] === state.subpathStart[1])) {
+  if (
+    !state.subpathStart ||
+    (candidate[0] === state.subpathStart[0] && candidate[1] === state.subpathStart[1])
+  ) {
     return;
   }
 
@@ -20,7 +23,10 @@ const recordFillPoint = (state, candidate) => {
     return;
   }
 
-  const first = [state.fillDirection[0] - state.subpathStart[0], state.fillDirection[1] - state.subpathStart[1]];
+  const first = [
+    state.fillDirection[0] - state.subpathStart[0],
+    state.fillDirection[1] - state.subpathStart[1],
+  ];
   const next = [candidate[0] - state.subpathStart[0], candidate[1] - state.subpathStart[1]];
 
   if (first[0] * next[1] !== first[1] * next[0]) {
@@ -76,7 +82,11 @@ const recordSegment = (state, numbers, groupCount) => {
     recordCurve(state.command, numbers, point, differs);
   }
 
-  if (state.command === "a" && numbers.slice(0, 2).every((radius) => radius > 0) && differs(endpoint)) {
+  if (
+    state.command === "a" &&
+    numbers.slice(0, 2).every((radius) => radius > 0) &&
+    differs(endpoint)
+  ) {
     state.fillable = true;
   }
 
@@ -127,14 +137,22 @@ const svgPathGeometry = function svgPathGeometry(value) {
 
   const closeSubpath = () => {
     if (state.subpathStart) {
-      state.drewSegment ||= state.current[0] !== state.subpathStart[0] || state.current[1] !== state.subpathStart[1];
+      state.drewSegment ||=
+        state.current[0] !== state.subpathStart[0] || state.current[1] !== state.subpathStart[1];
       state.current = [...state.subpathStart];
     }
   };
 
-  const valid = walkSvgPath(reader, readCommand, () => state.command, (numbers, count) => recordSegment(state, numbers, count));
+  const valid = walkSvgPath(
+    reader,
+    readCommand,
+    () => state.command,
+    (numbers, count) => recordSegment(state, numbers, count),
+  );
 
-  return valid ? [state.drewSegment, state.fillable, state.drewZeroLengthSegment] : [false, false, false];
+  return valid
+    ? [state.drewSegment, state.fillable, state.drewZeroLengthSegment]
+    : [false, false, false];
 };
 
 const USAGE = "Usage: node scripts/validate-drawio-diagram-rules.mjs path/to/file.drawio";
@@ -152,12 +170,23 @@ const validatePage = function validatePage(page) {
   for (const cell of cells) {
     const reference = cellRef(page, cell.attrs.id);
 
-    if (cell.attrs.edge === "1" && !checkEdge(cell, { cells, byId, reference }, { errors, warnings })) {
+    if (
+      cell.attrs.edge === "1" &&
+      !checkEdge(cell, { cells, byId, reference }, { errors, warnings })
+    ) {
       continue;
     }
 
     if (cell.attrs.vertex === "1") {
-      checkVertexIcons(cell, { cells, reference, isValidEmbeddedImage: (source) => isValidEmbeddedImage(source, svgPathGeometry) }, { errors, warnings });
+      checkVertexIcons(
+        cell,
+        {
+          cells,
+          reference,
+          isValidEmbeddedImage: (source) => isValidEmbeddedImage(source, svgPathGeometry),
+        },
+        { errors, warnings },
+      );
     }
   }
 

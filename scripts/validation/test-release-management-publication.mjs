@@ -150,40 +150,73 @@ const completionTransport = read("scripts/release/release-completion-github.mjs"
 
 assert.match(read("scripts/release/release-status.mjs"), /tagName,isLatest,isDraft,publishedAt/u);
 
-assert.doesNotMatch(read("scripts/release/release-status.mjs"), /tagName,isLatest,isDraft,publishedAt,url/u);
+assert.doesNotMatch(
+  read("scripts/release/release-status.mjs"),
+  /tagName,isLatest,isDraft,publishedAt,url/u,
+);
 
 assert.match(managerScript, /repos\/\$\{repository\}\/releases\/latest/u);
 
 assert.doesNotMatch(managerScript, /"assets,isLatest,isDraft,url"/u);
 
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /displayTitle,status,conclusion,headBranch,event,createdAt,url/u);
+assert.match(
+  read("scripts/release/release-handoff-archives.mjs"),
+  /displayTitle,status,conclusion,headBranch,event,createdAt,url/u,
+);
 
 assert.match(managerScript, /postReleaseEvidenceTitle\(tag\)/u);
 
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /evidenceRunCoversRelease\(evidence, stateChangedAt/u);
+assert.match(
+  read("scripts/release/release-handoff-archives.mjs"),
+  /evidenceRunCoversRelease\(evidence, stateChangedAt/u,
+);
 
 assert.match(
   read("scripts/release/release-handoff-archives.mjs"),
   /selectPostReleaseEvidenceRun\(evidenceRuns, tag, \{ requireSuccess: true \}\)/u,
 );
 
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /JSON\.stringify\(assetNames\) !== JSON\.stringify\(required\)/u);
+assert.match(
+  read("scripts/release/release-handoff-archives.mjs"),
+  /JSON\.stringify\(assetNames\) !== JSON\.stringify\(required\)/u,
+);
 
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /tagIdentity\.annotated === true/u);
+assert.match(
+  read("scripts/release/release-handoff-archives.mjs"),
+  /tagIdentity\.annotated === true/u,
+);
 
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /commit === tagIdentity\.commit/u);
+assert.match(
+  read("scripts/release/release-handoff-archives.mjs"),
+  /commit === tagIdentity\.commit/u,
+);
 
-assert.match(read("scripts/release/release-setup-check.mjs"), /\.github\/workflows\/publish-release\.yml/u);
+assert.match(
+  read("scripts/release/release-setup-check.mjs"),
+  /\.github\/workflows\/publish-release\.yml/u,
+);
 
 assert.match(managerScript, /pending_deployments/u);
 
-assert.match(read("scripts/release/release-setup-check.mjs"), /repos\/\$\{repository\}\/labels\?per_page=100/u);
+assert.match(
+  read("scripts/release/release-setup-check.mjs"),
+  /repos\/\$\{repository\}\/labels\?per_page=100/u,
+);
 
-assert.match(read("scripts/release/release-setup-check.mjs"), /Release Please lifecycle labels are missing/u);
+assert.match(
+  read("scripts/release/release-setup-check.mjs"),
+  /Release Please lifecycle labels are missing/u,
+);
 
-assert.match(read("scripts/release/release-setup-check.mjs"), /RELEASE_PLEASE_APP_CLIENT_ID", "token creation"/u);
+assert.match(
+  read("scripts/release/release-setup-check.mjs"),
+  /RELEASE_PLEASE_APP_CLIENT_ID", "token creation"/u,
+);
 
-assert.match(read("scripts/release/release-setup-check.mjs"), /RELEASE_PLEASE_APP_ID", "release provenance"/u);
+assert.match(
+  read("scripts/release/release-setup-check.mjs"),
+  /RELEASE_PLEASE_APP_ID", "release provenance"/u,
+);
 
 assert.match(completionTransport, /"--method", "GET"/u);
 
@@ -193,7 +226,10 @@ assert.match(managerScript, /--recovery-release-sha/u);
 
 assert.match(read("scripts/lib/release-approval.mjs"), /Publish Release · recovery/u);
 
-assert.match(read("scripts/release/release-approval-provenance.mjs"), /verify-prepublication-release-recovery\.mjs/u);
+assert.match(
+  read("scripts/release/release-approval-provenance.mjs"),
+  /verify-prepublication-release-recovery\.mjs/u,
+);
 
 for (const command of [
   "status",

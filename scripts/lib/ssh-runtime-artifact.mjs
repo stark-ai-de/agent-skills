@@ -34,7 +34,10 @@ const collectArtifactFiles = function collectArtifactFiles(root) {
 
       ok(/^[a-zA-Z0-9_./-]+$/u.test(relative), "SSH runtime artifact: unsafe path");
       ok(relative.length <= 256, "SSH runtime artifact: unsafe path");
-      ok(!relative.split("/").some((part) => part === "." || part === ".."), "SSH runtime artifact: unsafe path");
+      ok(
+        !relative.split("/").some((part) => part === "." || part === ".."),
+        "SSH runtime artifact: unsafe path",
+      );
 
       const file = path.join(absolute, entry.name);
       const stat = fs.lstatSync(file);
@@ -126,7 +129,10 @@ export const validateRuntimeArtifact = function validateRuntimeArtifact(director
     }
   }
 
-  ok(required.every((name) => actual.has(name)), "SSH runtime artifact: required runtime file missing");
+  ok(
+    required.every((name) => actual.has(name)),
+    "SSH runtime artifact: required runtime file missing",
+  );
 
   if (
     !actual.get("NOTICE.txt").length ||
@@ -138,7 +144,10 @@ export const validateRuntimeArtifact = function validateRuntimeArtifact(director
   const buildRaw = actual.get("BUILD-MANIFEST.json");
   const build = JSON.parse(buildRaw);
 
-  ok(hashBytes(buildRaw) === manifest.buildManifestSha256, "SSH runtime artifact: build provenance mismatch");
+  ok(
+    hashBytes(buildRaw) === manifest.buildManifestSha256,
+    "SSH runtime artifact: build provenance mismatch",
+  );
   ok(build.nativeAddons === false, "SSH runtime artifact: build provenance mismatch");
 
   return { manifest, files: actual };
@@ -160,7 +169,10 @@ export const artifactEntry = function artifactEntry(root) {
   for (const component of ARTIFACT_PATH.split("/")) {
     directory = path.join(directory, component);
 
-    ok(fs.lstatSync(directory).isDirectory(), "SSH runtime artifact: artifact ancestors must be regular directories");
+    ok(
+      fs.lstatSync(directory).isDirectory(),
+      "SSH runtime artifact: artifact ancestors must be regular directories",
+    );
   }
 
   return { entry, directory };

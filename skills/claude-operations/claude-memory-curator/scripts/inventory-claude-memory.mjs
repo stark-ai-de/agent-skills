@@ -53,7 +53,9 @@ const agentsMdSettings = (data) => {
 
   return {
     instructionFiles: knownModes.includes(mode) ? mode : null,
-    agentsMdPluginEnabled: booleanSettings.has(agentsMdPluginEnabled) ? agentsMdPluginEnabled : null,
+    agentsMdPluginEnabled: booleanSettings.has(agentsMdPluginEnabled)
+      ? agentsMdPluginEnabled
+      : null,
   };
 };
 
@@ -175,12 +177,11 @@ const candidateFiles = [
   ...collectMemoryFiles(memoryDir),
 ].filter((file) => isFile(file));
 
-const records = [...new Set(candidateFiles)]
-  .toSorted()
-  .values()
-  .map((file) => recordFor(repo, claudeHome, memoryDir, file))
-  .filter(Boolean)
-  .toArray();
+const records = [...new Set(candidateFiles)].toSorted().flatMap((file) => {
+  const record = recordFor(repo, claudeHome, memoryDir, file);
+
+  return record ? [record] : [];
+});
 
 let memorySource = null;
 

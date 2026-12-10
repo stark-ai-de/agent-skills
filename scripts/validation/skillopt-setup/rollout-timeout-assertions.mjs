@@ -30,7 +30,11 @@ export const validateTimeoutOutcome = function validateTimeoutOutcome(outcome, c
   }
 };
 
-export const timeoutCodexScript = ({ taskMarker, skillMarker, resourceMarker }) => `#!/usr/bin/env python3
+export const timeoutCodexScript = ({
+  taskMarker,
+  skillMarker,
+  resourceMarker,
+}) => `#!/usr/bin/env python3
 import sys
 import time
 

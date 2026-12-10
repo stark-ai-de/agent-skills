@@ -91,7 +91,14 @@ const checkHostEvidence = (host, hostEvidence, need, verifyArtifact) => {
   }
 };
 
-const checkHostComparisons = ({ claimedHosts, cases, runMap, hostEvidence, need, verifyArtifact }) => {
+const checkHostComparisons = ({
+  claimedHosts,
+  cases,
+  runMap,
+  hostEvidence,
+  need,
+  verifyArtifact,
+}) => {
   for (const host of claimedHosts) {
     for (const test of cases) {
       const baseline = runMap.get(`${host}/${test.id}/baseline`);
@@ -141,7 +148,6 @@ const checkReportHeader = (report, current, need) => {
   );
   need(Array.isArray(report.hostEvidence), "hostEvidence must be an array");
   need(hasText(report.captureMethod), "Document the real capture method and its limitations");
-
 };
 
 const checkMaintainerJudgment = (judgment, need, verifyArtifact) => {
@@ -168,9 +174,7 @@ export const assess = function assess(report, current, read) {
   const need = (ok, message) => requireCondition(ok, message, errors);
   checkReportHeader(report, current, need);
 
-  if (
-    ![report.runs, report.claimedHosts, report.hostEvidence].every(Array.isArray)
-  ) {
+  if (![report.runs, report.claimedHosts, report.hostEvidence].every(Array.isArray)) {
     return { qualified: false, errors };
   }
 
@@ -186,7 +190,14 @@ export const assess = function assess(report, current, read) {
   const verifyArtifact = artifactVerifier(read, need);
   const runMap = checkRuns(report, current.cases, need, verifyArtifact);
 
-  checkHostComparisons({ claimedHosts: report.claimedHosts, cases: current.cases, runMap, hostEvidence, need, verifyArtifact });
+  checkHostComparisons({
+    claimedHosts: report.claimedHosts,
+    cases: current.cases,
+    runMap,
+    hostEvidence,
+    need,
+    verifyArtifact,
+  });
 
   checkMaintainerJudgment(report.maintainerJudgment ?? {}, need, verifyArtifact);
 
@@ -207,11 +218,15 @@ export const main = function main(args = process.argv.slice(2), root = process.c
     const report = JSON.parse(fs.readFileSync(reportFile, "utf-8"));
     const result = assess(report, snapshot(root), (p) => readEvidence(path.dirname(reportFile), p));
     console.log(
-      JSON.stringify({
-        ...result,
-        limitation:
-          "Evidence integrity and reviewer assertions only; authenticate captures and approval provenance before promotion.",
-      }, null, 2),
+      JSON.stringify(
+        {
+          ...result,
+          limitation:
+            "Evidence integrity and reviewer assertions only; authenticate captures and approval provenance before promotion.",
+        },
+        null,
+        2,
+      ),
     );
 
     return result.qualified ? 0 : 1;

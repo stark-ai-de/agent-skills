@@ -62,10 +62,9 @@ const scrubTaskOwnedFiles = function scrubTaskOwnedFiles(taskOwnedFiles) {
   );
 
   const sensitiveHashes = new Set(
-    taskOwnedFiles
-      .values()
-      .filter((observation) => observation.size > 0)
-      .map((observation) => observation.sha256),
+    [...taskOwnedFiles.values()].flatMap((observation) =>
+      observation.size > 0 ? [observation.sha256] : [],
+    ),
   );
 
   const visit = function visit() {

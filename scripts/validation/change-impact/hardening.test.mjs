@@ -63,7 +63,12 @@ const createHardeningFixture = (temporary) => {
 
   const fixture = createFixture(testCase, path.join(temporary, "main"));
 
-  return { fixture, testCase, packet: fixture.packet, options: { ...fixture.packet.options, head: "WORKTREE" } };
+  return {
+    fixture,
+    testCase,
+    packet: fixture.packet,
+    options: { ...fixture.packet.options, head: "WORKTREE" },
+  };
 };
 
 export const runHardeningChecks = async function runHardeningChecks(log = console.log) {

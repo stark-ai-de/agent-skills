@@ -88,6 +88,10 @@ export const evidenceRunCoversRelease = function evidenceRunCoversRelease(
   const runCreatedAt = timestamp(run?.createdAt);
   const updatedAt = timestamp(releaseUpdatedAt);
 
-  return runCreatedAt !== null && updatedAt !== null &&
-    runCreatedAt > updatedAt && isEvidenceDispatch(run, requireSuccess);
+  return (
+    runCreatedAt !== null &&
+    updatedAt !== null &&
+    runCreatedAt > updatedAt &&
+    isEvidenceDispatch(run, requireSuccess)
+  );
 };

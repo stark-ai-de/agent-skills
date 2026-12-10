@@ -13,10 +13,14 @@ import {
 import { releasePleasePullRequestOwnershipErrors } from "../lib/release-please-ownership.mjs";
 
 const ghJson = (endpoint, flags = []) => {
-  const result = spawnSync("gh", ["api", "-H", "Accept: application/vnd.github+json", ...flags, endpoint], {
-    encoding: "utf-8",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  const result = spawnSync(
+    "gh",
+    ["api", "-H", "Accept: application/vnd.github+json", ...flags, endpoint],
+    {
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
 
   if (result.error) {
     throw result.error;
@@ -30,7 +34,7 @@ const ghJson = (endpoint, flags = []) => {
 };
 
 const ghJsonPages = (endpoint) =>
-  ghJson(endpoint, ["--paginate", "--slurp"]).flatMap((page) => Array.isArray(page) ? page : []);
+  ghJson(endpoint, ["--paginate", "--slurp"]).flatMap((page) => (Array.isArray(page) ? page : []));
 
 const writeGithubOutput = function writeGithubOutput(filePath, values) {
   if (!filePath) {
@@ -65,7 +69,15 @@ const releaseMergeArguments = (argv) => {
     );
   }
 
-  return { repository, commit, pullRequestNumber, expectedAppId, githubOutput, allowUnmatched, jsonOutput };
+  return {
+    repository,
+    commit,
+    pullRequestNumber,
+    expectedAppId,
+    githubOutput,
+    allowUnmatched,
+    jsonOutput,
+  };
 };
 
 const verifyOwnership = ({ pullRequest, repository, expectedAppId }) => {
@@ -130,27 +142,40 @@ const resolveTransitionBase = (repository, commit) => {
   const transitionBase = mergeCommit?.parents?.[0]?.sha;
 
   if (!/^[0-9a-f]{40}$/u.test(transitionBase)) {
-    throw new Error("Generated release merge does not expose an exact first-parent transition base");
+    throw new Error(
+      "Generated release merge does not expose an exact first-parent transition base",
+    );
   }
 
   return transitionBase;
 };
 
 export const runCli = function runCli(argv = process.argv.slice(2)) {
-  const { repository, commit, pullRequestNumber, expectedAppId, githubOutput, allowUnmatched, jsonOutput } = releaseMergeArguments(argv);
+  const {
+    repository,
+    commit,
+    pullRequestNumber,
+    expectedAppId,
+    githubOutput,
+    allowUnmatched,
+    jsonOutput,
+  } = releaseMergeArguments(argv);
 
-  const pullRequest = resolveReleasePullRequest({ repository, commit, pullRequestNumber, allowUnmatched });
+  const pullRequest = resolveReleasePullRequest({
+    repository,
+    commit,
+    pullRequestNumber,
+    allowUnmatched,
+  });
 
-  if (matches.length === 0 && allowUnmatched) {
+  if (!pullRequest && allowUnmatched) {
     const result = { authorized: false, pullRequest: null, transitionBase: null };
     writeGithubOutput(githubOutput, {
       authorized: false,
       pull_request: "",
       transition_base: "",
     });
-    console.log(
-      jsonOutput ? JSON.stringify(result) : "No generated release PR owns this commit.",
-    );
+    console.log(jsonOutput ? JSON.stringify(result) : "No generated release PR owns this commit.");
 
     return result;
   }

@@ -22,10 +22,7 @@ export const walk = function walk(dir) {
   return files;
 };
 
-export const validateNoPrivatePayload = function validateNoPrivatePayload({
-  root,
-  skillRoot,
-}) {
+export const validateNoPrivatePayload = function validateNoPrivatePayload({ root, skillRoot }) {
   const forbidden = ["sk-tek", "codex-oauth", "agent-system.svc", "refresh_token"];
 
   const forbiddenPatterns = [

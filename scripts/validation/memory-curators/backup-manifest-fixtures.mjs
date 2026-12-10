@@ -21,9 +21,7 @@ const checkStoragePolicy = (stdout, { backupId, storageLocator }, fail) => {
 
 const readReportedPaths = (result, expectedMode, fail) => {
   if (result.status !== 0) {
-    fail(
-      `${expectedMode} backup failed: ${result.stderr.trim() || result.stdout.trim()}`,
-    );
+    fail(`${expectedMode} backup failed: ${result.stderr.trim() || result.stdout.trim()}`);
 
     return null;
   }
@@ -86,7 +84,12 @@ const readManifest = (manifestPath, fail) => {
   return manifest;
 };
 
-const checkManifestMetadata = (manifest, stdout, { expectedMode, expected, backupId, storageLocator }, fail) => {
+const checkManifestMetadata = (
+  manifest,
+  stdout,
+  { expectedMode, expected, backupId, storageLocator },
+  fail,
+) => {
   if (
     [
       `Backup mode: ${expectedMode}`,
@@ -128,10 +131,7 @@ const checkManifestMetadata = (manifest, stdout, { expectedMode, expected, backu
 };
 
 const checkCopiedFile = (entry, backupDir, destinations, { isWithin, fail }) => {
-  if (
-    !isReleaseEvidenceString(entry.destination) ||
-    !entry.destination.startsWith("files/")
-  ) {
+  if (!isReleaseEvidenceString(entry.destination) || !entry.destination.startsWith("files/")) {
     fail(`manifest destination must be a relative path below files/`);
 
     return;
@@ -163,8 +163,10 @@ const checkCopiedFile = (entry, backupDir, destinations, { isWithin, fail }) => 
   const destinationHash = sha256(destination);
 
   if (
-    [[entry.size, sourceSize, destinationSize], [entry.sha256, sourceHash, destinationHash]]
-      .some(([expected, source, copy]) => expected !== source || expected !== copy)
+    [
+      [entry.size, sourceSize, destinationSize],
+      [entry.sha256, sourceHash, destinationHash],
+    ].some(([expected, source, copy]) => expected !== source || expected !== copy)
   ) {
     fail(`manifest size/hash does not reconcile for ${entry.source}`);
   }
@@ -189,8 +191,8 @@ const checkCopiedPayload = (manifest, { backupDir, manifestPath }, isWithin, fai
   }
 };
 
-export const createManifestValidator = (reportError, isWithin) =>
-  (curator, result, expectedMode, expectedSources) => {
+export const createManifestValidator =
+  (reportError, isWithin) => (curator, result, expectedMode, expectedSources) => {
     const scriptLabel = path.join(curator.dir, "scripts", curator.backup);
     const fail = (message) => reportError(`${scriptLabel}: ${message}`);
     const locations = readReportedPaths(result, expectedMode, fail);
@@ -207,7 +209,14 @@ export const createManifestValidator = (reportError, isWithin) =>
 
     const expected = [...new Set(expectedSources.map((file) => path.resolve(file)))].toSorted();
 
-    if (!checkManifestMetadata(manifest, result.stdout, { ...locations, expectedMode, expected }, fail)) {
+    if (
+      !checkManifestMetadata(
+        manifest,
+        result.stdout,
+        { ...locations, expectedMode, expected },
+        fail,
+      )
+    ) {
       return null;
     }
 

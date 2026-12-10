@@ -99,7 +99,7 @@
     },
     {
       "id": "memory-curator-fail-closed-fixtures",
-      "surfaces": ["package:root:validate-memory-curators"],
+      "surfaces": ["package:root:validate-memory-curators", "ci:memory-curator-portability:node"],
       "candidates": [
         {
           "id": "bun",
@@ -114,16 +114,21 @@
           "signals": {
             "failClosedBackupRootFixtures": "pass",
             "remainingFixtures": "pass",
-            "crossPlatformHosted": "pass"
+            "crossPlatformHosted": "pass",
+            "standaloneNode20Local": "pass",
+            "standaloneNode20Hosted": "unknown"
           }
         }
       ],
       "winner": "node",
       "evidenceRefs": [
         "scripts/validation/memory-curators/validate.mjs",
-        "pnpm run validate:memory-curators"
+        "pnpm run validate:memory-curators",
+        ".github/workflows/memory-curator-portability.yml",
+        "scripts/validation/memory-curators/fixture-runtime.mjs",
+        "scripts/validation/memory-curators/standalone-cli-cases.mjs"
       ],
-      "rationale": "Bun 1.4.0 fails three fail-closed backup-root replacement fixtures before their temporary-directory boundary; Node.js 24.18.0 preserves the required security behavior.",
+      "rationale": "Bun 1.4.0 fails three fail-closed backup-root replacement fixtures before their temporary-directory boundary; Node.js 24.18.0 preserves the required security behavior. The full dependency-free memory-curator validator passed locally with a Node.js 24.22.3 harness and Node.js 20.20.2 standalone children, including CLI help, inventory, redaction, and backup failure/recovery fixtures. The portability workflow declares a Node.js 24.18.0 harness with Node.js 20.20.2 children; its hosted result is pending. Existing cross-platform hosted signals describe the previously qualified Node 24 fixture boundary and do not establish Node 20 hosted compatibility.",
       "fallbackOrder": ["node"],
       "revisit": "Re-test on a Bun release that changes filesystem replacement behavior or after an independently justified fixture-boundary change."
     },
@@ -697,6 +702,7 @@
       "winner": "node",
       "evidenceRefs": [
         "scripts/quality/oxlint.mjs",
+        "scripts/quality/policy-fixture.mjs",
         "scripts/quality/contract.test.mjs",
         "scripts/quality/usability-fixture.mjs",
         "scripts/quality/usability.test.mjs",

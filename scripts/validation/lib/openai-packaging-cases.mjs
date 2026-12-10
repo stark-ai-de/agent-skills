@@ -62,7 +62,14 @@ export const verifyPackagingContracts = (root, listing, listingPath) => {
     checklist("existing-skills-only"),
     /Skills-only plugins do not need MCP review cases/u,
   );
-  assert.match(checklist("new-remote"), /exactly five positive and three negative/u);
+  const remote = checklist("new-remote");
+  assert.match(remote, /exactly five positive and three negative/u);
+
+  for (const profile of ["existing-remote", "new-remote"]) {
+    const selected = listingForProfile(root, listing, profile);
+    assert.ok(checklist(profile).includes(`- MCP endpoint: ${selected.submissionProfile.url}`));
+  }
+
   const desktop = checklist("desktop-local");
   assert.match(desktop, /partner allowlisting.*clean desktop installation/u);
   assert.doesNotMatch(desktop, /Skills-only plugins do not need|initial remote MCP review/u);

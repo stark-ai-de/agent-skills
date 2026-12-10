@@ -65,7 +65,9 @@ const publicListingLines = (listing) => {
             ? "- ChatGPT plugin: pending verified publication; retain the existing listing separately."
             : `- ChatGPT plugin: ${plugin.urls.chatgptPlugin}`,
         ]),
-    `- Release notes: ${String(releaseNotes ?? "").replaceAll(/\r?\n/gu, " ").trim()}`,
+    `- Release notes: ${String(releaseNotes ?? "")
+      .replaceAll(/\r?\n/gu, " ")
+      .trim()}`,
     "",
     "## Capabilities",
     "",
@@ -118,7 +120,7 @@ const routeLines = (profile, repository, releaseSha, firstPublicationUrl) => {
     "",
     `- Selected profile: ${selected.profile ?? "existing-skills-only"}`,
     `- Transport: ${selected.transport ?? "none"}`,
-    ...(selected.url ? [`- MCP endpoint: ${listing.submissionProfile.url}`] : []),
+    ...(selected.url ? [`- MCP endpoint: ${selected.url}`] : []),
     selected.listingUrl
       ? "- Update this existing listing using the specified profile and archive; do not create or migrate another listing."
       : "- Check A0 existing skills-only update first; use A1 only with confirmed migration permission, then B new remote, C allowlisted desktop, D direct-install bridge.",
@@ -144,7 +146,10 @@ export const renderOpenAiSubmissionChecklist = function renderOpenAiSubmissionCh
   const { plugin } = listing;
 
   const {
-    repository, releaseSha, openaiAssetName, openaiSha256,
+    repository,
+    releaseSha,
+    openaiAssetName,
+    openaiSha256,
     tag = `v${plugin.version ?? "0.0.0"}`,
     releaseUrl = `https://github.com/${repository}/releases/tag/${tag}`,
     openaiAssetUrl = `${releaseUrl}/download/openai.zip`,

@@ -71,10 +71,7 @@ const stdioPackageFiles = (root) => {
   ].map(([name, file]) => {
     const source = path.join(root, "packages/skill-metadata-mcp/dist", file);
 
-    if (
-      !fs.existsSync(source) ||
-      !fs.lstatSync(source).isFile()
-    ) {
+    if (!fs.existsSync(source) || !fs.lstatSync(source).isFile()) {
       throw new Error("Build the metadata MCP stdio bundle before desktop packaging.");
     }
 

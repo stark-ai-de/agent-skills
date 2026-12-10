@@ -77,7 +77,11 @@ export const validateApplyPlan = function validateApplyPlan(data, normalized, co
   }
 };
 
-export const readReviewedPlan = async (planFile, expectPlan, { policy: p, digest: policyDigest }) => {
+export const readReviewedPlan = async (
+  planFile,
+  expectPlan,
+  { policy: p, digest: policyDigest },
+) => {
   inside(p.stateRoot, planFile);
   requireThat(p.writeEnabled, "policy", "Collection writes are disabled by the policy.");
   const raw = await readPrivate(planFile);

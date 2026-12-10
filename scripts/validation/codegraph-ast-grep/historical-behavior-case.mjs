@@ -1,4 +1,8 @@
-import { checkArtifactContent, checkArtifactHashes, readCaptureArtifacts } from "./historical-behavior-artifacts.mjs";
+import {
+  checkArtifactContent,
+  checkArtifactHashes,
+  readCaptureArtifacts,
+} from "./historical-behavior-artifacts.mjs";
 import { checkHistoricalCasePaths } from "./historical-behavior-paths.mjs";
 import { gradeHistoricalBehavior } from "./historical-behavior-grading.mjs";
 import { sha256 } from "./evidence-hashes.mjs";
@@ -64,7 +68,10 @@ export const checkHistoricalBehaviorCase = (
     fail,
   );
 
-  checkArtifactContent({ prompt: promptArtifact.text, output, promptPath, outputPath, forbiddenOutput }, fail);
+  checkArtifactContent(
+    { prompt: promptArtifact.text, output, promptPath, outputPath, forbiddenOutput },
+    fail,
+  );
 
   return gradeHistoricalBehavior(
     { grading, gradingPath, entry, expectedCase, caseLabel, output },

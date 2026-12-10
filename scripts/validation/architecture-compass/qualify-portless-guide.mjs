@@ -1,4 +1,10 @@
-import { qualifyInNamespace, resolveCommandPath, stop, verifyUpgrade } from "./portless-namespace.mjs";
+import {
+  matchesService,
+  qualifyInNamespace,
+  resolveCommandPath,
+  stop,
+  verifyUpgrade,
+} from "./portless-namespace.mjs";
 import { once } from "node:events";
 /**
  * Explicit Linux/Node/Portless fixture qualification, never host provisioning.
@@ -18,19 +24,6 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const script = import.meta.filename;
 const fixture = fileURLToPath(new URL("portless-runtime-fixture.mjs", import.meta.url));
-
-const matchesService = (body, expected) => {
-  if (!expected) {
-    return true;
-  }
-
-  try {
-    return JSON.parse(body).service === expected;
-  } catch {
-    // The owned route registry watcher may not have caught up.
-    return false;
-  }
-};
 
 const args = process.argv.slice(2);
 
@@ -386,7 +379,8 @@ if (parentNamespace) {
     const code = new RegExp(`${fence}js\\r?\\n([\\s\\S]*?)\\r?\\n${fence}`, "u").exec(section)?.[1];
     assert.ok(code, "The canonical two-service example must exist");
     fs.writeFileSync(path.join(temporary, "vite.config.mjs"), code);
-    const readProxy = 'import config from "./vite.config.mjs"; process.stdout.write(JSON.stringify(config.server.proxy["/api"]));';
+    const readProxy =
+      'import config from "./vite.config.mjs"; process.stdout.write(JSON.stringify(config.server.proxy["/api"]));';
 
     const proxyConfiguration = execFileSync(node, ["--input-type=module", "--eval", readProxy], {
       cwd: temporary,

@@ -206,6 +206,13 @@ const xmlAttribute = function xmlAttribute(value) {
 const temp = mkdtempSync(path.join(tmpdir(), "drawio-validator-"));
 
 try {
+  assertNodeRun(
+    "renderer reports a missing input without an internal error",
+    [renderer, path.join(temp, "missing.drawio")],
+    2,
+    "Input not found:",
+  );
+
   // Tool discovery is exercised with deterministic local doubles so the
   // validator never depends on a real Desktop install, Windows interop, or a
   // network connection.  The fake native command accepts the same --version
@@ -3188,7 +3195,11 @@ if (format === "png") {
     ]) {
       const result = runFakeRenderer(mode);
 
-      assert.equal(result.status, 0, `${name}: expected exit 0, got ${result.status}\n${result.stderr}`);
+      assert.equal(
+        result.status,
+        0,
+        `${name}: expected exit 0, got ${result.status}\n${result.stderr}`,
+      );
     }
 
     rmSync(lightOutput, { force: true });

@@ -17,7 +17,12 @@ const requireWrite = function requireWrite(p, kind) {
   );
 };
 
-const createBookmark = async (item, state, { policy: p, api, data, store, saveStore }, checkDependencies) => {
+const createBookmark = async (
+  item,
+  state,
+  { policy: p, api, data, store, saveStore },
+  checkDependencies,
+) => {
   requireWrite(p, "create");
   await checkDependencies();
 
@@ -64,7 +69,12 @@ const mutateBookmark = async (item, state, { previous: record, checkDependencies
   if (!state.current) {
     await createBookmark(item, state, context, checkDependencies);
   } else if (record?.uncertain && !record?.fields) {
-    state.owned = recoveredOwnership(record, item, data.operation, () => splitNote(state.current.note).meta);
+    state.owned = recoveredOwnership(
+      record,
+      item,
+      data.operation,
+      () => splitNote(state.current.note).meta,
+    );
   } else if (state.owned) {
     const d = delta(item, state.current, record);
 
@@ -92,7 +102,12 @@ const verifyManagedReadback = (item, state) => {
   }
 };
 
-export const applyBookmarkMutation = async (item, state, { previous, op, checkDependencies }, context) => {
+export const applyBookmarkMutation = async (
+  item,
+  state,
+  { previous, op, checkDependencies },
+  context,
+) => {
   const { api, policy: p } = context;
 
   try {
@@ -113,7 +128,11 @@ export const applyBookmarkMutation = async (item, state, { previous, op, checkDe
     );
     state.phase = "source_read";
 
-    await saveAppliedItem(item, { current: state.current, owned: state.owned, previous, op }, context);
+    await saveAppliedItem(
+      item,
+      { current: state.current, owned: state.owned, previous, op },
+      context,
+    );
   } catch (error) {
     await saveApplyFailure(item, { error, ...state, previous }, context);
 

@@ -1,4 +1,8 @@
-import { embeddedSvgPayload, invalidEmbeddedFixtures, resourceFixtures } from "./visual-assertion-svg-resource-fixtures.mjs";
+import {
+  embeddedSvgPayload,
+  invalidEmbeddedFixtures,
+  resourceFixtures,
+} from "./visual-assertion-svg-resource-fixtures.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";

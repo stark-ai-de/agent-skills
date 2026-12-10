@@ -1,7 +1,7 @@
 import { resolveOptions } from "../reader-options.js";
 import type { ReaderInput, ReaderOptions, ReaderResult } from "../reader-options.js";
 
-import type { Caller, ReaderEdit, ReaderNotification, ReaderSnapshot } from "./controller-contract.js";
+import type * as Contract from "./controller-contract.js";
 
 export const invalidReaderRequest = Symbol("invalid Reader request");
 
@@ -11,7 +11,7 @@ const sameOptions = (left: ReaderOptions, right: ReaderOptions) =>
   left.minWordLength === right.minWordLength;
 
 export class ReaderController {
-  private readonly call: Caller | undefined;
+  private readonly call: Contract.Caller | undefined;
   private readonly timeoutMs: number;
   private original?: string;
   private options: ReaderOptions = { enabled: true, prefixRatio: 0.5, minWordLength: 3 };
@@ -21,11 +21,11 @@ export class ReaderController {
   private revision = 0;
   private active = false;
   private pending = false;
-  constructor(call?: Caller, timeoutMs = 10_000) {
+  constructor(call?: Contract.Caller, timeoutMs = 10_000) {
     this.call = call;
     this.timeoutMs = timeoutMs;
   }
-  receive(action: ReaderNotification): void {
+  receive(action: Contract.ReaderNotification): void {
     if (action.kind === "input") {
       this.receiveInput(action.input);
     } else if (action.kind === "result") {
@@ -35,7 +35,7 @@ export class ReaderController {
     }
   }
 
-  edit(action: ReaderEdit): void {
+  edit(action: Contract.ReaderEdit): void {
     switch (action.kind) {
       case "enabled": {
         this.setEnabled(action.enabled);
@@ -182,7 +182,7 @@ export class ReaderController {
       }
     }
   }
-  snapshot(): ReaderSnapshot {
+  snapshot(): Contract.ReaderSnapshot {
     const hasSource = this.original !== undefined;
 
     return {
@@ -225,7 +225,7 @@ export class ReaderController {
     return this.original ?? "";
   }
 
-  private refreshContext(): { call: Caller; source: string } | undefined {
+  private refreshContext(): { call: Contract.Caller; source: string } | undefined {
     if (this.original === undefined) {
       return;
     }

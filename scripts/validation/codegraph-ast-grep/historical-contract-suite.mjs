@@ -1,8 +1,11 @@
 import path from "node:path";
 import { expectedCurrentContractCases } from "./expected-capture-cases.mjs";
 import { hasUnsafeControlCharacter, isValidIsoDate } from "./evidence-assertions.mjs";
-import { hashRuntimeCandidate, sha256, walk } from "./evidence-hashes.mjs";
-import { checkHistoricalContractCase } from "./historical-contract-artifacts.mjs";
+import { hashRuntimeCandidate, sha256 } from "./evidence-hashes.mjs";
+import {
+  checkHistoricalArtifactSet,
+  checkHistoricalContractCase,
+} from "./historical-contract-artifacts.mjs";
 import { contractContext } from "./contract-validation-context.mjs";
 
 const {
@@ -199,37 +202,7 @@ if (currentContractManifest) {
     fail(`${currentContractManifestPath}: current-contract summary or limitations are incomplete`);
   }
 
-  const expectedCurrentContractFiles = new Set([
-    `${currentContractRoot}/README.md`,
-    currentContractManifestPath,
-    `${currentContractRoot}/capture-provenance.json`,
-    `${currentContractRoot}/grade-provenance.json`,
-    ...[...expectedCurrentContractCases.keys()].flatMap((caseId) => [
-      `${currentContractRoot}/${caseId}/prompt.md`,
-      `${currentContractRoot}/${caseId}/captured-output.md`,
-      `${currentContractRoot}/${caseId}/grading.json`,
-    ]),
-  ]);
-
-  const actualCurrentContractFiles = new Set(
-    walk(path.join(root, currentContractRoot)).map((file) =>
-      path.relative(root, file).split(path.sep).join("/"),
-    ),
-  );
-
-  const missingCurrentContractFiles = [...expectedCurrentContractFiles].filter(
-    (file) => !actualCurrentContractFiles.has(file),
-  );
-
-  const unexpectedCurrentContractFiles = [...actualCurrentContractFiles].filter(
-    (file) => !expectedCurrentContractFiles.has(file),
-  );
-
-  if (missingCurrentContractFiles.length > 0 || unexpectedCurrentContractFiles.length > 0) {
-    fail(
-      `${currentContractRoot}: exact captured artifact set mismatch; missing=${missingCurrentContractFiles.join(", ") || "none"}; unexpected=${unexpectedCurrentContractFiles.join(", ") || "none"}`,
-    );
-  }
+  checkHistoricalArtifactSet(currentContractRoot, currentContractManifestPath, { root, fail });
 
   for (const [artifactPath, text] of [
     [captureProvenancePath, captureProvenanceArtifact.text],
@@ -250,9 +223,15 @@ if (currentContractManifest) {
   const currentContractReadme = requireFile(currentContractReadmePath);
 
   for (const [pattern, message] of [
-    [/internal clean-context collaboration reviewer/iu, "current contract must identify the internal capture source"],
+    [
+      /internal clean-context collaboration reviewer/iu,
+      "current contract must identify the internal capture source",
+    ],
     [/exact runtime hash/iu, "current contract must describe runtime-payload binding"],
-    [/not.*external codex-exec.*CI.*hosted.*production/isu, "current contract must state the bounded evidence stages"],
+    [
+      /not.*external codex-exec.*CI.*hosted.*production/isu,
+      "current contract must state the bounded evidence stages",
+    ],
   ]) {
     requirePattern(currentContractReadmePath, currentContractReadme, pattern, message);
   }
@@ -274,9 +253,18 @@ if (currentContractManifest) {
   }
 
   for (const [pattern, message] of [
-    [/Five clean-context internal collaboration-reviewer captures/iu, "run record must state the exact capture count and mode"],
-    [/no network.*no CodeGraph or ast-grep tool/isu, "run record must state the execution boundary"],
-    [/not an external codex-exec run.*CI result.*hosted result.*production proof/isu, "run record must not overclaim evidence stages"],
+    [
+      /Five clean-context internal collaboration-reviewer captures/iu,
+      "run record must state the exact capture count and mode",
+    ],
+    [
+      /no network.*no CodeGraph or ast-grep tool/isu,
+      "run record must state the execution boundary",
+    ],
+    [
+      /not an external codex-exec run.*CI result.*hosted result.*production proof/isu,
+      "run record must not overclaim evidence stages",
+    ],
   ]) {
     requirePattern(currentContractRunPath, currentContractRun, pattern, message);
   }

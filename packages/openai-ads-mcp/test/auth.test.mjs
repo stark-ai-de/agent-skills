@@ -1,8 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { authConfiguration, fixture } from "./helpers/auth.mjs";
-import { request, fields, start, formActionSources, assertConsentPages } from "./helpers/auth-browser.mjs";
-import { consent, approve, exchange, unlockManagement, assertApprovalCallback } from "./helpers/auth-consent.mjs";
+import {
+  request,
+  fields,
+  start,
+  formActionSources,
+  assertConsentPages,
+} from "./helpers/auth-browser.mjs";
+import {
+  consent,
+  approve,
+  exchange,
+  unlockManagement,
+  assertApprovalCallback,
+} from "./helpers/auth-consent.mjs";
 
 const { origin, resource, redirectUri, key, authParams } = authConfiguration;
 

@@ -240,7 +240,10 @@ const main = function main() {
 
     const browser = findBrowser(args.browser || process.env.SVG_RASTER_BROWSER);
 
-    ok(browser, "the pinned browser must be an absolute executable path to Chrome, Chromium, or Edge");
+    ok(
+      browser,
+      "the pinned browser must be an absolute executable path to Chrome, Chromium, or Edge",
+    );
 
     stagingDirectory = fs.mkdtempSync(path.join(outputParent, ".themed-svg-raster-"));
     const stagedSvg = path.join(stagingDirectory, "input.svg");

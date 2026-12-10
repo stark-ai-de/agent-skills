@@ -1,6 +1,10 @@
 import { svgZeroOpacity } from "./embedded-svg-paint.mjs";
 import { parseAttrs } from "./drawio-models.mjs";
 
+export const svgText = function svgText(node) {
+  return `${node.text}${node.children.map(svgText).join("")}`;
+};
+
 const svgTagEnd = function svgTagEnd(text, start) {
   let quote = "";
 

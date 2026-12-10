@@ -1,31 +1,31 @@
 import assert from "node:assert/strict";
 import path from "node:path";
-import { queue, report } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/review.mjs";
+import {
+  queue,
+  report,
+} from "../../../incubator/skills/engineering-workflows/change-impact/scripts/review.mjs";
 import { createFixture } from "./evaluate.mjs";
 import { loadCases } from "./evaluation-datasets.mjs";
 
 const checkPreference = (check, { packet, ranking }) =>
-  check(
-    "mandatory source precedes provider preference and pending coverage stays explicit",
-    () => {
-      const first = queue({ packet, ranking, limit: 1 });
-      assert.equal(first.items[0].candidate.path, "src/projects.mjs");
-      assert.equal(first.items[0].mandatory, true);
-      assert.equal(first.coverage.pendingPairs, packet.candidates.length);
-      assert.equal(first.coverage.remainingAfterBatch, packet.candidates.length - 1);
-      assert.ok(!JSON.stringify(first).includes(packet.options.root));
+  check("mandatory source precedes provider preference and pending coverage stays explicit", () => {
+    const first = queue({ packet, ranking, limit: 1 });
+    assert.equal(first.items[0].candidate.path, "src/projects.mjs");
+    assert.equal(first.items[0].mandatory, true);
+    assert.equal(first.coverage.pendingPairs, packet.candidates.length);
+    assert.equal(first.coverage.remainingAfterBatch, packet.candidates.length - 1);
+    assert.ok(!JSON.stringify(first).includes(packet.options.root));
 
-      const selected = queue({
-        packet,
-        ranking,
-        requiredPaths: ["docs/onboarding.de.md"],
-        limit: 2,
-      });
+    const selected = queue({
+      packet,
+      ranking,
+      requiredPaths: ["docs/onboarding.de.md"],
+      limit: 2,
+    });
 
-      assert.ok(selected.items.some((item) => item.candidate.path === "docs/onboarding.de.md"));
-      assert.throws(() => queue({ packet, ranking, requiredPaths: ["outside.txt"] }));
-    },
-  );
+    assert.ok(selected.items.some((item) => item.candidate.path === "docs/onboarding.de.md"));
+    assert.throws(() => queue({ packet, ranking, requiredPaths: ["outside.txt"] }));
+  });
 
 const checkConfirmation = (check, { packet, ranking }) =>
   check(

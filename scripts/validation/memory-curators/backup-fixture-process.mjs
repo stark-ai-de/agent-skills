@@ -1,7 +1,8 @@
+import { memoryCuratorNode } from "./fixture-runtime.mjs";
 import { spawn, spawnSync } from "node:child_process";
 
 export const runBackup = (script, args, environment = {}, options = {}) =>
-  spawnSync(process.execPath, [script, ...args], {
+  spawnSync(memoryCuratorNode, [script, ...args], {
     cwd: options.cwd,
     encoding: "utf-8",
     env: { ...process.env, ...environment },
@@ -25,7 +26,7 @@ const collectOutput = (child, stderrChanged = () => undefined) => {
 };
 
 export const runBackupConcurrently = (script, args, environment = {}) => {
-  const child = spawn(process.execPath, [script, ...args], {
+  const child = spawn(memoryCuratorNode, [script, ...args], {
     env: { ...process.env, ...environment },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -61,7 +62,7 @@ const reachCheckpoint = (child, state, marker, mutate) => (stderr) => {
 };
 
 export const runBackupAtCheckpoint = (script, args, checkpoint, options) => {
-  const child = spawn(process.execPath, [script, ...args], {
+  const child = spawn(memoryCuratorNode, [script, ...args], {
     cwd: options.cwd,
     env: {
       ...process.env,
@@ -102,7 +103,7 @@ export const runBackupWithLowNoFile = (script, args, limit = 32) =>
       'ulimit -n "$1" || exit 125; shift; exec "$@"',
       "memory-curator-low-nofile",
       String(limit),
-      process.execPath,
+      memoryCuratorNode,
       script,
       ...args,
     ],

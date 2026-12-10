@@ -143,15 +143,18 @@ export const discoverProjectRemotes = async (repo) => {
   const remoteNames = await git(root, ["remote"]);
 
   // Policies accept these names; other remotes cannot be selected by a policy.
-  const selectableRemotes = remoteNames.trim().split("\n").filter((name) =>
-    /^[a-zA-Z0-9_-]+$/u.test(name)
+  const selectableRemotes = remoteNames
+    .trim()
+    .split("\n")
+    .filter((name) => /^[a-zA-Z0-9_-]+$/u.test(name));
+
+  const remoteEntries = await Promise.all(
+    selectableRemotes.map(async (name) => {
+      const remoteUrl = await git(root, ["remote", "get-url", name]);
+
+      return [name, remoteUrl.trim()];
+    }),
   );
-
-  const remoteEntries = await Promise.all(selectableRemotes.map(async (name) => {
-    const remoteUrl = await git(root, ["remote", "get-url", name]);
-
-    return [name, remoteUrl.trim()];
-  }));
 
   const remotes = new Map(remoteEntries);
 

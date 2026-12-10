@@ -1,3 +1,4 @@
+import { memoryCuratorNode } from "./fixture-runtime.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -89,7 +90,7 @@ const casesFor = (curator) => {
 
 const scan = (curator, root, extra = []) =>
   spawnSync(
-    process.execPath,
+    memoryCuratorNode,
     [path.resolve(curator.script), ...curator.arguments(root), ...extra],
     { encoding: "utf-8" },
   );

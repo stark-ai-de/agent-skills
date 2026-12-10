@@ -16,7 +16,13 @@ import {
   truncateDiagnostic as truncate,
 } from "./lib/render-command-diagnostics.mjs";
 
-import { candidateCapabilities, candidateDiagnostics, candidateIdentity, rendererSelectionReason, smokeFailureDiagnostics } from "./lib/toolset-candidate-receipt.mjs";
+import {
+  candidateCapabilities,
+  candidateDiagnostics,
+  candidateIdentity,
+  rendererSelectionReason,
+  smokeFailureDiagnostics,
+} from "./lib/toolset-candidate-receipt.mjs";
 import { executableInfo, probeNode, probePython } from "./lib/toolset-runtime-probe.mjs";
 import { findBrowserCandidates, probeAgentBrowser } from "./lib/toolset-browser-probe.mjs";
 import {
@@ -122,10 +128,7 @@ const smokeDrawioCandidate = function smokeDrawioCandidate(command, { env = proc
   return result;
 };
 
-const serialiseDrawioCandidate = function serialiseDrawioCandidate(
-  candidate,
-  { env },
-) {
+const serialiseDrawioCandidate = function serialiseDrawioCandidate(candidate, { env }) {
   const { command } = candidate;
   const versionProbe = candidate.versionProbe || null;
   const version = executableInfo(command, { env, runProbe: false });

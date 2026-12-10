@@ -138,6 +138,45 @@ const REJECTED_EXTENSIONS = new Map([
   [0xfe, ["HIDDEN_METADATA", "GIF comment extensions are not allowed"]],
 ]);
 
+const readGifExtension = (subBlocks, state, marker) => {
+  const { buffer, cursor, limits, countChunk } = subBlocks;
+
+  if (marker !== 0x21) {
+    fail("INVALID_GIF_BLOCK", `unexpected GIF block marker 0x${marker.toString(16)}`);
+  }
+
+  requireBytes(buffer, cursor.offset, 1, "GIF extension label");
+  const label = buffer[cursor.offset];
+  cursor.offset += 1;
+  countChunk("GIF extension");
+
+  if (label === 0xf9) {
+    const { pendingFrameDelay } = state;
+    state.pendingFrameDelay = readGraphicControl(buffer, cursor.offset, limits, pendingFrameDelay);
+    state.graphicControlCount += 1;
+    cursor.offset += 6;
+
+    return;
+  }
+
+  if (label === 0xff) {
+    cursor.offset = readApplicationHeader(buffer, cursor.offset, limits.maxChunkBytes);
+
+    const extensionData = readGifSubBlocks(subBlocks, "GIF extension data", true);
+
+    state.loopCount = readLoopCount(extensionData, state.loopCount);
+
+    return;
+  }
+
+  fail(
+    ...(REJECTED_EXTENSIONS.get(label) ?? [
+      "INVALID_GIF_EXTENSION",
+      `unsupported GIF extension label 0x${label.toString(16)}`,
+    ]),
+  );
+};
+
 const gifBlockReaders = ({ buffer, cursor, limits, canvas }, state) => {
   const countChunk = (context) => {
     state.chunkCount += 1;
@@ -162,44 +201,7 @@ const gifBlockReaders = ({ buffer, cursor, limits, canvas }, state) => {
     state.frameCount += 1;
   };
 
-  const readExtension = (marker) => {
-    if (marker !== 0x21) {
-      fail("INVALID_GIF_BLOCK", `unexpected GIF block marker 0x${marker.toString(16)}`);
-    }
-
-    requireBytes(buffer, cursor.offset, 1, "GIF extension label");
-    const label = buffer[cursor.offset];
-    cursor.offset += 1;
-    countChunk("GIF extension");
-
-    if (label === 0xf9) {
-      const { pendingFrameDelay } = state;
-      state.pendingFrameDelay = readGraphicControl(buffer, cursor.offset, limits, pendingFrameDelay);
-      state.graphicControlCount += 1;
-      cursor.offset += 6;
-
-      return;
-    }
-
-    if (label === 0xff) {
-      cursor.offset = readApplicationHeader(buffer, cursor.offset, limits.maxChunkBytes);
-
-      const extensionData = readGifSubBlocks(subBlocks, "GIF extension data", true);
-
-      state.loopCount = readLoopCount(extensionData, state.loopCount);
-
-      return;
-    }
-
-    fail(
-      ...(REJECTED_EXTENSIONS.get(label) ?? [
-        "INVALID_GIF_EXTENSION",
-        `unsupported GIF extension label 0x${label.toString(16)}`,
-      ]),
-    );
-  };
-
-  return { readImage, readExtension };
+  return { readImage, readExtension: (marker) => readGifExtension(subBlocks, state, marker) };
 };
 
 export const inspectGif = function inspectGif(buffer, limits) {

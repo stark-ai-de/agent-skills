@@ -67,6 +67,46 @@ Successful full checks identify **removed occurrences** and **lowered numeric al
 
 The shared package owns reusable policy and normalization. This adapter owns this repository's paths, command experience and CI integration. A future generic runner needs a separate provider change qualified with a second consumer; this PR does not advertise an export that does not exist.
 
+## Compatibility boundaries
+
+### Public package entrypoints
+
+The provider's `modularity/no-reexports` rule is disabled only for
+`packages/bionic-reading/src/index.ts` and `packages/focus-mcp/src/index.ts`. Both
+are the source of the root export declared in their package manifests. They
+preserve the existing public options, schema, error and tool exports while
+internal consumers import the defining modules directly. Removing these exports
+would break the package API; relocating every owner into the root would erase the
+module boundaries the policy is intended to protect.
+
+Authority: ADR-0080's repository-owned entrypoints and explicit compatibility
+exceptions, following the pinned provider's public-entrypoint guidance. Owner:
+repository maintainers. Revisit this mapping when either package's root export
+or the shared re-export rule changes; remove an entry when it no longer exposes
+a forwarding public API. The adaptation does not change the baseline, source
+scope, explicit-export count, top-level-function count or physical-file budget.
+`scripts/quality/entrypoints.test.mjs` verifies the manifest mapping, rejected
+sibling/nested/legacy barrels, retained budgets and rejection of a widened path
+pattern through the real Oxlint policy.
+
+### Reviewed animation recipe imports
+
+Only `skills/engineering-workflows/animated-readme-logo/scripts/export-readme-logo-animation.mjs`
+uses `import/no-dynamic-require: ["error", { "esmodule": false }]`. The existing
+[export recipe contract](../../skills/engineering-workflows/animated-readme-logo/references/export-recipe.md)
+requires loading the explicitly selected, reviewed root-relative `.mjs` recipe
+after local path and regular-file validation. Static imports cannot name those
+repository-owned recipes. CommonJS dynamic `require` stays rejected in this file;
+dynamic imports remain rejected in other maintained modules.
+
+Authority: ADR-0080's exact consumer compatibility boundary and the established
+recipe contract. Owner: repository maintainers and the animated-logo skill owner.
+Revisit when the recipe loader or provider import policy changes; remove this
+adaptation if runtime recipe selection is retired. The real lint fixture proves
+the import/require and owner/sibling distinction. `validate:animated-readme-logo`
+continues to enforce recipe validation and output custody. No runtime source,
+baseline or source exclusion is changed by this mapping.
+
 ## Extensions and review triggers
 
 - Reusable rule, threshold, framework preset or report-normalization fix: change and verify `servrox/code-quality` first; update this consumer's pin and lockfile in a reviewed PR.

@@ -25,7 +25,14 @@ const tooMany = () =>
 export const createAuth = function createAuth({ config, store, verifyAdsKey }) {
   const { origin, resource, secure, clients } = validateOAuthConfig(config);
 
-  const browser = createBrowserSupport({ clients, origin, randomToken, secure, store, tokenPattern: TOKEN_PATTERN });
+  const browser = createBrowserSupport({
+    clients,
+    origin,
+    randomToken,
+    secure,
+    store,
+    tokenPattern: TOKEN_PATTERN,
+  });
   const { blocked, cookie, managementPage, pageOptions, redirect, sessionFrom } = browser;
 
   const allow = async (request, category, limit, extra = "") =>

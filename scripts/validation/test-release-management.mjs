@@ -1,4 +1,5 @@
 import { createReleaseFixture, git, writeJson } from "./release-fixture-repo.mjs";
+import { runReleaseManagementCliCases } from "./release-management-cli-cases.mjs";
 import { runImpact, runReleaseValidation } from "./release-fixture-process.mjs";
 import { approvalRunErrors, mainCandidateContainmentErrors } from "../lib/release-approval.mjs";
 import {
@@ -8,9 +9,7 @@ import {
   successfulPullRequestValidateRun,
 } from "../lib/release-validation-runs.mjs";
 import { releaseRecoverySubjectErrors } from "../lib/release-recovery-subjects.mjs";
-import {
-  automatedReleaseVersionSupported,
-} from "../lib/release-please-version.mjs";
+import { automatedReleaseVersionSupported } from "../lib/release-please-version.mjs";
 import { releasePleasePullRequestOwnershipErrors } from "../lib/release-please-ownership.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -57,7 +56,11 @@ const occurrences = function occurrences(text, pattern) {
   return [...text.matchAll(pattern)].length;
 };
 
-const prepareGeneratedRelease = function prepareGeneratedRelease(root, version = "0.21.0", options = {}) {
+const prepareGeneratedRelease = function prepareGeneratedRelease(
+  root,
+  version = "0.21.0",
+  options = {},
+) {
   const rootPackage = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf-8"));
   rootPackage.version = version;
 
@@ -1884,7 +1887,10 @@ assert.match(publishWorkflow, /release-origin-subjects/u);
 
 assert.match(publishWorkflow, /subject_set: \$\{\{ steps\.version\.outputs\.subject_set \}\}/u);
 
-assert.match(publishWorkflow, /Attest legacy release subjects[\s\S]*release-subjects\/openai\.zip/u);
+assert.match(
+  publishWorkflow,
+  /Attest legacy release subjects[\s\S]*release-subjects\/openai\.zip/u,
+);
 
 assert.match(
   publishWorkflow,
@@ -1998,40 +2004,73 @@ const managerScript = read("scripts/release/manage-release.mjs");
 
 assert.match(read("scripts/release/release-status.mjs"), /tagName,isLatest,isDraft,publishedAt/u);
 
-assert.doesNotMatch(read("scripts/release/release-status.mjs"), /tagName,isLatest,isDraft,publishedAt,url/u);
+assert.doesNotMatch(
+  read("scripts/release/release-status.mjs"),
+  /tagName,isLatest,isDraft,publishedAt,url/u,
+);
 
 assert.match(managerScript, /repos\/\$\{repository\}\/releases\/latest/u);
 
 assert.doesNotMatch(managerScript, /"assets,isLatest,isDraft,url"/u);
 
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /displayTitle,status,conclusion,headBranch,event,createdAt,url/u);
+assert.match(
+  read("scripts/release/release-handoff-archives.mjs"),
+  /displayTitle,status,conclusion,headBranch,event,createdAt,url/u,
+);
 
 assert.match(managerScript, /postReleaseEvidenceTitle\(tag\)/u);
 
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /evidenceRunCoversRelease\(evidence, stateChangedAt/u);
+assert.match(
+  read("scripts/release/release-handoff-archives.mjs"),
+  /evidenceRunCoversRelease\(evidence, stateChangedAt/u,
+);
 
 assert.match(
   read("scripts/release/release-handoff-archives.mjs"),
   /selectPostReleaseEvidenceRun\(evidenceRuns, tag, \{ requireSuccess: true \}\)/u,
 );
 
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /JSON\.stringify\(assetNames\) !== JSON\.stringify\(required\)/u);
+assert.match(
+  read("scripts/release/release-handoff-archives.mjs"),
+  /JSON\.stringify\(assetNames\) !== JSON\.stringify\(required\)/u,
+);
 
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /tagIdentity\.annotated === true/u);
+assert.match(
+  read("scripts/release/release-handoff-archives.mjs"),
+  /tagIdentity\.annotated === true/u,
+);
 
-assert.match(read("scripts/release/release-handoff-archives.mjs"), /commit === tagIdentity\.commit/u);
+assert.match(
+  read("scripts/release/release-handoff-archives.mjs"),
+  /commit === tagIdentity\.commit/u,
+);
 
-assert.match(read("scripts/release/release-setup-check.mjs"), /\.github\/workflows\/publish-release\.yml/u);
+assert.match(
+  read("scripts/release/release-setup-check.mjs"),
+  /\.github\/workflows\/publish-release\.yml/u,
+);
 
 assert.match(managerScript, /pending_deployments/u);
 
-assert.match(read("scripts/release/release-setup-check.mjs"), /repos\/\$\{repository\}\/labels\?per_page=100/u);
+assert.match(
+  read("scripts/release/release-setup-check.mjs"),
+  /repos\/\$\{repository\}\/labels\?per_page=100/u,
+);
 
-assert.match(read("scripts/release/release-setup-check.mjs"), /Release Please lifecycle labels are missing/u);
+assert.match(
+  read("scripts/release/release-setup-check.mjs"),
+  /Release Please lifecycle labels are missing/u,
+);
 
-assert.match(read("scripts/release/release-setup-check.mjs"), /RELEASE_PLEASE_APP_CLIENT_ID", "token creation"/u);
+assert.match(
+  read("scripts/release/release-setup-check.mjs"),
+  /RELEASE_PLEASE_APP_CLIENT_ID", "token creation"/u,
+);
 
-assert.match(read("scripts/release/release-setup-check.mjs"), /RELEASE_PLEASE_APP_ID", "release provenance"/u);
+assert.match(
+  read("scripts/release/release-setup-check.mjs"),
+  /RELEASE_PLEASE_APP_ID", "release provenance"/u,
+);
 
 assert.match(read("scripts/release/release-completion-github.mjs"), /"--method", "GET"/u);
 
@@ -2044,7 +2083,10 @@ assert.match(managerScript, /--recovery-release-sha/u);
 
 assert.match(read("scripts/lib/release-approval.mjs"), /Publish Release · recovery/u);
 
-assert.match(read("scripts/release/release-approval-provenance.mjs"), /verify-prepublication-release-recovery\.mjs/u);
+assert.match(
+  read("scripts/release/release-approval-provenance.mjs"),
+  /verify-prepublication-release-recovery\.mjs/u,
+);
 
 for (const command of [
   "status",
@@ -2100,30 +2142,6 @@ try {
   fs.rmSync(preMajorBreakingFixture.root, { recursive: true, force: true });
 }
 
-const missingConfirmation = spawnSync(
-  process.execPath,
-  [path.join(repositoryRoot, "scripts/release/manage-release.mjs"), "release-pr"],
-  { cwd: repositoryRoot, encoding: "utf-8" },
-);
-
-assert.notEqual(missingConfirmation.status, 0);
-
-assert.match(missingConfirmation.stderr, /rerun with --confirm/u);
-
-const invalidRecoverySha = spawnSync(
-  process.execPath,
-  [
-    path.join(repositoryRoot, "scripts/release/manage-release.mjs"),
-    "publish-plan",
-    "--recovery-release-sha",
-    "abc123",
-    "--confirm",
-  ],
-  { cwd: repositoryRoot, encoding: "utf-8" },
-);
-
-assert.notEqual(invalidRecoverySha.status, 0);
-
-assert.match(invalidRecoverySha.stderr, /full lowercase 40-hex commit SHA/u);
+runReleaseManagementCliCases();
 
 console.log("Release Please, release-impact, workflow, and management fixtures passed.");

@@ -1,7 +1,11 @@
 import { collectDocuments, validateContracts } from "./collection-documents.mjs";
 import { inScope, readWorktreeFile } from "./worktree-file.mjs";
 import fs from "node:fs";
-import { collectionGit, enumerateCollectionPaths, validateCollectedEvidence } from "./collection-input.mjs";
+import {
+  collectionGit,
+  enumerateCollectionPaths,
+  validateCollectedEvidence,
+} from "./collection-input.mjs";
 import { createHash } from "node:crypto";
 
 import { integer, relative, requireValue, text } from "./input-contract.mjs";
@@ -34,40 +38,44 @@ export const sensitive = function sensitive(content) {
   );
 };
 
-const collectionReader = ({ root, git, base, target, baseModes, targetModes, limits }) => (file, side) => {
-  const ref = side === "before" ? base : target;
-  const modes = side === "before" ? baseModes : targetModes;
+const collectionReader =
+  ({ root, git, base, target, baseModes, targetModes, limits }) =>
+  (file, side) => {
+    const ref = side === "before" ? base : target;
+    const modes = side === "before" ? baseModes : targetModes;
 
-  if (ref !== "WORKTREE") {
-    if (!modes.has(file)) {
-      return null;
+    if (ref !== "WORKTREE") {
+      if (!modes.has(file)) {
+        return null;
+      }
+
+      if (!modes.get(file).startsWith("100")) {
+        throw new Error("non-regular-file");
+      }
+
+      const size = Number(git(["cat-file", "-s", `${ref}:${file}`]).trim());
+
+      if (size > limits.maxFileBytes) {
+        throw new Error("large-file");
+      }
+
+      return git(["cat-file", "blob", `${ref}:${file}`], null);
     }
 
-    if (!modes.get(file).startsWith("100")) {
-      throw new Error("non-regular-file");
-    }
-
-    const size = Number(git(["cat-file", "-s", `${ref}:${file}`]).trim());
-
-    if (size > limits.maxFileBytes) {
-      throw new Error("large-file");
-    }
-
-    return git(["cat-file", "blob", `${ref}:${file}`], null);
-  }
-
-  return readWorktreeFile(root, file, limits.maxFileBytes);
-};
+    return readWorktreeFile(root, file, limits.maxFileBytes);
+  };
 
 const prepareCollection = (input) => {
   requireValue(Object(input) === input, "Expected collection request");
   const root = fs.realpathSync(text(input.root, "repository root"));
 
-  const git = collectionGit(root, () => gitSubprocessEnv({
-    GIT_NO_LAZY_FETCH: "1",
-    GIT_OPTIONAL_LOCKS: "0",
-    GIT_TERMINAL_PROMPT: "0",
-  }));
+  const git = collectionGit(root, () =>
+    gitSubprocessEnv({
+      GIT_NO_LAZY_FETCH: "1",
+      GIT_OPTIONAL_LOCKS: "0",
+      GIT_TERMINAL_PROMPT: "0",
+    }),
+  );
 
   requireValue(
     fs.realpathSync(git(["rev-parse", "--show-toplevel"]).trim()) === root,
@@ -110,14 +118,18 @@ const prepareCollection = (input) => {
 export const collect = function collect(input) {
   const { root, git, base, target, head, scopes, limits, contracts } = prepareCollection(input);
 
-  const { paths, baseModes, targetModes } = enumerateCollectionPaths(
-    git, base, target, (file) => inScope(file, scopes),
+  const { paths, baseModes, targetModes } = enumerateCollectionPaths(git, base, target, (file) =>
+    inScope(file, scopes),
   );
 
   const read = collectionReader({ root, git, base, target, baseModes, targetModes, limits });
 
-  const { manifest, omissions, candidates, documents, totalBytes } =
-    collectDocuments(paths, read, limits, { hash, digest, sensitive });
+  const { manifest, omissions, candidates, documents, totalBytes } = collectDocuments(
+    paths,
+    read,
+    limits,
+    { hash, digest, sensitive },
+  );
 
   validateCollectedEvidence(contracts, documents);
 

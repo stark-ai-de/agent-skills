@@ -122,16 +122,28 @@ const checkStorageRoot = async ({ temp, curator, script, scriptRelative, fail })
   if (JSON.stringify(snapshotTree(attackerStorageRoot)) !== JSON.stringify(attackerRootBefore)) {
     fail(`${scriptRelative}: backup-root race redirected bytes into the attacker root`);
   }
+
+  if (snapshotTree(displacedStorageRoot).length !== 0) {
+    fail(
+      `${scriptRelative}: backup-root rejection must not create even an empty temporary directory`,
+    );
+  }
 };
 
-const checkStorageParent = async ({ temp, curator, script, scriptRelative, fail }) => {
-  const storageParentRaceFixture = makeFixture(temp, curator, "storage-parent-race");
-  storageParentRaceFixture.backupRoot = path.join(
+const createStorageParentFixture = (temp, curator) => {
+  const fixture = makeFixture(temp, curator, "storage-parent-race");
+  fixture.backupRoot = path.join(
     temp,
     "storage-parent-race-custody",
     curator.runtime,
     "safe-backups",
   );
+
+  return fixture;
+};
+
+const checkStorageParent = async ({ temp, curator, script, scriptRelative, fail }) => {
+  const storageParentRaceFixture = createStorageParentFixture(temp, curator);
 
   const storageParentRaceSource = writeFixture(
     path.join(storageParentRaceFixture.repo, "selected.md"),
@@ -151,7 +163,11 @@ const checkStorageParent = async ({ temp, curator, script, scriptRelative, fail 
     {
       mutate: () => {
         fs.renameSync(path.dirname(storageParentRaceFixture.backupRoot), displacedStorageParent);
-        fs.symlinkSync(attackerStorageParent, path.dirname(storageParentRaceFixture.backupRoot), "dir");
+        fs.symlinkSync(
+          attackerStorageParent,
+          path.dirname(storageParentRaceFixture.backupRoot),
+          "dir",
+        );
       },
     },
   );

@@ -1,6 +1,9 @@
 import { splitNote } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/managed-provenance.mjs";
 import assert from "node:assert/strict";
-import { hash, identity } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/content-identity.mjs";
+import {
+  hash,
+  identity,
+} from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/content-identity.mjs";
 import * as fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -117,7 +120,14 @@ export const createFixtureData = async function createFixtureData(root, server, 
   return addFixtureMethods(f);
 };
 
-export const writeGreppyFixtureConfig = async ({ configFile, policyFile, componentsFile, stateRoot, runner, knowledgeRoot }) => {
+export const writeGreppyFixtureConfig = async ({
+  configFile,
+  policyFile,
+  componentsFile,
+  stateRoot,
+  runner,
+  knowledgeRoot,
+}) => {
   await writeJson(configFile, {
     knowledgeRoot,
     codePolicy: policyFile,
@@ -156,10 +166,7 @@ export const assertDependentWritesBlocked = async ({ applyPlan, writes, before, 
     [result.status, result.results[identity("dossier", "policy", "topic")].status],
     ["pending", "needs_agent"],
   );
-  assert.equal(
-    result.results[identity("session", "policy", "referencing")].status,
-    "needs_agent",
-  );
+  assert.equal(result.results[identity("session", "policy", "referencing")].status, "needs_agent");
   assert.equal(result.results[identity("session", "policy", "independent")].status, "verified");
   const mutations = writes.slice(before);
   assert.equal(

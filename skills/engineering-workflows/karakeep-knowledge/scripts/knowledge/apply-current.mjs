@@ -4,11 +4,7 @@ import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
 import { verifyCodeRecord } from "./code-records.mjs";
 import { recordAttempt } from "./apply-receipt.mjs";
 import { verifyDependencies } from "./apply-dependencies.mjs";
-import {
-  pendingRecovery,
-  recoveryMatches,
-  validateRemoteState,
-} from "./apply-recovery.mjs";
+import { pendingRecovery, recoveryMatches, validateRemoteState } from "./apply-recovery.mjs";
 
 const sourceReadFailure = function sourceReadFailure(item, operation, { record, error }, context) {
   if (item.kind !== "source") {
@@ -74,7 +70,11 @@ const recoverCurrentItem = async (item, record, current, { data, resuming, recei
   return { current, blocked: false };
 };
 
-const dependenciesFor = (item, op, { codeDeadline, policy: p, data, inspection, store, api, freshSources }) => {
+const dependenciesFor = (
+  item,
+  op,
+  { codeDeadline, policy: p, data, inspection, store, api, freshSources },
+) => {
   const checkDeadline = () =>
     requireThat(
       Date.now() < codeDeadline,
@@ -90,7 +90,12 @@ const dependenciesFor = (item, op, { codeDeadline, policy: p, data, inspection, 
   };
 };
 
-const verifyBeforeRead = async (item, record, { receipt, store, policy: p, data }, checkDependencies) => {
+const verifyBeforeRead = async (
+  item,
+  record,
+  { receipt, store, policy: p, data },
+  checkDependencies,
+) => {
   try {
     await checkDependencies();
   } catch (error) {
@@ -113,13 +118,7 @@ const verifyBeforeRead = async (item, record, { receipt, store, policy: p, data 
 };
 
 export const applyItem = async function applyItem(item, context) {
-  const {
-    data,
-    store,
-    api,
-    policy: p,
-    receipt,
-  } = context;
+  const { data, store, api, policy: p, receipt } = context;
 
   const op = data.operations.find((x) => x.key === item.key);
   requireThat(op, "plan", "Missing planned operation.");

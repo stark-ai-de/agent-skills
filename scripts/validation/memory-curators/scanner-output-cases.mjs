@@ -1,3 +1,4 @@
+import { memoryCuratorNode } from "./fixture-runtime.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -13,7 +14,7 @@ const checkScannerOutput = function checkScannerOutput(root, temp, testCase) {
 
   const [json, text] = [["--json"], []].map((flags) =>
     spawnSync(
-      process.execPath,
+      memoryCuratorNode,
       [path.join(root, testCase.script), ...testCase.args, "--max-findings", "5000", ...flags],
       { encoding: "utf-8", maxBuffer: 2 * 1024 * 1024 },
     ),
@@ -35,7 +36,7 @@ const checkMalformedClaudeSettings = (root, temp, claude) => {
   fs.writeFileSync(settings, JSON.stringify({ autoMemoryDirectory: { toString: "invalid" } }));
 
   const malformed = spawnSync(
-    process.execPath,
+    memoryCuratorNode,
     [path.join(root, claude.script), ...claude.args, "--json", "--max-findings", "1"],
     { encoding: "utf-8" },
   );
@@ -87,7 +88,11 @@ export const verifyScannerOutput = function verifyScannerOutput(root) {
       checkScannerOutput(root, temp, testCase);
     }
 
-    checkMalformedClaudeSettings(root, temp, cases.find((testCase) => testCase.name === "Claude"));
+    checkMalformedClaudeSettings(
+      root,
+      temp,
+      cases.find((testCase) => testCase.name === "Claude"),
+    );
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
@@ -102,7 +107,7 @@ export const verifyClaudeCandidateScan = function verifyClaudeCandidateScan({
   fail,
 }) {
   const scan = spawnSync(
-    process.execPath,
+    memoryCuratorNode,
     [
       path.join(root, curator.dir, "scripts", "scan-claude-memory-risks.mjs"),
       "--repo",

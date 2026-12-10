@@ -53,6 +53,13 @@ export const productRootCommands = new Map([
 
 export const nodeAutomationOwners = new Map([
   [
+    ".github/workflows/memory-curator-portability.yml",
+    {
+      surface: "ci:memory-curator-portability:node",
+      requiredText: "node scripts/validation/memory-curators/validate.mjs",
+    },
+  ],
+  [
     ".github/workflows/focus-validation.yml",
     {
       surface: "ci:focus:node",
@@ -93,7 +100,7 @@ export const nodeAutomationOwners = new Map([
 export const internalNodeOwners = new Map([
   ["scripts/quality/oxlint.mjs", "internal:shared-quality:node-cli"],
   ["scripts/quality/changed.mjs", "internal:shared-quality:node-cli"],
-  ["scripts/quality/contract.test.mjs", "internal:shared-quality:node-cli"],
+  ["scripts/quality/policy-fixture.mjs", "internal:shared-quality:node-cli"],
   ["scripts/quality/usability-fixture.mjs", "internal:shared-quality:node-cli"],
   ["scripts/quality/adoption-fixture.mjs", "internal:shared-quality:node-cli"],
   [
@@ -113,7 +120,22 @@ export const internalNodeOwners = new Map([
 ]);
 
 export const internalPythonOwners = new Map([
-  ["scripts/validation/skillopt-setup/readiness-command.mjs", "internal:skillopt-qualification:python"],
+  [
+    "scripts/validation/skillopt-setup/readiness-command.mjs",
+    "internal:skillopt-qualification:python",
+  ],
+  [
+    "scripts/validation/skillopt-setup/analysis-isolation-fixtures.mjs",
+    "internal:skillopt-qualification:python",
+  ],
+  [
+    "scripts/validation/skillopt-setup/visual-isolation-fixtures.mjs",
+    "internal:skillopt-qualification:python",
+  ],
+  [
+    "scripts/validation/skillopt-setup/workspace-seeding-fixtures.mjs",
+    "internal:skillopt-qualification:python",
+  ],
   ["scripts/validation/lib/visual-svg-inspection-result.mjs", "internal:visual-validators:python"],
   ["scripts/validation/lib/visual-drawio-validation.mjs", "internal:visual-validators:python"],
   [

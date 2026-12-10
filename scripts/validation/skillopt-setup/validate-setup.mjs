@@ -3,9 +3,17 @@ import { validateRolloutWorkspaceSeedingContract } from "./workspace-seeding-fix
 import { validateCodexJudgeAndReflectorIsolation } from "./analysis-isolation-fixtures.mjs";
 import { fail } from "node:assert/strict";
 import { validateVisualRolloutReadIsolation } from "./visual-isolation-fixtures.mjs";
-import { timeoutCodexScript, timeoutRolloutScript, validateTimeoutOutcome } from "./rollout-timeout-assertions.mjs";
+import {
+  timeoutCodexScript,
+  timeoutRolloutScript,
+  validateTimeoutOutcome,
+} from "./rollout-timeout-assertions.mjs";
 import { validateProviderTargetRollout } from "./provider-rollout-assertions.mjs";
-import { assertNotIncludes, validateNoPrivatePayload, walk } from "./private-payload-validation.mjs";
+import {
+  assertNotIncludes,
+  validateNoPrivatePayload,
+  walk,
+} from "./private-payload-validation.mjs";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import fs from "node:fs";
@@ -104,10 +112,7 @@ const validateRolloutTimeoutPromptRedaction = function validateRolloutTimeoutPro
       path.join(codexPackage, "package.json"),
       `${JSON.stringify({ name: "@openai/codex" })}\n`,
     );
-    writeFile(
-      fakeCodex,
-      timeoutCodexScript({ taskMarker, skillMarker, resourceMarker }),
-    );
+    writeFile(fakeCodex, timeoutCodexScript({ taskMarker, skillMarker, resourceMarker }));
     fs.chmodSync(fakeCodex, 0o755);
 
     const python = timeoutRolloutScript({ taskMarker, skillMarker, resourceMarker });

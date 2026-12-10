@@ -1,6 +1,8 @@
 const availableVersion = (version) => version || "available";
 const commandLabel = (candidate) => candidate?.command || "not found";
-const agentBrowserLabel = ({ available, version }) => available ? availableVersion(version) : "unavailable";
+
+const agentBrowserLabel = ({ available, version }) =>
+  available ? availableVersion(version) : "unavailable";
 
 const nodeLabel = (node) => {
   if (node.supported) {

@@ -52,8 +52,8 @@ const recoveryArguments = (argv) => {
     originSha !== candidateSha,
     [releaseVersion, pluginVersion].every((version) => /^\d+\.\d+\.\d+$/u.test(version)),
     Boolean(archiveProfile),
-    directories.every((directory) =>
-      directory && fs.existsSync(directory) && fs.statSync(directory).isDirectory()
+    directories.every(
+      (directory) => directory && fs.existsSync(directory) && fs.statSync(directory).isDirectory(),
     ),
   ];
 
@@ -63,12 +63,26 @@ const recoveryArguments = (argv) => {
     );
   }
 
-  return { originDirectory, candidateDirectory, originSha, candidateSha, releaseVersion, pluginVersion, archiveProfile };
+  return {
+    originDirectory,
+    candidateDirectory,
+    originSha,
+    candidateSha,
+    releaseVersion,
+    pluginVersion,
+    archiveProfile,
+  };
 };
 
 export const runCli = function runCli(argv = process.argv.slice(2)) {
   const {
-    originDirectory, candidateDirectory, originSha, candidateSha, releaseVersion, pluginVersion, archiveProfile,
+    originDirectory,
+    candidateDirectory,
+    originSha,
+    candidateSha,
+    releaseVersion,
+    pluginVersion,
+    archiveProfile,
   } = recoveryArguments(argv);
 
   const expected = (sourceRevision) => ({

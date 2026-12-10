@@ -33,9 +33,7 @@ const checkEnvironmentProtection = (environment, errors) => {
 const checkDeploymentPolicy = (environment, errors) => {
   const branchPolicy = environment?.deployment_branch_policy;
 
-  if (
-    branchPolicy?.protected_branches !== false || branchPolicy?.custom_branch_policies !== true
-  ) {
+  if (branchPolicy?.protected_branches !== false || branchPolicy?.custom_branch_policies !== true) {
     errors.push(
       "environment must use custom branch policies and disable all-protected-branches mode",
     );

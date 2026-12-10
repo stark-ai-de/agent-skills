@@ -1,3 +1,4 @@
+import { runStandaloneCliContract } from "./standalone-cli-cases.mjs";
 import { checkBackupPathRaces } from "./backup-path-race-fixtures.mjs";
 import { createManifestValidator } from "./backup-manifest-fixtures.mjs";
 import { runMemoryScannerContract } from "./scan-contract.mjs";
@@ -2097,8 +2098,9 @@ for (const curator of curators) {
   if (curator.runtime === "claude") {
     runClaudeCandidateContract(curator, { root, fail, read, snapshotTree });
   }
-
 }
+
+runStandaloneCliContract(root);
 
 await Array.fromAsync(curators, runBackupContract);
 

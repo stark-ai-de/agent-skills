@@ -3,8 +3,17 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fail } from "node:assert/strict";
 import { validateGatewayInvocation } from "./analysis-isolation-assertions.mjs";
-import { requestJson, startAbortProbe, validateGatewayOverrides, validateGatewayRequestLimits } from "./gateway-fixture-http.mjs";
-import { assertFixtureProcessExited, waitForFile, waitForProcessExit } from "./gateway-fixture-wait.mjs";
+import {
+  requestJson,
+  startAbortProbe,
+  validateGatewayOverrides,
+  validateGatewayRequestLimits,
+} from "./gateway-fixture-http.mjs";
+import {
+  assertFixtureProcessExited,
+  waitForFile,
+  waitForProcessExit,
+} from "./gateway-fixture-wait.mjs";
 
 const checkHealthAndModels = async (port, authHeaders) => {
   const healthAlias = await requestJson(port, "GET", "/v1/healthz");
@@ -18,9 +27,7 @@ const checkHealthAndModels = async (port, authHeaders) => {
   const unauthenticatedModels = await requestJson(port, "GET", "/v1/models");
 
   if (unauthenticatedModels.status !== 401) {
-    fail(
-      `gateway smoke unauthenticated models expected 401, got ${unauthenticatedModels.status}`,
-    );
+    fail(`gateway smoke unauthenticated models expected 401, got ${unauthenticatedModels.status}`);
   }
 
   const models = await requestJson(port, "GET", "/v1/models", {
@@ -48,9 +55,7 @@ const checkChat = async (port, authHeaders, workspace) => {
     fail(`gateway smoke chat failed: ${chat.status} ${JSON.stringify(chat.body)}`);
   }
 
-  const invocation = JSON.parse(
-    fs.readFileSync(path.join(workspace, "invocation.json"), "utf-8"),
-  );
+  const invocation = JSON.parse(fs.readFileSync(path.join(workspace, "invocation.json"), "utf-8"));
 
   validateGatewayInvocation(invocation, fail);
 
@@ -100,7 +105,11 @@ const checkSuccessCleanup = async (port, authHeaders, workspace) => {
   }
 
   const successChildPidFile = path.join(workspace, "success-child.pid");
-  await assertFixtureProcessExited(successChildPidFile, "gateway successful request left descendant process", fail);
+  await assertFixtureProcessExited(
+    successChildPidFile,
+    "gateway successful request left descendant process",
+    fail,
+  );
 
   await validateGatewayRequestLimits(port, authHeaders, fail);
 };
@@ -122,7 +131,11 @@ const checkCancellation = async (port, authHeaders, workspace) => {
   }
 
   const timeoutChildPidFile = path.join(workspace, "timeout-child.pid");
-  await assertFixtureProcessExited(timeoutChildPidFile, "gateway timeout left descendant process", fail);
+  await assertFixtureProcessExited(
+    timeoutChildPidFile,
+    "gateway timeout left descendant process",
+    fail,
+  );
 
   const abortRequest = startAbortProbe(port, authHeaders);
   const abortChildPidFile = path.join(workspace, "abort-child.pid");

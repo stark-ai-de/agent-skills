@@ -1,3 +1,4 @@
+import { parseArgs, fail } from "./scan-cli-options.mjs";
 import { classifySurface, relativeToRepo } from "./inventory-file-metadata.mjs";
 import {
   collectAgentsFiles,
@@ -8,7 +9,7 @@ import {
 } from "./context-discovery.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { usage, summarize, printJson, categoriesFor } from "./scan-reporting.mjs";
+import { summarize, printJson, categoriesFor } from "./scan-reporting.mjs";
 
 // Match ASCII case and measure spans in UTF-16 code units, as in the original scanner.
 const redactSpan = (line, pattern) => {
@@ -28,23 +29,38 @@ const redactSpan = (line, pattern) => {
   return result;
 };
 
+// Explicit ASCII case pairs keep Unicode matching compatible with standalone Node 20.
 const redact = function redact(line) {
   const assignments = line
-    .replaceAll(/(?<prefix>[hH][tT][tT][pP][sS]?:\/\/)[^/\s:@]+:[^/\s@]+@/gu, "$<prefix>[REDACTED]@")
     .replaceAll(
-      /\b(?<key>(?i:api[_-]?(?-i:[kK])ey|acce(?-i:[sS])(?-i:[sS])[_-]?to(?-i:[kK])en|refre(?-i:[sS])h[_-]?to(?-i:[kK])en|client[_-]?(?-i:[sS])ecret|(?-i:[sS])ecret|to(?-i:[kK])en|pa(?-i:[sS])(?-i:[sS])word|pa(?-i:[sS])(?-i:[sS])wd|credential))\b(?<separator>\s*[:=]\s*)(?<openingQuote>["']?)[^"',\s]+(?<closingQuote>["']?)/gu,
-      "$<key>$<separator>$<openingQuote>[REDACTED]$<closingQuote>",
+      /(?<prefix>[hH][tT][tT][pP][sS]?:\/\/)[^/\s:@]+:[^/\s@]+@/gu,
+      "$<prefix>[REDACTED]@",
     )
-;
+    .replaceAll(
+      /\b(?<key>[aA][pP][iI][_-]?[kK][eE][yY]|[aA][cC][cC][eE][sS][sS][_-]?[tT][oO][kK][eE][nN]|[rR][eE][fF][rR][eE][sS][hH][_-]?[tT][oO][kK][eE][nN]|[cC][lL][iI][eE][nN][tT][_-]?[sS][eE][cC][rR][eE][tT]|[sS][eE][cC][rR][eE][tT]|[tT][oO][kK][eE][nN]|[pP][aA][sS][sS][wW][oO][rR][dD]|[pP][aA][sS][sS][wW][dD]|[cC][rR][eE][dD][eE][nN][tT][iI][aA][lL])\b(?<separator>\s*[:=]\s*)(?<openingQuote>["']?)[^"',\s]+(?<closingQuote>["']?)/gu,
+      "$<key>$<separator>$<openingQuote>[REDACTED]$<closingQuote>",
+    );
 
-  const prose = redactSpan(assignments, /(?<prefix>\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b[^`'":=]{0,80}\b(?:is|was)\s+)(?<openingQuote>[`'"]?)[^`'"\s.,;]+(?<closingQuote>[`'"]?)/gu);
+  const prose = redactSpan(
+    assignments,
+    /(?<prefix>\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b[^`'":=]{0,80}\b(?:is|was)\s+)(?<openingQuote>[`'"]?)[^`'"\s.,;]+(?<closingQuote>[`'"]?)/gu,
+  );
 
-  return redactSpan(prose, /(?<prefix>\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential|private key)\b[^`'"]{0,60}[`'"])[^`'"]+(?<closingQuote>[`'"])/gu)
-    .replaceAll(/(?i:-----BEGIN [^-]*PRIVATE )[Kk](?i:EY-----)/gu, "[REDACTED_PRIVATE_KEY_BEGIN]")
-    .replaceAll(/(?i:-----END [^-]*PRIVATE )[Kk](?i:EY-----)/gu, "[REDACTED_PRIVATE_KEY_END]")
+  return redactSpan(
+    prose,
+    /(?<prefix>\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential|private key)\b[^`'"]{0,60}[`'"])[^`'"]+(?<closingQuote>[`'"])/gu,
+  )
+    .replaceAll(
+      /-----[bB][eE][gG][iI][nN] [^-]*[pP][rR][iI][vV][aA][tT][eE] [kK][eE][yY]-----/gu,
+      "[REDACTED_PRIVATE_KEY_BEGIN]",
+    )
+    .replaceAll(
+      /-----[eE][nN][dD] [^-]*[pP][rR][iI][vV][aA][tT][eE] [kK][eE][yY]-----/gu,
+      "[REDACTED_PRIVATE_KEY_END]",
+    )
     .replaceAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/gu, "[REDACTED_EMAIL]")
-    .replaceAll(/(?<prefix>\/(?i:home)\/)[^\s`'"]+/gu, "$<prefix>[REDACTED_PATH]")
-    .replaceAll(/(?<prefix>\/(?i:User)[Ss]\/)[^\s`'"]+/gu, "$<prefix>[REDACTED_PATH]");
+    .replaceAll(/(?<prefix>\/[hH][oO][mM][eE]\/)[^\s`'"]+/gu, "$<prefix>[REDACTED_PATH]")
+    .replaceAll(/(?<prefix>\/[uU][sS][eE][rR][sS]\/)[^\s`'"]+/gu, "$<prefix>[REDACTED_PATH]");
 };
 
 const trimLine = function trimLine(line) {
@@ -55,67 +71,6 @@ const trimLine = function trimLine(line) {
   }
 
   return `${normalized.slice(0, 360)} ... [truncated]`;
-};
-
-const fail = function fail(message) {
-  console.error(`Error: ${message}`);
-  process.exit(2);
-};
-
-const DEFAULT_MAX_FINDINGS = 100;
-
-const parseArgs = function parseArgs() {
-  const options = {
-    repo: process.cwd(),
-    memoryBanks: [],
-    format: "text",
-    maxFindings: DEFAULT_MAX_FINDINGS,
-    includeAgents: true,
-  };
-
-  const parseCount = (value) => {
-    const count = Number(/^[+-]?[0-9]+/u.exec(value.trimStart())?.[0]);
-
-    if (!Number.isSafeInteger(count) || count < 1) {
-      fail("--max-findings requires a positive integer.");
-    }
-
-    options.maxFindings = count;
-  };
-
-  const handlers = new Map([
-    ["--repo", ["a path", (value) => { options.repo = value; }]],
-    ["--memory-bank", ["a path", (value) => options.memoryBanks.push(value)]],
-    ["--json", [null, () => { options.format = "json"; }]],
-    ["--exclude-agents", [null, () => { options.includeAgents = false; }]],
-    ["--max-findings", ["a positive integer", parseCount]],
-  ]);
-
-  const args = process.argv.slice(2).values();
-
-  for (const arg of args) {
-    if (["-h", "--help"].includes(arg)) {
-      usage();
-      process.exit(0);
-    }
-
-    const handler = handlers.get(arg);
-
-    if (!handler) {
-      fail(`unknown argument: ${arg}`);
-    }
-
-    const [expected, apply] = handler;
-    const value = expected && args.next().value;
-
-    if (expected && !value) {
-      fail(`${arg} requires ${expected}.`);
-    }
-
-    apply(value);
-  }
-
-  return { ...options, repo: path.resolve(options.repo) };
 };
 
 const addFileLevelFindings = function addFileLevelFindings(findings, repo, file, surface) {

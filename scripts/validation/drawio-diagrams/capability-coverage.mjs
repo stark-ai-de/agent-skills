@@ -94,7 +94,10 @@ export const validateReviewWorkflowContract = function validateReviewWorkflowCon
   return errors;
 };
 
-export const validateToolsetCapabilityContract = function validateToolsetCapabilityContract(root, skillPath) {
+export const validateToolsetCapabilityContract = function validateToolsetCapabilityContract(
+  root,
+  skillPath,
+) {
   const text = fs.readFileSync(skillPath, "utf-8");
 
   const probePath = path.join(

@@ -25,10 +25,7 @@ export const checkCredentialFiles = (check, temporary, cli) => {
     fs.writeFileSync(keyPath, "synthetic-fixture-credential\n");
     const link = path.join(temporary, "link");
     fs.symlinkSync(keyPath, link);
-    assert.equal(
-      credential({ TYPESAFE_API_KEY_FILE: link }).reason,
-      "credential-file-unreadable",
-    );
+    assert.equal(credential({ TYPESAFE_API_KEY_FILE: link }).reason, "credential-file-unreadable");
   });
   check(
     "installed-style CLI doctor succeeds offline without exposing credential or location",

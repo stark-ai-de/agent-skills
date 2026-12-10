@@ -84,48 +84,45 @@ const checkLongRetry = (check, packet) =>
   });
 
 const checkShortRetry = (check, packet, successfulTransport) =>
-  check(
-    "short HTTP-date retries use the actual delay and cancel the busy body",
-    async () => {
-      const { now } = Date;
-      const instant = Date.UTC(2026, 0, 1);
-      Date.now = () => instant;
-      let calls = 0;
-      let cancelled = false;
-      const delays = [];
+  check("short HTTP-date retries use the actual delay and cancel the busy body", async () => {
+    const { now } = Date;
+    const instant = Date.UTC(2026, 0, 1);
+    Date.now = () => instant;
+    let calls = 0;
+    let cancelled = false;
+    const delays = [];
 
-      try {
-        const result = await rank(packet, {
-          apiKey: "fixture-only",
-          sleep: async (ms) => delays.push(ms),
-          transport: async (...args) => {
-            calls += 1;
+    try {
+      const result = await rank(packet, {
+        apiKey: "fixture-only",
+        sleep: async (ms) => delays.push(ms),
+        transport: async (...args) => {
+          calls += 1;
 
-            return calls === 1
-              ? new Response(
-                  new ReadableStream({
-                    cancel() {
-                      cancelled = true;
-                    },
-                  }),
-                  {
-                    status: 529,
-                    headers: { "retry-after": new Date(instant + 3000).toUTCString() },
+          return calls === 1
+            ? new Response(
+                new ReadableStream({
+                  cancel() {
+                    cancelled = true;
                   },
-                )
-              : successfulTransport(...args);
-          },
-        });
+                }),
+                {
+                  status: 529,
+                  headers: { "retry-after": new Date(instant + 3000).toUTCString() },
+                },
+              )
+            : successfulTransport(...args);
+        },
+      });
 
-        assert.equal(cancelled, true);
-        assert.deepEqual(delays, [3000]);
-        assert.equal(result.status, "ranked");
-        assert.equal(result.usage.costComplete, false);
-      } finally {
-        Date.now = now;
-      }
-    },
-  );
+      assert.equal(cancelled, true);
+      assert.deepEqual(delays, [3000]);
+      assert.equal(result.status, "ranked");
+      assert.equal(result.usage.costComplete, false);
+    } finally {
+      Date.now = now;
+    }
+  });
 
 export const checkProviderBoundaries = async (check, packet, successfulTransport) => {
   await checkStreamLimit(check, packet);

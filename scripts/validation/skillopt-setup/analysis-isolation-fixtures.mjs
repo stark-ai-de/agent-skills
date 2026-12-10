@@ -45,8 +45,15 @@ const prepareAnalysisFixture = (tempDir, writeFile) => {
     .replaceAll('"__QUALITY_FAILUREMARKER__"', JSON.stringify(failureMarker));
 
   return {
-    fakeCodex, noReadCodex, partialEchoCodex, noReadChildPidFile,
-    expectationsFile, reportDir, promptMarker, failureMarker, python,
+    fakeCodex,
+    noReadCodex,
+    partialEchoCodex,
+    noReadChildPidFile,
+    expectationsFile,
+    reportDir,
+    promptMarker,
+    failureMarker,
+    python,
   };
 };
 
@@ -64,6 +71,38 @@ const assertAnalysisOutput = (smoke, markers) => {
   }
 };
 
+const runAnalysisFixture = (
+  { root, assetRoot, tempDir },
+  { python, fakeCodex, noReadCodex, expectationsFile, partialEchoCodex },
+) =>
+  spawnSync(
+    "python3",
+    [
+      "-c",
+      python,
+      path.join(assetRoot, "evaluator.py.template"),
+      path.join(assetRoot, "codex_cli_reflector.py.template"),
+      fakeCodex,
+      path.join(tempDir, "output"),
+      noReadCodex,
+      expectationsFile,
+      partialEchoCodex,
+    ],
+    {
+      cwd: root,
+      env: {
+        ...process.env,
+        SKILLOPT_SENTINEL_SECRET: "must-not-reach-analysis-child",
+        LC_ALL: "C",
+        LANG: "C",
+        PYTHONCOERCECLOCALE: "0",
+        PYTHONUTF8: "0",
+      },
+      encoding: "utf-8",
+      timeout: 30_000,
+    },
+  );
+
 export const validateCodexJudgeAndReflectorIsolation =
   async function validateCodexJudgeAndReflectorIsolation({ root, assetRoot, writeFile }) {
     if (!hasPython3()) {
@@ -75,37 +114,21 @@ export const validateCodexJudgeAndReflectorIsolation =
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "skillopt-codex-analysis-isolation-"));
 
     const {
-      fakeCodex, noReadCodex, partialEchoCodex, noReadChildPidFile,
-      expectationsFile, reportDir, promptMarker, failureMarker, python,
+      fakeCodex,
+      noReadCodex,
+      partialEchoCodex,
+      noReadChildPidFile,
+      expectationsFile,
+      reportDir,
+      promptMarker,
+      failureMarker,
+      python,
     } = prepareAnalysisFixture(tempDir, writeFile);
 
     try {
-      const smoke = spawnSync(
-        "python3",
-        [
-          "-c",
-          python,
-          path.join(assetRoot, "evaluator.py.template"),
-          path.join(assetRoot, "codex_cli_reflector.py.template"),
-          fakeCodex,
-          path.join(tempDir, "output"),
-          noReadCodex,
-          expectationsFile,
-          partialEchoCodex,
-        ],
-        {
-          cwd: root,
-          env: {
-            ...process.env,
-            SKILLOPT_SENTINEL_SECRET: "must-not-reach-analysis-child",
-            LC_ALL: "C",
-            LANG: "C",
-            PYTHONCOERCECLOCALE: "0",
-            PYTHONUTF8: "0",
-          },
-          encoding: "utf-8",
-          timeout: 30_000,
-        },
+      const smoke = runAnalysisFixture(
+        { root, assetRoot, tempDir },
+        { python, fakeCodex, noReadCodex, expectationsFile, partialEchoCodex },
       );
 
       assertAnalysisOutput(smoke, [promptMarker, failureMarker]);
@@ -117,7 +140,11 @@ export const validateCodexJudgeAndReflectorIsolation =
       await validateCodexAnalysisReport("judge", reportContext);
       await validateCodexAnalysisReport("reflector", reportContext);
 
-      await assertFixtureProcessExited(noReadChildPidFile, "large no-read stdin timeout left descendant process", fail);
+      await assertFixtureProcessExited(
+        noReadChildPidFile,
+        "large no-read stdin timeout left descendant process",
+        fail,
+      );
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }

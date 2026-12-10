@@ -1,3 +1,4 @@
+import { memoryCuratorNode } from "./fixture-runtime.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -10,7 +11,7 @@ export const verifyConfigInputCases = function verifyConfigInputCases(
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "memory-config-discovery-"));
 
   try {
-    const missing = spawnSync(process.execPath, [script, "--codex-home", temp, "--json"], {
+    const missing = spawnSync(memoryCuratorNode, [script, "--codex-home", temp, "--json"], {
       encoding: "utf-8",
     });
 
@@ -23,7 +24,7 @@ export const verifyConfigInputCases = function verifyConfigInputCases(
       '"features"."memories" = true\n["memories"]\n"use_memories" = false\n',
     );
 
-    const quoted = spawnSync(process.execPath, [script, "--codex-home", temp, "--json"], {
+    const quoted = spawnSync(memoryCuratorNode, [script, "--codex-home", temp, "--json"], {
       encoding: "utf-8",
     });
 
@@ -40,7 +41,7 @@ export const verifyConfigInputCases = function verifyConfigInputCases(
     fs.unlinkSync(path.join(temp, "config.toml"));
     fs.mkdirSync(path.join(temp, "config.toml"));
 
-    const unreadable = spawnSync(process.execPath, [script, "--codex-home", temp, "--json"], {
+    const unreadable = spawnSync(memoryCuratorNode, [script, "--codex-home", temp, "--json"], {
       encoding: "utf-8",
     });
 
@@ -142,7 +143,7 @@ export const runConfigDiscoveryContract = function runConfigDiscoveryContract(cu
   const before = snapshotTree(fixture);
   const source = fs.readFileSync(path.join(fixture, "config.toml"), "utf-8");
 
-  const result = spawnSync(process.execPath, [script, "--codex-home", fixture, "--json"], {
+  const result = spawnSync(memoryCuratorNode, [script, "--codex-home", fixture, "--json"], {
     encoding: "utf-8",
   });
 

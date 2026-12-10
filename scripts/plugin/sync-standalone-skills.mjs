@@ -41,7 +41,7 @@ const digest = function digest(filePath) {
 const checkArchive = (root, expectedPath, generated, drift) => {
   const expectedStat = fs.existsSync(expectedPath) ? fs.lstatSync(expectedPath) : null;
 
-  if ((!expectedStat?.isFile() || expectedStat.isSymbolicLink())) {
+  if (!expectedStat?.isFile() || expectedStat.isSymbolicLink()) {
     drift.push(`missing ${path.relative(root, expectedPath)}`);
   } else if (digest(expectedPath) !== generated.sha256) {
     drift.push(`changed ${path.relative(root, expectedPath)}`);

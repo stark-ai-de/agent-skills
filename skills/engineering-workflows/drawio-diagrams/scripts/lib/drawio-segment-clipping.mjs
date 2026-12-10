@@ -136,9 +136,7 @@ export const checkEdge = (cell, { cells, byId, reference }, { errors, warnings }
   const { invalidPorts, incomplete, crossing } = inspectEdge(cell, cells, byId);
 
   for (const [role, portId] of invalidPorts) {
-    errors.push(
-      `ERROR [${reference}] ${role}=${JSON.stringify(portId)} must reference a vertex`,
-    );
+    errors.push(`ERROR [${reference}] ${role}=${JSON.stringify(portId)} must reference a vertex`);
   }
 
   if (incomplete) {

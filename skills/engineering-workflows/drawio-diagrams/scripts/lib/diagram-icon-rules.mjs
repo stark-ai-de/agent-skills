@@ -106,7 +106,11 @@ export const isDecorativeEdge = function isDecorativeEdge(cell) {
   );
 };
 
-export const checkVertexIcons = (cell, { cells, reference, isValidEmbeddedImage }, { errors, warnings }) => {
+export const checkVertexIcons = (
+  cell,
+  { cells, reference, isValidEmbeddedImage },
+  { errors, warnings },
+) => {
   if (isImageCell(cell)) {
     if (SPLIT_SVG_DATA_URI_RE.test(cell.attrs.style || "")) {
       warnings.push(
@@ -125,10 +129,7 @@ export const checkVertexIcons = (cell, { cells, reference, isValidEmbeddedImage 
     }
   }
 
-  if (
-    cell.style.dataRole === "component" &&
-    !hasComponentIcon(cell, cells, isValidEmbeddedImage)
-  ) {
+  if (cell.style.dataRole === "component" && !hasComponentIcon(cell, cells, isValidEmbeddedImage)) {
     warnings.push(
       `WARN  [${reference}] component has no icon/logo; use an icon-like native/service shape or add a dataRole=icon child`,
     );

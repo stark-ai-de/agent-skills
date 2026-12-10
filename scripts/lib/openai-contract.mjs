@@ -6,12 +6,19 @@ import { load as parseYaml } from "js-yaml";
 import { loadValidatedBundle } from "./bundle-contract.mjs";
 import { loadActiveSnapshotFacts } from "./contract-snapshots.mjs";
 import { validateMcpSubmission } from "./openai-listing-submission.mjs";
-import { checkListingAssets, checkListingPromptsAndCapabilities, checkListingTextLengths } from "./openai-listing-presentation.mjs";
+import {
+  checkListingAssets,
+  checkListingPromptsAndCapabilities,
+  checkListingTextLengths,
+} from "./openai-listing-presentation.mjs";
 import { readOpenAiListing } from "./openai-listing.mjs";
 import { checkListingSkills } from "./openai-listing-skills.mjs";
-import { checkListingIdentity, checkListingPrivacy, checkPublisher } from "./openai-listing-validation.mjs";
+import {
+  checkListingIdentity,
+  checkListingPrivacy,
+  checkPublisher,
+} from "./openai-listing-validation.mjs";
 import { checkYamlSections } from "./openai-listing-yaml.mjs";
-
 
 const isMapping = function isMapping(value) {
   return Object(value) === value && !Array.isArray(value);
@@ -48,7 +55,11 @@ const contrastRatio = function contrastRatio(first, second) {
   return (lighter + 0.05) / (darker + 0.05);
 };
 
-export const validateOpenAiYaml = function validateOpenAiYaml(root, entry, { requireProducts = true } = {}) {
+export const validateOpenAiYaml = function validateOpenAiYaml(
+  root,
+  entry,
+  { requireProducts = true } = {},
+) {
   const errors = [];
   const metadataPath = path.join(root, entry.source, "agents", "openai.yaml");
   let metadata;
@@ -69,7 +80,10 @@ export const validateOpenAiYaml = function validateOpenAiYaml(root, entry, { req
     }
   }
 
-  checkYamlSections(metadata, `${entry.source}/agents/openai.yaml`, errors, { isMapping, requireProducts });
+  checkYamlSections(metadata, `${entry.source}/agents/openai.yaml`, errors, {
+    isMapping,
+    requireProducts,
+  });
 
   if (JSON.stringify(metadata).includes("Narrow trigger")) {
     errors.push(`${entry.source}/agents/openai.yaml contains unsupported Narrow trigger policy`);
@@ -86,7 +100,6 @@ const checkListingCategory = (root, category, errors) => {
   } catch (error) {
     errors.push(error.message);
   }
-
 };
 
 export const validateOpenAiListing = function validateOpenAiListing(root) {

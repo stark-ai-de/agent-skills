@@ -1,12 +1,7 @@
-
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createApplication } from "../src/http.mjs";
-
-
-
 
 import { fixture } from "./helpers/integration.mjs";
 import {
@@ -276,7 +271,10 @@ test("allowed browser origins can preflight and call modern MCP with required me
       .toLowerCase()
       .split(/,\s*/u);
 
-    assert.deepEqual(requestedHeaders.filter((header) => !allowedHeaders.includes(header)), []);
+    assert.deepEqual(
+      requestedHeaders.filter((header) => !allowedHeaders.includes(header)),
+      [],
+    );
   });
 
   const session = await connect(app, "synthetic-advertiser-key-a", false);

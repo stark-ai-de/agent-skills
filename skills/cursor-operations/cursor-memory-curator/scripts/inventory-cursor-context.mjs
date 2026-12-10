@@ -41,7 +41,12 @@ const parseArgs = function parseArgs() {
   const args = process.argv.slice(2).values();
 
   const acceptPath = new Map([
-    ["--repo", (value) => { repo = value; }],
+    [
+      "--repo",
+      (value) => {
+        repo = value;
+      },
+    ],
     ["--memory-bank", (value) => memoryBanks.push(value)],
   ]);
 
@@ -124,18 +129,15 @@ for (const memoryBank of memoryBanks) {
   candidateFiles.push(...collectMemoryBankFiles(memoryBank));
 }
 
-const records = [...new Set(candidateFiles)]
-  .toSorted()
-  .values()
-  .map((file) =>
-    recordFor(
-      repo,
-      file,
-      memoryBanks.some((item) => file.startsWith(path.resolve(item))) ? "memory-bank" : "repo",
-    ),
-  )
-  .filter(Boolean)
-  .toArray();
+const records = [...new Set(candidateFiles)].toSorted().flatMap((file) => {
+  const record = recordFor(
+    repo,
+    file,
+    memoryBanks.some((item) => file.startsWith(path.resolve(item))) ? "memory-bank" : "repo",
+  );
+
+  return record ? [record] : [];
+});
 
 const payload = {
   repo,

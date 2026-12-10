@@ -89,12 +89,11 @@ const reviewSessionTransport = (text, relative, reviewedSource) => {
   // Permit only the reviewed POST call shape in this provider-owned module.
   // All other call patterns and endpoint strings are still scanned below.
   return sessionTransport && fixedTarget
-      ? reviewedSource.replaceAll(
-          /\bconnection\.request\(\s*(?<quote>['"])POST\k<quote>,\s*API_PATH,\s*body=body,\s*headers=\{/gu,
-          "reviewed_provider_call({",
-        )
-      : reviewedSource;
-
+    ? reviewedSource.replaceAll(
+        /\bconnection\.request\(\s*(?<quote>['"])POST\k<quote>,\s*API_PATH,\s*body=body,\s*headers=\{/gu,
+        "reviewed_provider_call({",
+      )
+    : reviewedSource;
 };
 
 const reviewReportNetworkSource = (text, relative, source, errors) => {

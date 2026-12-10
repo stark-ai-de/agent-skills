@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import path from "node:path";
-import { queue, report } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/review.mjs";
+import {
+  queue,
+  report,
+} from "../../../incubator/skills/engineering-workflows/change-impact/scripts/review.mjs";
 import { createFixture } from "./evaluate.mjs";
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -124,32 +127,29 @@ const checkCliFlags = (check, { evalCli }) =>
   });
 
 const checkOperationalCases = (check, { temporary }) =>
-  check(
-    "fresh operational fixtures retain exact source contracts and independent anchors",
-    () => {
-      const cases = loadOperationalCases();
-      const expected = loadOperationalExpected();
-      assert.equal(cases.cases.length, 3);
+  check("fresh operational fixtures retain exact source contracts and independent anchors", () => {
+    const cases = loadOperationalCases();
+    const expected = loadOperationalExpected();
+    assert.equal(cases.cases.length, 3);
 
-      for (const testCase of cases.cases) {
-        const fixture = createFixture(testCase, path.join(temporary, testCase.id));
-        assert.equal(fixture.packet.coverage.omissions.length, 0);
-        assert.ok(fixture.packet.candidates.length > 12);
-        const reference = expected.cases.find((entry) => entry.id === testCase.id);
-        assert.ok(reference);
+    for (const testCase of cases.cases) {
+      const fixture = createFixture(testCase, path.join(temporary, testCase.id));
+      assert.equal(fixture.packet.coverage.omissions.length, 0);
+      assert.ok(fixture.packet.candidates.length > 12);
+      const reference = expected.cases.find((entry) => entry.id === testCase.id);
+      assert.ok(reference);
 
-        for (const finding of reference.findings) {
-          assert.equal(testCase.beforeFiles[finding.path], testCase.afterFiles[finding.path]);
-          assert.ok(
-            fixture.packet.candidates.some(
-              (candidate) =>
-                candidate.path === finding.path && candidate.content.includes(finding.quote),
-            ),
-          );
-        }
+      for (const finding of reference.findings) {
+        assert.equal(testCase.beforeFiles[finding.path], testCase.afterFiles[finding.path]);
+        assert.ok(
+          fixture.packet.candidates.some(
+            (candidate) =>
+              candidate.path === finding.path && candidate.content.includes(finding.quote),
+          ),
+        );
       }
-    },
-  );
+    }
+  });
 
 const checkMissingCredential = (check, { packet, cli }) =>
   check("missing-credential CLI result remains valid incomplete provenance", () => {

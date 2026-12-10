@@ -1,3 +1,4 @@
+import { memoryCuratorNode } from "./fixture-runtime.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -115,7 +116,7 @@ const verifyRestrictedSettings = function verifyRestrictedSettings({
       enabledPlugins: { "agents-md@builtin": false },
     }),
   );
-  const restricted = JSON.parse(spawnSync(process.execPath, args, { encoding: "utf-8" }).stdout);
+  const restricted = JSON.parse(spawnSync(memoryCuratorNode, args, { encoding: "utf-8" }).stdout);
   const blocked = restricted.files.find((file) => file.path === path.join(home, "settings.json"));
 
   if (
@@ -169,7 +170,7 @@ export const runClaudeCandidateContract = function runClaudeCandidateContract(cu
       fixture;
 
     const before = snapshotTree(temp);
-    const result = spawnSync(process.execPath, args, { encoding: "utf-8" });
+    const result = spawnSync(memoryCuratorNode, args, { encoding: "utf-8" });
 
     if (!result.stdout.trim()) {
       throw new Error(

@@ -78,7 +78,12 @@ const checkDependencies = (value, label, isMapping, errors) => {
   }
 };
 
-export const checkYamlSections = (metadata, label, errors, { isMapping, requireProducts = true }) => {
+export const checkYamlSections = (
+  metadata,
+  label,
+  errors,
+  { isMapping, requireProducts = true },
+) => {
   checkInterface(metadata.interface, `${label} interface`, isMapping, errors);
   checkPolicy(metadata.policy, `${label} policy`, errors, { isMapping, requireProducts });
 

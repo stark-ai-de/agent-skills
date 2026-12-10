@@ -142,3 +142,16 @@ export const stop = async function stop(child) {
     await exited;
   }
 };
+
+export const matchesService = (body, expected) => {
+  if (!expected) {
+    return true;
+  }
+
+  try {
+    return JSON.parse(body).service === expected;
+  } catch {
+    // The owned route registry watcher may not have caught up.
+    return false;
+  }
+};

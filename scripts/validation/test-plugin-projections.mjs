@@ -1,3 +1,4 @@
+import "./canonical-json-contract-cases.mjs";
 import "./test-local-mcp-projections.mjs";
 
 import assert from "node:assert/strict";
