@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { svgPathEndpoint } from "./lib/embedded-svg-points.mjs";
+import { svgPathEndpoint, svgPathReader } from "./lib/embedded-svg-points.mjs";
 import { checkVertexIcons } from "./lib/diagram-icon-rules.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -30,9 +30,7 @@ const svgPathGeometry = function svgPathGeometry(value) {
     return [false, false, false];
   }
 
-  const numberPattern = /[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[Ee][-+]?\d+)?/uy;
-  const arcFlagPattern = /[01]/uy;
-  let index = 0;
+  const reader = svgPathReader(data);
   let command = null;
   let relative = false;
   let sawCommand = false;
@@ -80,139 +78,131 @@ const svgPathGeometry = function svgPathGeometry(value) {
     current = points.at(-1);
   };
 
-  const skipWhitespace = () => {
-    while (index < data.length && /\s/u.test(data[index])) {
-      index += 1;
+  const recordEndpoint = (endpoint, differs) => {
+    if (!endpoint) {
+      return;
     }
+
+    drewSegment ||= differs(endpoint);
+    drewZeroLengthSegment ||= !differs(endpoint);
+    recordFillPoint(endpoint);
+    current = endpoint;
   };
 
-  const consumeSeparator = (allowComma) => {
-    skipWhitespace();
+  const recordSegment = (numbers, groupCount) => {
+    const origin = [...current];
+    const relativeCoordinates = relative;
+    const point = (x, y) => (relativeCoordinates ? [origin[0] + x, origin[1] + y] : [x, y]);
+    const differs = (candidate) => candidate[0] !== origin[0] || candidate[1] !== origin[1];
+    const endpoint = svgPathEndpoint(command, numbers, origin, point);
 
-    if (data[index] === ",") {
-      if (!allowComma) {
-        return false;
-      }
+    if (command === "m" && groupCount === 0) {
+      current = endpoint;
+      subpathStart = [...current];
+      fillDirection = null;
 
-      index += 1;
-      skipWhitespace();
+      return;
+    }
+
+    if (["c", "s", "q"].includes(command)) {
+      recordCurve(command, numbers, point, differs);
+    }
+
+    if (command === "a" && numbers.slice(0, 2).every((radius) => radius > 0) && differs(endpoint)) {
+      fillable = true;
+    }
+
+    recordEndpoint(endpoint, differs);
+  };
+
+  const readSegments = (parameterCount) => {
+  let groupCount = 0;
+
+  while (true) {
+    const numbers = reader.consumeParameters(command, parameterCount, groupCount);
+
+    if (!numbers || (command === "a" && numbers.slice(0, 2).some((number) => number < 0))) {
+      return false;
+    }
+
+    recordSegment(numbers, groupCount);
+    groupCount += 1;
+
+    reader.skipWhitespace();
+
+    if (reader.done()) {
+      return true;
+    }
+
+    if (SVG_PATH_COMMAND.test(reader.peek())) {
+      return true;
+    }
+  }
+  };
+
+  const readCommand = () => {
+    const raw = reader.peek();
+
+    if (!SVG_PATH_COMMAND.test(raw)) {
+      return command !== null;
+    }
+
+    command = raw.toLowerCase();
+    relative = raw === command;
+
+    if (!sawCommand && command !== "m") {
+      return false;
+    }
+
+    sawCommand = true;
+    reader.advance();
+
+    if (command === "z") {
+      closeSubpath();
+      command = null;
     }
 
     return true;
   };
 
-  const consumeParameters = (parameterCount, groupCount) => {
-    const numbers = [];
-
-    for (let parameter = 0; parameter < parameterCount; parameter += 1) {
-      if (!consumeSeparator(parameter + groupCount > 0)) {
-        return null;
-      }
-
-      const pattern =
-        command === "a" && [3, 4].includes(parameter) ? arcFlagPattern : numberPattern;
-
-      pattern.lastIndex = index;
-      const match = pattern.exec(data);
-      const number = Number(match?.[0]);
-
-      if (!Number.isFinite(number)) {
-        return null;
-      }
-
-      numbers.push(number);
-      index = pattern.lastIndex;
+  const closeSubpath = () => {
+    if (subpathStart) {
+      drewSegment ||= current[0] !== subpathStart[0] || current[1] !== subpathStart[1];
+      current = [...subpathStart];
     }
-
-    return numbers;
   };
 
-  while (index < data.length) {
-    skipWhitespace();
+  const readPath = () => {
+    while (!reader.done()) {
+      reader.skipWhitespace();
 
-    if (index >= data.length) {
-      break;
-    }
-
-    if (SVG_PATH_COMMAND.test(data[index])) {
-      const rawCommand = data[index];
-      command = rawCommand.toLowerCase();
-      relative = rawCommand === rawCommand.toLowerCase();
-
-      if (!sawCommand && command !== "m") {
-        return [false, false, false];
-      }
-
-      sawCommand = true;
-      index += 1;
-
-      if (command === "z" && subpathStart) {
-        drewSegment ||= current[0] !== subpathStart[0] || current[1] !== subpathStart[1];
-        current = [...subpathStart];
-      }
-
-      if (command === "z") {
-        command = null;
-        continue;
-      }
-    } else if (!command) {
-      return [false, false, false];
-    }
-
-    const parameterCount = SVG_PATH_ARITY.get(command);
-
-    if (!parameterCount) {
-      return [false, false, false];
-    }
-
-    let groupCount = 0;
-
-    while (true) {
-      const numbers = consumeParameters(parameterCount, groupCount);
-
-      if (!numbers || (command === "a" && numbers.slice(0, 2).some((number) => number < 0))) {
-        return [false, false, false];
-      }
-
-      const origin = [...current];
-      const relativeCoordinates = relative;
-      const point = (x, y) => (relativeCoordinates ? [origin[0] + x, origin[1] + y] : [x, y]);
-      const differs = (candidate) => candidate[0] !== origin[0] || candidate[1] !== origin[1];
-
-      const endpoint = svgPathEndpoint(command, numbers, origin, point);
-
-      if (command === "m" && groupCount === 0) {
-        current = endpoint;
-        subpathStart = [...current];
-        fillDirection = null;
-      } else if (["c", "s", "q"].includes(command)) {
-        recordCurve(command, numbers, point, differs);
-      } else if (command === "a") {
-        fillable ||= numbers[0] > 0 && numbers[1] > 0 && differs(endpoint);
-      }
-
-      if (endpoint && !(command === "m" && groupCount === 0)) {
-        drewSegment ||= differs(endpoint);
-        drewZeroLengthSegment ||= !differs(endpoint);
-        recordFillPoint(endpoint);
-        current = endpoint;
-      }
-
-      groupCount += 1;
-
-      skipWhitespace();
-
-      if (index >= data.length) {
-        return [drewSegment, fillable, drewZeroLengthSegment];
-      }
-
-      if (SVG_PATH_COMMAND.test(data[index])) {
+      if (reader.done()) {
         break;
       }
-    }
-  }
 
-  return [sawCommand && drewSegment, sawCommand && fillable, sawCommand && drewZeroLengthSegment];
+      if (!readCommand()) {
+        return [false, false, false];
+      }
+
+      if (command === null) {
+        continue;
+      }
+
+      const parameterCount = SVG_PATH_ARITY.get(command);
+
+      if (!parameterCount) {
+        return [false, false, false];
+      }
+
+      if (!readSegments(parameterCount)) {
+        return [false, false, false];
+      }
+    }
+
+    return [drewSegment, fillable, drewZeroLengthSegment];
+  };
+
+  return readPath();
 };
 
 const USAGE = "Usage: node scripts/validate-drawio-diagram-rules.mjs path/to/file.drawio";

@@ -51,8 +51,6 @@ export const svgHasBounds = (attrs) => {
   );
 };
 
-export const svgHasNamespace = ({ xmlns }) => !xmlns || xmlns === "http://www.w3.org/2000/svg";
-
 export const svgPathEndpoint = (command, numbers, origin, point) => {
   switch (command) {
     case "m":
@@ -77,4 +75,67 @@ export const svgPathEndpoint = (command, numbers, origin, point) => {
       return null;
     }
   }
+};
+
+export const svgPathReader = (data) => {
+  const numberPattern = /[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[Ee][-+]?\d+)?/uy;
+  const arcFlagPattern = /[01]/uy;
+  let index = 0;
+
+  const skipWhitespace = () => {
+    while (index < data.length && /\s/u.test(data[index])) {
+      index += 1;
+    }
+  };
+
+  const consumeSeparator = (allowComma) => {
+    skipWhitespace();
+
+    if (data[index] === ",") {
+      if (!allowComma) {
+        return false;
+      }
+
+      index += 1;
+      skipWhitespace();
+    }
+
+    return true;
+  };
+
+  const consumeParameters = (command, parameterCount, groupCount) => {
+    const numbers = [];
+
+    for (let parameter = 0; parameter < parameterCount; parameter += 1) {
+      if (!consumeSeparator(parameter + groupCount > 0)) {
+        return null;
+      }
+
+      const pattern =
+        command === "a" && [3, 4].includes(parameter) ? arcFlagPattern : numberPattern;
+
+      pattern.lastIndex = index;
+      const match = pattern.exec(data);
+      const number = Number(match?.[0]);
+
+      if (!Number.isFinite(number)) {
+        return null;
+      }
+
+      numbers.push(number);
+      index = pattern.lastIndex;
+    }
+
+    return numbers;
+  };
+
+  return {
+    skipWhitespace,
+    consumeParameters,
+    done: () => index >= data.length,
+    peek: () => data[index],
+    advance: () => {
+      index += 1;
+    },
+  };
 };

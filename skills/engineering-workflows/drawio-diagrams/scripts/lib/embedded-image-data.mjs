@@ -1,4 +1,4 @@
-import { svgHasBounds, svgHasNamespace, svgPointPairs, svgPointsHaveArea } from "./embedded-svg-points.mjs";
+import { svgHasBounds, svgPointPairs, svgPointsHaveArea } from "./embedded-svg-points.mjs";
 import { svgLocalName, svgNumber, svgStyle, svgPaintVisible } from "./embedded-svg-paint.mjs";
 import { indexSvgIds, parseSvgTree, svgNodeIsHidden, visitSvgReference } from "./embedded-svg-tree.mjs";
 import { validatePngBuffer } from "./render-png.mjs";
@@ -133,6 +133,8 @@ const svgHasRenderableGraphic = function svgHasRenderableGraphic(root, svgPathGe
 
   return visit(root);
 };
+
+const svgHasNamespace = ({ xmlns }) => !xmlns || xmlns === "http://www.w3.org/2000/svg";
 
 export const isValidEmbeddedImage = function isValidEmbeddedImage(source, svgPathGeometry) {
   const decoded = decodeEmbeddedImage(source);
