@@ -95,6 +95,30 @@ const publicListingLines = (listing) => {
   ];
 };
 
+const checklistLines = (openaiAssetName) => [
+  "## Checklist",
+  "",
+  "- [ ] Confirm the successful exact-tag Post-release Evidence run before uploading anything.",
+  `- [ ] Download the published \`${openaiAssetName}\` and verify its SHA-256 against this issue.`,
+  "- [ ] Upload the exact archive to the OpenAI portal and review listing, skills, glyphs and logos.",
+  "- [ ] Keep the current version published during review, then publish the approved replacement manually.",
+  "- [ ] Verify public rendering, directory visibility and installation, then close this issue.",
+  "",
+  "Do not add credentials, cookies, customer data, or private reviewer messages to this issue;",
+  "keep them in the private portal workflow.",
+  "",
+];
+
+const portalAssetLines = (firstPublicationUrl) => [
+  "## Portal asset handoff",
+  "",
+  "1. Verify the packaged skill icons. If the portal ignores package icon metadata, restore the reviewed portal glyph for each skill.",
+  "2. Verify both Plugin Info logos against the packaged logo and logoDark images.",
+  `3. Follow the [Composer icon handoff](${firstPublicationUrl}) to verify composerIcon and composerIconDark. Use manual restoration only for older archives or incomplete imports; do not use Plugin Info logos for these fields.`,
+  "4. After propagation, verify light and dark rendering plus the public directory identity.",
+  "",
+];
+
 export const renderOpenAiSubmissionChecklist = function renderOpenAiSubmissionChecklist(
   listing,
   {
@@ -129,13 +153,7 @@ export const renderOpenAiSubmissionChecklist = function renderOpenAiSubmissionCh
     `- OpenAI archive SHA-256: \`${openaiSha256}\``,
     "",
     ...publicListingLines(listing),
-    "## Portal asset handoff",
-    "",
-    "1. Verify the packaged skill icons. If the portal ignores package icon metadata, restore the reviewed portal glyph for each skill.",
-    "2. Verify both Plugin Info logos against the packaged logo and logoDark images.",
-    `3. Follow the [Composer icon handoff](${firstPublicationUrl}) to verify composerIcon and composerIconDark. Use manual restoration only for older archives or incomplete imports; do not use Plugin Info logos for these fields.`,
-    "4. After propagation, verify light and dark rendering plus the public directory identity.",
-    "",
+    ...portalAssetLines(firstPublicationUrl),
     "## Route and transport",
     "",
     `- Selected profile: ${listing.submissionProfile?.profile ?? "existing-skills-only"}`,
@@ -148,17 +166,7 @@ export const renderOpenAiSubmissionChecklist = function renderOpenAiSubmissionCh
     "- Keep private eligibility and portal observations in the maintainer workflow. Do not wait for support before an otherwise permitted new submission.",
     ...reviewSteps(listing.submissionProfile, repository, releaseSha),
     "",
-    "## Checklist",
-    "",
-    "- [ ] Confirm the successful exact-tag Post-release Evidence run before uploading anything.",
-    `- [ ] Download the published \`${openaiAssetName}\` and verify its SHA-256 against this issue.`,
-    "- [ ] Upload the exact archive to the OpenAI portal and review listing, skills, glyphs and logos.",
-    "- [ ] Keep the current version published during review, then publish the approved replacement manually.",
-    "- [ ] Verify public rendering, directory visibility and installation, then close this issue.",
-    "",
-    "Do not add credentials, cookies, customer data, or private reviewer messages to this issue;",
-    "keep them in the private portal workflow.",
-    "",
+    ...checklistLines(openaiAssetName),
   ];
 
   return lines.join("\n");
