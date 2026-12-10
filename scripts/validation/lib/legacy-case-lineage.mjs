@@ -1,3 +1,4 @@
+import { sameFileObservation as sameNode } from "./file-observation.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -140,17 +141,6 @@ function resolveInside(root, relativePath) {
   const resolvedRoot = path.resolve(root);
   const resolved = path.resolve(resolvedRoot, normalized);
   return resolved.startsWith(`${resolvedRoot}${path.sep}`) ? resolved : null;
-}
-
-function sameNode(left, right) {
-  return (
-    left.dev === right.dev &&
-    left.ino === right.ino &&
-    left.mode === right.mode &&
-    left.size === right.size &&
-    left.mtimeNs === right.mtimeNs &&
-    left.ctimeNs === right.ctimeNs
-  );
 }
 
 function sameIdentityChain(left, right) {
@@ -881,12 +871,6 @@ function materialUnits(sourcePath, text, errors) {
   return units;
 }
 
-export function extractLegacyMaterialUnits(text) {
-  const errors = [];
-  const units = materialUnits("<inline>", text, errors);
-  return { errors, units };
-}
-
 function sourceUnitKey(heading, marker) {
   return `${normalize(heading)}\u0000${normalize(marker)}`;
 }
@@ -1153,6 +1137,26 @@ function findRawHtmlEnd(value, start) {
   return -1;
 }
 
+const inlineTokenAt = (lines, lineIndex, cursor) => {
+  const line = lines[lineIndex];
+
+  if (line[cursor] === "\\" && commonMarkEscapablePunctuation.has(line[cursor + 1] ?? "")) {
+    return { kind: "escape", text: line.slice(cursor, cursor + 2), length: 2 };
+  }
+  if (line[cursor] !== "`") {
+    return;
+  }
+
+  const length = backtickRunLength(line, cursor);
+
+  return {
+    kind: "backtick",
+    text: line.slice(cursor, cursor + length),
+    length,
+    closed: hasClosingBacktickRun(lines, lineIndex, cursor + length, length),
+  };
+};
+
 function protectMatchedCodeSpans(value) {
   const source = String(value);
   const lines = source.split(/\r?\n/);
@@ -1180,20 +1184,14 @@ function protectMatchedCodeSpans(value) {
         }
         continue;
       }
-      if (line[cursor] === "\\" && commonMarkEscapablePunctuation.has(line[cursor + 1] ?? "")) {
-        protectedText += line.slice(cursor, cursor + 2);
-        cursor += 2;
-        continue;
-      }
-      if (line[cursor] === "`") {
-        const length = backtickRunLength(line, cursor);
-        if (hasClosingBacktickRun(lines, lineIndex, cursor + length, length)) {
-          active = { length, text: line.slice(cursor, cursor + length) };
-          cursor += length;
-          continue;
+      const token = inlineTokenAt(lines, lineIndex, cursor);
+      if (token) {
+        if (token.kind === "backtick" && token.closed) {
+          active = { length: token.length, text: token.text };
+        } else {
+          protectedText += token.text;
         }
-        protectedText += line.slice(cursor, cursor + length);
-        cursor += length;
+        cursor += token.length;
         continue;
       }
       protectedText += line[cursor];
@@ -1505,23 +1503,21 @@ function decodeReferencesOutsideCodeSpans(value, { stripMatchedCodeDelimiters = 
         }
         continue;
       }
-      if (line[cursor] === "\\" && commonMarkEscapablePunctuation.has(line[cursor + 1] ?? "")) {
+      const token = inlineTokenAt(lines, lineIndex, cursor);
+      if (token?.kind === "escape") {
         flushOutside();
-        rendered += line.slice(cursor, cursor + 2);
-        cursor += 2;
+        rendered += token.text;
+        cursor += token.length;
         continue;
       }
-      if (line[cursor] === "`") {
-        const length = backtickRunLength(line, cursor);
-        if (hasClosingBacktickRun(lines, lineIndex, cursor + length, length)) {
-          flushOutside();
-          if (!stripMatchedCodeDelimiters) {
-            rendered += line.slice(cursor, cursor + length);
-          }
-          cursor += length;
-          state.inlineCodeLength = length;
-          continue;
+      if (token?.closed) {
+        flushOutside();
+        if (!stripMatchedCodeDelimiters) {
+          rendered += token.text;
         }
+        cursor += token.length;
+        state.inlineCodeLength = token.length;
+        continue;
       }
       outside += line[cursor];
       cursor += 1;
@@ -1568,13 +1564,10 @@ function normalizeUnambiguousTargetEmphasis(value) {
   }
 }
 
-function addEvidenceVariants(forms, value) {
+function addEvidenceVariants(forms, value, decode = decodeCommonMarkCharacterReferences) {
   const raw = String(value);
   for (const candidate of new Set([raw, stripRepeatedLineWrappers(raw)])) {
-    for (const representation of new Set([
-      candidate,
-      decodeCommonMarkCharacterReferences(candidate),
-    ])) {
+    for (const representation of new Set([candidate, decode(candidate)])) {
       const literal = canonicalEvidenceText(representation);
       const semantic = canonicalEvidenceText(representation, { semantic: true });
       if (literal) forms.add(literal);
@@ -1864,18 +1857,7 @@ function evidenceForms(value) {
 
 function visibleMarkerForms(value) {
   const forms = new Set();
-  const raw = value.toString("utf8");
-  for (const candidate of new Set([raw, stripRepeatedLineWrappers(raw)])) {
-    for (const representation of new Set([
-      candidate,
-      decodeReferencesOutsideCodeSpans(candidate),
-    ])) {
-      const literal = canonicalEvidenceText(representation);
-      const semantic = canonicalEvidenceText(representation, { semantic: true });
-      if (literal) forms.add(literal);
-      if (semantic) forms.add(semantic);
-    }
-  }
+  addEvidenceVariants(forms, value.toString("utf8"), decodeReferencesOutsideCodeSpans);
   return [...forms].filter(Boolean);
 }
 
@@ -1942,7 +1924,7 @@ export function inspectVisibleMarkdownTarget(text, heading, markers = []) {
   return { markerCounts, matches: 1, text: section.rawContent };
 }
 
-export function canonicalMaterialFingerprint(marker) {
+function canonicalMaterialFingerprint(marker) {
   return canonicalEvidenceText(marker, { semantic: true }).replace(/^\s*-\s*/, "");
 }
 
@@ -1955,7 +1937,7 @@ function materialFingerprintVariants(marker) {
   );
 }
 
-export function sourceMaterialFingerprints(marker) {
+function sourceMaterialFingerprints(marker) {
   if (typeof marker !== "string") return [];
   const rendered = decodeReferencesOutsideCodeSpans(marker, {
     stripMatchedCodeDelimiters: true,

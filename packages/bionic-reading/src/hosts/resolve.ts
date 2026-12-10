@@ -1,25 +1,66 @@
-import { execFile } from "node:child_process";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { canonicalRoot } from "../install/canonical-root.js";
 import { entryAt } from "../install/private-storage.js";
 import os from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
+import type { Readable } from "node:stream";
 import type { AgentId, Target } from "../install/target-types.js";
 
-const execFileAsync = promisify(execFile);
+const readVersionOutput = async (stream: Readable): Promise<string> => {
+  const chunks: Buffer[] = [];
+  const input: AsyncIterable<unknown> = stream;
+  let bytes = 0;
+
+  for await (const chunk of input) {
+    if (!Buffer.isBuffer(chunk)) {
+      throw new TypeError("Host version output must contain bytes.");
+    }
+
+    bytes += chunk.length;
+
+    if (bytes > 1024 * 1024) {
+      throw new Error("Host version output exceeds the one-megabyte limit.");
+    }
+
+    chunks.push(chunk);
+  }
+
+  return Buffer.concat(chunks).toString("utf-8");
+};
+
+const versionOutput = async (executable: string): Promise<string> => {
+  const child = spawn(executable, ["--version"], {
+    timeout: 5000,
+    windowsHide: true,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+  try {
+    const [stdout, stderr] = await Promise.all([
+      readVersionOutput(child.stdout),
+      readVersionOutput(child.stderr),
+      once(child, "close"),
+    ]);
+
+    if (child.exitCode !== 0) {
+      throw new Error("The host version command did not succeed.");
+    }
+
+    return `${stdout}\n${stderr}`;
+  } finally {
+    if (child.exitCode === null) {
+      child.kill();
+    }
+  }
+};
 
 const detectVersion = async (agent: AgentId): Promise<string | null> => {
   const executable = agent === "claude-code" ? "claude" : agent;
 
   try {
-    const { stdout, stderr } = await execFileAsync(executable, ["--version"], {
-      timeout: 5000,
-      windowsHide: true,
-    });
-
-    const match = `${stdout}\n${stderr}`.match(
-      /\bv?(?<version>\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)\b/u,
-    );
+    const output = await versionOutput(executable);
+    const match = /\bv?(?<version>\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)\b/u.exec(output);
 
     return match?.groups?.version ?? null;
   } catch {
@@ -41,11 +82,16 @@ const defaultRoot = (agent: AgentId): string => {
 
 export const resolveTarget = async (agent: AgentId, explicitRoot?: string): Promise<Target> => {
   const configRoot = explicitRoot ?? defaultRoot(agent);
-  const evidence = [explicitRoot ? "explicit config root" : "documented personal profile"];
+
+  const evidence = [
+    explicitRoot !== undefined && explicitRoot !== ""
+      ? "explicit config root"
+      : "documented personal profile",
+  ];
 
   const version = await detectVersion(agent);
 
-  if (version) {
+  if (version !== null && version !== "") {
     evidence.push(`verified ${agent} --version`);
   }
 
@@ -70,7 +116,7 @@ const insideRepository = async (directory: string, personalHome: string): Promis
     return true;
   }
 
-  return insideRepository(parent, personalHome);
+  return await insideRepository(parent, personalHome);
 };
 
 export const isProjectProfile = async (target: Target, cwd = process.cwd()) => {

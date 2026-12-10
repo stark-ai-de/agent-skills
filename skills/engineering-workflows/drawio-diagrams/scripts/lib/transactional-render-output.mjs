@@ -1,4 +1,8 @@
-import { createHash } from "node:crypto";
+import {
+  sameArtifactSnapshot,
+  sameFileIdentity,
+  readDescriptorDigest,
+} from "./artifact-digest.mjs";
 import {
   closeSync,
   constants,
@@ -15,7 +19,6 @@ import {
 } from "node:fs";
 import { basename, join, parse, resolve, sep } from "node:path";
 
-const IO_BUFFER_BYTES = 64 * 1024;
 const MAX_RENDER_ARTIFACT_BYTES = 256 * 1024 * 1024;
 const defaultOperations = Object.freeze({
   closeSync,
@@ -31,7 +34,7 @@ const defaultOperations = Object.freeze({
   unlinkSync,
 });
 
-export class RenderCommitError extends Error {
+class RenderCommitError extends Error {
   constructor(message, { cause, preserveStagingDirectory = false } = {}) {
     super(message, { cause });
     this.name = "RenderCommitError";
@@ -185,7 +188,7 @@ export function createRenderStagingDirectory(
   }
 }
 
-export function verifyRenderStagingIdentity(
+function verifyRenderStagingIdentity(
   stagingDir,
   expectedIdentity,
   { operations = defaultOperations } = {},
@@ -274,19 +277,6 @@ function restoreBackups(state, operations, verifyStaging) {
   return incomplete;
 }
 
-function sameFileIdentity(left, right) {
-  return left?.dev === right?.dev && left?.ino === right?.ino;
-}
-
-function sameArtifactSnapshot(left, right) {
-  return (
-    sameFileIdentity(left, right) &&
-    left.size === right.size &&
-    left.mtimeMs === right.mtimeMs &&
-    left.ctimeMs === right.ctimeMs
-  );
-}
-
 function sameInstalledArtifact(left, right) {
   // Creating the hard link itself updates ctime, so post-install ownership can
   // only compare the stable inode plus content-bearing size and mtime fields.
@@ -311,23 +301,13 @@ function descriptorDigest(handle, size, operations) {
   if (!Number.isSafeInteger(size) || size < 0 || size > MAX_RENDER_ARTIFACT_BYTES) {
     throw new Error("installed render artifact size exceeds the fingerprint limit");
   }
-  const digest = createHash("sha256");
-  const buffer = Buffer.allocUnsafe(Math.min(IO_BUFFER_BYTES, size));
-  let position = 0;
-  while (position < size) {
-    const requested = Math.min(buffer.length, size - position);
-    const bytesRead = operations.readSync(handle, buffer, 0, requested, position);
-    if (!Number.isInteger(bytesRead) || bytesRead <= 0 || bytesRead > requested) {
-      throw new Error("installed render artifact changed while it was fingerprinted");
-    }
-    digest.update(buffer.subarray(0, bytesRead));
-    position += bytesRead;
-  }
-  const probe = Buffer.allocUnsafe(1);
-  if (operations.readSync(handle, probe, 0, 1, size) !== 0) {
-    throw new Error("installed render artifact grew while it was fingerprinted");
-  }
-  return digest.digest("hex");
+  return readDescriptorDigest(handle, size, {
+    operations,
+    integerReads: true,
+    fail: (change) => {
+      throw new Error(`installed render artifact ${change} while it was fingerprinted`);
+    },
+  });
 }
 
 function fingerprintArtifact(file, operations, description) {

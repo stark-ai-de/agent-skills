@@ -56,6 +56,7 @@ function rejects(label, relative, change, pattern) {
 try {
   for (const directory of [
     skill,
+    "skills/engineering-workflows/code-quality",
     "docs/adrs",
     "docs/adrs.md",
     "scripts/validation/adrs",

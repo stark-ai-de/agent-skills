@@ -4,6 +4,8 @@ Use the [public Focus page](https://stark-ai-de.github.io/agent-skills/plugins/s
 
 Enable adaptive presentation for a conversation or select a profile yourself. Each eligible reply shows the active mode, for example **Focus · Auto → Caveman**. Human replies and subagent reports have independent defaults. Choose Bionic emphasis separately. Opening the Reader displays only the selected passage and lets you adjust emphasis or copy Markdown. The coding strategy Ponytail requires its own opt-in.
 
+[Focus modes and profiles — German visual guide](https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/modi/)
+
 ## Privacy
 
 servrox solutions UG operates stark AI Focus. The Reader sends the selected text and formatting options to the configured HTTPS service on Vercel. The rate-limit store receives operational counters and does not receive selected text. It requires no account. The application processes content in memory, does not fetch links embedded in the passage and does not store text or log payloads. The host can retain tool inputs, outputs and conversations under its own policy. Operating the service requires a deployment with request-body and upstream logging disabled. Conversational presentation alone makes no Reader request.

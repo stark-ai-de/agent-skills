@@ -1,3 +1,4 @@
+import { isPublicClient } from "./public-client.mjs";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { AUTH_TTL, tokenDigest } from "./store.mjs";
 import { connectionsPage, consentPage, errorPage, keyPage, oauthFormAction } from "./auth-ui.mjs";
@@ -360,11 +361,7 @@ export function createAuth({ config, store, verifyAdsKey }) {
       return tooMany();
     const { parameters: input, response } = await readForm(request);
     if (response) return response;
-    if (
-      !clients.has(input.client_id) ||
-      input.client_secret !== undefined ||
-      request.headers.has("authorization")
-    )
+    if (!isPublicClient(request, input, clients))
       return oauthError("invalid_client", "Use a registered public client and PKCE.", 401);
     if (!(await allow(request, "token-client", 120, input.client_id))) return tooMany();
     if (input.resource !== resource)
@@ -411,11 +408,7 @@ export function createAuth({ config, store, verifyAdsKey }) {
     if (!(await allow(request, "revoke", 120))) return tooMany();
     const { parameters: input, response } = await readForm(request);
     if (response) return response;
-    if (
-      !clients.has(input.client_id) ||
-      input.client_secret !== undefined ||
-      request.headers.has("authorization")
-    )
+    if (!isPublicClient(request, input, clients))
       return oauthError("invalid_client", "Use a registered public client.", 401);
     if (TOKEN_PATTERN.test(input.token ?? ""))
       await store.revoke({ token: input.token, clientId: input.client_id });

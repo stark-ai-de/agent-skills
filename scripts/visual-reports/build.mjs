@@ -19,26 +19,26 @@ const result = await Bun.build({
   outdir: output,
 });
 if (!result.success) throw new Error(result.logs.join("\n"));
-const selected = [
-  "activity",
-  "arrow-right",
-  "chart-column",
-  "check",
-  "circle-question-mark",
-  "clock",
-  "code",
-  "file-text",
-  "git-compare",
-  "info",
-  "layers",
-  "search",
-  "server",
-  "triangle-alert",
-  "wallet",
-];
+const selected = {
+  activity: () => import("@lucide/icons/icons/activity"),
+  "arrow-right": () => import("@lucide/icons/icons/arrow-right"),
+  "chart-column": () => import("@lucide/icons/icons/chart-column"),
+  check: () => import("@lucide/icons/icons/check"),
+  "circle-question-mark": () => import("@lucide/icons/icons/circle-question-mark"),
+  clock: () => import("@lucide/icons/icons/clock"),
+  code: () => import("@lucide/icons/icons/code"),
+  "file-text": () => import("@lucide/icons/icons/file-text"),
+  "git-compare": () => import("@lucide/icons/icons/git-compare"),
+  info: () => import("@lucide/icons/icons/info"),
+  layers: () => import("@lucide/icons/icons/layers"),
+  search: () => import("@lucide/icons/icons/search"),
+  server: () => import("@lucide/icons/icons/server"),
+  "triangle-alert": () => import("@lucide/icons/icons/triangle-alert"),
+  wallet: () => import("@lucide/icons/icons/wallet"),
+};
 const icons = {};
-for (const name of selected) {
-  const module = await import(`@lucide/icons/icons/${name}`);
+for (const [name, loadIcon] of Object.entries(selected)) {
+  const module = await loadIcon();
   const data = module.default;
   const nodes = Array.isArray(data) ? data : data.node;
   if (!Array.isArray(nodes)) throw new Error(`Unsupported Lucide data: ${name}`);

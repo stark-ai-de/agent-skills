@@ -1,4 +1,5 @@
-import fs from "node:fs";
+import { rootArgument } from "../lib/plugin-cli-arguments.mjs";
+import { writeStderr } from "../lib/cli-output.mjs";
 import path from "node:path";
 import process from "node:process";
 
@@ -11,14 +12,9 @@ import {
   withOpenAiStage,
 } from "../lib/openai-projection.mjs";
 
-function writeStderr(lines) {
-  fs.writeSync(process.stderr.fd, `${lines.join("\n")}\n`);
-}
-
 function parseArgs(argv) {
-  const rootIndex = argv.indexOf("--root");
+  const root = rootArgument(argv);
   const targetIndex = argv.indexOf("--target");
-  const root = rootIndex === -1 ? process.cwd() : path.resolve(argv[rootIndex + 1]);
   return {
     root,
     target: targetIndex === -1 ? undefined : path.resolve(root, argv[targetIndex + 1]),

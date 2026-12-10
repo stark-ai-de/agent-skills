@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { resolveSkillFrom, readJson } from "./file-inputs.mjs";
+import { booleanOptions, fail, parseOptions, valueOptions } from "./cli-options.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -7,23 +9,20 @@ const FORBIDDEN_OPTIMIZER_PATTERN = /codex[-_\s]?opt/i;
 
 function parseArgs(argv) {
   const args = { approved: false, dryRun: true, json: false, summary: false };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--help" || arg === "-h") {
-      printUsage();
-      process.exit(0);
-    } else if (arg === "--approved") {
-      args.approved = true;
-      args.dryRun = false;
-    } else if (arg === "--dry-run") {
-      args.dryRun = true;
-    } else if (arg === "--json") args.json = true;
-    else if (arg === "--summary" || arg === "--compact") args.summary = true;
-    else if (arg === "--skill") args.skill = argv[++i];
-    else if (arg === "--best") args.best = argv[++i];
-    else if (arg === "--version") args.version = argv[++i];
-    else fail(`Unknown argument: ${arg}`);
-  }
+  Object.assign(
+    args,
+    parseOptions(
+      argv,
+      args,
+      {
+        ...valueOptions("skill", "best", "version"),
+        ...booleanOptions("json", "summary", "dryRun"),
+        "--compact": { summary: true },
+        "--approved": { approved: true, dryRun: false },
+      },
+      printUsage,
+    ),
+  );
   if (!args.skill) fail("--skill is required");
   if (!args.best) fail("--best is required");
   return args;
@@ -41,33 +40,8 @@ Options:
   --help`);
 }
 
-function fail(message) {
-  console.error(message);
-  process.exit(2);
-}
-
-function walk(dir, predicate) {
-  if (!fs.existsSync(dir)) return [];
-  const files = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...walk(full, predicate));
-    else if (predicate(full)) files.push(full);
-  }
-  return files;
-}
-
 function resolveSkill(skill) {
-  const direct = path.resolve(root, skill);
-  if (fs.existsSync(direct) && path.basename(direct) === "SKILL.md") return direct;
-  if (fs.existsSync(path.join(direct, "SKILL.md"))) return path.join(direct, "SKILL.md");
-  return walk(root, (file) => path.basename(file) === "SKILL.md").find((file) => {
-    const rel = path.relative(root, file).replaceAll("\\", "/");
-    return (
-      (rel.startsWith("skills/") || rel.startsWith("incubator/skills/")) &&
-      path.basename(path.dirname(file)) === skill
-    );
-  });
+  return resolveSkillFrom(root, skill);
 }
 
 function splitFrontmatter(text) {
@@ -173,15 +147,6 @@ function formatChangeStats(stats) {
   return `+${stats.added_lines} / -${stats.removed_lines} lines (net ${signed(stats.net_lines)}), chars ${signed(stats.char_delta)}`;
 }
 
-function readJson(file, fallback = null) {
-  if (!fs.existsSync(file)) return fallback;
-  try {
-    return JSON.parse(fs.readFileSync(file, "utf8"));
-  } catch {
-    return fallback;
-  }
-}
-
 function finiteNumber(value) {
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
@@ -274,6 +239,15 @@ function rejectReasons(originalBody, candidateBody, candidateFrontmatter, origin
   return reasons;
 }
 
+function printChangeMetrics(report) {
+  console.log(`Change amount: ${formatChangeStats(report.changes)}`);
+  if (report.score_gate.status !== "not_recorded") {
+    console.log(
+      `Test hard score: ${formatMetric(report.score_gate.baseline_test_hard)} -> ${formatMetric(report.score_gate.test_hard)} (delta ${formatMetric(report.score_gate.test_delta_hard)})`,
+    );
+  }
+}
+
 const args = parseArgs(process.argv.slice(2));
 const skillPath = resolveSkill(args.skill);
 if (!skillPath) fail(`Could not find skill: ${args.skill}`);
@@ -353,12 +327,7 @@ if (args.json) {
   console.log(`Target: ${report.skill_path}`);
   console.log(`Candidate: ${report.candidate_path}`);
   console.log(`Changed: ${report.changed ? "yes" : "no"}`);
-  console.log(`Change amount: ${formatChangeStats(report.changes)}`);
-  if (report.score_gate.status !== "not_recorded") {
-    console.log(
-      `Test hard score: ${formatMetric(report.score_gate.baseline_test_hard)} -> ${formatMetric(report.score_gate.test_hard)} (delta ${formatMetric(report.score_gate.test_delta_hard)})`,
-    );
-  }
+  printChangeMetrics(report);
   console.log(`Safety checks: ${report.ok ? "pass" : "review blockers"}`);
   if (rejections.length) {
     console.log("Review blockers:");
@@ -375,12 +344,7 @@ if (args.json) {
   console.log(`Candidate: ${report.candidate_path}`);
   console.log(`Dry run: ${report.dry_run ? "yes" : "no"}`);
   console.log(`Accepted by safety checks: ${report.ok ? "yes" : "no"}`);
-  console.log(`Change amount: ${formatChangeStats(report.changes)}`);
-  if (report.score_gate.status !== "not_recorded") {
-    console.log(
-      `Test hard score: ${formatMetric(report.score_gate.baseline_test_hard)} -> ${formatMetric(report.score_gate.test_hard)} (delta ${formatMetric(report.score_gate.test_delta_hard)})`,
-    );
-  }
+  printChangeMetrics(report);
   if (rejections.length) {
     console.log("Rejections:");
     for (const reason of rejections) console.log(`- ${reason}`);

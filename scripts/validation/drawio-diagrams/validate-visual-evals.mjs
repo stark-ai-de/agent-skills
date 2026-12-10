@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+import { parseVisualEvalArgs, handleVisualEvalOption } from "../lib/visual-eval-cli.mjs";
+import {
+  section,
+  bullets,
+} from "../../../incubator/skills/skill-maintenance/skillopt-setup/scripts/eval-markdown.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -27,43 +32,6 @@ const requiredSections = [
   "Expected Behavior",
   "Deterministic Assertions",
 ];
-
-function section(text, heading) {
-  const lines = text.split(/\r?\n/);
-  const start = lines.findIndex(
-    (line) => line.trim().toLowerCase() === `## ${heading}`.toLowerCase(),
-  );
-  if (start === -1) return "";
-  const collected = [];
-  for (const line of lines.slice(start + 1)) {
-    if (/^##\s+/.test(line)) break;
-    collected.push(line);
-  }
-  return collected.join("\n").trim();
-}
-
-function bullets(text) {
-  const items = [];
-  let current = null;
-  for (const line of text.split(/\r?\n/)) {
-    const bullet = line.match(/^\s*[-*]\s+(.+)$/);
-    if (bullet) {
-      if (current) items.push(current);
-      current = bullet[1].trim();
-      continue;
-    }
-    if (current && /^\s+\S/.test(line)) {
-      current = `${current} ${line.trim()}`;
-      continue;
-    }
-    if (current) {
-      items.push(current);
-      current = null;
-    }
-  }
-  if (current) items.push(current);
-  return items;
-}
 
 function deterministicRegexError(value) {
   if (/\\\*/.test(value)) {
@@ -413,27 +381,15 @@ function validateCaseSchema(caseFile) {
 }
 
 function parseArgs(argv) {
-  const args = { caseFile: null, artifactsDir: null };
-  const readPath = (option, index) => {
-    const value = argv[index + 1];
-    if (!value || value.startsWith("--")) fail(`${option} requires a path`);
-    return value;
-  };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--case") args.caseFile = readPath(arg, i++);
-    else if (arg === "--artifacts-dir") args.artifactsDir = readPath(arg, i++);
-    else if (arg === "--help" || arg === "-h") {
-      printHelp();
-      process.exit(0);
-    } else {
-      fail(`Unknown argument: ${arg}`);
-    }
-  }
-  if (args.artifactsDir && !args.caseFile) {
-    fail("--artifacts-dir requires --case so assertions are evaluated against one case");
-  }
-  return args;
+  return parseVisualEvalArgs(argv, {
+    readValue: (values, index, option) => {
+      const value = values[index];
+      if (!value || value.startsWith("--")) fail(`${option} requires a path`);
+      return value;
+    },
+    otherArgument: (argument) => handleVisualEvalOption(argument, printHelp, fail),
+    fail,
+  });
 }
 
 function printHelp() {

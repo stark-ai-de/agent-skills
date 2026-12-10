@@ -1,3 +1,4 @@
+import { sourceForReference } from "./reference-source.mjs";
 import path from "node:path";
 import os from "node:os";
 import * as fs from "node:fs/promises";
@@ -23,6 +24,7 @@ import {
 import { snapshot, validateSnapshot, localFingerprints, git, eligible } from "./git.mjs";
 import { connect } from "./karakeep.mjs";
 import { normalizeCodeRecord, verifyCodeRecord } from "./code-records.mjs";
+
 const fence = String.fromCharCode(96).repeat(3);
 const label = "## Karakeep knowledge provenance\n" + fence + "json\n";
 export function splitNote(note = "") {
@@ -52,7 +54,7 @@ export function splitNote(note = "") {
 function section(meta) {
   return label + JSON.stringify(meta, null, 2) + "\n" + fence;
 }
-export function fields(bookmark) {
+function fields(bookmark) {
   return {
     title: bookmark.title ?? null,
     text: bookmark.content?.type === "text" ? bookmark.content.text : null,
@@ -332,10 +334,7 @@ async function normalizedItems(inspection, intent, p, store, operation, runDir) 
     };
     visit(item.key, new Set());
     for (const ref of item.references.filter((r) => r.outcome === "verified")) {
-      const original =
-        items.find((x) => x.key === ref.key) ||
-        store.entries[ref.key] ||
-        inspection.source.documents.find((x) => x.key === ref.key);
+      const original = sourceForReference(ref.key, items, store, inspection);
       requireThat(original, "coverage", "A verified reference has no inspected source.");
       if (/^https?:/u.test(ref.target))
         requireThat(
@@ -370,7 +369,7 @@ async function normalizedItems(inspection, intent, p, store, operation, runDir) 
   }
   return items;
 }
-export function delta(item, current, record) {
+function delta(item, current, record) {
   requireThat(record?.owned, "conflict", "Managed field ownership is not established.");
   const seen = fields(current),
     desired = { title: item.title, text: item.text, section: section(item.meta) },
@@ -587,10 +586,7 @@ export async function plan({
   for (const item of items) {
     const dependencies = [...item.inputs];
     for (const ref of item.references.filter((r) => r.outcome === "verified")) {
-      const original =
-        items.find((x) => x.key === ref.key) ||
-        store.entries[ref.key] ||
-        inspection.source.documents.find((x) => x.key === ref.key);
+      const original = sourceForReference(ref.key, items, store, inspection);
       requireThat(
         original?.contentHash,
         "coverage",

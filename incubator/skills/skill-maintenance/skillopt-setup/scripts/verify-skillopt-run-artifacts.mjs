@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { readJson } from "./file-inputs.mjs";
+import { booleanOptions, parseOptions, requireOptions, valueOptions } from "./cli-options.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -8,20 +10,20 @@ const DEFAULT_REQUIRED = ["config.json", "history.json", "runtime_state.json", "
 
 function parseArgs(argv) {
   const args = { json: false, terminal: false, webuiCheck: false };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--help" || arg === "-h") {
-      printUsage();
-      process.exit(0);
-    } else if (arg === "--json") args.json = true;
-    else if (arg === "--terminal" || arg === "--compact") args.terminal = true;
-    else if (arg === "--webui-check") args.webuiCheck = true;
-    else if (arg === "--skill") args.skill = argv[++i];
-    else if (arg === "--run") args.run = argv[++i];
-    else fail(`Unknown argument: ${arg}`);
-  }
-  if (!args.skill) fail("--skill is required");
-  if (!args.run) fail("--run is required");
+  Object.assign(
+    args,
+    parseOptions(
+      argv,
+      args,
+      {
+        ...valueOptions("skill", "run"),
+        ...booleanOptions("json", "terminal", "webuiCheck"),
+        "--compact": { terminal: true },
+      },
+      printUsage,
+    ),
+  );
+  requireOptions(args, ["skill", "run"]);
   return args;
 }
 
@@ -36,20 +38,6 @@ Options:
   --help`);
 }
 
-function fail(message) {
-  console.error(message);
-  process.exit(2);
-}
-
-function readJson(file, fallback = null) {
-  if (!fs.existsSync(file)) return fallback;
-  try {
-    return JSON.parse(fs.readFileSync(file, "utf8"));
-  } catch {
-    return fallback;
-  }
-}
-
 function readText(file, fallback = "") {
   return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : fallback;
 }
@@ -59,12 +47,23 @@ function relative(root, file) {
 }
 
 function extractConfigValue(text, key) {
-  const matches = [...String(text || "").matchAll(new RegExp(`^[ \\t]*${key}:[ \\t]*(.*?)[ \\t]*$`, "gm"))];
-  return matches.at(-1)?.[1]?.trim().replace(/^["']|["']$/g, "") || "";
+  const matches = [
+    ...String(text || "").matchAll(new RegExp(`^[ \\t]*${key}:[ \\t]*(.*?)[ \\t]*$`, "gm")),
+  ];
+  return (
+    matches
+      .at(-1)?.[1]
+      ?.trim()
+      .replace(/^["']|["']$/g, "") || ""
+  );
 }
 
 function boolConfig(value) {
-  return String(value || "").trim().toLowerCase() === "true";
+  return (
+    String(value || "")
+      .trim()
+      .toLowerCase() === "true"
+  );
 }
 
 function configYamlPath(root, skill, configJson) {
@@ -105,12 +104,15 @@ function directoryArtifact(root, runDir, name, required, note) {
 }
 
 function webuiStatus(root, shouldCheck) {
-  if (!shouldCheck) return { status: "not_checked", detail: "run with --webui-check to verify importability" };
+  if (!shouldCheck)
+    return { status: "not_checked", detail: "run with --webui-check to verify importability" };
   const skillOptPath = path.join(root, ".agents/tools/SkillOpt");
-  const python = process.platform === "win32"
-    ? path.join(skillOptPath, ".venv", "Scripts", "python.exe")
-    : path.join(skillOptPath, ".venv", "bin", "python");
-  if (!fs.existsSync(python)) return { status: "blocked", detail: "SkillOpt virtualenv is missing" };
+  const python =
+    process.platform === "win32"
+      ? path.join(skillOptPath, ".venv", "Scripts", "python.exe")
+      : path.join(skillOptPath, ".venv", "bin", "python");
+  if (!fs.existsSync(python))
+    return { status: "blocked", detail: "SkillOpt virtualenv is missing" };
   const result = spawnSync(
     python,
     [

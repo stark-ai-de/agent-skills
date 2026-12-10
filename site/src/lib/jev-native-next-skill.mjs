@@ -4,7 +4,11 @@
  * This pure module performs no I/O, credential access, model calls or writes.
  */
 import { measurementSeries } from "./jev-measurement-series.mjs";
+import { CATEGORIES, median, sameMembers, sameSourceDigests } from "./jev-next-skill-evidence.mjs";
 
+/** @typedef {import("./jev-native-next-skill-contract.d.mts").NativeNextSkillReport} NativeNextSkillReport */
+/** @typedef {import("./jev-native-next-skill-contract.d.mts").NativeObservation} NativeObservation */
+/** @typedef {import("./jev-next-skill-contract.d.mts").NextSkillStudy} NextSkillStudy */
 export const NATIVE_SCHEMA = "jev-native-next-skill-supplement/v1";
 const STUDY = "next-skill-hidden32";
 const SHA = /^[a-f0-9]{64}$/;
@@ -13,40 +17,32 @@ const EXPECTED = {
   tasks_sha256: "73c945cea4c8db97975690084e40c9d618a705c59d8d01d4b2764b7fa6d47301",
   catalog_sha256: "4f7b6e2d7a71d495bce85cae62eaf0a104289f156eab9e948ef96b9e1f93759e",
 };
+/** @param {boolean} ok - Evidence predicate. @param {string} why - Failure context. */
 const fail = (ok, why) => {
   if (!ok) throw new Error(`Native next-skill comparison: ${why}`);
 };
-const members = (left, right) =>
-  Array.isArray(left) &&
-  left.length === right.length &&
-  new Set(left).size === left.length &&
-  left.every((item) => right.includes(item));
+/** @param {string[]} value - Published scoring codes. */
 const codes = (value) =>
   Array.isArray(value) &&
   value.every((code) => typeof code === "string" && CODE.test(code)) &&
   new Set(value).size === value.length;
+/** @param {number} value - Observed measurement. */
 const finite = (value) => typeof value === "number" && Number.isFinite(value);
+/** @param {{case_id: string, rep: number}} row - Observation identity. */
 const key = (row) => `${row.case_id}:${row.rep}`;
-const median = (values) => {
-  const a = [...values].sort((x, y) => x - y);
-  const middle = Math.floor(a.length / 2);
-  return a.length % 2 ? a[middle] : (a[middle - 1] + a[middle]) / 2;
-};
+/** @param {number[]} values - Observations. */
 const p95 = (values) => [...values].sort((x, y) => x - y)[Math.ceil(values.length * 0.95) - 1];
-const sourceEqual = (a, b) =>
-  a &&
-  b &&
-  members(Object.keys(a), Object.keys(b)) &&
-  Object.entries(a).every(([name, hash]) => SHA.test(hash) && b[name] === hash);
+/** @param {string} value - Measured timestamp. */
 const parseDate = (value) => (typeof value === "string" ? Date.parse(value) : NaN);
 
+/** @param {NextSkillStudy} study - Validated confirmation cohort. */
 function expectedCases(study) {
   measurementSeries(study);
   fail(
     study?.study_id === STUDY &&
-      study.comparison_valid === true &&
-      study.gate?.passed === true &&
-      study.all_recorded_invariants_passed === true &&
+      Object.is(study.comparison_valid, true) &&
+      Object.is(study.gate?.passed, true) &&
+      Object.is(study.all_recorded_invariants_passed, true) &&
       study.halt_reason === null,
     "invalid original confirmation",
   );
@@ -58,6 +54,7 @@ function expectedCases(study) {
     rows.length === 64 && new Set(rows.map(key)).size === 64,
     "original task/repetition coverage changed",
   );
+  /** @type {Map<string, {category: string, reps: number[]}>} */
   const cases = new Map();
   for (const row of rows) {
     fail(
@@ -71,13 +68,14 @@ function expectedCases(study) {
   }
   fail(
     cases.size === 32 &&
-      [...cases.values()].every((item) => members(item.reps, [0, 1])) &&
+      [...cases.values()].every((item) => sameMembers(item.reps, [0, 1])) &&
       [...cases.values()].filter((item) => item.category === "skill").length === 24,
     "original 24 skill / 8 NONE split changed",
   );
   return new Map(rows.map((row) => [key(row), row.category]));
 }
 
+/** @param {NativeObservation[]} rows - Validated Native observations. */
 function summarize(rows) {
   const times = rows.map((row) => row.selector_ms);
   return {
@@ -95,20 +93,8 @@ function summarize(rows) {
 }
 
 /**
- * Artifact shape:
- * {schema, comparison:{study_id,freeze/tasks/catalog_sha256,source_sha256},
- *  model:{requested,reasoning,resolved}, selection_profile,additional_work,
- *  measurement:{started_at,completed_at,separate_measurement_window,timing_scope,
- *    deadline_seconds,harness_retries,warmup,fallbacks,jev_api_calls},
- *  provenance:{freeze,adapter,schema,schedule,input_proof,raw_results,audit}_sha256,
- *  audit:{passed,source_equivalence,profile,argv,scoring,raw_events,process_cleanup},
- *  counting:{planned,completed,missing}, observations:[{case_id,rep,category,
- *    selector_ms,preparation_ms,model_turn_ms,status,selected_codes,allowed_codes,
- *    forbidden_codes,correct,error,timed_out,invariant_violations}],
- *  groups:{all,skill,none}}
- *
- * Scoring metadata is sanitized opaque codes, never query text or local paths.
- * Its relation to frozen labels must be established by the independent raw audit.
+ * @param {NativeNextSkillReport} native - Audited Native supplement.
+ * @param {NextSkillStudy} study - Qualified hidden32 cohort.
  */
 export function joinNativeNextSkill(native, study) {
   const pairs = expectedCases(study);
@@ -118,7 +104,7 @@ export function joinNativeNextSkill(native, study) {
     fail(native.comparison[field] === study.provenance[field], `Native ${field} mismatch`);
   }
   fail(
-    sourceEqual(native.comparison.source_sha256, study.provenance.source_sha256.next_skill),
+    sameSourceDigests(native.comparison.source_sha256, study.provenance.source_sha256.next_skill),
     "Native prepared a different runtime",
   );
   fail(
@@ -135,14 +121,14 @@ export function joinNativeNextSkill(native, study) {
   fail(native.statistics?.p95 === "nearest_rank", "Native percentile convention differs");
   const m = native.measurement;
   fail(
-    m &&
+    m !== undefined &&
       m.timing_scope === "preparation_plus_model_turn" &&
       m.deadline_seconds === 90 &&
       m.harness_retries === 0 &&
       m.warmup === 0 &&
       m.fallbacks === 0 &&
       m.jev_api_calls === 0 &&
-      m.separate_measurement_window === true,
+      Object.is(m.separate_measurement_window, true),
     "measurement protocol changed",
   );
   fail(
@@ -172,7 +158,7 @@ export function joinNativeNextSkill(native, study) {
     "raw_events",
     "process_cleanup",
   ]) {
-    fail(native.audit?.[field] === true, `raw audit ${field} failed or absent`);
+    fail(Object.is(native.audit?.[field], true), `raw audit ${field} failed or absent`);
   }
   fail(
     native.counting?.planned === 64 &&
@@ -181,6 +167,7 @@ export function joinNativeNextSkill(native, study) {
       native.observations?.length === 64,
     "Native schedule incomplete",
   );
+  /** @type {Set<string>} */
   const seen = new Set();
   for (const row of native.observations) {
     fail(
@@ -235,12 +222,10 @@ export function joinNativeNextSkill(native, study) {
     fail(row.correct === correct, "correctness disagrees with accepted-answer scoring");
   }
   fail(seen.size === pairs.size, "Native case set differs");
+  /** @type {Record<string, ReturnType<typeof summarize>>} */
   const groups = {};
-  fail(
-    members(Object.keys(native.groups ?? {}), ["all", "skill", "none"]),
-    "missing Native groups",
-  );
-  for (const category of ["all", "skill", "none"]) {
+  fail(sameMembers(Object.keys(native.groups ?? {}), CATEGORIES), "missing Native groups");
+  for (const category of CATEGORIES) {
     groups[category] = summarize(
       native.observations.filter((row) => category === "all" || row.category === category),
     );

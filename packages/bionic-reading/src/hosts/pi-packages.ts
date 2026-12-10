@@ -25,7 +25,7 @@ export const selectedPiSource = async (directory: string) => {
   const matches = parsed.packages.filter((item) => ownedName.test(item.source));
   const [selected] = matches;
 
-  if (matches.length > 1 || selected?.customized) {
+  if (matches.length > 1 || selected?.customized === true) {
     throw new Error("Ambiguous or user-customized Pi package declaration.");
   }
 

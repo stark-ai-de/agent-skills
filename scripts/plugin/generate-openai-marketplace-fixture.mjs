@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { rootArgument, pathArgument } from "../lib/plugin-cli-arguments.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -11,15 +12,12 @@ import { pluginArtifactPaths, pluginIdentity } from "../lib/release-descriptor.m
 import { withOpenAiStage } from "../lib/openai-projection.mjs";
 
 function parseArgs(argv) {
-  const rootIndex = argv.indexOf("--root");
-  const outputIndex = argv.indexOf("--output");
-  const root = rootIndex === -1 ? process.cwd() : path.resolve(argv[rootIndex + 1]);
+  const root = rootArgument(argv);
   return {
     root,
-    output:
-      outputIndex === -1
-        ? fs.mkdtempSync(path.join(os.tmpdir(), "openai-marketplace-fixture-"))
-        : path.resolve(argv[outputIndex + 1]),
+    output: pathArgument(argv, "--output", () =>
+      fs.mkdtempSync(path.join(os.tmpdir(), "openai-marketplace-fixture-")),
+    ),
   };
 }
 

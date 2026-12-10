@@ -6,11 +6,9 @@ const encoder = new TextEncoder();
 export const parseBridgeInput = (payload: Parameters<typeof input.safeParse>[0]) => {
   const result = input.safeParse(payload);
 
-  if (!result.success || encoder.encode(result.data.markdown).length > MAX_MARKDOWN_BYTES) {
-    return;
-  }
-
-  return result.data;
+  return result.success && encoder.encode(result.data.markdown).length <= MAX_MARKDOWN_BYTES
+    ? result.data
+    : undefined;
 };
 
 export const parseBridgeResult = (payload: Parameters<typeof success.safeParse>[0]) => {

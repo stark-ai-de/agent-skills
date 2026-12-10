@@ -25,6 +25,12 @@ export const assertBaselineDoesNotGrow = (candidate, previous) => {
 
 export const checkBaselineHistory = (candidate, baseSha = process.env.QUALITY_BASE_SHA) => {
   if (!baseSha) {
+    assert.notEqual(
+      process.env.GITHUB_EVENT_NAME,
+      "pull_request",
+      "PR CI requires QUALITY_BASE_SHA",
+    );
+
     return;
   }
 
@@ -66,7 +72,13 @@ export const readBaseline = () => {
 
     return (
       file.startsWith("scripts/quality/") ||
-      ["oxlint.config.mjs", "oxfmt.config.mjs"].includes(file)
+      [
+        ".dependency-cruiser.mjs",
+        "code-quality.config.mjs",
+        "knip.config.mjs",
+        "oxlint.config.mjs",
+        "oxfmt.config.mjs",
+      ].includes(file)
     );
   });
 

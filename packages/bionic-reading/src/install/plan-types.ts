@@ -9,7 +9,7 @@ export type PlanRequest =
     }
   | { workflow: "uninstall"; target: Target };
 
-export interface PlannedChange {
+interface PlannedChange {
   kind: "owned-file" | "markdown-block" | "json-value" | "json-array-entry" | "pi-package";
   target: string;
   beforeDigest: string | null;
