@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { ok } from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -9,15 +8,12 @@ import { resolveCommandPath } from "./lib/resolve-command-path.mjs";
 import { safeDiagnostic, truncateDiagnostic } from "./lib/render-command-diagnostics.mjs";
 
 import {
-  commitRenderArtifacts,
   removeRenderStagingDirectory,
-  verifyCommittedRenderArtifacts,
 } from "./lib/transactional-render-output.mjs";
 
 import {
   createRenderStagingDirectory,
   openRenderDirectoryBinding,
-  verifyRenderDirectoryBinding,
 } from "./lib/render-directory-binding.mjs";
 
 import { parseRenderArgs, renderUsage } from "./lib/render-cli-arguments.mjs";
@@ -25,8 +21,6 @@ import { inspectExecutablePrefix } from "./lib/render-executable-prefix.mjs";
 import {
   displayArtifact,
   displayCommand,
-  runDrawio,
-  withCommandOutput,
 } from "./lib/render-command.mjs";
 import {
   candidateAvailable,
@@ -35,8 +29,7 @@ import {
 } from "./lib/render-executable-permissions.mjs";
 import { discoverCandidates } from "./lib/render-discovery.mjs";
 import { reportUnavailableRenderer } from "./lib/render-discovery-diagnostics.mjs";
-import { validatePng } from "./lib/render-png.mjs";
-import { validateSvg } from "./lib/render-svg.mjs";
+import { renderAndCommit } from "./lib/render-publication.mjs";
 
 const classifyExecutable = function classifyExecutable(
   input,
@@ -215,48 +208,6 @@ export const findDrawio = function findDrawio(options = {}) {
   return options.details ? { selected, candidates } : selected?.command || null;
 };
 
-const renderStagedArtifacts = ({ drawio, pageArgs, childInput, childStagedPng, childStagedSvg, stagedPng, stagedSvg, inheritedDirectories, verifyBindings }) => {
-  const render = ({ format, options, output, staged, validate }) => {
-    const result = runDrawio(
-      drawio,
-      ["-x", "-f", format, ...options, "-b", "10", ...pageArgs, "-o", output, childInput],
-      inheritedDirectories,
-    );
-
-    verifyBindings();
-
-    let identity;
-
-    try {
-      identity = validate(staged);
-    } catch (error) {
-      throw withCommandOutput(error, result);
-    }
-
-    verifyBindings();
-
-    return identity;
-  };
-
-  const pngIdentity = render({
-    format: "png",
-    options: ["-s", "2"],
-    output: childStagedPng,
-    staged: stagedPng,
-    validate: validatePng,
-  });
-
-  const svgIdentity = render({
-    format: "svg",
-    options: ["--svg-theme", "dark", "-e"],
-    output: childStagedSvg,
-    staged: stagedSvg,
-    validate: validateSvg,
-  });
-
-  return { pngIdentity, svgIdentity };
-};
-
 const readRenderRequest = () => {
   let args;
 
@@ -320,59 +271,11 @@ const main = function main() {
     parentBinding = openRenderDirectoryBinding(path.dirname(inputPath));
     stagingBinding = createRenderStagingDirectory(parentBinding);
 
-    const verifyBindings = () => {
-      verifyRenderDirectoryBinding(parentBinding, { description: "render output parent" });
-      verifyRenderDirectoryBinding(stagingBinding, { description: "render staging directory" });
-    };
-
-    const anchoredInput = path.join(parentBinding.descriptorPath, path.basename(inputPath));
-    const anchoredLightPng = path.join(parentBinding.descriptorPath, path.basename(lightPng));
-    const anchoredDarkSvg = path.join(parentBinding.descriptorPath, path.basename(darkSvg));
-    const stagedPng = path.join(stagingBinding.descriptorPath, stagedPngName);
-    const stagedSvg = path.join(stagingBinding.descriptorPath, stagedSvgName);
-    const childParent = "/proc/self/fd/3";
-    const childStaging = "/proc/self/fd/4";
-    const childInput = path.join(childParent, path.basename(inputPath));
-    const childStagedPng = path.join(childStaging, stagedPngName);
-    const childStagedSvg = path.join(childStaging, stagedSvgName);
-    const inheritedDirectories = [parentBinding.handle, stagingBinding.handle];
-
-    verifyBindings();
-    ok(
-      fs.lstatSync(anchoredInput).isFile(),
-      "draw.io input is not a regular descriptor-anchored file",
-    );
-
-    verifyBindings();
-
-    const { pngIdentity, svgIdentity } = renderStagedArtifacts({
-      drawio,
-      pageArgs,
-      childInput,
-      childStagedPng,
-      childStagedSvg,
-      stagedPng,
-      stagedSvg,
-      inheritedDirectories,
-      verifyBindings,
+    const commitResult = renderAndCommit({
+      drawio, pageArgs, inputPath, lightPng, darkSvg, stagedPngName, stagedSvgName,
+      parentBinding, stagingBinding,
+      onCleanup: () => { cleanupAttempted = true; },
     });
-
-    const committedArtifacts = [
-      { staged: stagedPng, destination: anchoredLightPng, expectedIdentity: pngIdentity },
-      { staged: stagedSvg, destination: anchoredDarkSvg, expectedIdentity: svgIdentity },
-    ];
-
-    const commitResult = commitRenderArtifacts(committedArtifacts, stagingBinding.descriptorPath, {
-      expectedStagingIdentity: stagingBinding,
-    });
-
-    if (!commitResult.preserveStagingDirectory) {
-      cleanupAttempted = true;
-      removeRenderStagingDirectory(stagingBinding, parentBinding, [stagedPngName, stagedSvgName]);
-      // Unlinking the private hard links is itself an adversarial boundary. The
-      // public artifacts receive the definitive digest pass only afterwards.
-      verifyCommittedRenderArtifacts(committedArtifacts);
-    }
 
     console.log(`draw.io CLI: ${displayCommand(drawio)}`);
     console.log(`light PNG: ${displayArtifact(lightPng)}`);
