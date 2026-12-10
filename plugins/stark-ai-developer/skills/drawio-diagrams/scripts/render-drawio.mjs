@@ -4,8 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { isWindowsPath } from "./lib/drawio-command-paths.mjs";
-import { resolveCommandPath } from "./lib/resolve-command-path.mjs";
-import { safeDiagnostic, truncateDiagnostic } from "./lib/render-command-diagnostics.mjs";
+import { safeDiagnostic } from "./lib/render-command-diagnostics.mjs";
 
 import {
   removeRenderStagingDirectory,
@@ -17,166 +16,17 @@ import {
 } from "./lib/render-directory-binding.mjs";
 
 import { parseRenderArgs, renderUsage } from "./lib/render-cli-arguments.mjs";
-import { inspectExecutablePrefix } from "./lib/render-executable-prefix.mjs";
 import {
   displayArtifact,
   displayCommand,
 } from "./lib/render-command.mjs";
 import {
   candidateAvailable,
-  classifyWindowsCandidate,
-  hasExecutePermission,
 } from "./lib/render-executable-permissions.mjs";
+import { classifyExecutable } from "./lib/render-executable-classification.mjs";
 import { discoverCandidates } from "./lib/render-discovery.mjs";
 import { reportUnavailableRenderer } from "./lib/render-discovery-diagnostics.mjs";
 import { renderAndCommit } from "./lib/render-publication.mjs";
-
-const classifyExecutable = function classifyExecutable(
-  input,
-  { pathValue = process.env.PATH || "", maxDepth = 12, platform = process.platform, pathext } = {},
-) {
-  const original = String(input || "");
-  const resolvedInput = resolveCommandPath(original, { pathValue, platform, pathext });
-  const chain = [];
-  const diagnostics = [];
-  const visited = new Set();
-
-  let current = resolvedInput || (/[\\/]/u.test(original) ? original : null);
-
-  let terminalPath = null;
-  let source = "unknown";
-  let executable = false;
-  let stale = false;
-  let wrapper = false;
-  const wrapperReasons = new Set();
-  let wrapperTarget = null;
-  let fileKind = "unknown";
-  let shebang = null;
-
-  if (isWindowsPath(original)) {
-    return classifyWindowsCandidate(original, platform);
-  }
-
-  if (!current) {
-    return {
-      input: original,
-      command: original,
-      resolvedPath: null,
-      terminalPath: null,
-      chain,
-      source,
-      executable,
-      stale: true,
-      wrapper,
-      windows: false,
-      wrapperReasons: [...wrapperReasons],
-      wrapperTarget,
-      fileKind,
-      shebang,
-      diagnostics: [`not found on PATH: ${truncateDiagnostic(original)}`],
-    };
-  }
-
-  source = original === resolvedInput ? "path" : "path-command";
-
-  for (let depth = 0; depth < maxDepth; depth += 1) {
-    const lexical = path.resolve(current);
-
-    if (visited.has(lexical)) {
-      diagnostics.push("executable symlink chain contains a cycle");
-      wrapper = true;
-      wrapperReasons.add("symlink cycle");
-      break;
-    }
-
-    visited.add(lexical);
-    let stat;
-
-    try {
-      stat = fs.lstatSync(lexical);
-    } catch {
-      stale = true;
-      diagnostics.push(`missing executable: ${truncateDiagnostic(lexical)}`);
-      break;
-    }
-
-    const item = { path: lexical, symlink: stat.isSymbolicLink() };
-
-    if (stat.isSymbolicLink()) {
-      let target;
-
-      try {
-        target = fs.readlinkSync(lexical);
-      } catch (error) {
-        stale = true;
-        diagnostics.push(`cannot read symlink: ${truncateDiagnostic(error.message)}`);
-        chain.push(item);
-        break;
-      }
-
-      item.target = truncateDiagnostic(target);
-      chain.push(item);
-      current = path.resolve(path.dirname(lexical), target);
-      continue;
-    }
-
-    chain.push(item);
-    terminalPath = lexical;
-
-    if (!stat.isFile()) {
-      stale = true;
-      diagnostics.push("resolved executable is not a regular file");
-      break;
-    }
-
-    executable = platform === "win32" || hasExecutePermission(stat.mode);
-
-    const inspection = inspectExecutablePrefix(lexical, chain);
-    ({ shebang, fileKind, wrapperTarget } = inspection);
-
-    for (const reason of inspection.wrapperReasons) {
-      wrapperReasons.add(reason);
-    }
-
-    wrapper = wrapperReasons.size > 0;
-
-    break;
-  }
-
-  if (!terminalPath && !stale) {
-    stale = true;
-    diagnostics.push("executable symlink chain exceeded the inspection limit");
-  }
-
-  if (!executable) {
-    diagnostics.push("candidate is not executable");
-  }
-
-  const resolvedPath = resolvedInput ? path.resolve(resolvedInput) : null;
-
-  const windows = [...wrapperReasons].some((reason) =>
-    /Windows|marker|\.exe|mnt|cmd|PowerShell/iu.test(reason),
-  );
-
-  return {
-    input: original,
-    command: original,
-    resolvedPath,
-    terminalPath,
-    chain,
-    source,
-    executable,
-    stale,
-    wrapper,
-    windows,
-    crossBoundary: false,
-    wrapperReasons: [...wrapperReasons],
-    wrapperTarget,
-    fileKind,
-    shebang,
-    diagnostics,
-  };
-};
 
 export const supportsDescriptorAnchoredChild = function supportsDescriptorAnchoredChild(drawio) {
   const candidate = drawio !== null && Object(drawio) === drawio
