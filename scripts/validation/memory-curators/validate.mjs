@@ -352,6 +352,7 @@ const cursorMarkerFiles = {
 };
 
 const codexMarkerFiles = {
+  "backup root must be outside Git worktrees": "backup-root-boundaries.mjs",
   inspectPath: "backup-source-paths.mjs",
   "legacy discovery could not read directory": "backup-source-paths.mjs",
   "fs.constants.O_NONBLOCK": "backup-path-security.mjs",
