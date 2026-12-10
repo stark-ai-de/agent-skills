@@ -74,17 +74,30 @@ loaded by Claude and is not also referenced in the native manifest.
 
 ### Build and validate the Claude Code package
 
-From a repository checkout with the [pinned toolchain](../package.json) and [dependencies installed](../CONTRIBUTING.md#validation), run this command at the repository root:
+From a repository checkout with the [pinned toolchain](../package.json) and [dependencies installed](../CONTRIBUTING.md#validation), run these commands at the repository root:
 
 ```bash
 pnpm run package:claude-plugin
+pnpm run validate:claude-plugin
 ```
 
-Use the generated archive path in `pnpm run validate:claude-plugin -- --archive /path/to/plugin.zip`. This checks the
-Claude ZIP offline against canonical files, provenance, Git modes and the pinned
-runtime. Native `claude plugin validate` on the extracted final ZIP is a separate
-manual merge gate; record CLI version, OS, PR commit, ZIP SHA-256, exit code and
-warnings. Offline validation does not establish this native result. See [local SSH setup](../README.md#local-ssh-management) for trust, capabilities and lifecycle. Listing copy lives in
+The validator selects the default generated archive. For a custom output path, use `pnpm run validate:claude-plugin -- --archive /path/to/plugin.zip`. This checks the Claude ZIP offline against canonical files, provenance, Git modes and the pinned runtime.
+
+Extract that ZIP into its own empty directory, preserving `.claude-plugin/` and `.mcp.json`. Replace the path below with the directory containing `.claude-plugin/plugin.json` and validate it with your installed Claude CLI:
+
+```bash
+claude plugin validate "/absolute/path/to/extracted-plugin"
+```
+
+This native validation is a separate manual merge gate; record CLI version, OS, PR commit, ZIP SHA-256, exit code and warnings. Offline validation does not establish this native result.
+
+After native validation succeeds, open a terminal in your project directory and load the extracted plugin for one session:
+
+```bash
+claude --plugin-dir "/absolute/path/to/extracted-plugin"
+```
+
+This [session-only loading route](https://code.claude.com/docs/en/plugins/create#load-a-plugin-for-one-session) makes the bundled skills and local SSH MCP connection available for that session. See [local SSH setup](../README.md#local-ssh-management) for trust, capabilities and lifecycle. Listing copy lives in
 `docs/listing/openai/`. First-publication portal observations live in
 `docs/listing/openai/stark-ai-developer-first-publication.md`. Catalog version
 stays in `package.json`; plugin version stays in this sibling source file.

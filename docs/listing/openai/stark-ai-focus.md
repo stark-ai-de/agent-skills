@@ -36,7 +36,7 @@ Reader controls affect only the supplied passage. Neither opening Reader nor for
 
 ## Privacy
 
-servrox solutions UG operates stark AI Focus. The Reader sends the selected text and formatting options to the configured HTTPS service on Vercel. The rate-limit store receives operational counters and does not receive selected text. It requires no account. The application processes content in memory, does not fetch links embedded in the passage and does not store text or log payloads. The host can retain tool inputs, outputs and conversations under its own policy. Operating the service requires a deployment with request-body and upstream logging disabled. Conversational presentation alone makes no Reader request.
+servrox solutions UG operates stark AI Focus. The Reader and one-time formatter send the selected text and formatting options to the configured HTTPS service on Vercel. The rate-limit store receives operational counters and does not receive selected text. It requires no account. The application processes content in memory, does not fetch links embedded in the passage and does not store text or log payloads. The host can retain tool inputs, outputs and conversations under its own policy. Operating the service requires a deployment with request-body and upstream logging disabled. Conversational presentation alone makes no request to the formatting service.
 
 ## Support
 

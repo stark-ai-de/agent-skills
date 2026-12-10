@@ -22,15 +22,23 @@ From your project directory, run **one** command for your host. Replace `archite
 
 These commands use the default project-local scope. Add `-g` for your user profile. Read the selected skill's `SKILL.md` for prerequisites and usage. To inspect the CLI's install records for Codex, run `npx skills@latest list -a codex`; add `-g` for global records and substitute your host for `codex`. This lists installed files; verify that your host discovers the skill separately.
 
+The [Developer plugin](../plugins/README.md#stark-ai-developer) and [stark AI Focus](https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/) have separate installation and release paths.
+
+## Update a skill
+
 Check for updates without reinstalling:
 
 ```bash
 npx skills@latest check
 ```
 
-To update CLI-managed skills, run `npx skills@latest update` separately and select the intended scope. It can update skills from other repositories too. See the [upstream CLI reference](https://github.com/vercel-labs/skills/blob/main/docs/commands.md) for targeting one skill or scope. Report install or catalog issues via [project support](https://stark-ai-de.github.io/agent-skills/support/) with the host version and a sanitized reproduction.
+The check exits with status `1` when it finds updates or locally modified skill files. From your project directory, update only the selected skill:
 
-The [Developer plugin](../plugins/README.md#stark-ai-developer) and [stark AI Focus](https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/) have separate installation and release paths.
+```bash
+npx skills@latest update architecture-compass -p
+```
+
+Replace `architecture-compass` with the installed skill name. Use `-g` instead of `-p` for a global installation. Omitting the skill name updates all CLI-managed skills in the selected scope, including skills from other repositories. See the [upstream CLI reference](https://github.com/vercel-labs/skills/blob/main/docs/commands.md#skills-update) for more options. Report install or catalog issues via [project support](https://stark-ai-de.github.io/agent-skills/support/) with the host version and a sanitized reproduction.
 
 ## Categories
 

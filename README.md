@@ -96,11 +96,13 @@ Install [GrepAI Repository Setup](skills/engineering-workflows/grepai-repo-setup
 npx skills@latest add stark-ai-de/agent-skills --skill grepai-repo-setup
 ```
 
-Update installed skills:
+Check installed skills for updates:
 
 ```bash
-npx skills@latest update
+npx skills@latest check
 ```
+
+To apply updates, use the [single-skill and scope-specific commands](skills/README.md#update-a-skill).
 
 <details>
 <summary><strong>Install the Codex bundle</strong></summary>
