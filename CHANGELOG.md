@@ -12,6 +12,28 @@
 
 ### Removed
 
+## 0.39.0 (2026-12-10)
+
+## What's Changed
+* Focus Reader und geschützten Produktionsrelease vorbereiten by @servrox in https://github.com/stark-ai-de/agent-skills/pull/225
+* Bionic Reading 0.1.0 für die erste npm-Veröffentlichung vorbereiten by @servrox in https://github.com/stark-ai-de/agent-skills/pull/226
+* Focus-Packaging mit attestierten Reader-Ressourcen abgleichen by @servrox in https://github.com/stark-ai-de/agent-skills/pull/227
+* Focus-Modus und OpenAI-Einreichung vorbereiten by @servrox in https://github.com/stark-ai-de/agent-skills/pull/229
+* Focus-Produktseite und OpenAI-Links ergänzen by @servrox in https://github.com/stark-ai-de/agent-skills/pull/230
+* Focus 0.1.5 für die OpenAI-Einreichung vorbereiten by @servrox in https://github.com/stark-ai-de/agent-skills/pull/234
+* feat(quality): adopt the shared suite and setup skill by @servrox in https://github.com/stark-ai-de/agent-skills/pull/212
+* fix(spec-interviewer): continue implementation after Plan approval by @servrox in https://github.com/stark-ai-de/agent-skills/pull/231
+* feat(spec-interviewer): make specs easier to review by @servrox in https://github.com/stark-ai-de/agent-skills/pull/232
+* docs(ads): document submission qualification by @servrox in https://github.com/stark-ai-de/agent-skills/pull/233
+* [Codex Security] Icon-cache entries can redirect writes outside the authorized cache by @servrox in https://github.com/stark-ai-de/agent-skills/pull/239
+* feat: publish grepai-repo-setup as a standalone skill by @servrox in https://github.com/stark-ai-de/agent-skills/pull/238
+* Plugin-Releases bündeln und gemeinsames MCP-Hosting vorbereiten by @servrox in https://github.com/stark-ai-de/agent-skills/pull/237
+* fix(bionic-reading): preserve reusable Markdown source and publish Focus guide by @servrox in https://github.com/stark-ai-de/agent-skills/pull/235
+* fix: Quality-Cleanup mit Memory-, Ads- und Focus-Korrekturen by @servrox in https://github.com/stark-ai-de/agent-skills/pull/236
+
+
+**Full Changelog**: https://github.com/stark-ai-de/agent-skills/compare/v0.38.0...v0.39.0
+
 ## 0.38.0 (2026-12-03)
 
 ## What's Changed
