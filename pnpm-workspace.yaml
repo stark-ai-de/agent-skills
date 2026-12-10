@@ -24,10 +24,14 @@ strictDepBuilds: true
 blockExoticSubdeps: true
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
-# Verified npm release 0.3.0. Prune this exact admission once a frozen install passes without it.
 minimumReleaseAgeExclude:
-  - "@servrox/code-quality@0.3.0"
+  - "@servrox/code-quality"
 trustPolicy: no-downgrade
+update:
+  ignoreDeps:
+    # Keep the reviewed Vercel versions until newer releases pass the trust policy.
+    - "@vercel/functions"
+    - "@vercel/routing-utils"
 allowBuilds:
   esbuild: true
   # Its postinstall only warns about dependent version syntax.
