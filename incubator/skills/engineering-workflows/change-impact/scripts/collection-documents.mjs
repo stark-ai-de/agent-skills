@@ -1,5 +1,5 @@
 import { excluded } from "./worktree-file.mjs";
-import { relative } from "./input-contract.mjs";
+import { relative, requireValue, text } from "./input-contract.mjs";
 import { appendCandidateExcerpts, contentOmission } from "./collection-input.mjs";
 
 const eligibleReader = (read, limits) => {
@@ -92,4 +92,30 @@ export const collectDocuments = (paths, read, limits, { hash, digest, sensitive 
   }
 
   return { manifest, omissions, candidates, documents, totalBytes };
+};
+
+export const validateContracts = (contracts, sensitive) => {
+  requireValue(
+    Array.isArray(contracts) && contracts.length > 0 && contracts.length <= 8,
+    "Provide one to eight source-backed contracts",
+  );
+  const ids = new Set();
+
+  for (const contract of contracts) {
+    text(contract.id, "contract id", 80);
+    requireValue(
+      /^[a-zA-Z0-9_-]+$/u.test(contract.id) && !ids.has(contract.id),
+      "Invalid or duplicate contract id",
+    );
+    ids.add(contract.id);
+    text(contract.before, "before contract");
+    text(contract.after, "after contract");
+    requireValue(!sensitive(contract.before + contract.after), "Sensitive contract content");
+    requireValue(
+      Array.isArray(contract.evidence) &&
+        contract.evidence.some((e) => e.side === "before") &&
+        contract.evidence.some((e) => e.side === "after"),
+      "Contracts need before and after evidence",
+    );
+  }
 };

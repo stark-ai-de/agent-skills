@@ -1,4 +1,4 @@
-import { collectDocuments } from "./collection-documents.mjs";
+import { collectDocuments, validateContracts } from "./collection-documents.mjs";
 import { inScope, readWorktreeFile } from "./worktree-file.mjs";
 import fs from "node:fs";
 import { collectionGit, enumerateCollectionPaths, validateCollectedEvidence } from "./collection-input.mjs";
@@ -34,32 +34,6 @@ export const sensitive = function sensitive(content) {
   );
 };
 
-const validateContracts = (contracts) => {
-  requireValue(
-    Array.isArray(contracts) && contracts.length > 0 && contracts.length <= 8,
-    "Provide one to eight source-backed contracts",
-  );
-  const ids = new Set();
-
-  for (const contract of contracts) {
-    text(contract.id, "contract id", 80);
-    requireValue(
-      /^[a-zA-Z0-9_-]+$/u.test(contract.id) && !ids.has(contract.id),
-      "Invalid or duplicate contract id",
-    );
-    ids.add(contract.id);
-    text(contract.before, "before contract");
-    text(contract.after, "after contract");
-    requireValue(!sensitive(contract.before + contract.after), "Sensitive contract content");
-    requireValue(
-      Array.isArray(contract.evidence) &&
-        contract.evidence.some((e) => e.side === "before") &&
-        contract.evidence.some((e) => e.side === "after"),
-      "Contracts need before and after evidence",
-    );
-  }
-};
-
 const collectionReader = ({ root, git, base, target, baseModes, targetModes, limits }) => (file, side) => {
   const ref = side === "before" ? base : target;
   const modes = side === "before" ? baseModes : targetModes;
@@ -85,7 +59,7 @@ const collectionReader = ({ root, git, base, target, baseModes, targetModes, lim
   return readWorktreeFile(root, file, limits.maxFileBytes);
 };
 
-export const collect = function collect(input) {
+const prepareCollection = (input) => {
   requireValue(Object(input) === input, "Expected collection request");
   const root = fs.realpathSync(text(input.root, "repository root"));
 
@@ -128,7 +102,13 @@ export const collect = function collect(input) {
   };
 
   const { contracts } = input;
-  validateContracts(contracts);
+  validateContracts(contracts, sensitive);
+
+  return { root, git, base, target, head, scopes, limits, contracts };
+};
+
+export const collect = function collect(input) {
+  const { root, git, base, target, head, scopes, limits, contracts } = prepareCollection(input);
 
   const { paths, baseModes, targetModes } = enumerateCollectionPaths(
     git, base, target, (file) => inScope(file, scopes),
