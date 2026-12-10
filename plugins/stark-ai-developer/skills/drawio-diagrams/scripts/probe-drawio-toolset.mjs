@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { humanReceipt } from "./lib/toolset-human-receipt.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -262,37 +263,6 @@ export const probeBrowser = function probeBrowser({ env = process.env } = {}) {
 };
 
 const USAGE = "Usage: node scripts/probe-drawio-toolset.mjs [--json]";
-
-const humanReceipt = function humanReceipt(report) {
-  const { python } = report.runtime;
-  const { node } = report.runtime;
-  let nodeStatus = "unavailable";
-
-  if (node.supported) {
-    nodeStatus = node.version || "available";
-  } else if (node.status === "indeterminate") {
-    nodeStatus = "indeterminate";
-  } else if (node.available) {
-    nodeStatus = "unsupported (<18)";
-  }
-
-  const lines = [
-    "sanitized capability receipt:",
-    `platform: ${report.platform.nodePlatform}/${report.platform.arch}${report.platform.wsl ? " (WSL)" : ""}`,
-    `python3: ${python.status === "available" ? python.version || "available" : python.status}`,
-    `node: ${nodeStatus}`,
-    `draw.io: ${report.drawio.selected?.command || "not found"} (version probe: --version)`,
-    `transactional renderer: ${report.drawio.transactional.available ? "available" : "unavailable"}`,
-    `raw/manual candidates: ${report.drawio.raw.candidates.length || "none"}`,
-    `browser: ${report.browser.selected?.command || "not found"}`,
-    `agent-browser: ${report.agentBrowser.available ? report.agentBrowser.version || "available" : "unavailable"}`,
-    `MCP hosted preview: ${report.mcp.hosted.configured ? "configured (approval required)" : "not configured"}`,
-    `package manager: ${report.packageManagers.active || "not detected"}`,
-    `Nix proposal: ${report.nixProposal.userProfile.command} (proposal only)`,
-  ];
-
-  return lines.join("\n");
-};
 
 export const main = function main(argv = process.argv.slice(2), env = process.env) {
   let args;
