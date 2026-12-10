@@ -20,6 +20,12 @@ import quality from "../../code-quality.config.mjs";
 const targets = [
   { root: "site", script: "quality:architecture:site", suffix: "" },
   { root: "packages/focus-mcp", script: "quality:architecture:focus", suffix: ".js" },
+  {
+    root: "packages/focus-explorer",
+    script: "quality:architecture:explorer",
+    suffix: ".ts",
+    usesValuesAtRuntime: true,
+  },
 ];
 
 const manifest = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf-8"));
@@ -86,12 +92,20 @@ for (const target of targets) {
 
     const directory = createFixture(context, target);
 
+    const useB = target.usesValuesAtRuntime
+      ? "export const readB = () => b;"
+      : "export type B = typeof b;";
+
+    const useA = target.usesValuesAtRuntime
+      ? "export const readA = () => a;"
+      : "export type A = typeof a;";
+
     const runtime = checkCycle(
       directory,
       target,
       {
-        "a.ts": `import { b } from "./b${target.suffix}";\nexport const a = 1;\nexport type B = typeof b;\n`,
-        "b.ts": `import { a } from "./a${target.suffix}";\nexport const b = 2;\nexport type A = typeof a;\n`,
+        "a.ts": `import { b } from "./b${target.suffix}";\nexport const a = 1;\n${useB}\n`,
+        "b.ts": `import { a } from "./a${target.suffix}";\nexport const b = 2;\n${useA}\n`,
       },
       1,
     );

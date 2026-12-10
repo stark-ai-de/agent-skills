@@ -17,13 +17,20 @@ import { fileURLToPath } from "node:url";
 import quality from "../../code-quality.config.mjs";
 
 const projects = [
-  "site",
-  "docs/listing/openai/review-video",
-  "packages/bionic-reading",
-  "packages/focus-mcp",
+  { root: "site", source: "src" },
+  { root: "docs/listing/openai/review-video", source: "src" },
+  { root: "packages/bionic-reading", source: "src" },
+  { root: "packages/focus-mcp", source: "src" },
+  { root: "packages/focus-explorer", source: "src" },
+  { root: "scripts/focus-profiles", source: ".", files: ["auto-tree.ts", "auto-steps.ts"] },
 ];
 
-const sources = projects.map((project) => `${project}/src`);
+const sources = projects.map(({ root, source }) => path.join(root, source));
+
+const probeFiles = projects.flatMap(({ root, source, files = ["probe.ts"] }) =>
+  files.map((file) => path.join(root, source, file)),
+);
+
 const wrapper = fileURLToPath(new URL("lint-types.mjs", import.meta.url));
 const binary = fileURLToPath(new URL("../bin/oxlint", import.meta.resolve("oxlint")));
 const configUrl = new URL("../../oxlint.config.mjs", import.meta.url).href;
@@ -44,10 +51,10 @@ export default {
 };\n`,
   );
 
-  for (const project of projects) {
-    mkdirSync(path.join(directory, project, "src"), { recursive: true });
+  for (const { root, source } of projects) {
+    mkdirSync(path.join(directory, root, source), { recursive: true });
     writeFileSync(
-      path.join(directory, project, "tsconfig.json"),
+      path.join(directory, root, "tsconfig.json"),
       JSON.stringify({
         compilerOptions: {
           target: "ES2022",
@@ -56,7 +63,7 @@ export default {
           strict: true,
           noEmit: true,
         },
-        include: ["src/**/*.ts"],
+        include: [`${source}/**/*.ts`],
       }),
     );
   }
@@ -65,8 +72,8 @@ export default {
 };
 
 const sample = (directory, source) => {
-  for (const project of projects) {
-    writeFileSync(path.join(directory, project, "src/probe.ts"), source);
+  for (const file of probeFiles) {
+    writeFileSync(path.join(directory, file), source);
   }
 };
 
@@ -170,15 +177,15 @@ test("type-only lint still blocks floating promises in every maintained TypeScri
   expectResult(result, 1, /typescript\(no-floating-promises\)/u);
   expectResult(run(directory, false), 1, /typescript\(no-floating-promises\)/u);
 
-  for (const source of sources) {
-    assert.ok(result.stdout.includes(`${source}/probe.ts`), result.stdout);
+  for (const file of probeFiles) {
+    assert.ok(result.stdout.includes(file), result.stdout);
   }
 });
 
 test("the full lint retains ordinary checks outside the qualified type-aware roots", (context) => {
   const directory = fixture(context);
   const file = "scripts/outside.ts";
-  mkdirSync(path.join(directory, "scripts"));
+  mkdirSync(path.join(directory, "scripts"), { recursive: true });
 
   const source = `declare const start: () => Promise<number>;
 

@@ -4,7 +4,7 @@ import { rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { typeAwareRoots } from "./scope.mjs";
+import { typeAwareFiles, typeAwareRoots } from "./scope.mjs";
 import { typeRules } from "./type-rules.mjs";
 
 const binary = fileURLToPath(new URL("../bin/oxlint", import.meta.resolve("oxlint")));
@@ -53,6 +53,7 @@ try {
       "--deny-warnings",
       "--",
       ...typeAwareRoots,
+      ...typeAwareFiles,
     ],
     { stdio: "inherit" },
   );

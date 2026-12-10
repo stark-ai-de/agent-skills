@@ -142,7 +142,7 @@
     "validate:visual-reports": "node --test skills/engineering-workflows/visual-reports/tests/*.test.mjs",
     "validate:ads-mcp": "node --test packages/openai-ads-mcp/test/*.test.mjs",
     "validate:bionic-reading": "node scripts/bionic-reading/sync-prompt.mjs --check && pnpm --filter @stark-ai-de/bionic-reading run typecheck && pnpm --filter @stark-ai-de/bionic-reading run test && pnpm --filter @stark-ai-de/bionic-reading run test:pack",
-    "validate:focus-mcp": "pnpm --filter @stark-ai-de/bionic-reading run build && pnpm --filter @stark-ai/focus-mcp run build && pnpm --filter @stark-ai/focus-mcp run typecheck && pnpm --filter @stark-ai/focus-mcp run test && pnpm --filter @stark-ai/focus-mcp run test:pack",
+    "validate:focus-mcp": "pnpm --filter @stark-ai-de/bionic-reading run build && pnpm --filter @stark-ai/focus-explorer run typecheck && pnpm --filter @stark-ai/focus-explorer run test && pnpm --filter @stark-ai/focus-mcp run build && pnpm --filter @stark-ai/focus-mcp run typecheck && pnpm --filter @stark-ai/focus-mcp run test && pnpm --filter @stark-ai/focus-mcp run test:pack",
     "validate:focus-plugin": "node --test scripts/validation/test-focus-plugin.mjs scripts/validation/test-focus-release-preparation.mjs scripts/validation/test-focus-workflows.mjs scripts/validation/test-bionic-release-preparation.mjs",
     "package:focus-plugin": "node scripts/plugin/package-focus-plugin.mjs",
     "validate:ads-plugin": "node scripts/plugin/validate-ads-plugin.mjs && node --test scripts/validation/test-ads-plugin.mjs",
@@ -165,7 +165,8 @@
     "quality:architecture:site": "depcruise --config .dependency-cruiser.mjs --ts-config site/tsconfig.json --no-ignore-known --no-cache --output-type err site/src",
     "quality:architecture:focus": "depcruise --config .dependency-cruiser.mjs --ts-config packages/focus-mcp/tsconfig.json --no-ignore-known --no-cache --output-type err packages/focus-mcp/src",
     "sync:skill-runtimes": "bun --bun scripts/plugin/sync-skill-runtimes.mjs",
-    "validate:mcp-hosting": "node scripts/validation/mcp-hosting/build.mjs && node --test scripts/validation/mcp-hosting/*.test.mjs"
+    "validate:mcp-hosting": "node scripts/validation/mcp-hosting/build.mjs && node --test scripts/validation/mcp-hosting/*.test.mjs",
+    "quality:architecture:explorer": "depcruise --config .dependency-cruiser.mjs --ts-config packages/focus-explorer/tsconfig.json --no-ignore-known --no-cache --output-type err packages/focus-explorer/src"
   },
   "devDependencies": {
     "@lucide/icons": "1.59.0",

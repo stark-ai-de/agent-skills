@@ -7,7 +7,7 @@ import modularity, {
 import react from "@servrox/code-quality/oxlint/react";
 import strict from "@servrox/code-quality/oxlint/strict";
 
-import { sourceIgnores, typeAwareRoots } from "./scripts/quality/scope.mjs";
+import { sourceIgnores, typeAwareFiles, typeAwareRoots } from "./scripts/quality/scope.mjs";
 import { typeRules } from "./scripts/quality/type-rules.mjs";
 
 export default {
@@ -17,7 +17,11 @@ export default {
   ignorePatterns: [...(core.ignorePatterns ?? []), ...sourceIgnores],
   overrides: [
     {
-      files: ["site/src/**/*.{js,jsx,ts,tsx}", "packages/focus-mcp/src/reader/**/*.ts"],
+      files: [
+        "site/src/**/*.{js,jsx,ts,tsx}",
+        "packages/focus-mcp/src/reader/**/*.ts",
+        "packages/focus-explorer/src/**/*.{js,jsx,ts,tsx}",
+      ],
       env: { browser: true },
     },
     {
@@ -54,7 +58,7 @@ export default {
     {
       // Preserve the qualified typed scope while the full pass validates all directives.
       files: ["**/*"],
-      excludeFiles: typeAwareRoots.map((root) => `${root}/**`),
+      excludeFiles: [...typeAwareRoots.map((root) => `${root}/**`), ...typeAwareFiles],
       rules: Object.fromEntries([...typeRules].map((rule) => [rule, "off"])),
     },
   ],

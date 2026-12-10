@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { renderAutoSection } from "./render-auto.mjs";
 
 const scriptDir = import.meta.dirname;
 const profileNames = ["caveman", "i-have-adhd", "megacave", "ponytail", "ultracave"];
@@ -128,7 +129,12 @@ export const generateProfileEntries = async (root, { skillRoot, dependencyFile }
   }
 
   const entries = [
-    { path: "SKILL.md", data: await readFile(path.join(resolvedSkillRoot, "SKILL.md")) },
+    {
+      path: "SKILL.md",
+      data: Buffer.from(
+        renderAutoSection(await readFile(path.join(resolvedSkillRoot, "SKILL.md"), "utf-8")),
+      ),
+    },
     {
       path: "agents/openai.yaml",
       data: await readFile(path.join(resolvedSkillRoot, "agents/openai.yaml")),

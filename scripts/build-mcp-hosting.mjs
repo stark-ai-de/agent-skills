@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 
 const env = { ...process.env };
 
@@ -25,6 +25,8 @@ rmSync(output, { recursive: true, force: true });
 mkdirSync(`${output}/review/developer-tools/v1`, { recursive: true });
 
 mkdirSync(`${output}/review/focus/0.1.5`, { recursive: true });
+
+cpSync("packages/focus-explorer/dist", `${output}/explorer`, { recursive: true });
 
 for (const name of [
   "walkthrough.mp4",

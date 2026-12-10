@@ -26,11 +26,12 @@
       "evidenceRefs": [
         "pnpm run validate:focus-plugin",
         "pnpm run validate:focus-mcp",
+        "packages/focus-explorer/package.json",
         ".github/workflows/focus-validation.yml",
         "skill-evals/stark-ai-focus/runs/2026-12-02-reader-browser.md",
         "pnpm run validate:mcp-hosting"
       ],
-      "rationale": "The Reader deploys on Node 24. Node runs the artifact packager, qualification client and release preparation. pnpm orchestrates workspace builds and Bun runs the installer fixtures.",
+      "rationale": "The Reader deploys on Node 24. Node runs the artifact packager, qualification client and release preparation. pnpm orchestrates workspace builds, including Explorer type checks and tests in the Focus gate, and Bun runs the installer fixtures.",
       "fallbackOrder": ["node"],
       "revisit": "Requalify when the Vercel runtime, MCP transport or archive contract changes."
     },

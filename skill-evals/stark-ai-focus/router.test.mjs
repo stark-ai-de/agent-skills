@@ -16,6 +16,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
+import { renderAutoTree, validateAutoTree } from "../../scripts/focus-profiles/render-auto.mjs";
+import { connections } from "../../scripts/focus-profiles/auto-tree.ts";
+import { steps } from "../../scripts/focus-profiles/auto-steps.ts";
 import { generateProfileEntries } from "../../scripts/focus-profiles/generate.mjs";
 import { makeFixtureTrials, scoreTrials, validateCaseSet } from "./run-matched-fixtures.mjs";
 
@@ -159,17 +162,85 @@ test("router encodes explicit activation and protected fallbacks", async () => {
   assert.ok(skill.includes("**Focus · Auto → Caveman**"));
   assert.ok(skill.includes("**Focus · Ultracave**"));
   assert.ok(skill.includes("**Focus · Aus**"));
-  assert.match(skill, /exact-output-only.*no status line/iu);
-  assert.match(skill, /Megacave.*explicit-only/iu);
-  assert.match(skill, /Safety-sensitive.*normal clear prose/iu);
+  assert.match(skill, /exact-only outputs, skip skill announcements, progress messages/u);
+  assert.match(skill, /known to reliably understand and explicitly accept Classical Chinese/u);
+  assert.match(skill, /Even clearly structured presentation would distort a material point/u);
   assert.match(skill, /child cannot change parent or sibling state/iu);
-  assert.match(skill, /Ponytail is off initially and independent/iu);
+  assert.match(skill, /Ponytail full \+ Caveman/u);
+  assert.match(skill, /scoped Ponytail `off` suppresses it/u);
   assert.match(skill, /interactively, call `open_reader` once/iu);
   assert.match(skill, /without a view, call `format_text`/iu);
   assert.match(skill, /publisher's formatting service receives only the selected passage/iu);
   assert.match(skill, /selection is missing or ambiguous, ask for the passage/iu);
   assert.match(skill, /future replies in this chat.*conversation instructions/iu);
   assert.match(skill, /configure a named local coding agent.*for that machine/iu);
+});
+
+test("the distributed Auto section follows every node and edge of the shared tree", async () => {
+  const entries = await generateProfileEntries(root);
+  const skill = entries.find(({ path: entry }) => entry === "SKILL.md").data.toString("utf-8");
+  const auto = renderAutoTree();
+  assert.ok(skill.includes(auto));
+
+  const rendered = auto.split(/(?=^#### )/mu).slice(1);
+  assert.equal(rendered.length, Object.keys(steps).length);
+
+  for (const [id, node] of Object.entries(steps)) {
+    const section = rendered.find((part) => part.startsWith(`#### \`${id}\` · `));
+    assert.ok(section, id);
+
+    if (node.action) {
+      assert.ok(section.includes(node.action), id);
+    }
+
+    const targets = [...section.matchAll(/Go to `(?<id>\w+)`\./gu)].map(({ groups }) => groups.id);
+    assert.deepEqual(
+      targets,
+      connections.filter(({ from }) => from === id).map(({ to }) => to),
+      id,
+    );
+  }
+
+  assert.deepEqual(
+    connections.filter(({ to }) => to === "clarify").map(({ from }) => from),
+    ["ponytailUltra", "audience", "requirement", "verify"],
+  );
+  assert.ok(connections.some(({ from, to }) => from === "verify" && to === "correct"));
+  assert.ok(connections.some(({ from, to }) => from === "correct" && to === "verify"));
+});
+
+test("shared Auto validation rejects incomplete branches and unplanned cycles", () => {
+  assert.throws(
+    () =>
+      validateAutoTree(steps, [...connections, { ...connections[0], from: "exact", to: "task" }]),
+    /branch/u,
+  );
+  assert.throws(
+    () =>
+      validateAutoTree(
+        steps,
+        connections.map((edge) => (edge.from === "exact" ? { ...edge, to: "task" } : edge)),
+      ),
+    /cycle/u,
+  );
+  assert.throws(
+    () =>
+      validateAutoTree(
+        steps,
+        connections.map((edge) =>
+          edge.to === "mega" ? { ...edge, label: { ...edge.label, de: "" } } : edge,
+        ),
+      ),
+    /locale/u,
+  );
+  assert.throws(
+    () =>
+      validateAutoTree(
+        steps,
+        connections.filter((edge) => edge.to !== "reader"),
+      ),
+    /unreachable/u,
+  );
 });
 
 test("matched fixture runner covers all baselines and labels only synthetic measurements", async () => {

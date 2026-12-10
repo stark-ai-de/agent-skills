@@ -75,7 +75,11 @@ const assertOverrides = (config) => {
   );
   assert.equal(config.overrides.length, 5);
   assert.deepEqual(config.overrides[0], {
-    files: ["site/src/**/*.{js,jsx,ts,tsx}", "packages/focus-mcp/src/reader/**/*.ts"],
+    files: [
+      "site/src/**/*.{js,jsx,ts,tsx}",
+      "packages/focus-mcp/src/reader/**/*.ts",
+      "packages/focus-explorer/src/**/*.{js,jsx,ts,tsx}",
+    ],
     env: { browser: true },
   });
   assert.deepEqual(config.overrides[1], {
@@ -108,6 +112,9 @@ const assertTypeCoverage = (override, gate) => {
     "docs/listing/openai/review-video/src/**",
     "packages/bionic-reading/src/**",
     "packages/focus-mcp/src/**",
+    "packages/focus-explorer/src/**",
+    "scripts/focus-profiles/auto-tree.ts",
+    "scripts/focus-profiles/auto-steps.ts",
   ]);
   assert.deepEqual(Object.keys(override.rules).toSorted(), [...typeRules].toSorted());
   assert.deepEqual(new Set(Object.values(override.rules)), new Set(["off"]));
@@ -126,6 +133,10 @@ const assertCommands = (manifest, workflow) => {
       .filter(([name]) => name.startsWith("quality:"))
       .toSorted(),
     [
+      [
+        "quality:architecture:explorer",
+        "depcruise --config .dependency-cruiser.mjs --ts-config packages/focus-explorer/tsconfig.json --no-ignore-known --no-cache --output-type err packages/focus-explorer/src",
+      ],
       [
         "quality:architecture:focus",
         "depcruise --config .dependency-cruiser.mjs --ts-config packages/focus-mcp/tsconfig.json --no-ignore-known --no-cache --output-type err packages/focus-mcp/src",
@@ -225,5 +236,6 @@ export const assertConsumerContract = (subject) => {
     "quality:lint:types",
     "quality:architecture:site",
     "quality:architecture:focus",
+    "quality:architecture:explorer",
   ]);
 };

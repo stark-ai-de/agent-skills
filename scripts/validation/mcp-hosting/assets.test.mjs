@@ -4,6 +4,12 @@ import test from "node:test";
 
 const configuration = JSON.parse(fs.readFileSync("vercel.json", "utf-8"));
 
+const filesWithin = (directory) =>
+  fs
+    .readdirSync(directory, { recursive: true })
+    .filter((name) => fs.statSync(`${directory}/${name}`).isFile())
+    .toSorted();
+
 test("shared hosting declares legacy aliases and distinct product paths", () => {
   for (const [source, destination] of [
     ["/focus/mcp", "/api/focus/mcp"],
@@ -29,6 +35,26 @@ test("shared hosting declares legacy aliases and distinct product paths", () => 
           route.destination === destination &&
           route.has?.some((condition) => condition.type === "host" && condition.value === host),
       ),
+    );
+  }
+});
+
+test("shared hosting publishes both Explorer entrypoints and every built asset unchanged", () => {
+  const source = "packages/focus-explorer/dist";
+  const destination = "dist/mcp-hosting/explorer";
+  const files = filesWithin(source);
+
+  for (const entrypoint of ["index.html", "workbench.html"]) {
+    assert.ok(files.includes(entrypoint), `Explorer entrypoint missing: ${entrypoint}`);
+  }
+
+  assert.deepEqual(filesWithin(destination), files);
+
+  for (const name of files) {
+    assert.deepEqual(
+      fs.readFileSync(`${destination}/${name}`),
+      fs.readFileSync(`${source}/${name}`),
+      `Explorer asset differs: ${name}`,
     );
   }
 });

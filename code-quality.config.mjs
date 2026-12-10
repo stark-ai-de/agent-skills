@@ -19,5 +19,6 @@ export default {
     "quality:lint:types",
     "quality:architecture:site",
     "quality:architecture:focus",
+    "quality:architecture:explorer",
   ],
 };

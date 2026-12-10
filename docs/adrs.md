@@ -91,9 +91,11 @@ For implementation spec persistence and ADR linkage, see [`docs/specs.md`](specs
 
 ### frontend
 
-| Short                                                                   | Status   | Gist                                                                                  | Long                                                                          | Guide                                                                |
-| ----------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| [ADR-0017](adrs/0017-use-astro-for-github-pages-skill-catalog.short.md) | Accepted | Build the repository website as a static Astro site deployed by GitHub Pages Actions. | [Long, canonical](adrs/0017-use-astro-for-github-pages-skill-catalog.long.md) | [Guide](adrs/0017-use-astro-for-github-pages-skill-catalog.guide.md) |
+| Short                                                                    | Status     | Gist                                                                                                           | Long                                                                           | Guide                                                                 |
+| ------------------------------------------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| [ADR-0017](adrs/0017-use-astro-for-github-pages-skill-catalog.short.md)  | Accepted   | Build the repository website as a static Astro site deployed by GitHub Pages Actions.                          | [Long, canonical](adrs/0017-use-astro-for-github-pages-skill-catalog.long.md)  | [Guide](adrs/0017-use-astro-for-github-pages-skill-catalog.guide.md)  |
+| [ADR-0088](adrs/0088-ship-focus-explorer-with-focus-mcp.short.md)        | Superseded | An independent static Focus Explorer ships through the Focus MCP project while the skill owns runtime routing. | [Long, canonical](adrs/0088-ship-focus-explorer-with-focus-mcp.long.md)        | [Guide](adrs/0088-ship-focus-explorer-with-focus-mcp.guide.md)        |
+| [ADR-0089](adrs/0089-use-the-focus-auto-tree-as-routing-source.short.md) | Accepted   | One Focus-owned Auto tree drives the Explorer and the distributed skill instructions.                          | [Long, canonical](adrs/0089-use-the-focus-auto-tree-as-routing-source.long.md) | [Guide](adrs/0089-use-the-focus-auto-tree-as-routing-source.guide.md) |
 
 ### backend
 

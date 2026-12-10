@@ -79,3 +79,5 @@ ADR-0083	0083-bundle-reviewed-focus-profile-dependencies	d776c183572e39d46606883
 ADR-0084	0084-standardize-the-shared-code-quality-workflow	0b4795aafd4d42d165deffb11976570db2e67742eecf46edc3f0db936bb57b81
 ADR-0086	0086-release-affected-plugins-through-one-protected-pipeline	ce0d71c581cd1c05458db3eaad69678af802319201983d3ad3e563ebae284a72
 ADR-0087	0087-consolidate-compatible-mcp-hosting-with-native-vercel-routing	d7b8310d1269dd0c8eb82d171e01c133bca462b4f80f2d44f8294acb9460b54b
+ADR-0088	0088-ship-focus-explorer-with-focus-mcp	19e69e97c78e69004a068b8d1775cdfefb9f79270cb08020eb511ee5b4429574
+ADR-0089	0089-use-the-focus-auto-tree-as-routing-source	5c04c445af09b33a85a2e8da87bac1b82085e6d746da05498f69891b761a512b

@@ -35,6 +35,8 @@ The first release excludes account registration, stored profiles, preference syn
 
 ## 3. Adaptive output routing
 
+[Focus Auto routing](focus-auto-routing-spec.md) supersedes the earlier route selection, status, and corresponding evaluation details in this section and FP-15. Consult the current shared tree for active behavior and retain this section as the original release design.
+
 After the user explicitly enables Focus, `auto` chooses a presentation for each response within the activated scope. The router runs in the existing model turn, using recipient, requested deliverable, task complexity and the user's choices. Load at most one applicable presentation reference per output. Routing needs no classifier, rewrite pass, local executable or MCP call.
 
 | Recipient or situation                         | Auto selection                                     | Required result                                                                                                                        |

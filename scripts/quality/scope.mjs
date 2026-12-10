@@ -21,6 +21,12 @@ export const typeAwareRoots = [
   "docs/listing/openai/review-video/src",
   "packages/bionic-reading/src",
   "packages/focus-mcp/src",
+  "packages/focus-explorer/src",
+];
+
+export const typeAwareFiles = [
+  "scripts/focus-profiles/auto-tree.ts",
+  "scripts/focus-profiles/auto-steps.ts",
 ];
 
 export const sourceIgnores = [
