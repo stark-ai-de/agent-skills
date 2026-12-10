@@ -12,7 +12,7 @@
     "pi": ["/absolute/private/pi/agent/sessions"]
   },
   "stateRoot": "/absolute/private/state/hindsight-workspace",
-  "runtimeEnv": "/absolute/private/config/hindsight/runtime.env",
+  "runtimeEnv": "/absolute/private/config/hindsight-memory/runtime.env",
   "privatePolicyFile": "/absolute/installed/hindsight-memory/scripts/private_policy.py",
   "endpoint": "http://127.0.0.1:18888",
   "container": "hindsight-memory-hindsight-1",

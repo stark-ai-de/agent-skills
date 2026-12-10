@@ -1,5 +1,7 @@
 # Setup and qualification
 
+For a new installation, start with the [Linux quickstart](linux-quickstart.md).
+
 ## Contents
 
 - [Workspace scope](#workspace-scope)
@@ -7,7 +9,9 @@
 - [Optional bank display names](#optional-bank-display-names)
 - [Existing single-project scope](#project-enablement)
 - [Agent access and session automation](#agent-access-and-optional-session-automation)
+- [Restrict MCP tools](#restrict-mcp-tools)
 - [Compact content and bounded intake](#compact-content-and-bounded-intake)
+- [Qualification before activation](#qualify-before-activation)
 - [Acceptance and recovery](#acceptance-and-recovery)
 
 - Use the host's existing package/service owner.
@@ -266,8 +270,7 @@ real synthetic checks and reviewed enablement again for that payload before usin
 it; never copy a prior success receipt or rewrite its activation marker. Verify an
 actual bank read in a fresh native client, not only initialization and tools/list.
 
-Use the client's existing MCP mechanism. Pi 1.5.2 supports native MCP; a separate
-retrieval gateway or tool-routing agent is unnecessary. Preserve unrelated tools,
+Use the client's native MCP configuration. The [Linux quickstart](linux-quickstart.md#connect-a-client) shows the stdio launcher for Codex CLI and pi. Preserve unrelated tools,
 hooks and model settings. Codex hook trust remains a separate native requirement.
 
 Hook payloads use `hook_event_name: Stop` for a provisional completed-turn checkpoint
@@ -300,6 +303,38 @@ outbound dispatch, including after a policy change during a running batch.
 | Disabled/narrowed consent, changed destination or renewed grant | Current batch stops before its next worker dispatch; pending records remain |
 | Already-dispatched operation                                    | May finish                                                                  |
 | Running MCP transport                                           | Reconnect after changing its grant                                          |
+
+## Restrict MCP tools
+
+The owner can opt into a service-wide allowlist using
+`HINDSIGHT_API_MCP_ENABLED_TOOLS`. A read profile for Hindsight 1.2.1 looks like this:
+
+```dotenv
+HINDSIGHT_API_MCP_ENABLED_TOOLS=list_memories,search_pages,get_page,recall,get_memory
+```
+
+This profile allows retrieval and exact memory inspection. Add `reflect` only
+when the model-processing route is approved. For a profile that also accepts
+deliberate writes with readback, add `sync_retain`. Keep other tools outside the
+allowlist unless their operations are needed and explicitly assigned. Verify
+tool discovery and invocation against the running service. In a disposable bank
+verify that a denied write and admin call fail and the fixture remains intact.
+
+The operator owns changes to the service's private environment. Before changing
+an existing configuration, check all clients that use the instance. Restart
+only the owned service through its existing manager. For a managed project or
+workspace, run `doctor` and requalify the resulting route before enabling intake
+again where required by the changed binding. This is separate from the
+[manual workflow](use.md) and its operation-level approval.
+
+A bank-bound MCP route limits which bank its tools address. Server-wide tool
+filtering limits which operations the service exposes over MCP. Team deployments
+also need appropriately scoped credentials and server-side authorization for
+the routes their users can reach. The allowlist does not restrict direct HTTP
+API calls or make a shared tenant key a per-bank credential.
+
+Sources: [Hindsight 1.2.1 settings](https://github.com/hindsightai/hindsight/blob/v1.2.1/hindsight-api-slim/hindsight_api/config.py)
+and [MCP route](https://github.com/hindsightai/hindsight/blob/v1.2.1/hindsight-api-slim/hindsight_api/api/mcp.py).
 
 ## Compact content and bounded intake
 
@@ -367,6 +402,80 @@ after verification. An already-dispatched API/provider operation may still finis
 Never retry by starting a second stack. Metadata named `commit_at_intake` and
 `branch_at_intake` describes the later intake observation, not the revision at which
 the source outcome happened; actual outcome revisions belong in its source text.
+
+## Qualify before activation
+
+Run this example against a disposable, loopback Hindsight instance on the
+accepted local BGE-M3 route. It creates two synthetic banks and checks synchronous
+retention, cross-bank reads, raw-text storage and the embedding dimension. It
+reads the key from the private environment file and sends requests to the local
+API. Use fresh synthetic banks and keep the result with your private evidence.
+
+```bash
+python3 -B - "$skill_dir" "$runtime_env" http://127.0.0.1:18888 <<'PY'
+import json
+import os
+from pathlib import Path
+import sys
+import urllib.error
+import urllib.request
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+skill_dir, runtime = map(Path, sys.argv[1:3])
+endpoint = sys.argv[3]
+sys.path.insert(0, str(skill_dir / "scripts"))
+from project_scope import environment
+from worker import request
+
+settings = environment(runtime)
+os.environ["HINDSIGHT_API_TENANT_API_KEY"] = settings["HINDSIGHT_API_TENANT_API_KEY"]
+base = endpoint.rstrip("/") + "/v1/default/banks/"
+tests = {}
+banks = [f"qualification-{uuid4().hex}" for _ in range(2)]
+document = f"synthetic-{uuid4().hex}"
+for idx, bank in enumerate(banks):
+    os.environ["HINDSIGHT_MEMORY_BANK_API"] = base + bank
+    result = request("/memories", {
+        "items": [{
+            "content": "The release fixture contains a blue maple sample." if idx == 0 else "The second test fixture contains a red cedar sample.",
+            "document_id": document if idx == 0 else "isolated-" + document,
+        }],
+        "async": False,
+    })
+    assert result.get("success") is True and result.get("async") is False
+    print(f"synthetic retain succeeded in bank {idx+1}", flush=True)
+
+try:
+    request("/documents/" + document)
+except urllib.error.HTTPError as error:
+    assert error.code == 404
+else:
+    raise AssertionError("isolated bank unexpectedly returned first document")
+tests["projectIsolation"] = True
+
+os.environ["HINDSIGHT_MEMORY_BANK_API"] = base + banks[0]
+stored = request("/documents/" + document)
+assert stored["memory_unit_count"] > 0
+assert stored["original_text"] is None
+tests["retainReadback"] = True
+tests["rawTextDisabled"] = True
+
+ollama = settings["HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL"]
+if urlsplit(ollama).hostname not in {"127.0.0.1", "localhost", "::1"}:
+    raise ValueError("This example qualifies only a loopback Ollama route")
+body = json.dumps({"model": "bge-m3", "input": "synthetic release fixture"}).encode()
+with urllib.request.urlopen(urllib.request.Request(ollama + "/embeddings", data=body, headers={"Content-Type": "application/json"}), timeout=120) as res:
+    assert len(json.load(res)["data"][0]["embedding"]) == 1024
+tests["embeddingDimensions"] = True
+print(json.dumps(tests))
+PY
+```
+
+Record the result with the matching `bindingSha256` from doctor and the
+reviewed route fields shown in [project enablement](#project-enablement).
+After enabling the policy, verify discovery and a real bank read through a fresh
+native client.
 
 ## Acceptance and recovery
 
