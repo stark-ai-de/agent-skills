@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { transformMarkdown } from "./core/markdown.js";
+import { transformMarkdown } from "./index.js";
 import type { FormattingOptions } from "./install/target-types.js";
 
 export const DEFAULT_FORMATTING_OPTIONS: Readonly<FormattingOptions> = Object.freeze({
