@@ -6,6 +6,14 @@ Enable adaptive presentation for a conversation or select a profile yourself. Ea
 
 [Focus modes and profiles — German visual guide](https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/modi/)
 
+## Use Focus and Bionic Reading
+
+Enable Focus and Bionic Reading independently in the conversation. Once the plugin is available in your host, try these prompts.
+
+- “Enable adaptive replies in this chat.” Or ask “Show my Focus options” to see the choices before enabling anything. Ask to turn Focus off whenever you want to stop adaptive presentation.
+- “Enable Bionic Reading in this chat.” This emphasizes the beginning of eligible words independently of the Focus profile. You can turn Bionic Reading off while keeping Focus enabled. Bionic Reading is designed to preserve code, links and exact output.
+- “Open the Reader for this passage,” with the passage selected or supplied. Compare the original with formatted text, adjust emphasis, reset the Reader settings and copy Markdown. “Format this passage without opening Reader” uses the formatter without opening the interactive view. Reader settings apply to the passage.
+
 ## Privacy
 
 servrox solutions UG operates stark AI Focus. The Reader sends the selected text and formatting options to the configured HTTPS service on Vercel. The rate-limit store receives operational counters and does not receive selected text. It requires no account. The application processes content in memory, does not fetch links embedded in the passage and does not store text or log payloads. The host can retain tool inputs, outputs and conversations under its own policy. Operating the service requires a deployment with request-body and upstream logging disabled. Conversational presentation alone makes no Reader request.

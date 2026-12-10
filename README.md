@@ -59,6 +59,15 @@
 
 Public skills are reviewed before promotion. Draft and experimental workflows stay in the incubator until they have enough evaluation proof and a clear maintenance path.
 
+## Choose a product
+
+| Product | Where to start |
+| --- | --- |
+| Individual Agent Skills | Browse the [public catalog](skills/README.md) and install the workflows for your host. |
+| stark AI Developer | Choose the [Developer plugin or Developer Tools](plugins/README.md#stark-ai-developer) for your host. |
+| stark AI Focus | See the [Focus product page](https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/) for adaptive replies, Bionic Reading, and Reader. |
+| Ads API by stark AI | See [the Ads plugin](plugins/README.md#ads-api-by-stark-ai) for Advertiser API workflows. |
+
 ## Quick start
 
 List the public catalog without installing anything:

@@ -8,6 +8,15 @@ See the [service map](../docs/services.md) for the single-repository structure a
 
 ## stark AI Developer
 
+### Where to install Developer
+
+| Host | Installation |
+| --- | --- |
+| Codex CLI | Follow the [repository marketplace commands](../README.md#quick-start) for the portable plugin. |
+| ChatGPT | Open the [Developer skills listing](https://chatgpt.com/plugins/plugins_6a85d98a7bc48191879aedd91610271e) or the [Developer Tools listing](https://chatgpt.com/plugins/plugin_asdk_app_6ad281cbc9a481919d8d5e123985ddc8). |
+| Claude Code | Choose [standalone skills](../skills/README.md#install-a-skill) or build the Claude package from source. |
+| Cursor | Choose [individual skills](../skills/README.md#install-a-skill) for Cursor. |
+
 `plugins/stark-ai-developer/` is the generated Agent Plugins package that Codex
 loads through `.agents/plugins/marketplace.json`. Do not hand-edit it, including
 copies under `plugins/stark-ai-developer/skills/`.
