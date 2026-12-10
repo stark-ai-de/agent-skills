@@ -71,7 +71,7 @@
     "validate:bundles": "bun exec \"bun --bun scripts/plugin/validate-bundles.mjs && bun --bun scripts/validation/test-bundle-contract.mjs\"",
     "validate:openai": "bun exec \"bun --bun scripts/plugin/validate-openai-listing.mjs && bun --bun scripts/plugin/validate-openai-marketplace.mjs && bun --bun scripts/validation/test-openai-contract.mjs && bun --bun scripts/validation/test-openai-documentation.mjs && bun --bun scripts/validation/test-openai-directory.mjs && bun --bun scripts/validation/test-listing-identity.mjs && bun --bun scripts/validation/test-openai-icons.mjs && bun --bun scripts/validation/test-openai-release-issue.mjs\"",
     "release:openai-issue": "bun --bun scripts/release/reconcile-openai-plugin-issue.mjs",
-    "validate:projections": "bun exec \"bun --bun scripts/plugin/sync-agent-plugin.mjs --check && bun --bun scripts/plugin/validate-agent-plugin.mjs && bun --bun scripts/validation/test-plugin-projections.mjs && bun --bun scripts/validation/test-mcp-projections.mjs\"",
+    "validate:projections": "bun exec \"bun --bun scripts/plugin/sync-agent-plugin.mjs --check && bun --bun test scripts/validation/skill-runtimes.test.mjs && bun --bun scripts/plugin/validate-agent-plugin.mjs && bun --bun scripts/validation/test-plugin-projections.mjs && bun --bun scripts/validation/test-mcp-projections.mjs\"",
     "validate:archives": "bun --bun scripts/release/validate-archives.mjs",
     "validate:network-endpoints": "bun exec \"bun --bun scripts/plugin/validate-network-endpoints.mjs && bun --bun scripts/validation/test-network-endpoints.mjs\"",
     "validate:release-proof": "bun exec \"pnpm run validate:archives && pnpm run verify:release-reproducibility && pnpm run validate:network-endpoints && pnpm run validate:release-descriptor && pnpm run validate:contract-snapshots && pnpm run verify:supply-chain\"",
@@ -163,7 +163,8 @@
     "prequality:lint:types": "pnpm --silent --filter @stark-ai-de/bionic-reading run build",
     "quality:lint:types": "node scripts/quality/lint-types.mjs",
     "quality:architecture:site": "depcruise --config .dependency-cruiser.mjs --ts-config site/tsconfig.json --no-ignore-known --no-cache --output-type err site/src",
-    "quality:architecture:focus": "depcruise --config .dependency-cruiser.mjs --ts-config packages/focus-mcp/tsconfig.json --no-ignore-known --no-cache --output-type err packages/focus-mcp/src"
+    "quality:architecture:focus": "depcruise --config .dependency-cruiser.mjs --ts-config packages/focus-mcp/tsconfig.json --no-ignore-known --no-cache --output-type err packages/focus-mcp/src",
+    "sync:skill-runtimes": "bun --bun scripts/plugin/sync-skill-runtimes.mjs"
   },
   "devDependencies": {
     "@lucide/icons": "1.59.0",

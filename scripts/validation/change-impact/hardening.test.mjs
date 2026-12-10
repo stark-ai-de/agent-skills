@@ -1,9 +1,9 @@
+import { isMainModule } from "../../lib/cli-entry.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { collect } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/collect.mjs";
 import {
   MODEL,
@@ -39,6 +39,28 @@ function providerResponse(body) {
 
 const successfulTransport = async (_url, { body }) =>
   new Response(JSON.stringify(providerResponse(JSON.parse(body))));
+
+const countedTransport = (chunkSize, init) => {
+  const observed = { chunks: 0, cancelled: false };
+  const transport = async () =>
+    new Response(
+      new ReadableStream(
+        {
+          pull(controller) {
+            observed.chunks += 1;
+            controller.enqueue(new Uint8Array(chunkSize));
+          },
+          cancel() {
+            observed.cancelled = true;
+          },
+        },
+        { highWaterMark: 0 },
+      ),
+      init,
+    );
+
+  return { observed, transport };
+};
 
 export async function runHardeningChecks(log = console.log) {
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "change-impact-hardening-"));
@@ -205,28 +227,10 @@ export async function runHardeningChecks(log = console.log) {
     });
 
     await check("oversized streamed responses cancel before draining the source", async () => {
-      let chunks = 0;
-      let cancelled = false;
-      const result = await rank(packet, {
-        apiKey: "fixture-only",
-        transport: async () =>
-          new Response(
-            new ReadableStream(
-              {
-                pull(controller) {
-                  chunks++;
-                  controller.enqueue(new Uint8Array(65536));
-                },
-                cancel() {
-                  cancelled = true;
-                },
-              },
-              { highWaterMark: 0 },
-            ),
-          ),
-      });
-      assert.equal(cancelled, true);
-      assert.equal(chunks, 17);
+      const { observed, transport } = countedTransport(65_536);
+      const result = await rank(packet, { apiKey: "fixture-only", transport });
+      assert.equal(observed.cancelled, true);
+      assert.equal(observed.chunks, 17);
       assert.equal(result.status, "incomplete");
       assert.equal(result.usage.attempts, 1);
       assert.equal(result.usage.costComplete, false);
@@ -235,29 +239,13 @@ export async function runHardeningChecks(log = console.log) {
 
     await check("oversized declared responses and HTTP errors cancel without reading", async () => {
       for (const status of [200, 503]) {
-        let chunks = 0;
-        let cancelled = false;
-        const result = await rank(packet, {
-          apiKey: "fixture-only",
-          transport: async () =>
-            new Response(
-              new ReadableStream(
-                {
-                  pull(controller) {
-                    chunks++;
-                    controller.enqueue(new Uint8Array(16));
-                  },
-                  cancel() {
-                    cancelled = true;
-                  },
-                },
-                { highWaterMark: 0 },
-              ),
-              { status, headers: { "content-length": "1048577" } },
-            ),
+        const { observed, transport } = countedTransport(16, {
+          status,
+          headers: { "content-length": "1048577" },
         });
-        assert.equal(cancelled, true);
-        assert.equal(chunks, 0);
+        const result = await rank(packet, { apiKey: "fixture-only", transport });
+        assert.equal(observed.cancelled, true);
+        assert.equal(observed.chunks, 0);
         assert.equal(result.status, "incomplete");
       }
     });
@@ -487,6 +475,6 @@ export async function runHardeningChecks(log = console.log) {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
   await runHardeningChecks();
 }

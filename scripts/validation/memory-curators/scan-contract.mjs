@@ -31,60 +31,135 @@ const cases = [
   [
     "secret /home/alice/context.txt and /Users/bob/context.txt",
     "secret /home/[REDACTED_PATH] and /Users/[REDACTED_PATH]",
+    "secret /home/alice/context.txt and /Users/bob/context.txt",
   ],
   ["private key -----BEGIN RSA PRIVATE KEY-----", "private key [REDACTED_PRIVATE_KEY_BEGIN]"],
   ["private key -----END RSA PRIVATE KEY-----", "private key [REDACTED_PRIVATE_KEY_END]"],
   ["Always preserve notpassword=ordinary-value", "Always preserve notpassword=ordinary-value"],
 ];
 
-const scan = (repo, home, extra = []) =>
-  spawnSync(
-    process.execPath,
-    [
-      path.resolve(
-        "skills/claude-operations/claude-memory-curator/scripts/scan-claude-memory-risks.mjs",
-      ),
-      "--repo",
-      repo,
-      "--claude-home",
-      home,
-      ...extra,
-    ],
-    { encoding: "utf-8" },
-  );
+const profiles = [
+  { runtime: "claude", script: "scan-claude-memory-risks.mjs", relative: "CLAUDE.md" },
+  { runtime: "codex", script: "scan-memory-risks.mjs", relative: "memories/MEMORY.md" },
+  { runtime: "cursor", script: "scan-cursor-context-risks.mjs", relative: "AGENTS.md" },
+];
 
-const verifyFindings = (repo, home) => {
-  const json = scan(repo, home, ["--json"]);
-  const text = scan(repo, home);
+const createFixture = function createFixture(temp, profile) {
+  const { runtime, relative } = profile;
+  const repo = path.join(temp, runtime, "repo");
+  const home = path.join(temp, runtime, "home");
+  const file = path.join(runtime === "codex" ? home : repo, relative);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.mkdirSync(repo, { recursive: true });
+  fs.mkdirSync(home, { recursive: true });
+  const args = runtime === "codex" ? ["--codex-home", home] : ["--repo", repo];
+
+  if (runtime === "claude") {
+    args.push("--claude-home", home);
+  }
+
+  return {
+    runtime,
+    home,
+    file,
+    args,
+    script: path.resolve(
+      `skills/${runtime}-operations/${runtime}-memory-curator/scripts`,
+      profile.script,
+    ),
+  };
+};
+
+const scan = (fixture, extra = []) =>
+  spawnSync(process.execPath, [fixture.script, ...fixture.args, ...extra], { encoding: "utf-8" });
+
+const verifyFindings = function verifyFindings(fixture) {
+  const json = scan(fixture, ["--json"]);
+  const text = scan(fixture);
 
   assert.equal(json.status, 1);
   assert.equal(text.status, 1);
   assert.equal(json.stderr + text.stderr, "");
   assert.deepEqual(
     JSON.parse(json.stdout).findings.flatMap(({ path: file, redacted_line }) =>
-      file === path.join(repo, "CLAUDE.md") ? [redacted_line] : [],
+      file === fixture.file ? [redacted_line] : [],
     ),
-    cases.map(([, redacted]) => redacted),
-    "Claude scanner must preserve legacy redaction and UTF-16 span semantics",
+    cases.map(([, redacted, unmaskedPaths]) =>
+      fixture.runtime === "codex" ? (unmaskedPaths ?? redacted) : redacted,
+    ),
+    `${fixture.runtime}: preserve legacy redaction, path policy and UTF-16 spans`,
   );
   assert.ok(!text.stdout.includes("synthetic-secret-"), "Text reports must also redact secrets");
 };
 
-export const runClaudeScannerContract = () => {
-  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "claude-scanner-redaction-"));
+const verifyLimit = function verifyLimit(fixture) {
+  const result = scan(fixture, ["--json", "--max-findings", "2suffix"]);
+  const payload = JSON.parse(result.stdout);
+
+  assert.equal(result.status, 1);
+  assert.equal(payload.max_findings, 2, "Retain the existing integer-prefix CLI contract");
+  assert.equal(payload.findings.length, 2);
+  assert.equal(payload.truncated, true);
+  assert.equal(scan(fixture, ["--max-findings", "0"]).status, 2);
+};
+
+const verifyHostRules = function verifyHostRules(fixture) {
+  const source = "block enforce\nworkaround\nuse_memories\ncursor-agent\nhooks\n";
+
+  const expected = new Map([
+    [
+      "claude",
+      [
+        [1, ["absolute-language"]],
+        [2, ["temporary"]],
+        [5, ["config"]],
+      ],
+    ],
+    ["codex", [[3, ["config"]]]],
+    [
+      "cursor",
+      [
+        [2, ["temporary"]],
+        [4, ["config"]],
+      ],
+    ],
+  ]);
+
+  fs.writeFileSync(fixture.file, source);
+  const result = scan(fixture, ["--json"]);
+
+  assert.equal(result.status, 1);
+  assert.deepEqual(
+    JSON.parse(result.stdout)
+      .findings.filter((finding) => finding.path === fixture.file)
+      .map(({ line, categories }) => [line, categories]),
+    expected.get(fixture.runtime),
+    "Shared scanners must retain each host's category rules",
+  );
+  assert.equal(fs.readFileSync(fixture.file, "utf-8"), source);
+};
+
+export const runScannerContracts = function runScannerContracts() {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "memory-scanner-redaction-"));
 
   try {
-    const repo = path.join(temp, "repo");
-    const home = path.join(temp, "claude");
-    const file = path.join(repo, "CLAUDE.md");
-    const source = `${cases.map(([line]) => line).join("\n")}\n`;
-
-    fs.mkdirSync(repo);
-    fs.mkdirSync(home);
-    fs.writeFileSync(file, source);
-    verifyFindings(repo, home);
-    assert.equal(fs.readFileSync(file, "utf-8"), source, "Scanning must leave context unchanged");
-    assert.deepEqual(fs.readdirSync(home), [], "Scanning must not create Claude state");
+    for (const profile of profiles) {
+      const fixture = createFixture(temp, profile);
+      const source = `${cases.map(([line]) => line).join("\n")}\n`;
+      fs.writeFileSync(fixture.file, source);
+      verifyFindings(fixture);
+      verifyLimit(fixture);
+      assert.equal(
+        fs.readFileSync(fixture.file, "utf-8"),
+        source,
+        "Scanning must leave context unchanged",
+      );
+      assert.deepEqual(
+        fs.readdirSync(fixture.home),
+        profile.runtime === "codex" ? ["memories"] : [],
+      );
+      verifyHostRules(fixture);
+    }
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }

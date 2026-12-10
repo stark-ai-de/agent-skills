@@ -1,0 +1,17 @@
+{
+  "source": "skills/claude-operations/claude-memory-curator/scripts/lib/shared/context",
+  "files": [
+    {
+      "file": "file-metadata.mjs",
+      "sha256": "dbdac2e95093a490733eb191d41dae816686aeddfe36d51e16d8afb510c8ed74"
+    },
+    {
+      "file": "read-only-files.mjs",
+      "sha256": "f7e3a24d180d1cd713f34508f8a94ff290efac568e363cd123b4d448cf923517"
+    },
+    {
+      "file": "reporting.mjs",
+      "sha256": "35dc092117282a4468dca84565d7e63cdd7c916dce87095206869aee90237902"
+    }
+  ]
+}

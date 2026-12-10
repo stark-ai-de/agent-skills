@@ -1,5 +1,7 @@
-import fs from "node:fs";
-import os from "node:os";
+import { parseMemoryOptions } from "./memory-options.mjs";
+import { walkFiles, isDirectory, readStats } from "./generated/shared/common/read-only-files.mjs";
+import { formatBytes } from "./generated/shared/common/file-metadata.mjs";
+import { printJson } from "./generated/shared/common/reporting.mjs";
 import path from "node:path";
 
 function usage() {
@@ -13,91 +15,6 @@ Options:
   -h, --help         Show this help.
 
 This script is read-only. It does not print memory file contents.`);
-}
-
-function fail(message) {
-  console.error(`Error: ${message}`);
-  process.exit(2);
-}
-
-function parseArgs() {
-  let codexHome = process.env.CODEX_HOME || path.join(os.homedir(), ".codex");
-  let format = "text";
-  const args = process.argv.slice(2);
-
-  for (let i = 0; i < args.length; i += 1) {
-    const arg = args[i];
-
-    if (arg === "-h" || arg === "--help") {
-      usage();
-      process.exit(0);
-    }
-
-    if (arg === "--codex-home") {
-      const value = args[i + 1];
-      if (!value) fail("--codex-home requires a path.");
-      codexHome = value;
-      i += 1;
-      continue;
-    }
-
-    if (arg === "--json") {
-      format = "json";
-      continue;
-    }
-
-    fail(`unknown argument: ${arg}`);
-  }
-
-  return { codexHome, format };
-}
-
-function collectFiles(dir, maxDepth) {
-  const files = [];
-
-  function visit(current, depth) {
-    let entries;
-    try {
-      entries = fs.readdirSync(current, { withFileTypes: true });
-    } catch {
-      return;
-    }
-
-    for (const entry of entries) {
-      const fullPath = path.join(current, entry.name);
-      const childDepth = depth + 1;
-
-      if (entry.isFile() && childDepth <= maxDepth) {
-        files.push(fullPath);
-      } else if (entry.isDirectory() && childDepth < maxDepth) {
-        visit(fullPath, childDepth);
-      }
-    }
-  }
-
-  visit(dir, 0);
-  return files.sort();
-}
-
-function formatBytes(bytes) {
-  const units = ["B", "KB", "MB", "GB"];
-  let value = bytes;
-  let unitIndex = 0;
-
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024;
-    unitIndex += 1;
-  }
-
-  return `${unitIndex === 0 ? value : value.toFixed(1)}${units[unitIndex]}`;
-}
-
-function isDirectory(dir) {
-  try {
-    return fs.statSync(dir).isDirectory();
-  } catch {
-    return false;
-  }
 }
 
 function classifyKind(file, memoriesDir) {
@@ -125,11 +42,7 @@ function classifyKind(file, memoriesDir) {
   return "unknown";
 }
 
-function printJson(payload) {
-  console.log(JSON.stringify(payload, null, 2));
-}
-
-const { codexHome, format } = parseArgs();
+const { codexHome, format } = parseMemoryOptions(usage);
 const memoriesDir = path.join(codexHome, "memories");
 
 if (!isDirectory(memoriesDir)) {
@@ -148,7 +61,7 @@ if (!isDirectory(memoriesDir)) {
   process.exit(0);
 }
 
-const files = collectFiles(memoriesDir, 2);
+const files = walkFiles(memoriesDir, { maxDepth: 2 });
 if (files.length === 0) {
   const payload = {
     codex_home: codexHome,
@@ -167,10 +80,9 @@ if (files.length === 0) {
 
 const records = [];
 for (const file of files) {
-  let stats;
-  try {
-    stats = fs.statSync(file);
-  } catch {
+  const stats = readStats(file);
+
+  if (!stats) {
     continue;
   }
 

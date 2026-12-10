@@ -1,5 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
+import { findRepoRoot } from "./repo-root";
 
 import type { CatalogSkill } from "./skills";
 import { isListing, isListingIdentity } from "./listing-validation";
@@ -98,14 +99,4 @@ export function pluginAddCommand(listing: StarkAiDeveloperListing) {
 export function standaloneSkillsInstallCommand(listing: StarkAiDeveloperListing) {
   const skillNames = listing.skills.map((skill) => skill.name).join(" ");
   return `npx skills@latest add ${PLUGIN_MARKETPLACE_SOURCE} --skill ${skillNames}`;
-}
-
-function findRepoRoot() {
-  const cwd = process.cwd();
-
-  if (existsSync(path.join(cwd, "skills")) && existsSync(path.join(cwd, "incubator"))) {
-    return cwd;
-  }
-
-  return path.resolve(cwd, "..");
 }

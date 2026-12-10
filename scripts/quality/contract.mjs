@@ -16,6 +16,7 @@ import { load } from "js-yaml";
 import quality from "../../code-quality.config.mjs";
 import format from "../../oxfmt.config.mjs";
 import lint from "../../oxlint.config.mjs";
+import { qualityBuildPrerequisites } from "./build-prerequisites.mjs";
 import { sourceIgnores } from "./scope.mjs";
 import { typeRules } from "./type-rules.mjs";
 
@@ -158,18 +159,12 @@ const assertCommands = (manifest, workflow) => {
 
 const assertBuildPrerequisites = (manifest, workspace) => {
   assert.equal(workspace.enablePrePostScripts, true);
-  const commands = ["check", "check:changed", "report", "fix", "baseline:prune", "lint:types"];
 
   assert.deepEqual(
     Object.entries(manifest.scripts)
       .filter(([name]) => name.startsWith("prequality:"))
       .toSorted(),
-    commands
-      .map((command) => [
-        `prequality:${command}`,
-        "pnpm --silent --filter @stark-ai-de/bionic-reading run build",
-      ])
-      .toSorted(),
+    [...qualityBuildPrerequisites].toSorted(),
   );
 };
 

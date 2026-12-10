@@ -220,10 +220,17 @@
       "evidenceRefs": [
         "package.json#scripts.validate:site",
         "package.json#scripts.qualify:shadcn-lint",
+        "package.json#scripts.prequality:check",
+        "package.json#scripts.prequality:report",
+        "package.json#scripts.prequality:fix",
+        "package.json#scripts.prequality:baseline:prune",
+        "package.json#scripts.prequality:check:changed",
+        "package.json#scripts.prequality:lint:types",
+        "packages/bionic-reading/package.json#scripts.build",
         "skill-evals/architecture-compass/fixtures/shadcn-lint/package.json",
         "pnpm-workspace.yaml"
       ],
-      "rationale": "pnpm owns workspace selection for the site build and selects the isolated shadcn-lint fixture package; each package script selects its qualified runtime explicitly.",
+      "rationale": "pnpm owns workspace selection for the site build, the isolated shadcn-lint fixture package, and the six declared shared-quality lifecycle hooks that build @stark-ai-de/bionic-reading before quality tooling runs. Each package script selects its qualified runtime explicitly; the build hooks accept only their exact reviewed command.",
       "fallbackOrder": ["pnpm"],
       "revisit": "Revisit if persistent package or workspace ownership changes."
     },

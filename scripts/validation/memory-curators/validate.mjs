@@ -1,9 +1,12 @@
+import { runDiscoveryContracts } from "./discovery-contract.mjs";
+import { assertCollisionPreflight } from "./backup-assertions.mjs";
+import { readLocalScriptGraph } from "./source-graph.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
-import { runClaudeScannerContract } from "./scan-contract.mjs";
+import { runScannerContracts } from "./scan-contract.mjs";
 
 import { recordOutput } from "./child-output.mjs";
 
@@ -469,7 +472,7 @@ function validateManifest(curator, result, expectedMode, expectedSources) {
 async function runBackupContract(curator) {
   const script = path.join(root, curator.dir, "scripts", curator.backup);
   const scriptRelative = path.relative(root, script);
-  const scriptSource = fs.readFileSync(script, "utf8");
+  const scriptSource = readLocalScriptGraph(script);
   const help = runBackup(script, ["--help"]);
   if (
     help.status !== 0 ||
@@ -1864,12 +1867,12 @@ async function runBackupContract(curator) {
       );
       writeFixture(path.join(collisionFixture.runtimeHome, "CLAUDE.md"), "# User collision\n");
       const collision = runBackup(script, curator.backupArgs(collisionFixture, []));
-      if (collision.status === 0 || !collision.stderr.includes("destination collision")) {
-        fail(`${scriptRelative}: lossy destination collision must fail during preflight`);
-      }
-      if (backupRoots(curator, collisionFixture).length !== 0) {
-        fail(`${scriptRelative}: collision preflight must run before backup-root creation`);
-      }
+      assertCollisionPreflight(
+        collision,
+        backupRoots(curator, collisionFixture),
+        scriptRelative,
+        fail,
+      );
     }
 
     if (curator.runtime === "cursor") {
@@ -1915,12 +1918,12 @@ async function runBackupContract(curator) {
         "--memory-bank",
         collisionBank,
       ]);
-      if (collision.status === 0 || !collision.stderr.includes("destination collision")) {
-        fail(`${scriptRelative}: lossy destination collision must fail during preflight`);
-      }
-      if (backupRoots(curator, collisionFixture).length !== 0) {
-        fail(`${scriptRelative}: collision preflight must run before backup-root creation`);
-      }
+      assertCollisionPreflight(
+        collision,
+        backupRoots(curator, collisionFixture),
+        scriptRelative,
+        fail,
+      );
     }
   } finally {
     fs.rmSync(temp, { force: true, recursive: true });
@@ -2529,7 +2532,8 @@ for (const curator of curators) {
   await runBackupContract(curator);
 }
 
-runClaudeScannerContract();
+runScannerContracts();
+runDiscoveryContracts();
 
 if (errors.length > 0) {
   console.error("Memory curator validation failed:");

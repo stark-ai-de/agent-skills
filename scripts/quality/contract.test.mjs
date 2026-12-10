@@ -8,6 +8,7 @@ import test from "node:test";
 import { createBaseline } from "@servrox/code-quality/baseline";
 
 import { assertConsumerContract, readConsumerContract } from "./contract.mjs";
+import { qualityBuildPrerequisites } from "./build-prerequisites.mjs";
 
 const actual = readConsumerContract();
 
@@ -143,16 +144,9 @@ test("the aggregate, PR-base budget comparison and non-optional hosted gate cann
 });
 
 test("typed quality entrypoints retain their enabled workspace build prerequisites", () => {
-  for (const command of [
-    "check",
-    "check:changed",
-    "report",
-    "fix",
-    "baseline:prune",
-    "lint:types",
-  ]) {
+  for (const hook of qualityBuildPrerequisites.keys()) {
     const manifest = structuredClone(actual.manifest);
-    delete manifest.scripts[`prequality:${command}`];
+    Reflect.deleteProperty(manifest.scripts, hook);
     assert.throws(() => assertConsumerContract({ ...actual, manifest }));
   }
 

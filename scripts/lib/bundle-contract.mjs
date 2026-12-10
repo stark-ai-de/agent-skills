@@ -1,3 +1,4 @@
+import { readSkillMetadata } from "./skill-metadata.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -34,7 +35,6 @@ export const EXPECTED_CODEX_SKILL_SOURCES = [
 const OPENAI_PRODUCTS = new Set(["CHAT", "CODEX"]);
 
 const IDENTIFIER = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const FRONTMATTER_PATTERN = /^---\s*\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
 
 function resolveRoot(root = moduleRoot) {
   return path.resolve(root);
@@ -92,17 +92,7 @@ function assertNoSymlinkPath(root, absolutePath, errors, label) {
 }
 
 function readSkillName(skillPath) {
-  const skillFile = path.join(skillPath, "SKILL.md");
-  const content = fs.readFileSync(skillFile, "utf8");
-  const frontmatter = content.match(FRONTMATTER_PATTERN);
-  if (!frontmatter) {
-    throw new Error("SKILL.md is missing YAML frontmatter");
-  }
-
-  const metadata = parseYaml(frontmatter[1]);
-  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
-    throw new Error("SKILL.md frontmatter must be a mapping");
-  }
+  const metadata = readSkillMetadata(skillPath);
   return metadata.name;
 }
 

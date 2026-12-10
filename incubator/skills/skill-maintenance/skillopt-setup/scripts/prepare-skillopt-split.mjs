@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { section, shouldTrigger, bullets, isNoneAssertion } from "./eval-markdown.mjs";
+import { resolveSkillFrom, walk } from "./file-inputs.mjs";
+import { booleanOptions, fail, parseOptions } from "./cli-options.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -7,33 +10,40 @@ const root = process.cwd();
 const EXPLORATORY_MIN = { positive: 10, val: 3, test: 3 };
 const OFFICIAL_RECOMMENDED = { positive: 20, val: 5, test: 5 };
 
+const readNumber = (raw, option) => {
+  if (raw === undefined || !raw.trim() || raw.startsWith("--")) {
+    fail(`${option} requires a number`);
+  }
+  const value = Number(raw);
+  if (!Number.isFinite(value)) fail(`${option} must be a finite number`);
+  return value;
+};
+
 function parseArgs(argv) {
   const args = { seed: 42, train: 0.6, val: 0.2, test: 0.2, json: false };
-  const readNumber = (option, index) => {
-    const raw = argv[index + 1];
-    if (raw === undefined || !raw.trim() || raw.startsWith("--")) {
-      fail(`${option} requires a number`);
-    }
-    const value = Number(raw);
-    if (!Number.isFinite(value)) fail(`${option} must be a finite number`);
-    return value;
-  };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--help" || arg === "-h") {
-      printUsage();
-      process.exit(0);
-    } else if (arg === "--json") args.json = true;
-    else if (arg === "--skill") {
-      const value = argv[++i];
-      if (!value || value.startsWith("--")) fail("--skill requires a value");
-      args.skill = value;
-    } else if (arg === "--seed") args.seed = readNumber(arg, i++);
-    else if (arg === "--train") args.train = readNumber(arg, i++);
-    else if (arg === "--val") args.val = readNumber(arg, i++);
-    else if (arg === "--test") args.test = readNumber(arg, i++);
-    else fail(`Unknown argument: ${arg}`);
-  }
+  Object.assign(
+    args,
+    parseOptions(
+      argv,
+      args,
+      {
+        ...booleanOptions("json"),
+        "--skill": {
+          read: (value) => {
+            if (!value || value.startsWith("--")) fail("--skill requires a value");
+            return { skill: value };
+          },
+        },
+        ...Object.fromEntries(
+          ["seed", "train", "val", "test"].map((name) => [
+            `--${name}`,
+            { read: (raw, option) => ({ [name]: readNumber(raw, option) }) },
+          ]),
+        ),
+      },
+      printUsage,
+    ),
+  );
   if (!args.skill) fail("--skill is required");
   if (!Number.isSafeInteger(args.seed) || args.seed < 0 || args.seed > 0xffffffff) {
     fail("--seed must be an integer between 0 and 4294967295");
@@ -61,34 +71,8 @@ Options:
   --help`);
 }
 
-function fail(message) {
-  console.error(message);
-  process.exit(2);
-}
-
-function walk(dir, predicate) {
-  if (!fs.existsSync(dir)) return [];
-  const files = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...walk(full, predicate));
-    else if (predicate(full)) files.push(full);
-  }
-  return files;
-}
-
 function resolveSkill(skill) {
-  const direct = path.resolve(root, skill);
-  if (fs.existsSync(direct) && path.basename(direct) === "SKILL.md") return direct;
-  if (fs.existsSync(path.join(direct, "SKILL.md"))) return path.join(direct, "SKILL.md");
-  const matches = walk(root, (file) => path.basename(file) === "SKILL.md").filter((file) => {
-    const rel = path.relative(root, file).replaceAll("\\", "/");
-    return (
-      (rel.startsWith("skills/") || rel.startsWith("incubator/skills/")) &&
-      path.basename(path.dirname(file)) === skill
-    );
-  });
-  return matches[0] || null;
+  return resolveSkillFrom(root, skill) || null;
 }
 
 function splitFrontmatter(text) {
@@ -103,57 +87,6 @@ function sha256(text) {
 
 function slugFromFile(file) {
   return path.basename(file, ".md");
-}
-
-function section(text, heading) {
-  const lines = text.split(/\r?\n/);
-  const start = lines.findIndex(
-    (line) => line.trim().toLowerCase() === `## ${heading}`.toLowerCase(),
-  );
-  if (start === -1) return "";
-  const collected = [];
-  for (const line of lines.slice(start + 1)) {
-    if (/^##\s+/.test(line)) break;
-    collected.push(line);
-  }
-  return collected.join("\n").trim();
-}
-
-function bullets(text) {
-  const items = [];
-  let current = null;
-  for (const line of text.split(/\r?\n/)) {
-    const bullet = line.match(/^\s*[-*]\s+(.+)$/);
-    if (bullet) {
-      if (current) items.push(current);
-      current = bullet[1].trim();
-      continue;
-    }
-    if (current && /^\s+\S/.test(line)) {
-      current = `${current} ${line.trim()}`;
-      continue;
-    }
-    if (current) {
-      items.push(current);
-      current = null;
-    }
-  }
-  if (current) items.push(current);
-  return items;
-}
-
-function isNoneAssertion(value) {
-  return /^none\.?$/i.test(String(value || "").trim());
-}
-
-function shouldTrigger(text) {
-  const value = section(text, "Should Trigger")
-    .trim()
-    .split(/\s+/)[0]
-    ?.replace(/[.]/g, "")
-    .toLowerCase();
-  if (value === "no" || value === "false") return false;
-  return true;
 }
 
 function fixturePaths(text) {

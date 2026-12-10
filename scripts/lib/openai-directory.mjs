@@ -1,3 +1,4 @@
+import { readSkillMetadata } from "./skill-metadata.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -33,7 +34,6 @@ export const PORTAL_GLYPHS = [
   "search",
 ];
 
-const FRONTMATTER_PATTERN = /^---\s*\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
 const PLUGIN_FIELDS = [
   "name",
   "version",
@@ -73,16 +73,7 @@ function isEmptyArray(value) {
 }
 
 function readSkillDescription(skillRoot) {
-  const skillFile = path.join(skillRoot, "SKILL.md");
-  const content = fs.readFileSync(skillFile, "utf8");
-  const frontmatter = content.match(FRONTMATTER_PATTERN);
-  if (!frontmatter) {
-    throw new Error("SKILL.md is missing YAML frontmatter");
-  }
-  const metadata = parseYaml(frontmatter[1]);
-  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
-    throw new Error("SKILL.md frontmatter must be a mapping");
-  }
+  const metadata = readSkillMetadata(skillRoot);
   if (typeof metadata.description !== "string" || !metadata.description.trim()) {
     throw new Error("SKILL.md frontmatter description is missing");
   }

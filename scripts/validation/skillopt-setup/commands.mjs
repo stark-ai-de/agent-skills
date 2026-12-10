@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import path from "node:path";
 
@@ -48,3 +48,10 @@ export const stopGateway = async (child) => {
     await once(child, "exit");
   }
 };
+
+export const startGateway = (gateway, configPath, env) =>
+  spawn(process.execPath, [gateway, "--config", configPath], {
+    cwd: root,
+    env: { ...process.env, ...env },
+    stdio: ["ignore", "ignore", "pipe"],
+  });

@@ -1,3 +1,4 @@
+import { sectionText } from "../lib/markdown-contract.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -49,19 +50,6 @@ const legacyFilenamePattern = /^\d{4}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 
 function addError(message) {
   errors.push(message);
-}
-
-function sectionText(text, heading) {
-  const lines = text.split("\n");
-  const start = lines.findIndex((line) => line === `## ${heading}`);
-  if (start === -1) return "";
-
-  const collected = [];
-  for (const line of lines.slice(start + 1)) {
-    if (line.startsWith("## ")) break;
-    collected.push(line);
-  }
-  return collected.join("\n").trim();
 }
 
 function sha256(value) {

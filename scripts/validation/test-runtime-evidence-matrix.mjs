@@ -7,8 +7,14 @@ import {
   packageCommandRuntimes,
   runtimeAlignmentErrors,
 } from "../lib/runtime-selection.mjs";
-
 import { nodeAutomationOwners, productRootCommands } from "./runtime-command-owners.mjs";
+import { qualityBuildPrerequisites } from "../quality/build-prerequisites.mjs";
+
+const rootCommandOwners = new Map(productRootCommands);
+
+for (const [name, command] of qualityBuildPrerequisites) {
+  rootCommandOwners.set(name, { command, surface: "package:root:pnpm-orchestration" });
+}
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const errors = [];
@@ -106,7 +112,7 @@ function discoverPackageScriptSurfaces(rootScripts, siteScripts) {
   const findings = [];
   const occurrences = [];
 
-  for (const [name, owner] of productRootCommands) {
+  for (const [name, owner] of rootCommandOwners) {
     if (rootScripts[name] !== owner.command) {
       findings.push(`${name}: product tooling must preserve its declared command`);
     }
@@ -134,8 +140,8 @@ function discoverPackageScriptSurfaces(rootScripts, siteScripts) {
     let surface;
     if (/^(?:oxfmt|oxlint)\b/.test(command)) {
       surface = "package:root:native-oxc";
-    } else if (productRootCommands.get(name)?.command === command) {
-      surface = productRootCommands.get(name).surface;
+    } else if (rootCommandOwners.get(name)?.command === command) {
+      surface = rootCommandOwners.get(name).surface;
     } else if (name === "validate:memory-curators" && /^node\b/.test(command)) {
       surface = "package:root:validate-memory-curators";
     } else if (name === "validate:karakeep:python" && /^python3 -B -m unittest\b/.test(command)) {
@@ -319,7 +325,7 @@ function winnerContradictionErrors(boundary) {
 
 function negativeFixtureErrors() {
   const findings = [];
-  for (const name of productRootCommands.keys()) {
+  for (const name of rootCommandOwners.keys()) {
     const changed = discoverPackageScriptSurfaces(
       { ...packageJson.scripts, [name]: "bun --bun scripts/catalog/validate-skills.mjs" },
       sitePackageJson.scripts,
@@ -581,6 +587,38 @@ const packageDiscovery = discoverPackageScriptSurfaces(
   packageJson.scripts ?? {},
   sitePackageJson.scripts ?? {},
 );
+
+const qualityHookOccurrences = packageDiscovery.occurrences.filter(({ source }) =>
+  qualityBuildPrerequisites.has(source.replace("package.json#scripts.", "")),
+);
+
+requireCondition(
+  qualityHookOccurrences.length === 6 &&
+    qualityHookOccurrences.every(
+      ({ surface, runtime }) => surface === "package:root:pnpm-orchestration" && runtime === "pnpm",
+    ),
+  "all six Bionic build hooks must retain their pnpm orchestration owner",
+);
+
+const qualityBuildCommand = qualityBuildPrerequisites.get("prequality:check");
+
+for (const [name, command] of [
+  ["prequality:check", qualityBuildCommand.replace("bionic-reading", "unreviewed")],
+  ["prequality:check", qualityBuildCommand.replace("run build", "run test")],
+  ["prequality:check", `${qualityBuildCommand} && node scripts/catalog/validate-skills.mjs`],
+  ["prequality:unreviewed", qualityBuildCommand],
+]) {
+  const changed = discoverPackageScriptSurfaces(
+    { ...packageJson.scripts, [name]: command },
+    sitePackageJson.scripts,
+  );
+
+  requireCondition(
+    changed.errors.some((error) => error.includes(name)),
+    `${name}: unreviewed build delegation must be rejected`,
+  );
+}
+
 const automationDiscovery = discoverAutomationSurfaces(automationSources());
 const internalNodeDiscovery = discoverInternalNodeSurfaces(scriptSources());
 const internalPythonDiscovery = discoverInternalPythonSurfaces(scriptSources());

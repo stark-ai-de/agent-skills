@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { parseVisualEvalArgs, handleVisualEvalOption } from "../lib/visual-eval-cli.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -66,23 +67,11 @@ const caseTextRequirements = new Map([
 ]);
 
 function parseArgs(argv) {
-  const args = { caseFile: null, artifactsDir: null };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--case") args.caseFile = requiredValue(argv, ++i, arg);
-    else if (arg === "--artifacts-dir") {
-      args.artifactsDir = requiredValue(argv, ++i, arg);
-    } else if (arg === "--help" || arg === "-h") {
-      printHelp();
-      process.exit(0);
-    } else {
-      fail(`Unknown argument: ${arg}`);
-    }
-  }
-  if (args.artifactsDir && !args.caseFile) {
-    fail("--artifacts-dir requires --case so assertions are evaluated against one case");
-  }
-  return args;
+  return parseVisualEvalArgs(argv, {
+    readValue: requiredValue,
+    otherArgument: (argument) => handleVisualEvalOption(argument, printHelp, fail),
+    fail,
+  });
 }
 
 function requiredValue(argv, index, option) {

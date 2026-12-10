@@ -17,6 +17,18 @@ import { selectOpenAiReleaseRoute } from "../../../scripts/lib/openai-release-ha
 import { validatePluginManifest } from "../src/core.mjs";
 import { openAiIdentityFromSource } from "../../../scripts/lib/listing-identity.mjs";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
+const checkedManifest = (staged) => {
+  assert.deepEqual(
+    validateOpenAiProjection({
+      root,
+      targetRoot: staged.stage,
+      bundle: staged.bundle,
+      listing: staged.listing,
+    }).errors,
+    [],
+  );
+  return JSON.parse(fs.readFileSync(path.join(staged.stage, ".codex-plugin/plugin.json")));
+};
 const source = JSON.parse(
   fs.readFileSync(path.join(root, "plugins/stark-ai-developer.source.json")),
 );
@@ -83,18 +95,7 @@ test("new remote ZIP carries one real MCP, unchanged skills, provenance and repr
       withOpenAiStage(
         root,
         (staged) => {
-          assert.deepEqual(
-            validateOpenAiProjection({
-              root,
-              targetRoot: staged.stage,
-              bundle: staged.bundle,
-              listing: staged.listing,
-            }).errors,
-            [],
-          );
-          const manifest = JSON.parse(
-            fs.readFileSync(path.join(staged.stage, ".codex-plugin/plugin.json")),
-          );
+          const manifest = checkedManifest(staged);
           assert.equal(
             validatePluginManifest({
               manifest_json: JSON.stringify(manifest),
@@ -165,18 +166,7 @@ test("desktop candidate contains a self-contained validator and notices, not SSH
     withOpenAiStage(
       root,
       (staged) => {
-        assert.deepEqual(
-          validateOpenAiProjection({
-            root,
-            targetRoot: staged.stage,
-            bundle: staged.bundle,
-            listing: staged.listing,
-          }).errors,
-          [],
-        );
-        const manifest = JSON.parse(
-          fs.readFileSync(path.join(staged.stage, ".codex-plugin/plugin.json")),
-        );
+        const manifest = checkedManifest(staged);
         assert.equal(manifest.name, "stark-ai-developer-desktop");
         assert.equal(manifest.requires_local_executor, true);
         assert.ok(

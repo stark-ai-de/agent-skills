@@ -15,6 +15,12 @@ import { planOpenCode } from "../src/hosts/opencode.js";
 
 const home = (): Promise<string> => mkdtemp(path.join(tmpdir(), "bionic-host-"));
 
+const codexSetup = (configRoot: string) =>
+  planCodex({
+    workflow: "setup",
+    target: { agent: "codex", version: "1.0.0", configRoot, scope: "user", evidence: ["explicit"] },
+  });
+
 test("JSON validation preserves nested keys while rejecting malformed restoration state", () => {
   const original =
     '{"outputStyle":{"__proto__":{"personal":true},"nested":[false,null,{"toString":"plain"}]},"other":true}\n';
@@ -61,16 +67,7 @@ test("Codex chooses the non-empty override and preserves outside bytes", async (
   await writeFile(path.join(root, "AGENTS.md"), "normal\n");
   await writeFile(path.join(root, "AGENTS.override.md"), "override\n");
 
-  const prepared = await planCodex({
-    workflow: "setup",
-    target: {
-      agent: "codex",
-      version: "1.0.0",
-      configRoot: root,
-      scope: "user",
-      evidence: ["explicit"],
-    },
-  });
+  const prepared = await codexSetup(root);
 
   assert.equal(prepared.publicPlan.changes[0]?.target, path.join(root, "AGENTS.override.md"));
   const bytes = prepared.execution.find((operation) => operation.kind === "write-file");
@@ -86,16 +83,7 @@ test("Codex rejects malformed managed markers", async () => {
     "<!-- stark-ai:bionic-reading:start schema=1 -->\n",
   );
 
-  const prepared = await planCodex({
-    workflow: "setup",
-    target: {
-      agent: "codex",
-      version: "1.0.0",
-      configRoot: root,
-      scope: "user",
-      evidence: ["explicit"],
-    },
-  });
+  const prepared = await codexSetup(root);
 
   assert.equal(prepared.publicPlan.conflicts[0]?.code, "malformed-markers");
   assert.equal(prepared.execution.length, 0);

@@ -1,46 +1,20 @@
-import fs from "node:fs";
-import { collectProjectFiles, isDirectory, isFile } from "./memory-source-discovery.mjs";
-import { fail, parseArgs } from "./scan-cli-options.mjs";
+import { derivedMemoryCandidate } from "./claude-context-paths.mjs";
+import { fail } from "./lib/shared/common/backup-cli-support.mjs";
+import { scanFiles } from "./lib/shared/common/scan-files.mjs";
+import { printJson, scanPayload } from "./lib/shared/common/reporting.mjs";
+import { printContextRisks } from "./lib/shared/context/reporting.mjs";
+import { collectProjectFiles } from "./memory-source-discovery.mjs";
+import { isDirectory } from "./lib/shared/common/read-only-files.mjs";
+import { isFile } from "./lib/shared/context/read-only-files.mjs";
+import { parseArgs } from "./scan-cli-options.mjs";
 import {
   collectMemoryFiles,
   collectUserFiles,
   configuredAutoMemory,
-  derivedMemoryCandidate,
   managedPolicyFiles,
 } from "./scan-context-discovery.mjs";
-import { relativeToBase, surfaceFor } from "./scan-context-surface.mjs";
-import { printJson, summarize } from "./scan-reporting.mjs";
-import { categoriesFor } from "./scan-risk-lines.mjs";
-
-// Preserve legacy ASCII boundaries and UTF-16 spans in redaction. These unchanged
-// helpers retain their existing migration allowance at this entrypoint.
-function redact(line) {
-  return line
-    .replace(/(https?:\/\/)[^/\s:@]+:[^/\s@]+@/gi, "$1[REDACTED]@")
-    .replace(
-      /\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b(\s*[:=]\s*)(["']?)[^"',\s]+(["']?)/gi,
-      "$1$2$3[REDACTED]$4",
-    )
-    .replace(
-      /(\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential)\b[^`'":=]{0,80}\b(?:is|was)\s+)([`'"]?)[^`'"\s.,;]+([`'"]?)/gi,
-      "$1$2[REDACTED]$3",
-    )
-    .replace(
-      /(\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|secret|token|password|passwd|credential|private key)\b[^`'"]{0,60}[`'"])[^`'"]+([`'"])/gi,
-      "$1[REDACTED]$2",
-    )
-    .replace(/-----BEGIN [^-]*PRIVATE KEY-----/gi, "[REDACTED_PRIVATE_KEY_BEGIN]")
-    .replace(/-----END [^-]*PRIVATE KEY-----/gi, "[REDACTED_PRIVATE_KEY_END]")
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[REDACTED_EMAIL]")
-    .replace(/(\/home\/)[^\s`'"]+/gi, "$1[REDACTED_PATH]")
-    .replace(/(\/Users\/)[^\s`'"]+/gi, "$1[REDACTED_PATH]");
-}
-
-function trimLine(line) {
-  const normalized = line.trim();
-  if (normalized.length <= 360) return normalized;
-  return `${normalized.slice(0, 360)} ... [truncated]`;
-}
+import { surfaceFor } from "./scan-context-surface.mjs";
+import { relativeToBase } from "./relative-paths.mjs";
 
 const { claudeHome, explicitMemoryDir, format, maxFindings, repo } = parseArgs();
 
@@ -65,81 +39,27 @@ const files = [
   ),
 ].toSorted();
 
-const findings = [];
-let filesScanned = 0;
-let truncated = false;
-
-for (const file of files) {
-  let text;
-
-  try {
-    text = fs.readFileSync(file, "utf-8");
-  } catch {
-    continue;
-  }
-
-  filesScanned += 1;
-
-  const lines = text.split(/\r?\n/u);
-
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index];
-    const categories = categoriesFor(line);
-
-    if (categories.length === 0) {
-      continue;
-    }
-
-    findings.push({
-      id: `C-${String(findings.length + 1).padStart(3, "0")}`,
-      path: file,
-      relative_path: relativeToBase(repo, file),
-      surface: surfaceFor(repo, claudeHome, memoryDir, file),
-      line: index + 1,
-      categories,
-      redacted_line: trimLine(redact(line)),
-    });
-
-    if (findings.length >= maxFindings) {
-      truncated = true;
-      break;
-    }
-  }
-
-  if (truncated) {
-    break;
-  }
-}
+const scan = scanFiles(files, {
+  maxFindings,
+  profile: "claude",
+  describeFile: (file) => ({
+    relative_path: relativeToBase(repo, file),
+    surface: surfaceFor(repo, claudeHome, memoryDir, file),
+  }),
+});
+const { findings } = scan;
 
 const payload = {
   repo,
   claude_home: claudeHome,
   auto_memory_dir: memoryDir,
-  files_considered: files.length,
-  files_scanned: filesScanned,
-  max_findings: maxFindings,
-  truncated,
-  findings_count: findings.length,
-  summary_by_category: summarize(findings),
-  findings,
+  ...scanPayload(files, scan, maxFindings),
 };
 
 if (format === "json") {
   printJson(payload);
-} else if (findings.length === 0) {
-  console.log("No Claude context risks found.");
 } else {
-  console.log(`Claude context risks found: ${findings.length}`);
-
-  for (const finding of findings) {
-    console.log(
-      `${finding.id} ${finding.relative_path}:${finding.line} ${finding.categories.join(",")} ${finding.redacted_line}`,
-    );
-  }
-
-  if (truncated) {
-    console.log(`Findings truncated at ${maxFindings}.`);
-  }
+  printContextRisks("Claude", scan, maxFindings);
 }
 
 process.exitCode = findings.length > 0 ? 1 : 0;

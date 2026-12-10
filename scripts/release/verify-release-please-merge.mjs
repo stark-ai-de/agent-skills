@@ -1,21 +1,15 @@
 #!/usr/bin/env node
+import { writeGithubOutput } from "../lib/cli-output.mjs";
+import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
 import { spawnSync } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
 import process from "node:process";
-import { pathToFileURL } from "node:url";
 
 import {
   generatedReleasePullRequest,
   generatedReleasePullRequests,
   releasePleasePullRequestOwnershipErrors,
 } from "../lib/release-please.mjs";
-
-function argument(argv, name) {
-  const index = argv.indexOf(name);
-  const value = index === -1 ? null : (argv[index + 1] ?? null);
-  return value && !value.startsWith("--") ? value : null;
-}
 
 function ghJson(endpoint) {
   const result = spawnSync("gh", ["api", "-H", "Accept: application/vnd.github+json", endpoint], {
@@ -41,16 +35,6 @@ function ghJsonPages(endpoint) {
   if (result.status !== 0)
     throw new Error(`GitHub API failed for ${endpoint}: ${result.stderr.trim()}`);
   return JSON.parse(result.stdout).flatMap((page) => (Array.isArray(page) ? page : []));
-}
-
-function writeGithubOutput(filePath, values) {
-  if (!filePath) return;
-  fs.appendFileSync(
-    filePath,
-    `${Object.entries(values)
-      .map(([name, value]) => `${name}=${value}`)
-      .join("\n")}\n`,
-  );
 }
 
 export function runCli(argv = process.argv.slice(2)) {
@@ -144,11 +128,4 @@ export function runCli(argv = process.argv.slice(2)) {
   return result;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  try {
-    runCli();
-  } catch (error) {
-    console.error(error.message);
-    process.exitCode = 1;
-  }
-}
+await runCliWhenInvoked(import.meta.url, runCli);

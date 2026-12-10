@@ -6,11 +6,13 @@ const riskRules = [
   },
   {
     category: "absolute-language",
-    pattern: /\b(?:always|never|must|required|forbidden|block|enforce)\b/u,
+    pattern: /\b(?:always|never|must|required|forbidden)\b/u,
+    claude: /\b(?:always|never|must|required|forbidden|block|enforce)\b/u,
   },
   {
     category: "temporary",
     pattern: /\b(?:branch|temporary|one-off|todo|debug|old branch|migration branch|workaround)\b/u,
+    codex: /\b(?:branch|temporary|one-off|todo|debug|old branch|migration branch)\b/u,
   },
   {
     category: "repo-specific",
@@ -23,14 +25,19 @@ const riskRules = [
   },
   {
     category: "config",
-    pattern:
+    claude:
       /\b(?:settings\.json|automemoryenabled|automemorydirectory|claudemdexcludes|permissions|sandbox|hooks)\b/u,
+    codex:
+      /\b(?:config\.toml|\[features\]|\[memories\]|use_memories|generate_memories|disable_on_external_context|min_rate_limit_remaining_percent)\b/u,
+    cursor: /\b(?:settings\.json|mcp\.json|cli-config\.json|\.cursor|\.vscode|cursor-agent)\b/u,
   },
 ];
 
-export const categoriesFor = function categoriesFor(line) {
-  // The original case-insensitive rules match ASCII words without Unicode case folding.
+export const categoriesFor = function categoriesFor(line, profile) {
+  // Match the original ASCII-only case-insensitive rules on every host.
   const asciiLine = line.replaceAll(/\P{ASCII}/gu, "\uFFFD").toLowerCase();
 
-  return riskRules.flatMap(({ pattern, category }) => (pattern.test(asciiLine) ? [category] : []));
+  return riskRules.flatMap((rule) =>
+    (rule[profile] ?? rule.pattern).test(asciiLine) ? [rule.category] : [],
+  );
 };

@@ -1,12 +1,13 @@
+import { userCandidates } from "./claude-context-paths.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { isDirectory, isFile, walk } from "./memory-source-discovery.mjs";
-import { expandHome } from "./scan-cli-options.mjs";
+import { isDirectory } from "./lib/shared/common/read-only-files.mjs";
+import { isFile, walkWorkspace as walk } from "./lib/shared/context/read-only-files.mjs";
+import { expandHome } from "./lib/shared/common/cli-paths.mjs";
 
 export const collectUserFiles = function collectUserFiles(claudeHome) {
   return [
-    path.join(claudeHome, "CLAUDE.md"),
-    path.join(claudeHome, "settings.json"),
+    ...userCandidates(claudeHome),
     ...walk(path.join(claudeHome, "rules"), (file) => file.endsWith(".md")),
   ];
 };
@@ -67,10 +68,4 @@ export const configuredAutoMemory = function configuredAutoMemory(repo, claudeHo
   }
 
   return null;
-};
-
-export const derivedMemoryCandidate = function derivedMemoryCandidate(repo, claudeHome) {
-  const slug = repo.replace(/^[\\/]+/u, "").replaceAll(/[:\\/]+/gu, "-");
-
-  return path.join(claudeHome, "projects", slug, "memory");
 };

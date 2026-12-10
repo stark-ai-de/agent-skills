@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from "node:fs";
+import { write } from "./lib/fixture-files.mjs";
 import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
@@ -130,14 +131,6 @@ function arg(args, key) {
 function fixtureCase(id) {
   if (!Object.hasOwn(cases, id)) throw new Error("Unknown case " + id);
   return cases[id];
-}
-
-function write(dir, files) {
-  for (const [relative, source] of Object.entries(files)) {
-    const target = path.join(dir, relative);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, source);
-  }
 }
 
 function prepare(id, output) {

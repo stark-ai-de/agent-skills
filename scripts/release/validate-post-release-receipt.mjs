@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { writeStderr } from "../lib/cli-output.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -81,10 +82,6 @@ function readJson(filePath) {
   } catch (error) {
     throw new Error(`${filePath}: ${error.message}`);
   }
-}
-
-function writeStderr(lines) {
-  fs.writeSync(process.stderr.fd, `${lines.join("\n")}\n`);
 }
 
 function validateReceiptInvariants(receipt) {

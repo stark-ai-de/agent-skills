@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { pngCrc } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/validate-drawio-diagram-rules.mjs";
+import { ADAM7_PASSES } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/lib/png-layout.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -17,21 +19,6 @@ import {
   validateVisualEvalCases,
   walkFiles,
 } from "./visual-assertions.mjs";
-
-const ADAM7_PASSES = [
-  [0, 0, 8, 8],
-  [4, 0, 8, 8],
-  [0, 4, 4, 8],
-  [2, 0, 4, 4],
-  [0, 2, 2, 4],
-  [1, 0, 2, 2],
-  [0, 1, 1, 2],
-];
-const CRC32_TABLE = Array.from({ length: 256 }, (_, value) => {
-  let crc = value;
-  for (let bit = 0; bit < 8; bit += 1) crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
-  return crc >>> 0;
-});
 
 function expectFailure(callback, message) {
   try {
@@ -77,20 +64,12 @@ function runMultilineAssertionRegression() {
   }
 }
 
-function crc32(...buffers) {
-  let crc = 0xffffffff;
-  for (const buffer of buffers) {
-    for (const byte of buffer) crc = CRC32_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
 function pngChunk(type, data) {
   const header = Buffer.alloc(8);
   header.writeUInt32BE(data.length, 0);
   header.write(type, 4, "ascii");
   const checksum = Buffer.alloc(4);
-  checksum.writeUInt32BE(crc32(header.subarray(4), data), 0);
+  checksum.writeUInt32BE(pngCrc.checksum(header.subarray(4), data), 0);
   return Buffer.concat([header, data, checksum]);
 }
 

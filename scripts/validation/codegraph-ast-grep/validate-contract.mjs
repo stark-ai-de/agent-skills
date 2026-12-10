@@ -1,3 +1,10 @@
+import {
+  consumeQuotedCharacter,
+  unquotedCharacters,
+  serializedEscapePair,
+  shellTokenEscape,
+} from "./quoted-text.mjs";
+import { isIsoDate as isValidIsoDate } from "../lib/markdown-contract.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -71,12 +78,6 @@ function requireJson(relativePath) {
 
 function sha256(value) {
   return crypto.createHash("sha256").update(value).digest("hex");
-}
-
-function isValidIsoDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? "")) return false;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
 }
 
 function readUtf8Artifact(relativePath) {
@@ -234,26 +235,7 @@ function looksLikeSerializedConfig(text) {
 }
 
 function stripShellComment(line) {
-  let quote = null;
-  let escaped = false;
-  for (let index = 0; index < line.length; index += 1) {
-    const character = line[index];
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (character === "\\" && quote !== "'") {
-      escaped = true;
-      continue;
-    }
-    if (quote) {
-      if (character === quote) quote = null;
-      continue;
-    }
-    if (character === "'" || character === '"') {
-      quote = character;
-      continue;
-    }
+  for (const { index, character } of unquotedCharacters(line, shellEscapePair)) {
     if (character === "#" && (index === 0 || /[\s|;&()<>]/.test(line[index - 1]))) {
       return line.slice(0, index);
     }
@@ -277,26 +259,7 @@ function stripSerializedConfigComments(text, language) {
   return text
     .split(/\r?\n/)
     .map((line) => {
-      let quote = null;
-      let escaped = false;
-      for (let index = 0; index < line.length; index += 1) {
-        const character = line[index];
-        if (escaped) {
-          escaped = false;
-          continue;
-        }
-        if (character === "\\" && quote === '"') {
-          escaped = true;
-          continue;
-        }
-        if (quote) {
-          if (character === quote) quote = null;
-          continue;
-        }
-        if (character === "'" || character === '"') {
-          quote = character;
-          continue;
-        }
+      for (const { index, character } of unquotedCharacters(line, serializedEscapePair)) {
         const atCommentBoundary = index === 0 || /[\s,[\]{}]/.test(line[index - 1]);
         if (
           slashComments &&
@@ -463,8 +426,7 @@ function splitPipeline(line, respectQuotes) {
 function shellTokens(text) {
   const tokens = [];
   let current = "";
-  let quote = null;
-  let escaped = false;
+  const quoteState = { quote: null, escaped: false };
   const pushCurrent = () => {
     if (current.length > 0) tokens.push(current);
     current = "";
@@ -472,27 +434,12 @@ function shellTokens(text) {
 
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index];
-    if (escaped) {
-      current += character;
-      escaped = false;
-      continue;
-    }
-    if (character === "\\" && quote !== "'") {
-      const next = text[index + 1] ?? "";
-      const windowsDrivePath = quote === null && /^[A-Za-z]:/.test(current);
-      const literalInDoubleQuotes =
-        quote === '"' && !new Set(["$", "`", '"', "\\", "\n"]).has(next);
-      if (windowsDrivePath || literalInDoubleQuotes) current += character;
-      else escaped = true;
-      continue;
-    }
-    if (quote) {
-      if (character === quote) quote = null;
-      else current += character;
-      continue;
-    }
-    if (character === "'" || character === '"') {
-      quote = character;
+    const quoted = consumeQuotedCharacter(quoteState, character, shellTokenEscape, {
+      current,
+      next: text[index + 1] ?? "",
+    });
+    if (quoted) {
+      if (quoted === "escaped" || quoted === "quoted") current += character;
       continue;
     }
     if (/\s/.test(character)) {
@@ -690,31 +637,14 @@ function stageCommandCandidates(stage, position) {
 function splitShellControlCommands(text) {
   const commands = [];
   let current = "";
-  let quote = null;
-  let escaped = false;
+  const quoteState = { quote: null, escaped: false };
   const pushCurrent = () => {
     if (current.trim()) commands.push(current);
     current = "";
   };
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index];
-    if (escaped) {
-      current += character;
-      escaped = false;
-      continue;
-    }
-    if (character === "\\" && quote !== "'") {
-      current += character;
-      escaped = true;
-      continue;
-    }
-    if (quote) {
-      current += character;
-      if (character === quote) quote = null;
-      continue;
-    }
-    if (character === "'" || character === '"') {
-      quote = character;
+    if (consumeQuotedCharacter(quoteState, character, shellEscapePair)) {
       current += character;
       continue;
     }

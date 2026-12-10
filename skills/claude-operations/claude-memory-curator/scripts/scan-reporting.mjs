@@ -19,19 +19,3 @@ Exit codes:
   1  scan completed and one or more risky lines were found
   2  usage or input error`);
 };
-
-export const summarize = function summarize(findings) {
-  const counts = {};
-
-  for (const finding of findings) {
-    for (const category of finding.categories) {
-      counts[category] = (counts[category] ?? 0) + 1;
-    }
-  }
-
-  return counts;
-};
-
-export const printJson = function printJson(payload) {
-  console.log(JSON.stringify(payload, null, 2));
-};

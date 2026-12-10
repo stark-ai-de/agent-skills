@@ -1,3 +1,5 @@
+import { argument } from "../lib/cli-arguments.mjs";
+import { writeStderr } from "../lib/cli-output.mjs";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -42,16 +44,8 @@ import { copyTrackedPrefixes } from "../lib/git-index.mjs";
 const repositoryRoot = process.cwd();
 const SHA256_HEX = /^[a-f0-9]{64}$/;
 
-function writeStderr(lines) {
-  fs.writeSync(process.stderr.fd, `${lines.join("\n")}\n`);
-}
-
 function parseArgs(argv) {
-  const value = (name) => {
-    const index = argv.indexOf(name);
-    const result = index === -1 ? null : (argv[index + 1] ?? null);
-    return result && !result.startsWith("--") ? result : null;
-  };
+  const value = (name) => argument(argv, name);
   const resolved = (name, fallback = null) => {
     const result = value(name) ?? fallback;
     return result ? path.resolve(result) : null;

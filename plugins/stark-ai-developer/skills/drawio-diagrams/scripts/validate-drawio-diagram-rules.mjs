@@ -1,6 +1,9 @@
 #!/usr/bin/env node
+import { pathToFileURL } from "node:url";
+import { PNG_BIT_DEPTHS } from "./lib/shared/png-format.mjs";
+import { PNG_CHANNELS } from "./lib/png-layout.mjs";
 import fs from "node:fs";
-import path from "node:path";
+import { inputFileArgument } from "./lib/cli-input.mjs";
 import zlib from "node:zlib";
 
 const SEMANTIC_ICON_TOKENS = new Set([
@@ -33,20 +36,6 @@ const MAX_EMBEDDED_IMAGE_BYTES = 2 * 1024 * 1024;
 const MAX_EMBEDDED_PNG_DIMENSION = 32_768;
 const MAX_EMBEDDED_PNG_DECODED_BYTES = 64 * 1024 * 1024;
 const MAX_INFLATED_DIAGRAM_BYTES = 64 * 1024 * 1024;
-const PNG_BIT_DEPTHS = new Map([
-  [0, new Set([1, 2, 4, 8, 16])],
-  [2, new Set([8, 16])],
-  [3, new Set([1, 2, 4, 8])],
-  [4, new Set([8, 16])],
-  [6, new Set([8, 16])],
-]);
-const PNG_CHANNELS = new Map([
-  [0, 1],
-  [2, 3],
-  [3, 1],
-  [4, 2],
-  [6, 4],
-]);
 const SVG_NON_RENDERING = new Set([
   "defs",
   "desc",
@@ -61,11 +50,30 @@ const SVG_NON_RENDERING = new Set([
   "symbol",
 ]);
 const SVG_PAINT_SERVERS = new Set(["lineargradient", "pattern", "radialgradient"]);
+
 const CRC32_TABLE = Array.from({ length: 256 }, (_, value) => {
   let crc = value;
   for (let bit = 0; bit < 8; bit += 1) crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
   return crc >>> 0;
 });
+
+export const pngCrc = {
+  update: (crc, bytes) => {
+    let current = crc;
+    for (const byte of bytes) {
+      current = CRC32_TABLE[(current ^ byte) & 0xff] ^ (current >>> 8);
+    }
+    return current;
+  },
+  finish: (crc) => (crc ^ 0xffffffff) >>> 0,
+  checksum: (...buffers) => {
+    let crc = 0xffffffff;
+    for (const bytes of buffers) {
+      crc = pngCrc.update(crc, bytes);
+    }
+    return pngCrc.finish(crc);
+  },
+};
 
 function decodeBase64(payload) {
   const compact = payload.trim();
@@ -117,12 +125,6 @@ function decodeEmbeddedImage(source) {
     : null;
 }
 
-function crc32(data) {
-  let crc = 0xffffffff;
-  for (const byte of data) crc = CRC32_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
 function validPng(data) {
   if (data.length < 45 || !data.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))) {
     return false;
@@ -144,7 +146,7 @@ function validPng(data) {
     const end = offset + 12 + length;
     if (end > data.length) return false;
     const body = data.subarray(offset + 8, offset + 8 + length);
-    if (crc32(Buffer.concat([type, body])) !== data.readUInt32BE(offset + 8 + length)) return false;
+    if (pngCrc.checksum(type, body) !== data.readUInt32BE(offset + 8 + length)) return false;
     const name = type.toString("ascii");
     if (!/^[A-Za-z]{2}[A-Z][A-Za-z]$/.test(name)) return false;
     if (!sawHeader) {
@@ -1077,13 +1079,7 @@ function validatePage(page) {
 }
 
 function main() {
-  const input = process.argv[2];
-  if (!input || input === "--help" || input === "-h") {
-    console.error(usage());
-    process.exit(input ? 0 : 2);
-  }
-
-  const inputPath = path.resolve(input);
+  const inputPath = inputFileArgument(usage);
   let pages;
   try {
     const xml = fs.readFileSync(inputPath, "utf8");
@@ -1109,4 +1105,6 @@ function main() {
   process.exit(errors.length ? 1 : 0);
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
+}

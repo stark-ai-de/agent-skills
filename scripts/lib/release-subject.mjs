@@ -120,3 +120,20 @@ export function assertReleaseSubjectRevision(sourceRevision) {
 export function isSha256(value) {
   return typeof value === "string" && SHA256_HEX.test(value);
 }
+
+export const releaseSubjectIdentity = (document) => {
+  const identity = {
+    schemaVersion: document.schemaVersion,
+    status: document.status,
+    releaseVersion: document.releaseVersion,
+    pluginVersion: document.pluginVersion,
+    archiveProfile: document.archiveProfile,
+  };
+
+  if (document.schemaVersion === 2) {
+    identity.openaiProfile = document.openaiProfile;
+    identity.openaiSkillsOnlyProfile = document.openaiSkillsOnlyProfile;
+  }
+
+  return identity;
+};

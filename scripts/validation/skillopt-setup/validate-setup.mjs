@@ -1,3 +1,10 @@
+import {
+  section,
+  shouldTrigger,
+  singleLineBullets as bullets,
+} from "../../../incubator/skills/skill-maintenance/skillopt-setup/scripts/eval-markdown.mjs";
+import { walk as walkFiles } from "../../../incubator/skills/skill-maintenance/skillopt-setup/scripts/file-inputs.mjs";
+import { codexConfig, seedValidationRepo, writeFile } from "./fixtures.mjs";
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
@@ -10,6 +17,7 @@ import {
   invokeHybridReadiness,
   invokeSplit,
   stopGateway,
+  startGateway,
 } from "./commands.mjs";
 
 const root = process.cwd();
@@ -91,11 +99,6 @@ function assertNotMatches(name, text, pattern, label) {
   if (pattern.test(text)) {
     fail(`${name}: unexpected ${label}`);
   }
-}
-
-function writeFile(file, text) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, text, "utf8");
 }
 
 function validateHelp() {
@@ -3687,36 +3690,6 @@ function validateGatewayOwnershipGuidance() {
   assertIncludes("local-openai-gateway reference", referenceText, "infrastructure source of truth");
 }
 
-function section(text, heading) {
-  const lines = text.split(/\r?\n/);
-  const start = lines.findIndex(
-    (line) => line.trim().toLowerCase() === `## ${heading}`.toLowerCase(),
-  );
-  if (start === -1) return "";
-  const collected = [];
-  for (const line of lines.slice(start + 1)) {
-    if (/^##\s+/.test(line)) break;
-    collected.push(line);
-  }
-  return collected.join("\n").trim();
-}
-
-function bullets(text) {
-  return text
-    .split(/\r?\n/)
-    .map((line) => line.match(/^\s*[-*]\s+(.+)$/)?.[1]?.trim())
-    .filter(Boolean);
-}
-
-function shouldTrigger(text) {
-  const value = section(text, "Should Trigger")
-    .trim()
-    .split(/\s+/)[0]
-    ?.replace(/[.]/g, "")
-    .toLowerCase();
-  return value !== "no" && value !== "false";
-}
-
 function validateBenchmarkAssertions() {
   const casesDir = path.join(root, "skill-evals/skillopt-setup/cases");
   assertFile(path.join(root, "skill-evals/skillopt-setup/rubric.md"));
@@ -4054,14 +4027,9 @@ process.stdin.on("end", () => {
     "utf8",
   );
 
-  const child = spawn(process.execPath, [gateway, "--config", configPath], {
-    cwd: root,
-    env: {
-      ...process.env,
-      CODEX_OPENAI_GATEWAY_KEY: "smoke-token",
-      SKILLOPT_SENTINEL_SECRET: "must-not-reach-gateway-child",
-    },
-    stdio: ["ignore", "ignore", "pipe"],
+  const child = startGateway(gateway, configPath, {
+    CODEX_OPENAI_GATEWAY_KEY: "smoke-token",
+    SKILLOPT_SENTINEL_SECRET: "must-not-reach-gateway-child",
   });
   let stderr = "";
   let cleanupError = null;
@@ -4725,11 +4693,7 @@ async function validateGatewaySpawnFailureRedaction() {
     "utf8",
   );
 
-  const child = spawn(process.execPath, [gateway, "--config", configPath], {
-    cwd: root,
-    env: { ...process.env, CODEX_GATEWAY_API_KEY: "spawn-token" },
-    stdio: ["ignore", "ignore", "pipe"],
-  });
+  const child = startGateway(gateway, configPath, { CODEX_GATEWAY_API_KEY: "spawn-token" });
   try {
     await waitForGateway(port, child);
     const chat = await requestJson(
@@ -4820,11 +4784,7 @@ async function validateGatewayEarlyExitStdinSafety() {
     )}\n`,
   );
 
-  const child = spawn(process.execPath, [gateway, "--config", configPath], {
-    cwd: root,
-    env: { ...process.env, CODEX_GATEWAY_API_KEY: "epipe-token" },
-    stdio: ["ignore", "ignore", "pipe"],
-  });
+  const child = startGateway(gateway, configPath, { CODEX_GATEWAY_API_KEY: "epipe-token" });
   let stderr = "";
   child.stderr.on("data", (chunk) => {
     stderr += chunk.toString("utf8");
@@ -4866,9 +4826,7 @@ function validateStaleAdapterManifestBlocksTraining() {
   const installedEvaluator = ".agents/tools/SkillOpt/skillopt/envs/agent_skills/evaluator.py";
   const sourceTemplate = "templates/adapter.py";
   try {
-    writeFile(path.join(tempRepo, "package.json"), "{}\n");
-    writeFile(path.join(tempRepo, "AGENTS.md"), "# Agent Instructions\n");
-    writeFile(path.join(tempRepo, ".gitignore"), ".agents/\n");
+    seedValidationRepo(tempRepo);
     writeFile(
       path.join(tempRepo, "incubator/skills", skillName, "SKILL.md"),
       `---
@@ -4906,11 +4864,7 @@ Prepare SkillOpt.
       recursive: true,
     });
 
-    const configSource = fs
-      .readFileSync(path.join(assetRoot, "config.codex-cli-all.yaml"), "utf8")
-      .replaceAll("<skill>", skillName)
-      .replaceAll("<run-name>", "run-001")
-      .replaceAll("<run-profile>", "exploratory");
+    const configSource = codexConfig(assetRoot, skillName);
     writeFile(
       path.join(
         tempRepo,
@@ -4982,9 +4936,7 @@ function validateActiveSplitDataFloor() {
   const tempRepo = fs.mkdtempSync(path.join(os.tmpdir(), "skillopt-active-split-floor-"));
   const skillName = "active-split-skill";
   try {
-    writeFile(path.join(tempRepo, "package.json"), "{}\n");
-    writeFile(path.join(tempRepo, "AGENTS.md"), "# Agent Instructions\n");
-    writeFile(path.join(tempRepo, ".gitignore"), ".agents/\n");
+    seedValidationRepo(tempRepo);
     writeFile(
       path.join(tempRepo, "incubator/skills", skillName, "SKILL.md"),
       `---
@@ -6701,13 +6653,10 @@ description: Temporary freshness skill used only by the SkillOpt validator.
       writeFile(path.join(casesDir, `negative-${index}.md`), negativeCaseText(index));
     }
     prepare();
-    const config = fs
-      .readFileSync(path.join(assetRoot, "config.codex-cli-all.yaml"), "utf8")
-      .replaceAll("<skill>", skillName)
-      .replaceAll("<run-name>", "run-001")
-      .replaceAll("<run-profile>", "exploratory")
-      .replaceAll("<split-dir>", `.agents/skillopt-work/${skillName}/data`)
-      .replaceAll("<visual-eval-policy>", "full");
+    const config = codexConfig(assetRoot, skillName, {
+      "<split-dir>": `.agents/skillopt-work/${skillName}/data`,
+      "<visual-eval-policy>": "full",
+    });
     writeFile(
       path.join(
         tempRepo,
@@ -6976,13 +6925,10 @@ description: Temporary live-patch skill used only by the SkillOpt validator.
     const commit = run("live patch git rev-parse", "git", ["rev-parse", "HEAD"], {
       cwd: clone,
     }).trim();
-    const config = fs
-      .readFileSync(path.join(assetRoot, "config.codex-cli-all.yaml"), "utf8")
-      .replaceAll("<skill>", skillName)
-      .replaceAll("<run-name>", "run-001")
-      .replaceAll("<run-profile>", "exploratory")
-      .replaceAll("<split-dir>", `.agents/skillopt-work/${skillName}/data`)
-      .replaceAll("<visual-eval-policy>", "text-only");
+    const config = codexConfig(assetRoot, skillName, {
+      "<split-dir>": `.agents/skillopt-work/${skillName}/data`,
+      "<visual-eval-policy>": "text-only",
+    });
     writeFile(
       path.join(
         tempRepo,
@@ -7140,12 +7086,10 @@ ${visual ? "\n## Visual Assertions\n\n- artifact_exists: *.png\n" : ""}`;
       skillName,
       "configs/agent-skills.codex-cli-all.yaml",
     );
-    const baseConfig = fs
-      .readFileSync(path.join(assetRoot, "config.codex-cli-all.yaml"), "utf8")
-      .replaceAll("<skill>", skillName)
-      .replaceAll("<run-name>", "run-001")
-      .replaceAll("<run-profile>", "exploratory")
-      .replaceAll("codex_exec_path: codex", `codex_exec_path: ${fakeCodex}`);
+    const baseConfig = codexConfig(assetRoot, skillName).replaceAll(
+      "codex_exec_path: codex",
+      `codex_exec_path: ${fakeCodex}`,
+    );
     const testEnv = providerTestEnv({
       PATH: `${binDir}${path.delimiter}${process.env.PATH || ""}`,
     });
@@ -7260,16 +7204,7 @@ exit 1
   }
 }
 
-function walk(dir) {
-  if (!fs.existsSync(dir)) return [];
-  const files = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...walk(full));
-    else if (entry.isFile()) files.push(full);
-  }
-  return files;
-}
+const walk = (dir) => walkFiles(dir, (_file, entry) => entry.isFile());
 
 function validateNativeStencilAssertionEvidence() {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "skillopt-native-stencil-evidence-"));

@@ -118,6 +118,15 @@ pnpm run sync:agent-plugin
 pnpm run validate:projections
 ```
 
+This gate also checks deterministic shared runtime copies inside standalone skills.
+The canonical directories and consumer groups are declared in
+[`scripts/lib/skill-runtime-projections.mjs`](../scripts/lib/skill-runtime-projections.mjs).
+`sync:agent-plugin` synchronizes these helpers before copying the portable plugin;
+`pnpm run sync:skill-runtimes --check` inspects byte and provenance drift without writing.
+The maintained source is checked by the unchanged shared quality policy.
+See [ADR-0085](adrs/0085-share-portable-skill-runtimes-through-deterministic-projections.short.md) ([Long, canonical](adrs/0085-share-portable-skill-runtimes-through-deterministic-projections.long.md) · [Guide](adrs/0085-share-portable-skill-runtimes-through-deterministic-projections.guide.md))
+for the proposed ownership and portability contract.
+
 Edit bundled skills only under `skills/<category>/<skill>/`. Do not hand-edit
 `plugins/stark-ai-developer/`. After changing a bundled skill or
 `plugins/stark-ai-developer.source.json`, run `pnpm run sync:agent-plugin`.

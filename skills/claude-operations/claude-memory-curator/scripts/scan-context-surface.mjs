@@ -1,33 +1,6 @@
+import { relativeInside } from "./relative-paths.mjs";
 import path from "node:path";
 import { managedPolicyFiles } from "./scan-context-discovery.mjs";
-
-export const relativeToBase = function relativeToBase(base, file) {
-  const relative = path.relative(base, file);
-
-  if (relative === "") {
-    return ".";
-  }
-
-  if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
-    return file;
-  }
-
-  return relative;
-};
-
-const relativeInside = function relativeInside(base, file) {
-  const relative = path.relative(base, file);
-
-  if (relative === "") {
-    return ".";
-  }
-
-  if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
-    return null;
-  }
-
-  return relative;
-};
 
 const homeSurfaces = new Map([
   ["CLAUDE.md", "claude-user-md"],

@@ -219,6 +219,17 @@ export function replaceOutputsAtomically(
   replacements,
   { operations = defaultOperations, replace = true } = {},
 ) {
+  const assertOutputPair = (item, stagedFirst, message) => {
+    const paths = stagedFirst
+      ? [item.stagedPath, item.destinationPath]
+      : [item.destinationPath, item.stagedPath];
+    const snapshots = paths.map((file) => regularFileSnapshot(operations, file));
+
+    if (snapshots.some((snapshot) => !sameSnapshot(snapshot, item.stagedSnapshot))) {
+      throw new Error(message);
+    }
+  };
+
   const state = replacements.map(
     ({ staged, destination, stagedMutationPath, destinationMutationPath, validatedSnapshot }) => {
       const stagedPath = stagedMutationPath ?? staged;
@@ -303,14 +314,11 @@ export function replaceOutputsAtomically(
     // Recheck the full installed set after the last link. A writer through an earlier
     // public hard link must not turn unvalidated bytes into a successful transaction.
     for (const item of state) {
-      const installedSnapshot = regularFileSnapshot(operations, item.destinationPath);
-      const stagedSnapshot = regularFileSnapshot(operations, item.stagedPath);
-      if (
-        !sameSnapshot(installedSnapshot, item.stagedSnapshot) ||
-        !sameSnapshot(stagedSnapshot, item.stagedSnapshot)
-      ) {
-        throw new Error("output content changed while the output set was being installed");
-      }
+      assertOutputPair(
+        item,
+        false,
+        "output content changed while the output set was being installed",
+      );
     }
     assertDirectoryBindings(operations, state);
   } catch {
@@ -362,14 +370,7 @@ export function replaceOutputsAtomically(
       // final operation before return is one complete public+staged digest pass, so a write
       // to an early public hard link during a later backup read cannot escape validation.
       for (const item of state) {
-        const installedSnapshot = regularFileSnapshot(operations, item.destinationPath);
-        const stagedSnapshot = regularFileSnapshot(operations, item.stagedPath);
-        if (
-          !sameSnapshot(installedSnapshot, item.stagedSnapshot) ||
-          !sameSnapshot(stagedSnapshot, item.stagedSnapshot)
-        ) {
-          throw new Error("replacement output changed before recovery retention");
-        }
+        assertOutputPair(item, false, "replacement output changed before recovery retention");
       }
     } catch {
       throw recoveryRequired(
@@ -385,14 +386,7 @@ export function replaceOutputsAtomically(
     assertDirectoryBindings(operations, state);
     for (const item of state) {
       if (!item.installedByLink) continue;
-      const stagedSnapshot = regularFileSnapshot(operations, item.stagedPath);
-      const installedSnapshot = regularFileSnapshot(operations, item.destinationPath);
-      if (
-        !sameSnapshot(stagedSnapshot, item.stagedSnapshot) ||
-        !sameSnapshot(installedSnapshot, item.stagedSnapshot)
-      ) {
-        throw new Error("installed output content changed before staged-link cleanup");
-      }
+      assertOutputPair(item, true, "installed output content changed before staged-link cleanup");
     }
     for (const item of state) {
       if (!item.backedUp) continue;
@@ -413,14 +407,7 @@ export function replaceOutputsAtomically(
     if (!item.installedByLink) continue;
     try {
       assertDirectoryBindings(operations, state);
-      const stagedSnapshot = regularFileSnapshot(operations, item.stagedPath);
-      const installedSnapshot = regularFileSnapshot(operations, item.destinationPath);
-      if (
-        !sameSnapshot(stagedSnapshot, item.stagedSnapshot) ||
-        !sameSnapshot(installedSnapshot, item.stagedSnapshot)
-      ) {
-        throw new Error("installed output content changed during staged-link cleanup");
-      }
+      assertOutputPair(item, true, "installed output content changed during staged-link cleanup");
       operations.rmSync(item.stagedPath, { force: true });
       assertDirectoryBindings(operations, state);
     } catch {

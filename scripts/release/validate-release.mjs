@@ -1,3 +1,5 @@
+import { namedArguments } from "../lib/cli-arguments.mjs";
+import { walkFiles } from "../lib/source-walk.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,26 +13,6 @@ import {
 const root = process.cwd();
 const semverPattern = /^\d+\.\d+\.\d+$/;
 const errors = [];
-
-function parseArgs(argv) {
-  const args = { headRef: null };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--version") {
-      args.version = argv[i + 1];
-      i += 1;
-    } else if (arg === "--base-ref") {
-      args.baseRef = argv[i + 1];
-      i += 1;
-    } else if (arg === "--head-ref") {
-      args.headRef = argv[i + 1];
-      i += 1;
-    } else {
-      throw new Error(`Unknown argument: ${arg}`);
-    }
-  }
-  return args;
-}
 
 function git(args, allowFailure = false) {
   const result = spawnSync("git", args, {
@@ -71,18 +53,6 @@ function changedFiles(baseRef, headRef) {
     .split("\n")
     .map((file) => file.trim())
     .filter(Boolean);
-}
-
-function walk(dir, predicate = () => true) {
-  if (!fs.existsSync(dir)) return [];
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  const files = [];
-  for (const entry of entries) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...walk(full, predicate));
-    if (entry.isFile() && predicate(full)) files.push(full);
-  }
-  return files;
 }
 
 function packageVersion(text = readCurrentFile("package.json")) {
@@ -146,16 +116,23 @@ function uniqueSkillFiles(files) {
   return [...new Set(files.map(skillFileFor).filter(Boolean))].sort();
 }
 
-function runSkillValidation() {
-  const result = spawnSync("pnpm", ["run", "validate:skills"], {
-    cwd: root,
-    encoding: "utf8",
-    stdio: "pipe",
-  });
+function validateReleaseMetadata(version) {
+  if (!hasChangelogRelease(version)) {
+    errors.push(`CHANGELOG.md is missing a ${version} release section`);
+  } else if (newestChangelogRelease() !== version) {
+    errors.push(`CHANGELOG.md newest release is not ${version}`);
+  }
+  if (manifestVersion() !== version) {
+    errors.push(`.release-please-manifest.json is not synchronized to ${version}`);
+  }
+}
+
+function runValidation(command, commandArgs, failureMessage) {
+  const result = spawnSync(command, commandArgs, { cwd: root, encoding: "utf8", stdio: "pipe" });
   if (result.status !== 0) {
     process.stdout.write(result.stdout);
     process.stderr.write(result.stderr);
-    errors.push("pnpm run validate:skills failed");
+    errors.push(failureMessage);
   }
 }
 
@@ -166,20 +143,11 @@ function runImpactValidation(baseRef, headRef) {
     baseRef,
   ];
   if (headRef) commandArgs.push("--head-ref", headRef);
-  const result = spawnSync(process.execPath, commandArgs, {
-    cwd: root,
-    encoding: "utf8",
-    stdio: "pipe",
-  });
-  if (result.status !== 0) {
-    process.stdout.write(result.stdout);
-    process.stderr.write(result.stderr);
-    errors.push("release impact contract failed");
-  }
+  runValidation(process.execPath, commandArgs, "release impact contract failed");
 }
 
 function validateCurrentPublicSkills() {
-  const skillFiles = walk(
+  const skillFiles = walkFiles(
     path.join(root, "skills"),
     (file) => path.basename(file) === "SKILL.md",
   ).sort();
@@ -240,7 +208,11 @@ function validateReleaseDiff(baseRef, headRef, releaseVersion) {
   }
 }
 
-const args = parseArgs(process.argv.slice(2));
+const args = namedArguments(
+  process.argv.slice(2),
+  { "--version": "version", "--base-ref": "baseRef", "--head-ref": "headRef" },
+  { headRef: null },
+);
 args.version ??= packageVersion();
 
 if (!args.version || !semverPattern.test(args.version)) {
@@ -252,7 +224,7 @@ if (!args.version || !semverPattern.test(args.version)) {
 }
 
 if (errors.length === 0) {
-  runSkillValidation();
+  runValidation("pnpm", ["run", "validate:skills"], "pnpm run validate:skills failed");
   const currentPackageVersion = packageVersion();
   if (currentPackageVersion !== args.version) {
     errors.push(`package.json version is ${currentPackageVersion}; expected ${args.version}`);
@@ -262,25 +234,11 @@ if (errors.length === 0) {
     runImpactValidation(args.baseRef, args.headRef);
     const basePackageVersion = packageVersion(readGitFile(args.baseRef, "package.json"));
     if (basePackageVersion !== currentPackageVersion) {
-      if (!hasChangelogRelease(args.version)) {
-        errors.push(`CHANGELOG.md is missing a ${args.version} release section`);
-      } else if (newestChangelogRelease() !== args.version) {
-        errors.push(`CHANGELOG.md newest release is not ${args.version}`);
-      }
-      if (manifestVersion() !== args.version) {
-        errors.push(`.release-please-manifest.json is not synchronized to ${args.version}`);
-      }
+      validateReleaseMetadata(args.version);
       validateReleaseDiff(args.baseRef, args.headRef, args.version);
     }
   } else {
-    if (!hasChangelogRelease(args.version)) {
-      errors.push(`CHANGELOG.md is missing a ${args.version} release section`);
-    } else if (newestChangelogRelease() !== args.version) {
-      errors.push(`CHANGELOG.md newest release is not ${args.version}`);
-    }
-    if (manifestVersion() !== args.version) {
-      errors.push(`.release-please-manifest.json is not synchronized to ${args.version}`);
-    }
+    validateReleaseMetadata(args.version);
   }
 }
 

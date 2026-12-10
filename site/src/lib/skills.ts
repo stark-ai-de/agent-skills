@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { findRepoRoot } from "./repo-root";
 
 import fg from "fast-glob";
 import matter from "gray-matter";
@@ -689,14 +690,4 @@ function assertCrossHostInstallMatrix(publicSkills: CatalogSkill[]) {
 
 function normalizePath(value: string) {
   return value.split(path.sep).join("/");
-}
-
-function findRepoRoot() {
-  const cwd = process.cwd();
-
-  if (existsSync(path.join(cwd, "skills")) && existsSync(path.join(cwd, "incubator"))) {
-    return cwd;
-  }
-
-  return path.resolve(cwd, "..");
 }

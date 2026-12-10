@@ -1,3 +1,10 @@
+import {
+  section,
+  bullets,
+} from "../../../incubator/skills/skill-maintenance/skillopt-setup/scripts/eval-markdown.mjs";
+import { pngCrc } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/validate-drawio-diagram-rules.mjs";
+import { PNG_BIT_DEPTHS } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/lib/shared/png-format.mjs";
+import { ADAM7_PASSES } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/lib/png-layout.mjs";
 // Shared maintainer-only assertions for repository eval and validation modules.
 import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
@@ -85,27 +92,6 @@ const DEFAULT_WALK_LIMITS = Object.freeze({
   maxFiles: 1_024,
 });
 const DEFAULT_ARTIFACT_TOTAL_BYTES = 256 * 1024 * 1024;
-const PNG_BIT_DEPTHS = new Map([
-  [0, new Set([1, 2, 4, 8, 16])],
-  [2, new Set([8, 16])],
-  [3, new Set([1, 2, 4, 8])],
-  [4, new Set([8, 16])],
-  [6, new Set([8, 16])],
-]);
-const ADAM7_PASSES = [
-  [0, 0, 8, 8],
-  [4, 0, 8, 8],
-  [0, 4, 4, 8],
-  [2, 0, 4, 4],
-  [0, 2, 2, 4],
-  [1, 0, 2, 2],
-  [0, 1, 1, 2],
-];
-const CRC32_TABLE = Array.from({ length: 256 }, (_, value) => {
-  let crc = value;
-  for (let bit = 0; bit < 8; bit += 1) crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
-  return crc >>> 0;
-});
 
 function positiveLimit(value, name) {
   if (!Number.isSafeInteger(value) || value <= 0) {
@@ -147,43 +133,6 @@ export function walkFiles(dir, predicate, options = {}) {
 
   visit(dir, 0);
   return files;
-}
-
-function section(text, heading) {
-  const lines = text.split(/\r?\n/);
-  const start = lines.findIndex(
-    (line) => line.trim().toLowerCase() === `## ${heading}`.toLowerCase(),
-  );
-  if (start === -1) return "";
-  const collected = [];
-  for (const line of lines.slice(start + 1)) {
-    if (/^##\s+/.test(line)) break;
-    collected.push(line);
-  }
-  return collected.join("\n").trim();
-}
-
-function bullets(text) {
-  const items = [];
-  let current = null;
-  for (const line of text.split(/\r?\n/)) {
-    const bullet = line.match(/^\s*[-*]\s+(.+)$/);
-    if (bullet) {
-      if (current) items.push(current);
-      current = bullet[1].trim();
-      continue;
-    }
-    if (current && /^\s+\S/.test(line)) {
-      current = `${current} ${line.trim()}`;
-      continue;
-    }
-    if (current) {
-      items.push(current);
-      current = null;
-    }
-  }
-  if (current) items.push(current);
-  return items;
 }
 
 function parseKeyValues(parts) {
@@ -658,20 +607,13 @@ function matchingArtifacts(artifacts, glob) {
   );
 }
 
-function assertDrawioSelfContainedSvg(file) {
-  const validator = path.join(
-    process.cwd(),
-    "skills/engineering-workflows/drawio-diagrams/scripts/validate_drawio.py",
-  );
-  const result = spawnSync(
-    "python3",
-    [validator, file, "--require-self-contained-images", "--require-uncompressed"],
-    {
-      encoding: "utf8",
-      maxBuffer: 1024 * 1024,
-      timeout: DRAWIO_VALIDATION_TIMEOUT_MS,
-    },
-  );
+const runDrawioValidator = (args) => {
+  const result = spawnSync("python3", args, {
+    encoding: "utf8",
+    maxBuffer: 1024 * 1024,
+    timeout: DRAWIO_VALIDATION_TIMEOUT_MS,
+  });
+
   if (result.error?.code === "ETIMEDOUT") {
     throw new Error(`draw.io validation exceeded ${DRAWIO_VALIDATION_TIMEOUT_MS}ms timeout`);
   }
@@ -679,6 +621,21 @@ function assertDrawioSelfContainedSvg(file) {
   if (result.status !== 0) {
     throw new Error((result.stderr || result.stdout || "invalid draw.io artifact").trim());
   }
+};
+
+const drawioValidatorPath = () =>
+  path.join(
+    process.cwd(),
+    "skills/engineering-workflows/drawio-diagrams/scripts/validate_drawio.py",
+  );
+
+function assertDrawioSelfContainedSvg(file) {
+  runDrawioValidator([
+    drawioValidatorPath(),
+    file,
+    "--require-self-contained-images",
+    "--require-uncompressed",
+  ]);
 }
 
 function assertDrawioValid(file, options = {}) {
@@ -694,18 +651,7 @@ function assertDrawioValid(file, options = {}) {
   if (options.self_contained_svg) args.push("--require-self-contained-images");
   if (options.uncompressed) args.push("--require-uncompressed");
   try {
-    const result = spawnSync("python3", args, {
-      encoding: "utf8",
-      maxBuffer: 1024 * 1024,
-      timeout: DRAWIO_VALIDATION_TIMEOUT_MS,
-    });
-    if (result.error?.code === "ETIMEDOUT") {
-      throw new Error(`draw.io validation exceeded ${DRAWIO_VALIDATION_TIMEOUT_MS}ms timeout`);
-    }
-    if (result.error) throw new Error(`python3 draw.io validator failed: ${result.error.message}`);
-    if (result.status !== 0) {
-      throw new Error((result.stderr || result.stdout || "invalid draw.io artifact").trim());
-    }
+    runDrawioValidator(args);
     let parsed;
     try {
       parsed = JSON.parse(fs.readFileSync(report, "utf8"));
@@ -902,14 +848,6 @@ function canonicalPngPixel(row, x, bitDepth, colorType, transparency) {
   return alpha === 0 ? [0, 0, 0, 0] : [red, green, blue, alpha];
 }
 
-function crc32(...buffers) {
-  let crc = 0xffffffff;
-  for (const buffer of buffers) {
-    for (const byte of buffer) crc = CRC32_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
 export function decodedPngInfo(file) {
   const fileSize = fs.statSync(file).size;
   if (fileSize > MAX_PNG_FILE_BYTES) {
@@ -946,7 +884,7 @@ export function decodedPngInfo(file) {
     const data = buffer.subarray(dataStart, dataEnd);
     if (!/^[A-Za-z]{2}[A-Z][A-Za-z]$/.test(type)) throw new Error("invalid PNG chunk type");
     const expectedCrc = buffer.readUInt32BE(dataEnd);
-    const actualCrc = crc32(buffer.subarray(offset + 4, offset + 8), data);
+    const actualCrc = pngCrc.checksum(buffer.subarray(offset + 4, offset + 8), data);
     if (expectedCrc !== actualCrc) throw new Error(`invalid PNG ${type} chunk CRC`);
     if (!seenIhdr && type !== "IHDR") throw new Error("PNG IHDR must be the first chunk");
     if (seenIdat && type !== "IDAT" && type !== "IEND") endedIdat = true;

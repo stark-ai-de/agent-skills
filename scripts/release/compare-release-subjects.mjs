@@ -1,11 +1,18 @@
 #!/usr/bin/env node
+import { writeGithubOutput as appendOutput } from "../lib/cli-output.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
 import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
 import { compareSemver } from "../lib/release-profile-impact.mjs";
-import { HISTORICAL_RELEASES, RELEASE_SUBJECT_FILE, sha256File } from "../lib/release-subject.mjs";
+import {
+  HISTORICAL_RELEASES,
+  RELEASE_SUBJECT_FILE,
+  releaseSubjectIdentity,
+  sha256File,
+} from "../lib/release-subject.mjs";
 import { validateReleaseSubjectFile } from "../lib/release-subject-validation.mjs";
 
 const repositoryRoot = process.cwd();
@@ -14,12 +21,6 @@ const SUBJECT_KEYS = [
   ["portable", "published_portable_sha"],
 ];
 const MULTI_PROFILE_SUBJECT = ["openaiSkillsOnly", "published_skills_only_sha"];
-
-function argument(argv, name) {
-  const index = argv.indexOf(name);
-  const value = index === -1 ? null : (argv[index + 1] ?? null);
-  return value && !value.startsWith("--") ? value : null;
-}
 
 function parseArgs(argv) {
   const tag = argument(argv, "--tag") ?? process.env.RELEASE_TAG;
@@ -68,11 +69,6 @@ function usableFile(filePath) {
   }
 }
 
-function appendOutput(filePath, values) {
-  const lines = Object.entries(values).map(([name, value]) => `${name}=${value}`);
-  fs.appendFileSync(filePath, `${lines.join("\n")}\n`);
-}
-
 function publishedAssetNames(filePath) {
   if (!filePath || !usableFile(filePath)) return null;
   try {
@@ -86,19 +82,9 @@ function publishedAssetNames(filePath) {
 
 function semanticReleaseSubject(document) {
   return {
-    schemaVersion: document.schemaVersion,
-    status: document.status,
+    ...releaseSubjectIdentity(document),
     sourceCommit: document.sourceRevision.commit,
     sourceState: document.sourceRevision.state,
-    releaseVersion: document.releaseVersion,
-    pluginVersion: document.pluginVersion,
-    archiveProfile: document.archiveProfile,
-    ...(document.schemaVersion === 2
-      ? {
-          openaiProfile: document.openaiProfile,
-          openaiSkillsOnlyProfile: document.openaiSkillsOnlyProfile,
-        }
-      : {}),
     subjects: {
       openai: document.subjects.openai,
       ...(document.schemaVersion === 2
