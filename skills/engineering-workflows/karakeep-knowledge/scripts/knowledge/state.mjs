@@ -3,6 +3,7 @@ import { constants } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { createHash, randomUUID } from "node:crypto";
+import { validateCodeGrant } from "./code-grant.mjs";
 
 export class KnowledgeError extends Error {
   constructor(code, message) {
@@ -96,7 +97,7 @@ export async function readJson(file) {
     throw e;
   }
 }
-export async function privateDir(dir) {
+async function privateDir(dir) {
   await noLinks(dir);
   await fs.mkdir(dir, { recursive: true, mode: 0o700 });
   const stat = await fs.lstat(dir);
@@ -281,8 +282,7 @@ export async function loadPolicy(file) {
     requireThat(/^[a-zA-Z0-9_-]+$/u.test(p.repo.remoteName), "policy", "Invalid remote name.");
   } else requireThat(!p.repo, "policy", "Collection policies cannot authorize Git documents.");
   if (p.codeRecords) {
-    const { validateCodeGrant } = await import("./code-records.mjs");
-    validateCodeGrant(p);
+    validateCodeGrant(p, { object, string, requireThat });
   }
   await noLinks(p.stateRoot);
   return { policy: p, digest: hash(p), file: path.resolve(file) };

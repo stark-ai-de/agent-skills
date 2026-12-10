@@ -40,7 +40,7 @@ const registerBionicReading = (
 
   pi.registerMarkdownTransformer(
     (markdown, context) => {
-      if (context.messageType !== "assistant" || !options?.enabled) {
+      if (context.messageType !== "assistant" || options?.enabled !== true) {
         return markdown;
       }
 
@@ -57,7 +57,7 @@ const registerBionicReading = (
   );
   pi.registerCommand("bionic", {
     description: "Control Bionic Reading for this session",
-    handler: (args, context) => {
+    handler: async (args, context) => {
       const command = args.trim().toLowerCase();
 
       if (options && (command === "on" || command === "off")) {
@@ -71,7 +71,7 @@ const registerBionicReading = (
         "info",
       );
 
-      return Promise.resolve();
+      await Promise.resolve();
     },
   });
 };

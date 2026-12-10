@@ -35,7 +35,7 @@ const distributionId = (): string => {
   }
 };
 
-export const currentPlatform = (): HostPlatform => ({
+const currentPlatform = (): HostPlatform => ({
   platform: process.platform,
   arch: process.arch,
   distribution: process.platform === "linux" ? distributionId() : "",

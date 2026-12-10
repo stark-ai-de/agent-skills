@@ -1,58 +1,6 @@
-import fs from "node:fs";
+import { projectCandidates } from "./claude-context-paths.mjs";
 import path from "node:path";
-
-const ignoredDirectories = new Set([
-  ".git",
-  ".hg",
-  ".svn",
-  ".next",
-  ".turbo",
-  "dist",
-  "build",
-  "coverage",
-  "node_modules",
-]);
-
-export function isDirectory(value) {
-  try {
-    return fs.statSync(value).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
-export function isFile(value) {
-  try {
-    return fs.statSync(value).isFile();
-  } catch {
-    return false;
-  }
-}
-
-export function walk(dir, predicate = () => true) {
-  const files = [];
-
-  function visit(current) {
-    let entries;
-    try {
-      entries = fs.readdirSync(current, { withFileTypes: true });
-    } catch {
-      return;
-    }
-
-    for (const entry of entries) {
-      const fullPath = path.join(current, entry.name);
-      if (entry.isDirectory()) {
-        if (!ignoredDirectories.has(entry.name)) visit(fullPath);
-      } else if (entry.isFile() && predicate(fullPath)) {
-        files.push(fullPath);
-      }
-    }
-  }
-
-  if (isDirectory(dir)) visit(dir);
-  return files.sort();
-}
+import { isFile, walkWorkspace as walk } from "./lib/shared/context/read-only-files.mjs";
 
 export function collectAncestorAgentFiles(repo) {
   const files = [];
@@ -73,11 +21,7 @@ export function collectAncestorAgentFiles(repo) {
 export function collectProjectFiles(repo) {
   return [
     ...collectAncestorAgentFiles(repo),
-    path.join(repo, "CLAUDE.md"),
-    path.join(repo, ".claude", "CLAUDE.md"),
-    path.join(repo, "CLAUDE.local.md"),
-    path.join(repo, ".claude", "settings.json"),
-    path.join(repo, ".claude", "settings.local.json"),
+    ...projectCandidates(repo),
     ...walk(repo, (file) => {
       const name = path.basename(file);
       const relative = path.relative(repo, file).split(path.sep);

@@ -3,14 +3,14 @@
 // Usage: node tests/browser-delivery.mjs ws://LOOPBACK/devtools/browser/ID
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
+import { waitForBrowserSocket } from "./browser-socket.mjs";
 import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { writeReport } from "../scripts/render-report.mjs";
 import { exampleReport, recipes } from "../assets/report-recipes.mjs";
-import { parseMarkdown } from "../scripts/lib/markdown-input.mjs";
-import { publishRevision } from "../scripts/lib/report-store.mjs";
+import { parseMarkdown, publishRevision } from "./report-actions.mjs";
 import { serveReport } from "../scripts/lib/preview.mjs";
 
 const endpoint = new URL(process.argv[2] ?? "invalid:");
@@ -18,11 +18,7 @@ assert.ok(
   endpoint.protocol === "ws:" && ["127.0.0.1", "localhost"].includes(endpoint.hostname),
   "Supply an isolated loopback CDP browser endpoint",
 );
-const socket = new WebSocket(endpoint);
-await new Promise((resolve, reject) => {
-  socket.addEventListener("open", resolve, { once: true });
-  socket.addEventListener("error", reject, { once: true });
-});
+const socket = await waitForBrowserSocket(new WebSocket(endpoint));
 let id = 0;
 const pending = new Map(),
   requests = [],
@@ -415,38 +411,32 @@ try {
   assert.match(downloadedLedgers.markdown, /Datenfluss/);
   assert.equal(downloadedLedgers.toolboxClosed, true);
   assert.equal(downloadedLedgers.evidenceOpen, true);
+  const assertExportedLedgers = async () => {
+    assert.deepEqual(
+      await evaluate("JSON.parse(document.getElementById('report-data').textContent)"),
+      currentJson,
+    );
+    assert.deepEqual(
+      await evaluate("JSON.parse(document.getElementById('report-original').textContent)"),
+      originalJson,
+    );
+    assert.equal(
+      await evaluate(
+        "document.getElementById('report-markdown').textContent.includes('Datenfluss')",
+      ),
+      true,
+    );
+  };
   const reopenedPath = path.join(directory, "current-export.html");
   await writeFile(reopenedPath, currentHtml);
   const reopenedUrl = pathToFileURL(reopenedPath).href;
   await navigate(reopenedUrl);
   assert.equal(await evaluate("document.querySelector('#report-toolbox').open"), false);
   assert.equal(await evaluate("document.querySelector('#delivery-evidence').open"), true);
-  assert.deepEqual(
-    await evaluate("JSON.parse(document.getElementById('report-data').textContent)"),
-    currentJson,
-  );
-  assert.deepEqual(
-    await evaluate("JSON.parse(document.getElementById('report-original').textContent)"),
-    originalJson,
-  );
-  assert.equal(
-    await evaluate("document.getElementById('report-markdown').textContent.includes('Datenfluss')"),
-    true,
-  );
+  await assertExportedLedgers();
   await page("Emulation.setScriptExecutionDisabled", { value: true });
   await navigate(reopenedUrl);
-  assert.deepEqual(
-    await evaluate("JSON.parse(document.getElementById('report-data').textContent)"),
-    currentJson,
-  );
-  assert.deepEqual(
-    await evaluate("JSON.parse(document.getElementById('report-original').textContent)"),
-    originalJson,
-  );
-  assert.equal(
-    await evaluate("document.getElementById('report-markdown').textContent.includes('Datenfluss')"),
-    true,
-  );
+  await assertExportedLedgers();
   await page("Emulation.setScriptExecutionDisabled", { value: false });
   const store = path.join(directory, "managed");
   const managedReport = exampleReport("r20");

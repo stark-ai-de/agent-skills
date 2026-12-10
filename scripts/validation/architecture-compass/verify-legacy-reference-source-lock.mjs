@@ -1,3 +1,5 @@
+import { sameFileObservation } from "../lib/file-observation.mjs";
+import { fenceTransition } from "../lib/markdown-contract.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -162,17 +164,6 @@ function sameComponentIdentity(left, right) {
 
 function sameNodeIdentity(left, right) {
   return left.dev === right.dev && left.ino === right.ino && left.mode === right.mode;
-}
-
-function sameFileObservation(left, right) {
-  return (
-    left.dev === right.dev &&
-    left.ino === right.ino &&
-    left.mode === right.mode &&
-    left.size === right.size &&
-    left.mtimeNs === right.mtimeNs &&
-    left.ctimeNs === right.ctimeNs
-  );
 }
 
 function lstatSymlinkFreePath(root, file, errors, { symlinkError = null } = {}) {
@@ -478,15 +469,12 @@ function markdownFacts(buffer, label, errors) {
   let codeBlocks = 0;
 
   for (const [index, line] of lines.entries()) {
-    const fenceMatch = /^ {0,3}(`{3,}|~{3,})/.exec(line);
-    if (fenceMatch) {
-      const marker = fenceMatch[1];
+    const nextFence = fenceTransition(line, fence);
+    if (nextFence !== undefined) {
       if (!fence) {
-        fence = { character: marker[0], length: marker.length };
         codeBlocks += 1;
-      } else if (marker[0] === fence.character && marker.length >= fence.length) {
-        fence = null;
       }
+      fence = nextFence;
       boundaryInFence.push(Boolean(fence));
       continue;
     }

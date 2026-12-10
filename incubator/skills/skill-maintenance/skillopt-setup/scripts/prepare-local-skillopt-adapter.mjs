@@ -1,16 +1,23 @@
 #!/usr/bin/env node
-import { spawnSync } from "node:child_process";
+import { createCommandTools } from "./command-tools.mjs";
+import {
+  validateRunProfile,
+  defaultRunName,
+  skillOptCommit as recordedCommit,
+} from "./run-metadata.mjs";
+import { walk as walkFiles } from "./file-inputs.mjs";
+import { booleanOptions, fail, parseOptions, valueOptions } from "./cli-options.mjs";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = process.cwd();
+const { detectDrawioCli } = createCommandTools({ cwd: root });
 const scriptPath = fileURLToPath(import.meta.url);
 const skillRoot = path.resolve(path.dirname(scriptPath), "..");
 const assetRoot = path.join(skillRoot, "assets/agent-skills-benchmark");
 const allowedModes = new Set(["native-provider", "hybrid-codex-target", "codex-cli-all"]);
-const runProfiles = new Set(["official-parity", "exploratory"]);
 const visualEvalPolicies = new Set(["auto", "full", "text-only"]);
 const safeModelEnvPlaceholders = [
   "SKILLOPT_OPTIMIZER_MODEL",
@@ -18,15 +25,6 @@ const safeModelEnvPlaceholders = [
   "SKILLOPT_JUDGE_MODEL",
   "SKILLOPT_REFLECTION_MODEL",
 ];
-
-function defaultRunProfile(mode) {
-  return mode === "codex-cli-all" ? "exploratory" : "official-parity";
-}
-
-function defaultRunName() {
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "Z");
-  return `run-${stamp}`;
-}
 
 function parseArgs(argv) {
   const args = {
@@ -37,29 +35,23 @@ function parseArgs(argv) {
     visualEvalPolicy: "auto",
     json: false,
   };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--help" || arg === "-h") {
-      printUsage();
-      process.exit(0);
-    } else if (arg === "--json") args.json = true;
-    else if (arg === "--skillopt") args.skillopt = argv[++i];
-    else if (arg === "--skill") args.skill = argv[++i];
-    else if (arg === "--mode") args.mode = argv[++i];
-    else if (arg === "--run-name") args.runName = argv[++i];
-    else if (arg === "--run-profile") args.runProfile = argv[++i];
-    else if (arg === "--visual-eval-policy") args.visualEvalPolicy = argv[++i];
-    else fail(`Unknown argument: ${arg}`);
-  }
+  Object.assign(
+    args,
+    parseOptions(
+      argv,
+      args,
+      {
+        ...valueOptions("skillopt", "skill", "mode", "runName", "runProfile", "visualEvalPolicy"),
+        ...booleanOptions("json"),
+      },
+      printUsage,
+    ),
+  );
   if (!allowedModes.has(args.mode)) fail(`Unsupported mode: ${args.mode}`);
   if (!visualEvalPolicies.has(args.visualEvalPolicy)) {
     fail(`Unsupported visual eval policy: ${args.visualEvalPolicy}`);
   }
-  args.runProfile ||= defaultRunProfile(args.mode);
-  if (!runProfiles.has(args.runProfile)) fail(`Unsupported run profile: ${args.runProfile}`);
-  if (args.mode === "codex-cli-all" && args.runProfile === "official-parity") {
-    fail("codex-cli-all is exploratory only; choose --run-profile exploratory");
-  }
+  validateRunProfile(args, true);
   return args;
 }
 
@@ -76,21 +68,8 @@ Options:
   --help`);
 }
 
-function fail(message) {
-  console.error(message);
-  process.exit(2);
-}
-
 function walk(dir, predicate) {
-  if (!fs.existsSync(dir)) return [];
-  const files = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if ([".git", ".venv", "node_modules", "__pycache__"].includes(entry.name)) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...walk(full, predicate));
-    else if (predicate(full)) files.push(full);
-  }
-  return files;
+  return walkFiles(dir, predicate, [".git", ".venv", "node_modules", "__pycache__"]);
 }
 
 function copyFile(src, dest) {
@@ -104,35 +83,6 @@ function sha256File(file) {
 
 function relativeRoot(file) {
   return path.relative(root, file).replaceAll("\\", "/");
-}
-
-function commandResult(command, args = [], options = {}) {
-  const result = spawnSync(command, args, {
-    cwd: options.cwd || root,
-    encoding: "utf8",
-    timeout: options.timeout || 30000,
-  });
-  return {
-    ok: result.status === 0,
-    stdout: (result.stdout || "").trim(),
-    stderr: (result.stderr || "").trim(),
-  };
-}
-
-function commandPath(command) {
-  const result =
-    process.platform === "win32"
-      ? commandResult("where", [command])
-      : commandResult("sh", ["-lc", `command -v ${command}`]);
-  return result.ok ? result.stdout.split(/\r?\n/)[0] || null : null;
-}
-
-function detectDrawioCli() {
-  for (const command of ["drawio", "diagrams.net"]) {
-    const found = commandPath(command);
-    if (found) return { installed: true, command, path: found };
-  }
-  return { installed: false, command: null, path: null };
 }
 
 function readJsonArray(file) {
@@ -238,54 +188,40 @@ function writeWorkBaseConfig(skillOptPath, skill, installedFiles) {
   };
 }
 
-function patchRegistryFile(skillOptPath, relativeFile) {
+function withPatchTarget(skillOptPath, relativeFile, applyPatch) {
   const file = path.join(skillOptPath, relativeFile);
   const display = relativeFile.replaceAll("\\", "/");
   if (!fs.existsSync(file)) return { file: display, status: "not_found" };
-
-  const text = fs.readFileSync(file, "utf8");
-  if (/_ENV_REGISTRY\[['"]agent_skills['"]\]/.test(text)) {
-    return { file: display, status: "already_patched" };
-  }
-
-  const patch = [
-    "    try:",
-    "        from skillopt.envs.agent_skills.adapter import AgentSkillsAdapter",
-    '        _ENV_REGISTRY["agent_skills"] = AgentSkillsAdapter',
-    "    except ImportError:",
-    "        pass",
-    "",
-  ].join("\n");
-
-  const anchor = /\n\n(def get_adapter\(cfg(?:: dict)?\):)/;
-  if (!text.includes("def _register_builtins()") || !anchor.test(text)) {
-    return { file: display, status: "unknown_shape", action: "manual_registry_review_required" };
-  }
-
-  const updated = text.replace(anchor, `\n${patch}\n$1`);
-  fs.writeFileSync(file, updated, "utf8");
-  return { file: display, status: "patched", action: "inserted_agent_skills_registry" };
+  return applyPatch({ file, display, text: fs.readFileSync(file, "utf8") });
 }
 
-function patchConfigEnvExpansion(skillOptPath) {
-  const relativeFile = "skillopt/config.py";
-  const file = path.join(skillOptPath, relativeFile);
-  const display = relativeFile.replaceAll("\\", "/");
-  if (!fs.existsSync(file)) return { file: display, status: "not_found" };
+function patchRegistryFile(skillOptPath, relativeFile) {
+  return withPatchTarget(skillOptPath, relativeFile, ({ file, display, text }) => {
+    if (/_ENV_REGISTRY\[['"]agent_skills['"]\]/.test(text)) {
+      return { file: display, status: "already_patched" };
+    }
 
-  const text = fs.readFileSync(file, "utf8");
-  if (hasCompleteConfigEnvExpansion(text)) {
-    return { file: display, status: "already_patched" };
-  }
-  if (!text.includes("_STRUCTURED_SECTIONS = frozenset({") || !text.includes("cfg = yaml.safe_load(f) or {}")) {
-    return { file: display, status: "unknown_shape", action: "manual_config_review_required" };
-  }
+    const patch = [
+      "    try:",
+      "        from skillopt.envs.agent_skills.adapter import AgentSkillsAdapter",
+      '        _ENV_REGISTRY["agent_skills"] = AgentSkillsAdapter',
+      "    except ImportError:",
+      "        pass",
+      "",
+    ].join("\n");
 
-  const withAllowlist = ensureConfigEnvAllowlist(text);
-  if (withAllowlist === text && !text.includes("_ENV_PLACEHOLDER_ALLOWLIST")) {
-    return { file: display, status: "unknown_shape", action: "manual_config_review_required" };
-  }
+    const anchor = /\n\n(def get_adapter\(cfg(?:: dict)?\):)/;
+    if (!text.includes("def _register_builtins()") || !anchor.test(text)) {
+      return { file: display, status: "unknown_shape", action: "manual_registry_review_required" };
+    }
 
+    const updated = text.replace(anchor, `\n${patch}\n$1`);
+    fs.writeFileSync(file, updated, "utf8");
+    return { file: display, status: "patched", action: "inserted_agent_skills_registry" };
+  });
+}
+
+function insertConfigEnvExpansion(text) {
   const helper = `
 def _expand_safe_env_placeholders(value: Any) -> Any:
     """Expand allowlisted \${ENV} strings without materializing secrets."""
@@ -301,17 +237,13 @@ def _expand_safe_env_placeholders(value: Any) -> Any:
 
 `;
 
-  let withHelper = withAllowlist;
+  let withHelper = text;
   if (!withHelper.includes("def _expand_safe_env_placeholders")) {
     withHelper = withHelper.replace(
       /\n\n# ── YAML loading with _base_ inheritance/,
       `\n\n${helper}# ── YAML loading with _base_ inheritance`,
     );
   }
-  if (!withHelper.includes("def _expand_safe_env_placeholders")) {
-    return { file: display, status: "unknown_shape", action: "manual_config_review_required" };
-  }
-
   let updated = withHelper;
   if (!updated.includes("cfg = _expand_safe_env_placeholders(cfg)")) {
     updated = updated.replace(
@@ -319,12 +251,34 @@ def _expand_safe_env_placeholders(value: Any) -> Any:
       "    with open(abs_path) as f:\n        cfg = yaml.safe_load(f) or {}\n\n    cfg = _expand_safe_env_placeholders(cfg)\n",
     );
   }
-  if (!hasCompleteConfigEnvExpansion(updated)) {
-    return { file: display, status: "unknown_shape", action: "manual_config_review_required" };
-  }
+  return updated;
+}
 
-  fs.writeFileSync(file, updated, "utf8");
-  return { file: display, status: "patched", action: "inserted_safe_model_env_expansion" };
+function patchConfigEnvExpansion(skillOptPath) {
+  return withPatchTarget(skillOptPath, "skillopt/config.py", ({ file, display, text }) => {
+    if (hasCompleteConfigEnvExpansion(text)) {
+      return { file: display, status: "already_patched" };
+    }
+    if (
+      !text.includes("_STRUCTURED_SECTIONS = frozenset({") ||
+      !text.includes("cfg = yaml.safe_load(f) or {}")
+    ) {
+      return { file: display, status: "unknown_shape", action: "manual_config_review_required" };
+    }
+
+    const withAllowlist = ensureConfigEnvAllowlist(text);
+    if (withAllowlist === text && !text.includes("_ENV_PLACEHOLDER_ALLOWLIST")) {
+      return { file: display, status: "unknown_shape", action: "manual_config_review_required" };
+    }
+
+    const updated = insertConfigEnvExpansion(withAllowlist);
+    if (!hasCompleteConfigEnvExpansion(updated)) {
+      return { file: display, status: "unknown_shape", action: "manual_config_review_required" };
+    }
+
+    fs.writeFileSync(file, updated, "utf8");
+    return { file: display, status: "patched", action: "inserted_safe_model_env_expansion" };
+  });
 }
 
 function hasCompleteConfigEnvExpansion(text) {
@@ -349,52 +303,45 @@ ${safeModelEnvPlaceholders.map((name) => `    ${JSON.stringify(name)},`).join("\
   if (existingAllowlist.test(text)) {
     return text.replace(existingAllowlist, block);
   }
-  return text.replace(
-    /(_STRUCTURED_SECTIONS = frozenset\(\{\n[\s\S]*?\n\}\)\n)/,
-    `$1${block}`,
-  );
+  return text.replace(/(_STRUCTURED_SECTIONS = frozenset\(\{\n[\s\S]*?\n\}\)\n)/, `$1${block}`);
 }
 
 function patchTrainerStepOverride(skillOptPath) {
-  const relativeFile = "skillopt/engine/trainer.py";
-  const file = path.join(skillOptPath, relativeFile);
-  const display = relativeFile.replaceAll("\\", "/");
-  if (!fs.existsSync(file)) return { file: display, status: "not_found" };
+  return withPatchTarget(skillOptPath, "skillopt/engine/trainer.py", ({ file, display, text }) => {
+    if (text.includes('requested_steps_per_epoch = int(cfg.get("steps_per_epoch", 0) or 0)')) {
+      return { file: display, status: "already_patched" };
+    }
 
-  const text = fs.readFileSync(file, "utf8");
-  if (text.includes('requested_steps_per_epoch = int(cfg.get("steps_per_epoch", 0) or 0)')) {
-    return { file: display, status: "already_patched" };
-  }
+    const before =
+      /        train_size = _resolve_train_size\(cfg, dataloader\)\r?\n        steps_per_epoch = math\.ceil\(train_size \/ \(batch_size \* accumulation\)\)\r?\n        batches_per_epoch = steps_per_epoch \* accumulation\r?\n        total_steps = num_epochs \* steps_per_epoch/;
+    const after = [
+      "        train_size = _resolve_train_size(cfg, dataloader)",
+      '        requested_steps_per_epoch = int(cfg.get("steps_per_epoch", 0) or 0)',
+      "        auto_steps_per_epoch = math.ceil(train_size / (batch_size * accumulation))",
+      "        steps_per_epoch = requested_steps_per_epoch if requested_steps_per_epoch > 0 else auto_steps_per_epoch",
+      "        batches_per_epoch = steps_per_epoch * accumulation",
+      "        total_steps = num_epochs * steps_per_epoch",
+    ].join("\n");
+    if (!before.test(text)) {
+      return { file: display, status: "unknown_shape", action: "manual_trainer_review_required" };
+    }
 
-  const before =
-    /        train_size = _resolve_train_size\(cfg, dataloader\)\r?\n        steps_per_epoch = math\.ceil\(train_size \/ \(batch_size \* accumulation\)\)\r?\n        batches_per_epoch = steps_per_epoch \* accumulation\r?\n        total_steps = num_epochs \* steps_per_epoch/;
-  const after = [
-    "        train_size = _resolve_train_size(cfg, dataloader)",
-    '        requested_steps_per_epoch = int(cfg.get("steps_per_epoch", 0) or 0)',
-    "        auto_steps_per_epoch = math.ceil(train_size / (batch_size * accumulation))",
-    "        steps_per_epoch = requested_steps_per_epoch if requested_steps_per_epoch > 0 else auto_steps_per_epoch",
-    "        batches_per_epoch = steps_per_epoch * accumulation",
-    "        total_steps = num_epochs * steps_per_epoch",
-  ].join("\n");
-  if (!before.test(text)) {
-    return { file: display, status: "unknown_shape", action: "manual_trainer_review_required" };
-  }
+    let updated = text.replace(before, after);
+    const printBefore =
+      /        print\(f"\\n  \[config\] epochs=\{num_epochs\} steps\/epoch=\{steps_per_epoch\} "\r?\n              f"\(auto\) accum=\{accumulation\} batch_size=\{batch_size\}"\)/;
+    const printAfter = [
+      '        steps_source = "configured" if requested_steps_per_epoch > 0 else "auto"',
+      '        print(f"\\n  [config] epochs={num_epochs} steps/epoch={steps_per_epoch} "',
+      '              f"({steps_source}) accum={accumulation} batch_size={batch_size}")',
+    ].join("\n");
+    if (!printBefore.test(updated)) {
+      return { file: display, status: "unknown_shape", action: "manual_trainer_review_required" };
+    }
 
-  let updated = text.replace(before, after);
-  const printBefore =
-    /        print\(f"\\n  \[config\] epochs=\{num_epochs\} steps\/epoch=\{steps_per_epoch\} "\r?\n              f"\(auto\) accum=\{accumulation\} batch_size=\{batch_size\}"\)/;
-  const printAfter = [
-    '        steps_source = "configured" if requested_steps_per_epoch > 0 else "auto"',
-    '        print(f"\\n  [config] epochs={num_epochs} steps/epoch={steps_per_epoch} "',
-    '              f"({steps_source}) accum={accumulation} batch_size={batch_size}")',
-  ].join("\n");
-  if (!printBefore.test(updated)) {
-    return { file: display, status: "unknown_shape", action: "manual_trainer_review_required" };
-  }
-
-  updated = updated.replace(printBefore, printAfter);
-  fs.writeFileSync(file, updated, "utf8");
-  return { file: display, status: "patched", action: "honored_train_steps_per_epoch" };
+    updated = updated.replace(printBefore, printAfter);
+    fs.writeFileSync(file, updated, "utf8");
+    return { file: display, status: "patched", action: "honored_train_steps_per_epoch" };
+  });
 }
 
 function registryPatchStatus(skillOptPath) {
@@ -405,9 +352,7 @@ function registryPatchStatus(skillOptPath) {
     patchConfigEnvExpansion(skillOptPath),
     patchTrainerStepOverride(skillOptPath),
   ];
-  const status = files.every((file) =>
-    ["patched", "already_patched"].includes(file.status),
-  )
+  const status = files.every((file) => ["patched", "already_patched"].includes(file.status))
     ? "ready"
     : "review_required";
   return { status, files };
@@ -427,22 +372,17 @@ function upstreamBehaviorBypassed(mode) {
 }
 
 function skillOptCommit(skillOptPath) {
-  const commitFile = path.join(root, ".agents/tools/SkillOpt.commit");
-  if (fs.existsSync(commitFile)) {
-    const recorded = fs.readFileSync(commitFile, "utf8").trim();
-    if (/^[a-f0-9]{40}$/i.test(recorded)) return recorded;
-  }
-  const head = path.join(skillOptPath, ".git/HEAD");
-  if (!fs.existsSync(head)) return null;
-  const value = fs.readFileSync(head, "utf8").trim();
-  if (!value.startsWith("ref: ")) return value;
-  const refFile = path.join(skillOptPath, ".git", value.slice(5));
-  return fs.existsSync(refFile) ? fs.readFileSync(refFile, "utf8").trim() : value;
+  return recordedCommit(skillOptPath, path.join(root, ".agents/tools/SkillOpt.commit"));
 }
 
 function extractYamlValue(text, key) {
   const matches = [...text.matchAll(new RegExp(`^[ \\t]+${key}:[ \\t]*(.*?)[ \\t]*$`, "gm"))];
-  return matches.at(-1)?.[1]?.trim().replace(/^["']|["']$/g, "") || "";
+  return (
+    matches
+      .at(-1)?.[1]
+      ?.trim()
+      .replace(/^["']|["']$/g, "") || ""
+  );
 }
 
 function modelPins(mode) {
@@ -463,7 +403,9 @@ function officialParityStatus(mode, runProfile) {
 function officialParityGaps(mode, runProfile) {
   const gaps = [];
   if (mode === "codex-cli-all") {
-    gaps.push("codex-cli-all is provider-free exploratory mode, not upstream-native optimizer parity");
+    gaps.push(
+      "codex-cli-all is provider-free exploratory mode, not upstream-native optimizer parity",
+    );
   }
   if (runProfile !== "official-parity") {
     gaps.push("run profile is exploratory");

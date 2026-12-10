@@ -1,3 +1,4 @@
+import { PNG_BIT_DEPTHS } from "../generated/png/png-format.mjs";
 import {
   closeSync,
   constants as fsConstants,
@@ -286,14 +287,6 @@ function crc32(buffer) {
   for (const byte of buffer) crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
   return (crc ^ 0xffffffff) >>> 0;
 }
-
-const PNG_BIT_DEPTHS = new Map([
-  [0, new Set([1, 2, 4, 8, 16])],
-  [2, new Set([8, 16])],
-  [3, new Set([1, 2, 4, 8])],
-  [4, new Set([8, 16])],
-  [6, new Set([8, 16])],
-]);
 
 function inspectPng(buffer, limits) {
   const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -712,7 +705,7 @@ function inspectWebp(buffer, limits) {
   return result("webp", width, height, 1, null);
 }
 
-export function inspectAnimatedImage(input, options = {}) {
+function inspectAnimatedImage(input, options = {}) {
   const limits = normalizeLimits(options);
   const buffer = Buffer.isBuffer(input)
     ? input

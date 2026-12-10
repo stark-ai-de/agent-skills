@@ -1,15 +1,8 @@
 #!/usr/bin/env node
-import { spawnSync } from "node:child_process";
-import path from "node:path";
+import { githubApiJson } from "../lib/github-cli.mjs";
+import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
 import process from "node:process";
-import { pathToFileURL } from "node:url";
-
-function argument(argv, name, fallback = null) {
-  const index = argv.indexOf(name);
-  if (index === -1) return fallback;
-  const value = argv[index + 1];
-  return value && !value.startsWith("--") ? value : null;
-}
 
 export function validateReleaseEnvironment(environment, branch, branchPolicies, expected = {}) {
   const errors = [];
@@ -52,19 +45,10 @@ export function validateReleaseEnvironment(environment, branch, branchPolicies, 
 }
 
 function ghJson(endpoint) {
-  const result = spawnSync("gh", ["api", endpoint], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
+  return githubApiJson(endpoint, {
+    failurePrefix: `GitHub API preflight failed for ${endpoint}`,
+    invalidJsonPrefix: `GitHub API returned invalid JSON for ${endpoint}`,
   });
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    throw new Error(`GitHub API preflight failed for ${endpoint}: ${result.stderr.trim()}`);
-  }
-  try {
-    return JSON.parse(result.stdout);
-  } catch (error) {
-    throw new Error(`GitHub API returned invalid JSON for ${endpoint}: ${error.message}`);
-  }
 }
 
 export function runCli(argv = process.argv.slice(2)) {
@@ -101,11 +85,4 @@ export function runCli(argv = process.argv.slice(2)) {
   );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  try {
-    runCli();
-  } catch (error) {
-    console.error(error.message);
-    process.exitCode = 1;
-  }
-}
+await runCliWhenInvoked(import.meta.url, runCli);

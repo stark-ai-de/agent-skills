@@ -169,7 +169,7 @@ function addTreeErrors(root, targetRoot, bundle, errors) {
   }
 }
 
-export function stageOpenAiProjection({ root = process.cwd(), gitRoot, profile } = {}) {
+function stageOpenAiProjection({ root = process.cwd(), gitRoot, profile } = {}) {
   const resolvedRoot = path.resolve(root);
   const listing = listingForProfile(resolvedRoot, readOpenAiListing(resolvedRoot), profile);
   const bundle = loadValidatedBundle(resolvedRoot);

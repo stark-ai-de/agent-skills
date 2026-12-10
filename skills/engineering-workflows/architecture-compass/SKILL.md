@@ -6,7 +6,7 @@ compatibility: Designed for Codex, Cursor, Claude Code, ChatGPT Chat/Work, Codex
 metadata:
   author: stark-ai-de
   category: engineering-workflows
-  version: "0.15.1"
+  version: "0.16.0"
 ---
 
 # Architecture Compass
@@ -59,7 +59,7 @@ Agent-initiated activation may select and announce `audit` without mutation auth
 
 Before selecting references, read [the catalog](references/adr-catalog.md) and [the reading map](references/ac-adr-071-run-repository-bootstrap-during-setup.guide.md#selective-reference-routing). Preserve canonical Long authority, non-normative Guides and the map's internal-policy and testing-promotion boundaries. Select only applicable decisions. Start workflow authority with [AC-ADR-071 Short](references/ac-adr-071-run-repository-bootstrap-during-setup.short.md).
 
-For JavaScript/TypeScript quality or toolchain work, route through [AC-ADR-069 Short](references/ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.short.md) · [Long](references/ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.long.md) · [Guide](references/ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.guide.md). Use [AC-ADR-070 Short](references/ac-adr-070-use-shared-quality-in-the-public-skill-repository-profile.short.md) · [Long](references/ac-adr-070-use-shared-quality-in-the-public-skill-repository-profile.long.md) · [Guide](references/ac-adr-070-use-shared-quality-in-the-public-skill-repository-profile.guide.md) for the selectable public-skill repository profile. Follow their applicability, local mapping, compatibility and migration contracts within the selected route; they add no workflow or foundation decision. For an authorized quality implementation or concrete adoption handoff, read the [new/existing consumer recipes](assets/shared-quality-adoption-recipes.md), including daily commands, CI proof and migration limits.
+For JavaScript/TypeScript quality or toolchain work, route through [AC-ADR-074 Short](references/ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill.short.md) · [Long](references/ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill.long.md) · [Guide](references/ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill.guide.md). Use [AC-ADR-075 Short](references/ac-adr-075-adopt-shared-quality-in-the-public-skill-repository-profile.short.md) · [Long](references/ac-adr-075-adopt-shared-quality-in-the-public-skill-repository-profile.long.md) · [Guide](references/ac-adr-075-adopt-shared-quality-in-the-public-skill-repository-profile.guide.md) for the selectable public-skill repository profile. Follow their applicability, local mapping, compatibility and migration contracts within the selected route; they add no workflow or foundation decision. For authorized implementation, invoke the [Code Quality skill](https://github.com/stark-ai-de/agent-skills/tree/main/skills/engineering-workflows/code-quality).
 
 ## Inputs to inspect
 
@@ -99,7 +99,8 @@ For requested code simplification, duplication reduction, or library reuse, load
 
 - Use target evidence for `recommended` or evaluate every accepted adoptable target-repository decision for `complete`. Only a new or evidence-empty repository receives AC-ADR-005, 006, 018, 019, 021, 022, and 049 as its initial candidate foundation. Setup never authorizes application refactoring, deployment, publication, or production probes.
 - Apply [AC-ADR-071 Long](references/ac-adr-071-run-repository-bootstrap-during-setup.long.md) and its Guide for setup file scope. In a fresh Git repository, evaluate [AC-ADR-072](references/ac-adr-072-own-shared-editing-defaults-in-the-repository.short.md) and [AC-ADR-073](references/ac-adr-073-own-git-path-and-line-ending-defaults-in-the-repository.short.md) as additional defaults in both coverage modes. Materialize eligible missing files in the same run and record each outcome in the setup receipt.
-- When AC-ADR-069 is selected, record its compact implementation handoff in the setup report: local mapping, reviewed pin, actual source scope, separate evidence states, existing commands and the next action/owner. Governance acceptance alone is not active enforcement.
+- When the target has maintained JavaScript or TypeScript, map AC-ADR-074 to local governance. For authorized installation and CI work, invoke the available Code Quality skill and verify that the mandatory full check runs. With an individual Compass installation, add a missing Code Quality skill project-locally when host controls and task scope permit it. For governance-only setup, record the implementation obligation, owner and remaining evidence. Resolve accepted local conflicts before changing their scope.
+- When AC-ADR-074 is selected, record its compact implementation handoff in the setup report: local mapping, reviewed pin, actual source scope, separate evidence states, existing commands and the next action/owner. Governance acceptance alone is not active enforcement.
 - When AC-ADR-065 is selected, record the repository-native adoption mapping, authorized hosts, and prerequisite gaps through its Guide. Adoption does not activate hooks or authorize TypeSafe processing.
 
 ### `audit`

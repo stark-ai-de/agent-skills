@@ -40,9 +40,10 @@ const readerDomain = () => {
   const vercelDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
 
   const uiDomain =
-    process.env.FOCUS_UI_DOMAIN ?? (vercelDomain ? `https://${vercelDomain}` : undefined);
+    process.env.FOCUS_UI_DOMAIN ??
+    ((vercelDomain ?? "") === "" ? undefined : `https://${vercelDomain}`);
 
-  if (process.env.NODE_ENV === "production" && (!uiDomain || !uiDomain.startsWith("https://"))) {
+  if (process.env.NODE_ENV === "production" && uiDomain?.startsWith("https://") !== true) {
     throw new Error("FOCUS_UI_DOMAIN must be a verified HTTPS origin.");
   }
 
@@ -50,7 +51,7 @@ const readerDomain = () => {
 };
 
 const registerReaderResources = (server: McpServer, uiDomain?: string) => {
-  for (const version of ["1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4"]) {
+  for (const version of ["1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5"]) {
     const uri = `ui://stark-ai-focus/reader/${version}.html`;
     const readerHtmlUrl = new URL(`../dist/reader-${version}.html`, import.meta.url);
     registerAppResource(
@@ -67,7 +68,7 @@ const registerReaderResources = (server: McpServer, uiDomain?: string) => {
             _meta: {
               ui: {
                 csp: { connectDomains: [], resourceDomains: [], frameDomains: [] },
-                ...(uiDomain && { domain: uiDomain }),
+                ...((uiDomain ?? "") !== "" && { domain: uiDomain }),
               },
             },
           },
@@ -80,8 +81,8 @@ const registerReaderResources = (server: McpServer, uiDomain?: string) => {
 export const buildMcpServer = (reserve = reserveFormatting) => {
   const handler = createToolHandler(pooledFormatMarkdown, undefined, reserve);
 
-  const format = (args: Parameters<typeof handler>[0], context: ServerContext) =>
-    handler(
+  const format = async (args: Parameters<typeof handler>[0], context: ServerContext) =>
+    await handler(
       args,
       context.http?.req
         ? AbortSignal.any([context.mcpReq.signal, context.http.req.signal])

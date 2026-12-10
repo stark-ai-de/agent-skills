@@ -1,3 +1,4 @@
+import { readSkillMetadata } from "./skill-metadata.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -15,7 +16,7 @@ import {
 
 const moduleRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-export const BUNDLE_SCHEMA_PATH = PLUGIN_SOURCE_SCHEMA_PATH;
+const BUNDLE_SCHEMA_PATH = PLUGIN_SOURCE_SCHEMA_PATH;
 export const DEFAULT_BUNDLE_PATH = PLUGIN_SOURCE_PATH;
 export const EXPECTED_CODEX_SKILL_SOURCES = [
   "skills/codex-operations/codex-memory-curator",
@@ -23,6 +24,7 @@ export const EXPECTED_CODEX_SKILL_SOURCES = [
   "skills/engineering-workflows/animated-readme-logo",
   "skills/engineering-workflows/architecture-compass",
   "skills/engineering-workflows/architecture-zoom",
+  "skills/engineering-workflows/code-quality",
   "skills/engineering-workflows/codegraph-ast-grep",
   "skills/engineering-workflows/drawio-diagrams",
   "skills/engineering-workflows/telegram-serverless",
@@ -30,10 +32,9 @@ export const EXPECTED_CODEX_SKILL_SOURCES = [
   "skills/skill-maintenance/jev-capability-advisor",
   "skills/engineering-workflows/visual-reports",
 ];
-export const OPENAI_PRODUCTS = new Set(["CHAT", "CODEX"]);
+const OPENAI_PRODUCTS = new Set(["CHAT", "CODEX"]);
 
 const IDENTIFIER = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const FRONTMATTER_PATTERN = /^---\s*\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
 
 function resolveRoot(root = moduleRoot) {
   return path.resolve(root);
@@ -91,17 +92,7 @@ function assertNoSymlinkPath(root, absolutePath, errors, label) {
 }
 
 function readSkillName(skillPath) {
-  const skillFile = path.join(skillPath, "SKILL.md");
-  const content = fs.readFileSync(skillFile, "utf8");
-  const frontmatter = content.match(FRONTMATTER_PATTERN);
-  if (!frontmatter) {
-    throw new Error("SKILL.md is missing YAML frontmatter");
-  }
-
-  const metadata = parseYaml(frontmatter[1]);
-  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
-    throw new Error("SKILL.md frontmatter must be a mapping");
-  }
+  const metadata = readSkillMetadata(skillPath);
   return metadata.name;
 }
 
@@ -317,11 +308,7 @@ export function hashBytes(bytes) {
   return crypto.createHash("sha256").update(bytes).digest("hex");
 }
 
-export function hashJson(value) {
-  return hashBytes(Buffer.from(canonicalJson(value)));
-}
-
-export function findBundleFiles(root = moduleRoot) {
+function findBundleFiles(root = moduleRoot) {
   const sourcePath = path.join(resolveRoot(root), PLUGIN_SOURCE_PATH);
   if (!fs.existsSync(sourcePath) || !fs.lstatSync(sourcePath).isFile()) {
     return [];
@@ -410,8 +397,4 @@ export function loadValidatedBundle(root = moduleRoot, bundleFile = DEFAULT_BUND
     throw new Error(result.errors.join("\n"));
   }
   return result.bundle;
-}
-
-export function getRepositoryRoot() {
-  return moduleRoot;
 }

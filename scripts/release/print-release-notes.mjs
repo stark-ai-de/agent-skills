@@ -1,3 +1,4 @@
+import { namedArguments } from "../lib/cli-arguments.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -5,23 +6,6 @@ import { extractChangelogReleaseNotes } from "../lib/release-changelog.mjs";
 
 const root = process.cwd();
 const semverPattern = /^\d+\.\d+\.\d+$/;
-
-function parseArgs(argv) {
-  const args = {};
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--version") {
-      args.version = argv[i + 1];
-      i += 1;
-    } else if (arg === "--changelog") {
-      args.changelog = argv[i + 1];
-      i += 1;
-    } else {
-      throw new Error(`Unknown argument: ${arg}`);
-    }
-  }
-  return args;
-}
 
 function fail(message) {
   console.error(message);
@@ -40,7 +24,10 @@ function extractReleaseNotes(changelog, version) {
   return body;
 }
 
-const args = parseArgs(process.argv.slice(2));
+const args = namedArguments(process.argv.slice(2), {
+  "--version": "version",
+  "--changelog": "changelog",
+});
 args.version ??= packageVersion();
 if (!semverPattern.test(args.version))
   fail(`Version must be x.y.z without leading v: ${args.version}`);

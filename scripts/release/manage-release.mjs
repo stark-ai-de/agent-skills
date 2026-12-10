@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { parseGitHubJson } from "../lib/github-cli.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
 import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -31,12 +33,6 @@ const MUTATING_COMMANDS = new Set([
   "post-release",
 ]);
 
-function argument(argv, name) {
-  const index = argv.indexOf(name);
-  const value = index === -1 ? null : (argv[index + 1] ?? null);
-  return value && !value.startsWith("--") ? value : null;
-}
-
 function commandResult(command, args, { input, allowFailure = false } = {}) {
   const result = spawnSync(command, args, {
     cwd: root,
@@ -52,12 +48,7 @@ function commandResult(command, args, { input, allowFailure = false } = {}) {
 }
 
 function ghJson(args) {
-  const result = commandResult("gh", args);
-  try {
-    return JSON.parse(result.stdout);
-  } catch (error) {
-    throw new Error(`GitHub returned invalid JSON: ${error.message}`);
-  }
+  return parseGitHubJson(commandResult("gh", args).stdout, "GitHub returned invalid JSON");
 }
 
 function repositorySlug() {

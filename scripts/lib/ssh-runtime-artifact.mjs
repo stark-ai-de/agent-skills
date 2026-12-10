@@ -3,7 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 
 export const ARTIFACT_PATH = "vendor/ssh-manager/runtime";
-export const SOURCE_REPOSITORY = "https://github.com/stark-ai-de/ssh-manager";
+const SOURCE_REPOSITORY = "https://github.com/stark-ai-de/ssh-manager";
 const hash = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
 const fail = (message) => {
   throw new Error(`SSH runtime artifact: ${message}`);
@@ -107,12 +107,6 @@ export function artifactEntry(root) {
       fail("artifact ancestors must be regular directories");
   }
   return { entry, directory };
-}
-
-export function runtimeArtifactFiles(root) {
-  const { entry, directory } = artifactEntry(root);
-  const verified = validateRuntimeArtifact(directory, entry.artifact);
-  return [...verified.files.keys()].sort().map((name) => `${ARTIFACT_PATH}/${name}`);
 }
 
 export function copyRuntimeArtifact({ root, output }) {

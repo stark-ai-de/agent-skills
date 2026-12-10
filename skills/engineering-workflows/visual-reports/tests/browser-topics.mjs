@@ -1,12 +1,13 @@
 // Opt-in checks against a caller-owned, isolated Chromium CDP endpoint.
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
+import { waitForBrowserSocket } from "./browser-socket.mjs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { renderReport } from "../scripts/render-report.mjs";
-import { parseMarkdown } from "../scripts/lib/markdown-input.mjs";
+import { parseMarkdown } from "./report-actions.mjs";
 import { exampleReport } from "../assets/report-recipes.mjs";
 
 const endpoint = new URL(process.argv[2] ?? "invalid:");
@@ -43,11 +44,7 @@ delete ungrouped.topics;
 const manyPath = path.join(directory, "many-topics.html");
 await writeFile(manyPath, (await renderReport(ungrouped)).html);
 const manyUrl = pathToFileURL(manyPath).href;
-const socket = new WebSocket(endpoint);
-await new Promise((resolve, reject) => {
-  socket.addEventListener("open", resolve, { once: true });
-  socket.addEventListener("error", reject, { once: true });
-});
+const socket = await waitForBrowserSocket(new WebSocket(endpoint));
 let sequence = 0,
   target,
   session;

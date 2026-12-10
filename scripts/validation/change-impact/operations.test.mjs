@@ -1,3 +1,4 @@
+import { isMainModule } from "../../lib/cli-entry.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -446,5 +447,5 @@ export async function runOperationsChecks() {
     fs.rmSync(temporary, { recursive: true, force: true });
   }
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+if (isMainModule(import.meta.url))
   runOperationsChecks().then((count) => console.log(`Passed ${count} operational checks.`));

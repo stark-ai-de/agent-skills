@@ -1,8 +1,10 @@
 #!/usr/bin/env node
+import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 // Closed capture set: restored trees do not include release-descriptor.mjs, so
 // this path stays literal here instead of being derived at restore time.
@@ -16,6 +18,10 @@ export const POST_RELEASE_CONTRACT_FILES = Object.freeze([
   "scripts/release/compare-release-subjects.mjs",
   "scripts/release/validate-post-release-receipt.mjs",
   "scripts/release/render-post-release-receipt.mjs",
+  "scripts/lib/cli-arguments.mjs",
+  "scripts/lib/cli-entry.mjs",
+  "scripts/lib/cli-output.mjs",
+  "scripts/lib/release-profile-impact.mjs",
   "scripts/lib/release-subject.mjs",
   "scripts/lib/release-subject-validation.mjs",
   "scripts/lib/release-assets.mjs",
@@ -24,12 +30,6 @@ export const POST_RELEASE_CONTRACT_FILES = Object.freeze([
   "skill-evals/stark-ai-developer/evidence/release-subject.schema.json",
   ".github/actions/write-run-summary/action.yml",
 ]);
-
-function argument(argv, name) {
-  const index = argv.indexOf(name);
-  const value = index === -1 ? null : (argv[index + 1] ?? null);
-  return value && !value.startsWith("--") ? value : null;
-}
 
 function parseArgs(argv) {
   const mode = argv[0];
@@ -67,6 +67,4 @@ function runCli() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  runCli();
-}
+await runCliWhenInvoked(import.meta.url, runCli);

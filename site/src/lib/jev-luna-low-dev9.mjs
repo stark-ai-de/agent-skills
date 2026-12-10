@@ -1,17 +1,19 @@
+import { median } from "./jev-next-skill-evidence.mjs";
+
+/** @typedef {typeof import("../../../skill-evals/jev-capability-advisor/benchmarks/native-luna-low-dev9-2026-09-25.json")} Dev9Evidence */
+/** @typedef {Dev9Evidence["observations"][number]} Observation */
+
+/** @param {string} message - Evidence contract failure. */
 const fail = (message) => {
   throw new Error(`Jev Luna Low Dev9 evidence: ${message}`);
 };
 
+/** @param {boolean} condition - Required evidence property. @param {string} message - Evidence contract failure. */
 const requireEvidence = (condition, message) => {
   if (!condition) fail(message);
 };
 
-const median = (values) => {
-  const sorted = [...values].sort((left, right) => left - right);
-  const center = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[center] : (sorted[center - 1] + sorted[center]) / 2;
-};
-
+/** @param {Observation[]} rows - Validated audited observations. */
 const group = (rows) => ({
   n: rows.length,
   correct: rows.filter((row) => row.correct).length,
@@ -20,6 +22,7 @@ const group = (rows) => ({
 
 // Crosswalk reconstructed from the retained Dev9 task requirements and catalog.
 // The drawio aliases share one catalog skill identity and therefore one chart.
+/** @type {Readonly<Record<string, string | undefined>>} */
 const DEV9_TARGET_SKILL_BY_CASE = Object.freeze({
   "nextdev-h008": "cli-creator",
   "nextdev-stressv5c001": "plugin-creator",
@@ -31,13 +34,21 @@ const DEV9_TARGET_SKILL_BY_CASE = Object.freeze({
   "nextdev-stressv5c008": "security-best-practices",
 });
 
+/**
+ * @param {Record<string, number> | undefined} actual - Reported summary.
+ * @param {Record<string, number>} expected - Recomputed metrics.
+ * @param {string} path - Summary field.
+ */
 const requireSameMetric = (actual, expected, path) => {
-  requireEvidence(actual && typeof actual === "object", `${path}: missing summary`);
+  requireEvidence(actual !== undefined && typeof actual === "object", `${path}: missing summary`);
   for (const [key, value] of Object.entries(expected))
-    requireEvidence(actual[key] === value, `${path}.${key}: differs from observations`);
+    requireEvidence(actual?.[key] === value, `${path}.${key}: differs from observations`);
 };
 
-/** Validate the public, sanitized copy of the independently audited Dev9 rows. */
+/** @type {("model_turn_ms" | "all_input_tokens" | "skill_input_tokens")[]} */
+const metricKeys = ["model_turn_ms", "all_input_tokens", "skill_input_tokens"];
+
+/** @param {Dev9Evidence} evidence - Public, sanitized copy of independently audited Dev9 rows. */
 export function summarizeNativeDev9(evidence) {
   requireEvidence(evidence?.schema === "jev-native-dev9-evidence/v1", "unsupported schema");
   requireEvidence(
@@ -61,15 +72,15 @@ export function summarizeNativeDev9(evidence) {
       evidence.campaign.attempted_live_observations === 9 &&
       evidence.campaign.remaining_not_run === 320 &&
       evidence.campaign.stop_reason === "dev9_quality_gate_failed" &&
-      evidence.campaign.matched_cohort_started === false &&
-      evidence.campaign.confirmation_cohort_started === false,
+      Object.is(evidence.campaign.matched_cohort_started, false) &&
+      Object.is(evidence.campaign.confirmation_cohort_started, false),
     "campaign stop accounting changed",
   );
   requireEvidence(
-    evidence.quality_gate?.passed === false &&
+    Object.is(evidence.quality_gate?.passed, false) &&
       evidence.quality_gate.required_correct === 9 &&
       evidence.quality_gate.actual_correct === 8 &&
-      evidence.inputs_previously_used === true &&
+      Object.is(evidence.inputs_previously_used, true) &&
       evidence.comparison_claim === "none",
     "gate or scope disclosure changed",
   );
@@ -81,6 +92,7 @@ export function summarizeNativeDev9(evidence) {
 
   const rows = evidence.observations;
   requireEvidence(Array.isArray(rows) && rows.length === 9, "expected nine observation rows");
+  /** @type {Set<string>} */
   const caseIds = new Set();
   for (const row of rows) {
     requireEvidence(
@@ -93,8 +105,8 @@ export function summarizeNativeDev9(evidence) {
         ["skill", "none"].includes(row.category) &&
         ["next_skill", "none", "clarify"].includes(row.status) &&
         typeof row.correct === "boolean" &&
-        row.attempted === true &&
-        row.model_turn_completed === true &&
+        Object.is(row.attempted, true) &&
+        Object.is(row.model_turn_completed, true) &&
         row.error === null &&
         Number.isSafeInteger(row.input_tokens) &&
         row.input_tokens >= 0 &&
@@ -160,8 +172,7 @@ export function summarizeNativeDev9(evidence) {
     evidence.summary?.errors === summary.errors,
     "error count differs from observations",
   );
-  for (const key of ["model_turn_ms", "all_input_tokens", "skill_input_tokens"])
-    requireSameMetric(evidence.summary?.[key], summary[key], key);
+  for (const key of metricKeys) requireSameMetric(evidence.summary?.[key], summary[key], key);
   requireEvidence(
     summary.all.correct === evidence.quality_gate.actual_correct &&
       summary.all.correct < evidence.quality_gate.required_correct &&

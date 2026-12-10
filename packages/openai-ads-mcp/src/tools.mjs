@@ -1,9 +1,7 @@
 import { z } from "zod";
-import metadata from "../package.json" with { type: "json" };
 import { AdsClientError, sanitize } from "./ads-client.mjs";
 import { OPERATIONS } from "./operations.mjs";
 
-export const SERVER_INFO = Object.freeze({ name: "stark-ai-ads", version: metadata.version });
 const resultSchema = z
   .object({
     ok: z.boolean(),

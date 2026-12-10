@@ -1,8 +1,28 @@
 import { measurementSeries } from "./jev-measurement-series.mjs";
+import { CATEGORIES, median, sameMembers, sameSourceDigests } from "./jev-next-skill-evidence.mjs";
+
+/** @typedef {import("./jev-next-skill-contract.d.mts").NextSkillReport} NextSkillReport
+ * @typedef {import("./jev-next-skill-contract.d.mts").NextSkillStudy} NextSkillStudy
+ */
 
 const OURS = "jev_next_skill";
 const HUSSI = ["hussi_original", "hussi_session_control"];
-const ARMS = [OURS, ...HUSSI];
+
+/** @type {("skill" | "all")[]} */
+const TOKEN_CATEGORIES = ["skill", "all"];
+/** @type {[keyof Pick<NextSkillReport["general_unchanged_path_parity"], "initial_payload_checks" | "replay_observations" | "fixture_checks">, number][]} */
+const PARITY_COUNTS = [
+  ["initial_payload_checks", 116],
+  ["replay_observations", 232],
+  ["fixture_checks", 18],
+];
+/** @type {(keyof NextSkillReport["counting"])[]} */
+const COUNT_FIELDS = [
+  "planned_executions",
+  "completed_executions",
+  "missing_executions",
+  "recorded_api_attempts",
+];
 const CATALOG_SHA = "4f7b6e2d7a71d495bce85cae62eaf0a104289f156eab9e948ef96b9e1f93759e";
 const MODEL = "jev-1.13.0";
 const SPECS = [
@@ -12,7 +32,7 @@ const SPECS = [
     skill: 80,
     none: 16,
     repetitions: 2,
-    arms: ARMS,
+    arms: [OURS, ...HUSSI],
   },
   {
     id: "next-skill-hidden32",
@@ -20,7 +40,7 @@ const SPECS = [
     skill: 48,
     none: 16,
     repetitions: 2,
-    arms: ARMS,
+    arms: [OURS, ...HUSSI],
   },
   {
     id: "next-skill-dev9",
@@ -31,29 +51,17 @@ const SPECS = [
     arms: [OURS],
   },
 ];
+/** @param {boolean} condition - Evidence predicate. @param {string} message - Failure context. */
 const requireEvidence = (condition, message) => {
   if (!condition) throw new Error(`Jev next-skill comparison: ${message}`);
 };
-const sameMembers = (left, right) =>
-  Array.isArray(left) &&
-  Array.isArray(right) &&
-  left.length === right.length &&
-  new Set(left).size === left.length &&
-  left.every((item) => right.includes(item));
+/** @param {number} value - Observed integer. */
 const integer = (value) => Number.isSafeInteger(value) && value >= 0;
-const median = (values) => {
-  const sorted = [...values].sort((left, right) => left - right);
-  const center = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[center] : (sorted[center - 1] + sorted[center]) / 2;
-};
+/** @param {number[]} values - Observations. */
 const sum = (values) => values.reduce((total, value) => total + value, 0);
+/** @param {number} ours - Candidate tokens. @param {number} theirs - Reference tokens. */
 const percentage = (ours, theirs) => (1 - ours / theirs) * 100;
-const sourcesEqual = (left, right) =>
-  left &&
-  right &&
-  sameMembers(Object.keys(left), Object.keys(right)) &&
-  Object.entries(left).every(([file, hash]) => /^[a-f0-9]{64}$/.test(hash) && right[file] === hash);
-
+/** @param {NextSkillStudy} study - Selection evidence. @param {"all" | "skill" | "none"} category - Evidence category. @param {string} arm - Candidate ID. @param {number} expected - Expected observation total. */
 function checkGroup(study, category, arm, expected) {
   const rows = study.observations.filter(
     (row) => row.arm === arm && (category === "all" || row.category === category),
@@ -105,21 +113,21 @@ function checkGroup(study, category, arm, expected) {
       correct === expected && errors === 0,
       `${label}: candidate quality floor failed`,
     );
-  return group;
 }
 
+/** @param {NextSkillStudy} study - Selection cohort. @param {(typeof SPECS)[number]} spec - Required cohort. */
 function checkStudy(study, spec) {
   const expected = (spec.skill + spec.none) * spec.arms.length;
   const development = spec.arms.length === 1;
   requireEvidence(
     study.role === (development ? "development" : "confirmation") &&
-      study.comparison_valid === true &&
-      study.gate?.passed === true &&
+      Object.is(study.comparison_valid, true) &&
+      Object.is(study.gate?.passed, true) &&
       study.gate.kind ===
         (development ? "development_smoke_only" : "confirmation_token_and_quality") &&
-      study.gate.quality_floor_passed === true &&
-      study.gate.all_usage_known === true &&
-      study.all_recorded_invariants_passed === true &&
+      Object.is(study.gate.quality_floor_passed, true) &&
+      Object.is(study.gate.all_usage_known, true) &&
+      Object.is(study.all_recorded_invariants_passed, true) &&
       study.halt_reason === null,
     `${spec.id}: unqualified cohort`,
   );
@@ -131,10 +139,8 @@ function checkStudy(study, spec) {
     `${spec.id}: incomplete schedule`,
   );
   requireEvidence(
-    sameMembers(Object.keys(study.groups), ["all", "skill", "none"]) &&
-      ["all", "skill", "none"].every((category) =>
-        sameMembers(Object.keys(study.groups[category]), spec.arms),
-      ),
+    sameMembers(Object.keys(study.groups), CATEGORIES) &&
+      CATEGORIES.every((category) => sameMembers(Object.keys(study.groups[category]), spec.arms)),
     `${spec.id}: wrong categories or variants`,
   );
   requireEvidence(
@@ -156,6 +162,7 @@ function checkStudy(study, spec) {
     study.catalog_records === 132 && study.provenance.catalog_sha256 === CATALOG_SHA,
     `${spec.id}: catalog changed`,
   );
+  /** @type {Map<string, {category: string, arms: string[]}>} */
   const pairs = new Map();
   for (const row of study.observations) {
     requireEvidence(
@@ -198,6 +205,7 @@ function checkStudy(study, spec) {
     [...pairs.values()].every((pair) => sameMembers(pair.arms, spec.arms)),
     `${spec.id}: unmatched task pairs`,
   );
+  /** @type {Map<string, {category: string, repetitions: Set<number>}>} */
   const cases = new Map();
   for (const row of study.observations.filter((row) => row.arm === OURS)) {
     const entry = cases.get(row.case_id) ?? { category: row.category, repetitions: new Set() };
@@ -219,7 +227,7 @@ function checkStudy(study, spec) {
     study.recorded_api_attempts === calls && study.response_reported_models[MODEL] === calls,
     `${spec.id}: API/model accounting differs`,
   );
-  for (const category of ["all", "skill", "none"]) {
+  for (const category of CATEGORIES) {
     for (const arm of spec.arms)
       checkGroup(
         study,
@@ -233,16 +241,16 @@ function checkStudy(study, spec) {
     requireEvidence(
       sameMembers(
         Object.keys(wins),
-        ["skill", "all"].flatMap((category) => HUSSI.map((arm) => `${category}__vs__${arm}`)),
+        TOKEN_CATEGORIES.flatMap((category) => HUSSI.map((arm) => `${category}__vs__${arm}`)),
       ),
       `${spec.id}: missing primary KPI gates`,
     );
-    for (const category of ["skill", "all"])
+    for (const category of TOKEN_CATEGORIES)
       for (const arm of HUSSI) {
         const ours = study.groups[category][OURS].input_tokens_per_fully_reported_selection;
         const other = study.groups[category][arm].input_tokens_per_fully_reported_selection;
         requireEvidence(
-          wins[`${category}__vs__${arm}`] === true &&
+          Object.is(wins[`${category}__vs__${arm}`], true) &&
             ours.median < other.median &&
             ours.total < other.total,
           `${spec.id}/${category}/${arm}: no median and total token win`,
@@ -251,14 +259,15 @@ function checkStudy(study, spec) {
   }
 }
 
-/** Fail closed: a matched-only pass never becomes a public two-cohort claim. */
+/** @param {NextSkillReport} report - Evidence containing both confirmation cohorts. */
 export function nextSkillComparison(report) {
   requireEvidence(
     report?.schema === "jev-next-skill-audited-report/v1" && report.profile === "next_skill",
     "unsupported report",
   );
   requireEvidence(
-    report.included_gates_passed === true && report.final_qualification_passed === true,
+    Object.is(report.included_gates_passed, true) &&
+      Object.is(report.final_qualification_passed, true),
     "final qualification incomplete",
   );
   requireEvidence(
@@ -282,8 +291,8 @@ export function nextSkillComparison(report) {
   );
   for (const { study } of studies) {
     requireEvidence(
-      sourcesEqual(source.next_skill, study.provenance.source_sha256.next_skill) &&
-        sourcesEqual(source.baseline, study.provenance.source_sha256.baseline) &&
+      sameSourceDigests(source.next_skill, study.provenance.source_sha256.next_skill) &&
+        sameSourceDigests(source.baseline, study.provenance.source_sha256.baseline) &&
         study.provenance.binding_sha256 === binding,
       "runtime changed between studies",
     );
@@ -298,20 +307,16 @@ export function nextSkillComparison(report) {
   const parity = report.general_unchanged_path_parity;
   requireEvidence(
     parity?.schema === "jev-unchanged-path-parity-receipt-v1" &&
-      parity.passed === true &&
+      Object.is(parity.passed, true) &&
       parity.evidence_kind === "deterministic_offline_replay_not_live_quality" &&
       parity.network_calls === 0 &&
       parity.credential_reads === 0 &&
       parity.new_live_observations === 0 &&
-      sourcesEqual(source.next_skill, parity.candidate_source_sha256) &&
-      sourcesEqual(source.baseline, parity.baseline_source_sha256),
+      sameSourceDigests(source.next_skill, parity.candidate_source_sha256) &&
+      sameSourceDigests(source.baseline, parity.baseline_source_sha256),
     "general-path parity missing or mismatched",
   );
-  for (const [field, expected] of [
-    ["initial_payload_checks", 116],
-    ["replay_observations", 232],
-    ["fixture_checks", 18],
-  ]) {
+  for (const [field, expected] of PARITY_COUNTS) {
     requireEvidence(
       parity[field]?.passed === expected && parity[field].total === expected,
       `${field}: incomplete general parity`,
@@ -325,12 +330,7 @@ export function nextSkillComparison(report) {
         parity.replay_observations.preserved_baseline_wrong,
     "invalid retained general-path failures",
   );
-  for (const key of [
-    "planned_executions",
-    "completed_executions",
-    "missing_executions",
-    "recorded_api_attempts",
-  ]) {
+  for (const key of COUNT_FIELDS) {
     requireEvidence(
       report.counting?.[key] === sum(studies.map(({ study }) => study[key])),
       `${key}: counting mismatch`,

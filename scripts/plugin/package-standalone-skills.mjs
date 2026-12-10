@@ -1,3 +1,5 @@
+import { rootArgument } from "../lib/plugin-cli-arguments.mjs";
+import { rawArgument } from "../lib/cli-arguments.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -10,13 +12,7 @@ import {
 import { loadValidatedBundle } from "../lib/bundle-contract.mjs";
 
 function parseArgs(argv) {
-  const rootIndex = argv.indexOf("--root");
-  const outputIndex = argv.indexOf("--output");
-  const root = rootIndex === -1 ? process.cwd() : path.resolve(argv[rootIndex + 1]);
-  return {
-    root,
-    output: outputIndex === -1 ? STANDALONE_TARGET : argv[outputIndex + 1],
-  };
+  return { root: rootArgument(argv), output: rawArgument(argv, "--output", STANDALONE_TARGET) };
 }
 
 try {

@@ -9,17 +9,13 @@ import { pluginArtifactPaths, pluginIdentity } from "./release-descriptor.mjs";
 
 export const COMMITTED_MARKETPLACE_PATH = ".agents/plugins/marketplace.json";
 
-export function committedMarketplaceLabels(root) {
+function committedMarketplaceLabels(root) {
   const paths = pluginArtifactPaths(root);
   return {
     name: paths.marketplaceName,
     displayName: paths.marketplaceDisplayName,
   };
 }
-
-const committedLabels = committedMarketplaceLabels();
-export const COMMITTED_MARKETPLACE_NAME = committedLabels.name;
-export const COMMITTED_MARKETPLACE_DISPLAY_NAME = committedLabels.displayName;
 
 export function validateMarketplaceDocument({
   root,
@@ -125,14 +121,14 @@ export function renderMarketplace({
   };
 }
 
-export function committedMarketplaceSourcePath(marketplaceTarget) {
+function committedMarketplaceSourcePath(marketplaceTarget) {
   if (typeof marketplaceTarget !== "string" || marketplaceTarget.length === 0) {
     throw new Error("repository marketplace target is required");
   }
   return marketplaceTarget.startsWith("./") ? marketplaceTarget : `./${marketplaceTarget}`;
 }
 
-export function renderCommittedMarketplace(root) {
+function renderCommittedMarketplace(root) {
   const identity = pluginIdentity(root);
   const labels = committedMarketplaceLabels(root);
   const listing = readOpenAiListing(root);

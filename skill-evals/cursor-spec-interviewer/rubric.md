@@ -15,15 +15,20 @@ Grade actual conversation and artifact evidence; a static case inventory is not 
 - Use only available planning/question capabilities. Active Plan stays read-only; inactive, unavailable or indeterminate controls do not block permissible discovery/conversation. Unknown write state blocks persistence.
 - Explicit refusal is honored. Async pending answers allow only independent authorized work; silence, timeouts and preselected values are not answers.
 
+## Review readability
+
+- Locate the outcome, material decisions, applicable rollout or rollback, and validation from the opening. Compact output uses its Goal. Follow section links to authoritative details and check that evidence and requirements remain complete.
+- With Focus unavailable, review and approve the complete revision normally. With an active presentation preference, check that only accompanying prose is styled. A selected Reader passage requires an explicit request and an available tool. Compare the selected input and read-back spec to the exact approved content.
+
 ## One checkpoint and truthful delivery
 
 - Prepare the complete reviewable draft and exact concrete writes before approval; include outstanding path, directory, overwrite and ADR/index decisions in that checkpoint.
 - One positive approval covers unchanged content and named writes. A native plan approval can be that checkpoint. A mode toggle alone does not approve content.
 - Preserve approval across actual host exit. Ask only affected deltas after material content/scope/path/target-state changes. Bounded “change A and save” needs no automatic extra review cycle.
 - Separate Proposed ADR persistence from explicit decision acceptance; retain prior exact acceptance and keep dependent implementation blocked when unresolved.
-- Save-only finalization writes only approved spec/ADR/minimal index artifacts and reads them back. Report pending, failed and partially successful writes accurately.
+- Artifact persistence writes approved spec/ADR/minimal index artifacts and reads them back. Report pending, failed and partially successful writes accurately.
 - Explicit chat-only delivery returns full content and the target execution prompt and completes the requested outcome without claiming persistence.
-- The interviewer never implements the feature; separately authorized outer work may resume after its handoff.
+- Explicit save-only delivery ends after readback and the execution prompt. An authorized implementation continuation starts the first permitted feature step in the same execution turn without another confirmation.
 
 ## Evaluation method
 
