@@ -148,7 +148,7 @@ jobs:
         run: python3 -B -m unittest discover -s skill-evals/hindsight-memory -p 'test_*.py' -v
 
       - name: 🧠 Test pi checkpoints and local helper integration
-        run: node --test skill-evals/hindsight-memory/*.test.mjs
+        run: bun --bun test skill-evals/hindsight-memory/*.test.mjs
 
       - name: ✅ Validate repository contracts
         env:

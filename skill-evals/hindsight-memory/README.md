@@ -10,17 +10,22 @@ Developer bundles.
 
 ```bash
 python3 -B -m unittest discover -s skill-evals/hindsight-memory -p 'test_*.py'
-node --test skill-evals/hindsight-memory/*.test.mjs
+bun --bun test skill-evals/hindsight-memory/*.test.mjs
 pnpm run validate:skills
 pnpm run quality:check
 ```
 
-The Node suite covers lifecycle resets, empty selected roots, opt-out and local
+The Pi suite covers lifecycle resets, empty selected roots, opt-out and local
 failure handling. Its integration fixture invokes the real Python hook and
 reader using a temporary Git repository, private synthetic workspace policy,
 activation record and Pi transcript. It checks private metadata-only queue
 records, repeated checkpoints, selected-branch outcomes, byte cutoffs and
 rejected scopes. No live client, Docker service or model is involved.
+
+The hosted gate uses the repository's Bun runtime. The same 11 tests also passed
+under Node 24.18.0; use `node --test skill-evals/hindsight-memory/*.test.mjs` for
+that separate compatibility check. Both are local helper evidence, not native Pi
+or Hindsight-service qualification.
 
 Hosted Validate is the integrated PR gate. Public release preparation additionally
 requires the local `pnpm run validate` aggregate and `pnpm run smoke:install`,
