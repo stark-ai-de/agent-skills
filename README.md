@@ -81,6 +81,12 @@ npx skills@latest add stark-ai-de/agent-skills --skill code-quality
 
 Architecture Compass routes authorized adoption through the same skill.
 
+Install [GrepAI Repository Setup](skills/engineering-workflows/grepai-repo-setup/SKILL.md) for standalone local search or onboarding to an existing GrepAI workspace:
+
+```bash
+npx skills@latest add stark-ai-de/agent-skills --skill grepai-repo-setup
+```
+
 Update installed skills:
 
 ```bash
@@ -97,7 +103,7 @@ npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator code
 Install the complete standalone catalog for Codex, including the OpenAI Advertiser API skill:
 
 ```bash
-npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator codex-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a codex -y
+npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator codex-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a codex -y
 ```
 
 The [OpenAI Advertiser API skill](skills/engineering-workflows/openai-advertiser-api/SKILL.md) adds documented operations or parameters missing from available Ads Manager tools and supports API access without that plugin. Live use requires an Ads account and its Advertiser API key from Ads Manager Settings; an ordinary Platform OpenAI API key is not sufficient. See the [capability map](skills/engineering-workflows/openai-advertiser-api/references/capabilities-and-recipes.md).
@@ -119,7 +125,7 @@ See the [plugin documentation](plugins/README.md) for package and distribution d
 <summary><strong>Install the Cursor bundle</strong></summary>
 
 ```bash
-npx skills@latest add stark-ai-de/agent-skills --skill cursor-memory-curator cursor-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a cursor -y
+npx skills@latest add stark-ai-de/agent-skills --skill cursor-memory-curator cursor-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a cursor -y
 ```
 
 </details>
@@ -128,7 +134,7 @@ npx skills@latest add stark-ai-de/agent-skills --skill cursor-memory-curator cur
 <summary><strong>Install the Claude Code bundle</strong></summary>
 
 ```bash
-npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator claude-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a claude-code -y
+npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator claude-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a claude-code -y
 ```
 
 </details>

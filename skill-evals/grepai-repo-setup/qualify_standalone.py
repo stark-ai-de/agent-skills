@@ -9,8 +9,9 @@ import subprocess
 import tempfile
 import threading
 import time
+from urllib.request import urlopen
 
-SOURCE = Path(__file__).resolve().parents[2] / "incubator/skills/engineering-workflows/grepai-repo-setup/scripts/standalone.py"
+SOURCE = Path(__file__).resolve().parents[2] / "skills/engineering-workflows/grepai-repo-setup/scripts/standalone.py"
 spec = importlib.util.spec_from_file_location("standalone", SOURCE)
 setup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(setup)
@@ -44,6 +45,45 @@ class Embeddings(BaseHTTPRequestHandler):
         pass
 
 
+
+def require_nested_negation_preflight(root, env):
+    repo = root / "nested-rule-project"
+    subprocess.run(["git", "init", "-q", str(repo)], check=True, env=env)
+    nested = repo / "nested"
+    nested.mkdir()
+    rule = nested / ".grepaiignore"
+    original = b"!.env.private.py\n"
+    rule.write_bytes(original)
+    (nested / ".env.private.py").write_text('def private_fixture():\n    return "NESTED_EXCLUDED_SENTINEL"\n')
+
+    try:
+        setup.prepare(repo, apply=True, workspace_file=root / "absent-workspace.yaml")
+    except setup.IgnoreReviewRequired as error:
+        assert "nested/.grepaiignore" in str(error)
+    else:
+        raise AssertionError("A nested negation must block setup")
+    assert rule.read_bytes() == original and not (repo / ".grepai").exists()
+    assert not Embeddings.inputs, "Blocked setup must not call the embedding backend"
+
+
+def observe_doctor(repo, root, watcher, endpoint, env):
+    def files():
+        return {file.relative_to(repo): file.read_bytes()
+                for file in (repo / ".grepai").rglob("*") if file.is_file()}
+
+    before = files()
+    pid = watcher.pid
+    config = setup.yaml.safe_load(before[Path(".grepai/config.yaml")])
+    result = subprocess.run(["grepai", "workspace", "list"], cwd=repo, env=env,
+                            capture_output=True, text=True, timeout=5)
+    assert result.returncode == 0, result.stderr
+    assert (root / "watch.log").stat().st_size > 0
+    with urlopen(f"{endpoint}/api/tags", timeout=5) as response:
+        models = json.load(response)["models"]
+    assert any(model["name"] == config["embedder"]["model"] + ":latest" for model in models)
+    assert files() == before and watcher.pid == pid and watcher.poll() is None
+    assert not (Path(env["HOME"]) / ".grepai").exists()
+
 def qualify():
     server = ThreadingHTTPServer(("127.0.0.1", 0), Embeddings)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -55,11 +95,14 @@ def qualify():
             child_home = root / "home"
             child_home.mkdir()
             env = dict(os.environ, HOME=str(child_home), XDG_CONFIG_HOME=str(child_home / ".config"), NO_PROXY="127.0.0.1,localhost", no_proxy="127.0.0.1,localhost")
+            Embeddings.inputs.clear()
+            require_nested_negation_preflight(root, env)
             subprocess.run(["git", "init", "-q", str(repo)], check=True, env=env)
             setup.prepare(repo, apply=True, workspace_file=root / "absent-workspace.yaml")
             config = repo / ".grepai/config.yaml"
             value = setup.yaml.safe_load(config.read_text())
-            value["embedder"]["endpoint"] = f"http://127.0.0.1:{server.server_port}"
+            endpoint = f"http://127.0.0.1:{server.server_port}"
+            value["embedder"]["endpoint"] = endpoint
             config.write_text(setup.yaml.safe_dump(value))
             source = repo / "searchable.py"
             source.write_text('def example_lookup():\n    """Return the original public fixture value."""\n    return "ORIGINAL_FIXTURE_VALUE"\n')
@@ -88,6 +131,7 @@ def qualify():
                         raise AssertionError("fixture propagation timed out: " + log.read()[-2000:])
 
                     until(lambda text: "ORIGINAL_FIXTURE_VALUE" in text)
+                    observe_doctor(repo, root, watcher, endpoint, env)
                     source.write_text('def example_lookup():\n    """Return the changed public fixture value."""\n    return "UPDATED_FIXTURE_VALUE"\n')
                     until(lambda text: "UPDATED_FIXTURE_VALUE" in text and "ORIGINAL_FIXTURE_VALUE" not in text)
                     source.unlink()
@@ -101,7 +145,7 @@ def qualify():
                         watcher.kill()
                         watcher.wait()
             return {"status": "passed", "layer": "native-cli-with-embedding-stub", "freshMachine": False,
-                    "semanticQuality": "unverified", "checks": ["standalone-init", "retrieval", "update", "deletion", "private-exclusions"]}
+                    "semanticQuality": "unverified", "checks": ["nested-negation-preflight", "standalone-init", "read-only-doctor", "retrieval", "update", "deletion", "private-exclusions"]}
     finally:
         server.shutdown()
         server.server_close()
