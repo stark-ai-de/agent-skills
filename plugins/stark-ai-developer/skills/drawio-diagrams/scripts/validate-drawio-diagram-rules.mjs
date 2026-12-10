@@ -26,10 +26,6 @@ const SVG_PATH_COMMAND = /^[MmZzLlHhVvCcSsQqTtAa]$/u;
 const svgPathGeometry = function svgPathGeometry(value) {
   const data = String(value || "").trim();
 
-  if (!data) {
-    return [false, false, false];
-  }
-
   const reader = svgPathReader(data);
   let command = null;
   let relative = false;
@@ -116,28 +112,28 @@ const svgPathGeometry = function svgPathGeometry(value) {
   };
 
   const readSegments = (parameterCount) => {
-  let groupCount = 0;
+    let groupCount = 0;
 
-  while (true) {
-    const numbers = reader.consumeParameters(command, parameterCount, groupCount);
+    while (true) {
+      const numbers = reader.consumeParameters(command, parameterCount, groupCount);
 
-    if (!numbers || (command === "a" && numbers.slice(0, 2).some((number) => number < 0))) {
-      return false;
+      if (!numbers || (command === "a" && numbers.slice(0, 2).some((number) => number < 0))) {
+        return false;
+      }
+
+      recordSegment(numbers, groupCount);
+      groupCount += 1;
+
+      reader.skipWhitespace();
+
+      if (reader.done()) {
+        return true;
+      }
+
+      if (SVG_PATH_COMMAND.test(reader.peek())) {
+        return true;
+      }
     }
-
-    recordSegment(numbers, groupCount);
-    groupCount += 1;
-
-    reader.skipWhitespace();
-
-    if (reader.done()) {
-      return true;
-    }
-
-    if (SVG_PATH_COMMAND.test(reader.peek())) {
-      return true;
-    }
-  }
   };
 
   const readCommand = () => {
@@ -190,11 +186,7 @@ const svgPathGeometry = function svgPathGeometry(value) {
 
       const parameterCount = SVG_PATH_ARITY.get(command);
 
-      if (!parameterCount) {
-        return [false, false, false];
-      }
-
-      if (!readSegments(parameterCount)) {
+      if (!parameterCount || !readSegments(parameterCount)) {
         return [false, false, false];
       }
     }
