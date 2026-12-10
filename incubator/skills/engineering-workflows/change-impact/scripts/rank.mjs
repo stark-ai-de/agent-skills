@@ -144,14 +144,40 @@ export const validateResponse = function validateResponse(value, request) {
   return { records, tokens, outputTokens: value.usage.output_tokens };
 };
 
-const sendRankingRequest = (transport, request, { apiKey, timeoutMs }) =>
-  transport(ENDPOINT, {
-    method: "POST",
-    redirect: "error",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey.trim()}` },
-    body: JSON.stringify(request.body),
-    signal: AbortSignal.timeout(timeoutMs),
-  });
+const createRankingAttempt = (result, { apiKey, timeoutMs, transport, sleep, maxRequests }) =>
+  async function attempt(request, retry = 0) {
+    if (retry >= 3 || result.usage.attempts >= maxRequests) {
+      return false;
+    }
+
+    result.usage.attempts += 1;
+    let outcome;
+
+    try {
+      const response = await transport(ENDPOINT, {
+        method: "POST",
+        redirect: "error",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey.trim()}` },
+        body: JSON.stringify(request.body),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+
+      outcome = await handleRankingResponse(response, request, result, {
+        retry,
+        maxRequests,
+        sleep,
+        validateResponse,
+      });
+    } catch {
+      // Never echo provider bodies, authorization headers or exception messages.
+      result.errors.push({ reason: "transport-or-response-error" });
+      result.usage.costComplete = false;
+
+      return false;
+    }
+
+    return outcome === "retry" ? attempt(request, retry + 1) : outcome === "succeeded";
+  };
 
 const executeRanking = async function executeRanking(packet, options = {}) {
   const maxRequests = integer(options.maxRequests, 16, 100);
@@ -171,32 +197,7 @@ const executeRanking = async function executeRanking(packet, options = {}) {
   const sleep = options.sleep ?? delay;
   const started = performance.now();
 
-  const attempt = async (request, retry = 0) => {
-    if (retry >= 3 || result.usage.attempts >= maxRequests) {
-      return false;
-    }
-
-    result.usage.attempts += 1;
-    let outcome;
-
-    try {
-      const response = await sendRankingRequest(transport, request, { apiKey, timeoutMs });
-      outcome = await handleRankingResponse(response, request, result, {
-        retry,
-        maxRequests,
-        sleep,
-        validateResponse,
-      });
-    } catch {
-      // Never echo provider bodies, authorization headers or exception messages.
-      result.errors.push({ reason: "transport-or-response-error" });
-      result.usage.costComplete = false;
-
-      return false;
-    }
-
-    return outcome === "retry" ? attempt(request, retry + 1) : outcome === "succeeded";
-  };
+  const attempt = createRankingAttempt(result, { apiKey, timeoutMs, transport, sleep, maxRequests });
 
   const rankRequests = async (index = 0) => {
     const request = requests[index];
