@@ -1,38 +1,13 @@
 #!/usr/bin/env node
-import {
-  svgHasBounds,
-  svgHasNamespace,
-  svgPathEndpoint,
-  svgPointPairs,
-  svgPointsHaveArea,
-} from "./lib/embedded-svg-points.mjs";
-import {
-  checkVertexIcons,
-} from "./lib/diagram-icon-rules.mjs";
-import {
-  svgLocalName,
-  svgNumber,
-  svgStyle,
-  svgPaintVisible,
-} from "./lib/embedded-svg-paint.mjs";
+import { svgPathEndpoint } from "./lib/embedded-svg-points.mjs";
+import { checkVertexIcons } from "./lib/diagram-icon-rules.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
-import { decodeEmbeddedImage } from "./lib/embedded-image-data.mjs";
-import { validatePngBuffer } from "./lib/render-png.mjs";
-import { indexSvgIds, parseSvgTree, svgNodeIsHidden, visitSvgReference } from "./lib/embedded-svg-tree.mjs";
+import { isValidEmbeddedImage } from "./lib/embedded-image-data.mjs";
 import { extractModels } from "./lib/drawio-models.mjs";
 import { parseCells } from "./lib/drawio-cells.mjs";
 import { checkEdge } from "./lib/drawio-segment-clipping.mjs";
-
-const MAX_EMBEDDED_PNG_DIMENSION = 32_768;
-const MAX_EMBEDDED_PNG_DECODED_BYTES = 64 * 1024 * 1024;
-
-const SVG_DIMENSIONS = new Map([
-  ["rect", ["width", "height"]],
-  ["circle", ["r"]],
-  ["ellipse", ["rx", "ry"]],
-]);
 
 const SVG_PATH_ARITY = new Map([
   ["m", 2],
@@ -240,106 +215,6 @@ const svgPathGeometry = function svgPathGeometry(value) {
   return [sawCommand && drewSegment, sawCommand && fillable, sawCommand && drewZeroLengthSegment];
 };
 
-const svgText = function svgText(node) {
-  return `${node.text}${node.children.map(svgText).join("")}`;
-};
-
-const paintSvgPath = (node, style, paintVisible) => {
-  const [hasSegment, hasFillArea, hasZeroLengthSegment] = svgPathGeometry(node.attrs.d);
-
-  if (hasSegment) {
-    return paintVisible(style, { fill: hasFillArea, stroke: true });
-  }
-
-  return hasZeroLengthSegment && ["round", "square"].includes(style["stroke-linecap"])
-    ? paintVisible(style, { fill: false, stroke: true })
-    : false;
-};
-
-const svgHasRenderableGraphic = function svgHasRenderableGraphic(root) {
-  const byId = indexSvgIds(root);
-  const paintVisible = (style, options) => svgPaintVisible(style, byId, options);
-
-  const checkPolygon = (node, style) => {
-    const points = svgPointPairs(node.attrs.points);
-
-    return new Set(points.map((point) => point.join(","))).size >= 2 &&
-      paintVisible(style, { fill: svgPointsHaveArea(points), stroke: true });
-  };
-
-  const graphicChecks = new Map([
-    ...[...SVG_DIMENSIONS].map(([name, attributes]) => [
-      name,
-      (node, style) => attributes.every((attribute) => svgNumber(node.attrs[attribute]) > 0) &&
-        paintVisible(style),
-    ]),
-    ["path", (node, style) => paintSvgPath(node, style, paintVisible)],
-    ["line", (node, style) => [["x1", "x2"], ["y1", "y2"]].some(
-      ([start, end]) => svgNumber(node.attrs[start]) !== svgNumber(node.attrs[end]),
-    ) && paintVisible(style, { fill: false })],
-    ["polyline", checkPolygon],
-    ["polygon", checkPolygon],
-    ["text", (node, style) =>
-      Boolean(svgText(node).trim()) && svgNumber(style["font-size"], 16) > 0 && paintVisible(style)],
-  ]);
-
-  const visit = (node, inherited = null, resolving = new Set(), referenced = false) => {
-    const name = svgLocalName(node.name);
-    const style = svgStyle(node, inherited);
-
-    if (svgNodeIsHidden(name, style, referenced)) {
-      return false;
-    }
-
-    if (name === "use") {
-      return visitSvgReference(node, { byId, resolving, style }, visit);
-    }
-
-    const inspect = graphicChecks.get(name);
-
-    if (inspect) {
-      return inspect(node, style);
-    }
-
-    return node.children.some((child) => visit(child, style, resolving));
-  };
-
-  return visit(root);
-};
-
-const isValidEmbeddedImage = function isValidEmbeddedImage(source) {
-  const decoded = decodeEmbeddedImage(source);
-
-  if (!decoded) {
-    return false;
-  }
-
-  const { mediaType, data } = decoded;
-
-  if (mediaType !== "svg+xml") {
-    return validatePngBuffer(data, {
-      maxDimension: MAX_EMBEDDED_PNG_DIMENSION,
-      maxDecodedBytes: MAX_EMBEDDED_PNG_DECODED_BYTES,
-    });
-  }
-
-  let text;
-
-  try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(data).replace(/^\uFEFF/u, "");
-  } catch {
-    return false;
-  }
-
-  const root = parseSvgTree(text);
-
-  if (!root || svgLocalName(root.name) !== "svg") {
-    return false;
-  }
-
-  return svgHasNamespace(root.attrs) && svgHasBounds(root.attrs) && svgHasRenderableGraphic(root);
-};
-
 const USAGE = "Usage: node scripts/validate-drawio-diagram-rules.mjs path/to/file.drawio";
 
 const cellRef = function cellRef(page, id) {
@@ -360,7 +235,7 @@ const validatePage = function validatePage(page) {
     }
 
     if (cell.attrs.vertex === "1") {
-      checkVertexIcons(cell, { cells, reference, isValidEmbeddedImage }, { errors, warnings });
+      checkVertexIcons(cell, { cells, reference, isValidEmbeddedImage: (source) => isValidEmbeddedImage(source, svgPathGeometry) }, { errors, warnings });
     }
   }
 
