@@ -10,12 +10,14 @@ See the [service map](../docs/services.md) for the single-repository structure a
 
 ### Where to install Developer
 
-| Host | Installation |
-| --- | --- |
-| Codex CLI | Follow the [repository marketplace commands](../README.md#quick-start) for the portable plugin. |
-| ChatGPT | Open the [Developer skills listing](https://chatgpt.com/plugins/plugins_6a85d98a7bc48191879aedd91610271e) or the [Developer Tools listing](https://chatgpt.com/plugins/plugin_asdk_app_6ad281cbc9a481919d8d5e123985ddc8). |
-| Claude Code | Choose [standalone skills](../skills/README.md#install-a-skill) or build the Claude package from source. |
-| Cursor | Choose [individual skills](../skills/README.md#install-a-skill) for Cursor. |
+| Host        | Installation                                                                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex CLI   | Follow the [repository marketplace commands](../README.md#install-the-portable-codex-plugin) for the portable plugin.                                                                                                     |
+| ChatGPT     | Open the [Developer skills listing](https://chatgpt.com/plugins/plugins_6a85d98a7bc48191879aedd91610271e) or the [Developer Tools listing](https://chatgpt.com/plugins/plugin_asdk_app_6ad281cbc9a481919d8d5e123985ddc8). |
+| Claude Code | Choose [standalone skills](../skills/README.md#install-a-skill) or [build and validate the native package](#build-and-validate-the-claude-code-package) from source.                                                      |
+| Cursor      | Choose [individual skills](../skills/README.md#install-a-skill) for Cursor.                                                                                                                                               |
+
+Choose **stark AI Developer** for the skills-only ChatGPT bundle. **stark AI Developer Tools** adds remote skill and plugin metadata checks to the same skills; explicitly supplied metadata is processed by the publisher-operated service. The [metadata service guide](../packages/skill-metadata-mcp/README.md) explains its inputs and boundaries. The local SSH runtime described below belongs to the portable and Claude packages.
 
 `plugins/stark-ai-developer/` is the generated Agent Plugins package that Codex
 loads through `.agents/plugins/marketplace.json`. Do not hand-edit it, including
@@ -70,7 +72,15 @@ projection. `pnpm run package:claude-plugin` uses disposable native staging and
 works without a portable projection. Its root `.mcp.json` is automatically
 loaded by Claude and is not also referenced in the native manifest.
 
-`pnpm run validate:claude-plugin -- --archive /path/to/plugin.zip` checks the
+### Build and validate the Claude Code package
+
+From a repository checkout with the [pinned toolchain](../package.json) and [dependencies installed](../CONTRIBUTING.md#validation), run this command at the repository root:
+
+```bash
+pnpm run package:claude-plugin
+```
+
+Use the generated archive path in `pnpm run validate:claude-plugin -- --archive /path/to/plugin.zip`. This checks the
 Claude ZIP offline against canonical files, provenance, Git modes and the pinned
 runtime. Native `claude plugin validate` on the extracted final ZIP is a separate
 manual merge gate; record CLI version, OS, PR commit, ZIP SHA-256, exit code and

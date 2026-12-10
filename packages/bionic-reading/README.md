@@ -2,7 +2,7 @@
 
 This package provides Markdown prefix emphasis and personal-profile setup, update, diagnosis and removal for Pi, Codex CLI, Claude Code and OpenCode. Prefix emphasis is a presentation preference. The project makes no medical or reading-speed claim.
 
-The commands below use a build from source. The npm release has a separate qualification and publication process.
+The commands below use a build from a repository checkout. First install dependencies using the [repository's pinned toolchain](../../package.json) and [contributor setup commands](../../CONTRIBUTING.md#validation). The npm release has a separate [qualification](#prepare-a-component-release) and [publication](#npm-publication) process.
 
 From the package directory, a local development build can preview a plan and diagnose the selected profile. `prompt` prints the shared best-effort instructions.
 

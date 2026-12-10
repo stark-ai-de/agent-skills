@@ -10,15 +10,27 @@ Browse the [published catalog](https://stark-ai-de.github.io/agent-skills/) or l
 
 ```bash
 npx skills@latest add stark-ai-de/agent-skills --list
-npx skills@latest add stark-ai-de/agent-skills --skill architecture-compass -a codex
-npx skills@latest add stark-ai-de/agent-skills --skill architecture-compass -a cursor
-npx skills@latest add stark-ai-de/agent-skills --skill architecture-compass -a claude-code
-npx skills@latest update
 ```
 
-Choose the install command for your host. These installs are project-local. Add `-g` if you want to install into your user profile. `npx skills@latest update` updates installed skills managed by that CLI. Read the selected skill's `SKILL.md` for prerequisites and usage. Report install or catalog issues via [project support](https://stark-ai-de.github.io/agent-skills/support/) with the host version and a sanitized reproduction.
+From your project directory, run **one** command for your host. Replace `architecture-compass` with the selected skill name.
 
-The [Developer and Focus plugins](../plugins/README.md) have separate installation and release paths.
+| Host        | Install one skill                                                                            |
+| ----------- | -------------------------------------------------------------------------------------------- |
+| Codex       | `npx skills@latest add stark-ai-de/agent-skills --skill architecture-compass -a codex`       |
+| Cursor      | `npx skills@latest add stark-ai-de/agent-skills --skill architecture-compass -a cursor`      |
+| Claude Code | `npx skills@latest add stark-ai-de/agent-skills --skill architecture-compass -a claude-code` |
+
+These commands use the default project-local scope. Add `-g` for your user profile. Read the selected skill's `SKILL.md` for prerequisites and usage. To inspect the CLI's install records for Codex, run `npx skills@latest list -a codex`; add `-g` for global records and substitute your host for `codex`. This lists installed files; verify that your host discovers the skill separately.
+
+Check for updates without reinstalling:
+
+```bash
+npx skills@latest check
+```
+
+To update CLI-managed skills, run `npx skills@latest update` separately and select the intended scope. It can update skills from other repositories too. See the [upstream CLI reference](https://github.com/vercel-labs/skills/blob/main/docs/commands.md) for targeting one skill or scope. Report install or catalog issues via [project support](https://stark-ai-de.github.io/agent-skills/support/) with the host version and a sanitized reproduction.
+
+The [Developer plugin](../plugins/README.md#stark-ai-developer) and [stark AI Focus](https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/) have separate installation and release paths.
 
 ## Categories
 

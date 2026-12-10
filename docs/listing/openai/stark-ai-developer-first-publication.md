@@ -28,7 +28,9 @@ On 2026-11-28 the public directory returned stark AI Developer 1.24.0 as
 enabled, and the Developer Tools category catalog reported it as available.
 The directory verifier reported nine skill glyph mismatches. The directory
 record for stark AI Developer Tools 1.4.1 reported enabled, listed, and
-available. Client rendering and installation remain open for both profiles.
+available.
+
+The dated [Developer observation](https://github.com/stark-ai-de/agent-skills/issues/211#issuecomment-7246154725) and [Developer Tools observation](https://github.com/stark-ai-de/agent-skills/issues/204#issuecomment-7246155035) also record the limits: the exact ZIP uploaded to the portal and the listing, skill, icon and logo review were not evidenced. Client rendering and test installations remained unverified for both profiles. These observations do not establish the current directory or installed version; use the handoff issues for subsequent checks.
 
 ## Telegram Serverless update handoff
 
