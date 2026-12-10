@@ -13,7 +13,6 @@ import {
   svgLocalName,
   svgNumber,
   svgStyle,
-  svgZeroOpacity,
   svgPaintVisible,
 } from "./lib/embedded-svg-paint.mjs";
 import fs from "node:fs";
@@ -21,27 +20,13 @@ import path from "node:path";
 
 import { decodeEmbeddedImage } from "./lib/embedded-image-data.mjs";
 import { validatePngBuffer } from "./lib/render-png.mjs";
-import { indexSvgIds, parseSvgTree, visitSvgReference } from "./lib/embedded-svg-tree.mjs";
+import { indexSvgIds, parseSvgTree, svgNodeIsHidden, visitSvgReference } from "./lib/embedded-svg-tree.mjs";
 import { extractModels } from "./lib/drawio-models.mjs";
 import { parseCells } from "./lib/drawio-cells.mjs";
 import { checkEdge } from "./lib/drawio-segment-clipping.mjs";
 
 const MAX_EMBEDDED_PNG_DIMENSION = 32_768;
 const MAX_EMBEDDED_PNG_DECODED_BYTES = 64 * 1024 * 1024;
-
-const SVG_NON_RENDERING = new Set([
-  "defs",
-  "desc",
-  "metadata",
-  "title",
-  "style",
-  "script",
-  "foreignobject",
-  "clippath",
-  "mask",
-  "pattern",
-  "symbol",
-]);
 
 const SVG_DIMENSIONS = new Map([
   ["rect", ["width", "height"]],
@@ -302,14 +287,7 @@ const svgHasRenderableGraphic = function svgHasRenderableGraphic(root) {
     const name = svgLocalName(node.name);
     const style = svgStyle(node, inherited);
 
-    const referenceToSymbol = referenced && name === "symbol";
-
-    if (
-      style.display === "none" ||
-      ["hidden", "collapse"].includes(style.visibility) ||
-      svgZeroOpacity(style.opacity) ||
-      (SVG_NON_RENDERING.has(name) && !referenceToSymbol)
-    ) {
+    if (svgNodeIsHidden(name, style, referenced)) {
       return false;
     }
 

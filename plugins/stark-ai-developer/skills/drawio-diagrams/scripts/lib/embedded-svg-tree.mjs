@@ -1,3 +1,4 @@
+import { svgZeroOpacity } from "./embedded-svg-paint.mjs";
 import { parseAttrs } from "./drawio-models.mjs";
 
 const svgTagEnd = function svgTagEnd(text, start) {
@@ -145,3 +146,23 @@ export const indexSvgIds = (root) => {
 
   return byId;
 };
+
+const SVG_NON_RENDERING = new Set([
+  "defs",
+  "desc",
+  "metadata",
+  "title",
+  "style",
+  "script",
+  "foreignobject",
+  "clippath",
+  "mask",
+  "pattern",
+  "symbol",
+]);
+
+export const svgNodeIsHidden = (name, style, referenced) =>
+  style.display === "none" ||
+  ["hidden", "collapse"].includes(style.visibility) ||
+  svgZeroOpacity(style.opacity) ||
+  (SVG_NON_RENDERING.has(name) && !(referenced && name === "symbol"));
