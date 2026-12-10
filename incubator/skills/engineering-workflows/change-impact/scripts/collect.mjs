@@ -1,6 +1,7 @@
-import { excluded, inScope, readWorktreeFile } from "./worktree-file.mjs";
+import { collectDocuments } from "./collection-documents.mjs";
+import { inScope, readWorktreeFile } from "./worktree-file.mjs";
 import fs from "node:fs";
-import { appendCandidateExcerpts, collectionGit, contentOmission, enumerateCollectionPaths, validateCollectedEvidence } from "./collection-input.mjs";
+import { collectionGit, enumerateCollectionPaths, validateCollectedEvidence } from "./collection-input.mjs";
 import { createHash } from "node:crypto";
 
 import { integer, relative, requireValue, text } from "./input-contract.mjs";
@@ -133,91 +134,10 @@ export const collect = function collect(input) {
     git, base, target, (file) => inScope(file, scopes),
   );
 
-  const manifest = [];
-  const omissions = [];
-  const candidates = [];
-  const documents = new Map();
-  let totalBytes = 0;
-
   const read = collectionReader({ root, git, base, target, baseModes, targetModes, limits });
 
-  let eligibleFiles = 0;
-
-  const readEligible = (file) => {
-    let reason;
-
-    try {
-      relative(file);
-      reason = excluded(file);
-    } catch {
-      reason = "unsupported-path";
-    }
-
-    const eligible = !reason;
-
-    if (eligible && eligibleFiles >= limits.maxFiles) {
-      reason = "file-budget";
-    }
-
-    eligibleFiles += Number(eligible);
-
-    let after;
-    let before;
-
-    if (!reason) {
-      try {
-        before = read(file, "before");
-        after = read(file, "after");
-      } catch (error) {
-        const known = ["non-regular-file", "large-file", "symlink", "external-path"];
-        reason = known.includes(error.message) ? error.message : "unreadable-or-changing";
-      }
-    }
-
-    return { before, after, reason };
-  };
-
-  for (const file of paths) {
-    const { before, after, reason } = readEligible(file);
-
-    if (reason) {
-      manifest.push({ path: file, excluded: reason });
-      omissions.push({ path: file, reason });
-      continue;
-    }
-
-    const item = {
-      path: file,
-      before: before ? hash(before) : null,
-      after: after ? hash(after) : null,
-    };
-
-    manifest.push(item);
-    const buffers = [before, after].filter(Boolean);
-
-    const omission = contentOmission(buffers, sensitive);
-
-    if (omission) {
-      omissions.push({ path: file, reason: omission });
-      continue;
-    }
-
-    const bytes = buffers.reduce((sum, b) => sum + b.length, 0);
-
-    if (totalBytes + bytes > limits.maxTotalBytes) {
-      omissions.push({ path: file, reason: "byte-budget" });
-      continue;
-    }
-
-    totalBytes += bytes;
-    documents.set(file, { before: before?.toString("utf-8"), after: after?.toString("utf-8") });
-
-    if (!after) {
-      continue;
-    }
-
-    appendCandidateExcerpts(item, after.toString("utf-8"), { limits, candidates, omissions }, { hash, digest });
-  }
+  const { manifest, omissions, candidates, documents, totalBytes } =
+    collectDocuments(paths, read, limits, { hash, digest, sensitive });
 
   validateCollectedEvidence(contracts, documents);
 
