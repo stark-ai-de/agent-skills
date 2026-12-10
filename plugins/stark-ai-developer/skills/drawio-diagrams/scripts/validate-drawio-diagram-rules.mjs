@@ -275,15 +275,40 @@ const svgHasRenderableGraphic = function svgHasRenderableGraphic(root) {
   const byId = indexSvgIds(root);
   const paintVisible = (style, options) => svgPaintVisible(style, byId, options);
 
+  const checkPolygon = (node, style) => {
+    const points = svgPointPairs(node.attrs.points);
+
+    return new Set(points.map((point) => point.join(","))).size >= 2 &&
+      paintVisible(style, { fill: svgPointsHaveArea(points), stroke: true });
+  };
+
+  const graphicChecks = new Map([
+    ...[...SVG_DIMENSIONS].map(([name, attributes]) => [
+      name,
+      (node, style) => attributes.every((attribute) => svgNumber(node.attrs[attribute]) > 0) &&
+        paintVisible(style),
+    ]),
+    ["path", (node, style) => paintSvgPath(node, style, paintVisible)],
+    ["line", (node, style) => [["x1", "x2"], ["y1", "y2"]].some(
+      ([start, end]) => svgNumber(node.attrs[start]) !== svgNumber(node.attrs[end]),
+    ) && paintVisible(style, { fill: false })],
+    ["polyline", checkPolygon],
+    ["polygon", checkPolygon],
+    ["text", (node, style) =>
+      Boolean(svgText(node).trim()) && svgNumber(style["font-size"], 16) > 0 && paintVisible(style)],
+  ]);
+
   const visit = (node, inherited = null, resolving = new Set(), referenced = false) => {
     const name = svgLocalName(node.name);
     const style = svgStyle(node, inherited);
+
+    const referenceToSymbol = referenced && name === "symbol";
 
     if (
       style.display === "none" ||
       ["hidden", "collapse"].includes(style.visibility) ||
       svgZeroOpacity(style.opacity) ||
-      (SVG_NON_RENDERING.has(name) && !(referenced && name === "symbol"))
+      (SVG_NON_RENDERING.has(name) && !referenceToSymbol)
     ) {
       return false;
     }
@@ -292,31 +317,10 @@ const svgHasRenderableGraphic = function svgHasRenderableGraphic(root) {
       return visitSvgReference(node, { byId, resolving, style }, visit);
     }
 
-    if (name === "path") {
-      return paintSvgPath(node, style, paintVisible);
-    }
+    const inspect = graphicChecks.get(name);
 
-    const dimensions = SVG_DIMENSIONS.get(name);
-
-    if (dimensions) {
-      return dimensions.every((attribute) => svgNumber(node.attrs[attribute]) > 0) && paintVisible(style);
-    }
-
-    if (name === "line") {
-      return [["x1", "x2"], ["y1", "y2"]].some(
-        ([start, end]) => svgNumber(node.attrs[start]) !== svgNumber(node.attrs[end]),
-      ) && paintVisible(style, { fill: false });
-    }
-
-    if (["polyline", "polygon"].includes(name)) {
-      const points = svgPointPairs(node.attrs.points);
-
-      return new Set(points.map((point) => point.join(","))).size >= 2 &&
-        paintVisible(style, { fill: svgPointsHaveArea(points), stroke: true });
-    }
-
-    if (name === "text") {
-      return Boolean(svgText(node).trim()) && svgNumber(style["font-size"], 16) > 0 && paintVisible(style);
+    if (inspect) {
+      return inspect(node, style);
     }
 
     return node.children.some((child) => visit(child, style, resolving));
