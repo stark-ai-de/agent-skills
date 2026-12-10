@@ -1830,7 +1830,7 @@ for (const curator of curators) {
   }
 
   const version = skill.match(/\n {2}version: "(?<version>[^"]+)"/u)?.groups?.version;
-  const expectedVersion = { claude: "0.2.4", codex: "0.2.6", cursor: "0.2.3" }[curator.runtime];
+  const expectedVersion = { claude: "0.2.5", codex: "0.2.7", cursor: "0.2.4" }[curator.runtime];
 
   if (version !== expectedVersion) {
     fail(`${skillRelative}: expected version ${expectedVersion}; found ${version ?? "none"}`);

@@ -16,7 +16,7 @@ const memoryProfiles = [
 ];
 
 const imageProfiles = [
-  { skill: "drawio-diagrams", module: "render-drawio.mjs", method: "validatePng" },
+  { skill: "drawio-diagrams", module: "lib/render-png.mjs", method: "validatePng" },
   {
     skill: "animated-readme-logo",
     module: "lib/animated-image.mjs",
