@@ -58,6 +58,25 @@ const config = {
   cronSecret: "synthetic-cron-secret-".repeat(3),
 };
 
+const sendConcurrentRequests = (runtime) =>
+  Promise.all(
+    Array.from({ length: 8 }, () =>
+      runtime.fetch(
+        new Request(`${origin}/mcp`, {
+          headers: {
+            host: "ads.example.test",
+            "x-ads-client-address": "attacker",
+            "x-forwarded-for": "attacker",
+            "x-forwarded-host": "evil.example",
+            "x-forwarded-proto": "http",
+            forwarded: "for=attacker;host=evil.example",
+            "x-vercel-forwarded-for": "203.0.113.7",
+          },
+        }),
+      ),
+    ),
+  );
+
 test("the Vercel adapter shares one warm pool and preserves streams, cookies and trusted client IP", async (t) => {
   const lifecycle = { pools: 0, attached: 0, closed: 0, applicationClosed: 0 };
   const observed = [];
@@ -84,23 +103,7 @@ test("the Vercel adapter shares one warm pool and preserves streams, cookies and
 
   t.after(() => runtime.close());
 
-  const responses = await Promise.all(
-    Array.from({ length: 8 }, () =>
-      runtime.fetch(
-        new Request(`${origin}/mcp`, {
-          headers: {
-            host: "ads.example.test",
-            "x-ads-client-address": "attacker",
-            "x-forwarded-for": "attacker",
-            "x-forwarded-host": "evil.example",
-            "x-forwarded-proto": "http",
-            forwarded: "for=attacker;host=evil.example",
-            "x-vercel-forwarded-for": "203.0.113.7",
-          },
-        }),
-      ),
-    ),
-  );
+  const responses = await sendConcurrentRequests(runtime);
 
   assert.equal(lifecycle.pools, 1);
   assert.equal(lifecycle.attached, 1);
@@ -186,6 +189,28 @@ test("Vercel rejects spoofed origins before opening a database and never trusts 
   await result.text();
 });
 
+const sendDiagnosticRequests = async (runtime) => {
+  const response = await runtime.fetch(
+    new Request(`${origin}/oauth/token?state=synthetic-sensitive-state`, {
+      method: "POST",
+      headers: {
+        origin: "https://chatgpt.com",
+        authorization: "Bearer synthetic-sensitive-bearer",
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: "code=synthetic-sensitive-code",
+    }),
+  );
+
+  assert.equal(response.status, 400);
+  await response.text();
+  const wrongHost = await runtime.fetch(new Request("https://evil.example/oauth/authorize"));
+  assert.equal(wrongHost.status, 400);
+  await wrongHost.text();
+  const health = await runtime.fetch(new Request(`${origin}/health`));
+  await health.text();
+};
+
 test("OAuth request diagnostics log only bounded routes, statuses and safe categories", async (t) => {
   const events = [];
 
@@ -209,25 +234,7 @@ test("OAuth request diagnostics log only bounded routes, statuses and safe categ
 
   t.after(() => runtime.close());
 
-  const response = await runtime.fetch(
-    new Request(`${origin}/oauth/token?state=synthetic-sensitive-state`, {
-      method: "POST",
-      headers: {
-        origin: "https://chatgpt.com",
-        authorization: "Bearer synthetic-sensitive-bearer",
-        "content-type": "application/x-www-form-urlencoded",
-      },
-      body: "code=synthetic-sensitive-code",
-    }),
-  );
-
-  assert.equal(response.status, 400);
-  await response.text();
-  const wrongHost = await runtime.fetch(new Request("https://evil.example/oauth/authorize"));
-  assert.equal(wrongHost.status, 400);
-  await wrongHost.text();
-  const health = await runtime.fetch(new Request(`${origin}/health`));
-  await health.text();
+  await sendDiagnosticRequests(runtime);
   assert.deepEqual(events, [
     {
       event: "ads.oauth.request",

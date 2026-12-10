@@ -388,15 +388,10 @@ test("concurrency leases enforce per-grant and global caps across pools with ide
   assert.ok(await stores[1].acquireLease({ ...input, scope: "mcp-request" }));
 });
 
-test("prune removes abandoned grants and rechecks code redemption after waiting for a grant lock", async (t) => {
-  const f = await fixture(t);
-  const abandoned = await f.store.createAuthorizationCode(authorization);
-  const code = await f.store.createAuthorizationCode(authorization);
-  const input = { code, clientId: "chatgpt", redirectUri, resource, codeVerifier: verifier };
-
+const pruneDuringExchange = async (f, input) => {
   const {
     rows: [{ expires_at: timestamp }],
-  } = await f.query("SELECT expires_at FROM ads_codes WHERE hash = $1", [tokenDigest(code)]);
+  } = await f.query("SELECT expires_at FROM ads_codes WHERE hash = $1", [tokenDigest(input.code)]);
 
   const pruner = await f.openStore({ now: () => Number(timestamp) + 1 });
   const pool = await f.openPool();
@@ -405,7 +400,7 @@ test("prune removes abandoned grants and rechecks code redemption after waiting 
 
   const blocker = withTransaction(pool, async (client) => {
     await client.query("SELECT hash FROM ads_codes WHERE hash = $1 FOR UPDATE", [
-      tokenDigest(code),
+      tokenDigest(input.code),
     ]);
     locked.resolve(client.processID);
     await release.promise;
@@ -425,7 +420,15 @@ test("prune removes abandoned grants and rechecks code redemption after waiting 
     await prune;
   }
 
-  const tokens = await exchange;
+  return exchange;
+};
+
+test("prune removes abandoned grants and rechecks code redemption after waiting for a grant lock", async (t) => {
+  const f = await fixture(t);
+  const abandoned = await f.store.createAuthorizationCode(authorization);
+  const code = await f.store.createAuthorizationCode(authorization);
+  const input = { code, clientId: "chatgpt", redirectUri, resource, codeVerifier: verifier };
+  const tokens = await pruneDuringExchange(f, input);
   assert.ok(tokens);
   assert.ok(await principal(f.store, tokens));
   const { rows } = await f.query("SELECT hash, used_at FROM ads_codes");
