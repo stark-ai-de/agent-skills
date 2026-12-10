@@ -1,29 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { load } from "js-yaml";
 
 const root = path.resolve(import.meta.dirname, "../..");
-
-const assets = [
-  "focus-plugin.zip",
-  "focus-release.json",
-  "focus-mcp-signed.json",
-  "focus-rollback-signed.json",
-];
 
 const workflowRun = (file, job, name) =>
   load(readFileSync(path.join(root, ".github/workflows", file), "utf-8")).jobs[job].steps.find(
@@ -127,112 +111,5 @@ for (const [name, output, observed, success] of [
       readFileSync(path.join(dir, "trace"), "utf-8").trim().split("\n"),
       success ? ["deploy", "qualify", "promote", "qualify"] : ["deploy"],
     );
-  });
-}
-
-const releaseGh = [
-  `#!${process.execPath}`,
-  'const fs = require("node:fs");',
-  'const path = require("node:path");',
-  "const [, , group, action, , ...args] = process.argv;",
-  'if (group !== "release") process.exit(2);',
-  'const dir = "remote";',
-  "const upload = (files) => {",
-  "  for (const file of files) {",
-  "    const target = path.join(dir, path.basename(file));",
-  "    fs.copyFileSync(file, target, fs.constants.COPYFILE_EXCL);",
-  '    fs.appendFileSync("trace", "upload " + path.basename(file) + "\\n");',
-  "  }",
-  "};",
-  'const files = args.filter((arg) => arg.startsWith("release-files/"));',
-  'if (action === "view") {',
-  "  if (!fs.existsSync(dir)) process.exit(1);",
-  "  console.log(JSON.stringify({assets: fs.readdirSync(dir).map(name => ({name}))}));",
-  '} else if (action === "create") {',
-  '  if (!args.includes("--draft") || !args.includes("--verify-tag")) process.exit(2);',
-  "  fs.mkdirSync(dir);",
-  '  fs.appendFileSync("trace", "create\\n");',
-  "  upload(files);",
-  '} else if (action === "upload") {',
-  '  if (args.includes("--clobber")) process.exit(2);',
-  "  upload(files);",
-  '} else if (action === "download") {',
-  '  const name = args[args.indexOf("--pattern") + 1];',
-  '  const destination = args[args.indexOf("--dir") + 1];',
-  "  fs.copyFileSync(path.join(dir, name), path.join(destination, name), fs.constants.COPYFILE_EXCL);",
-  "} else process.exit(2);",
-].join("\n");
-
-const prepareRelease = (dir, scenario) => {
-  mkdirSync(path.join(dir, "release-files"));
-
-  for (const asset of assets) {
-    writeFileSync(path.join(dir, "release-files", asset), `approved ${asset}`);
-  }
-
-  if (scenario !== "new") {
-    mkdirSync(path.join(dir, "remote"));
-
-    const present = {
-      complete: assets,
-      empty: [],
-      partial: assets.slice(0, 1),
-      conflict: assets.slice(0, 1),
-    }[scenario];
-
-    for (const asset of present) {
-      copyFileSync(path.join(dir, "release-files", asset), path.join(dir, "remote", asset));
-    }
-
-    if (scenario === "conflict") {
-      writeFileSync(path.join(dir, "remote", assets[0]), "different existing bytes");
-    }
-  }
-
-  executable(dir, "gh", releaseGh);
-  executable(dir, "node", "#!/bin/sh\nexit 0\n");
-
-  return createHash("sha256")
-    .update(readFileSync(path.join(dir, "release-files", assets[0])))
-    .digest("hex");
-};
-
-for (const scenario of ["new", "empty", "partial", "complete", "conflict"]) {
-  test(`component release assets: ${scenario}`, (ctx) => {
-    const dir = fixture(ctx);
-    const digest = prepareRelease(dir, scenario);
-
-    const script = workflowRun(
-      "release-focus-plugin.yml",
-      "publish-component",
-      "Attach exact artifact to component release",
-    );
-
-    const result = runWorkflow(script, dir, { ZIP_SHA256: digest });
-    assert.equal(result.status === 0, scenario !== "conflict", result.stderr);
-
-    if (scenario === "conflict") {
-      assert.equal(
-        readFileSync(path.join(dir, "remote", assets[0]), "utf-8"),
-        "different existing bytes",
-      );
-      assert.equal(
-        existsSync(path.join(dir, "trace")),
-        false,
-        "Conflict must not upload other assets",
-      );
-    } else {
-      assert.deepEqual(readdirSync(path.join(dir, "remote")).toSorted(), assets.toSorted());
-
-      for (const asset of assets) {
-        assert.deepEqual(
-          readFileSync(path.join(dir, "remote", asset)),
-          readFileSync(path.join(dir, "release-files", asset)),
-        );
-      }
-
-      const again = runWorkflow(script, dir, { ZIP_SHA256: digest });
-      assert.equal(again.status, 0, again.stderr);
-    }
   });
 }

@@ -1,3 +1,4 @@
+import { assertRegisteredPlugin } from "./registered-plugin-fixture.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -19,6 +20,10 @@ import {
   evaluateReleaseCompletion,
   RELEASE_COMPLETION_ASSETS,
 } from "../lib/release-completion.mjs";
+import { assertOptionalSubjects } from "./optional-subject-fixtures.mjs";
+import { assertPublishedPackageVersions } from "./published-package-version-fixtures.mjs";
+
+assertPublishedPackageVersions();
 
 const root = process.cwd();
 const schemaPath = path.join(
@@ -257,6 +262,7 @@ try {
     "steps.assets.outputs.published_openai_sha": tools.sha256,
     "steps.assets.outputs.published_skills_only_sha": skills.sha256,
     "steps.assets.outputs.published_portable_sha": portable.sha256,
+    "steps.assets.outputs.optional_plugin_receipts": "[]",
     "steps.attestation.outputs.status": "verified",
     "steps.verifier.outputs.verifier_sha": "b".repeat(40),
     "steps.verifier.outputs.verifier_ref":
@@ -447,17 +453,8 @@ try {
   invalid((d) => {
     d.openaiSkillsOnlyProfile.listingUrl = openaiProfile.listingUrl;
   }, "portal targets must remain distinct");
-  const downgraded = structuredClone(doc);
-  downgraded.schemaVersion = 1;
-  delete downgraded.subjects.openaiSkillsOnly;
-  delete downgraded.openaiSkillsOnlyProfile;
-  downgraded.subjects.openai.name = "openai.zip";
-  assert.notEqual(
-    errors(downgraded).length,
-    0,
-    "a dual-profile release cannot use the legacy subject schema",
-  );
-  console.log("Dual-profile release subject and legacy asset fixtures passed.");
+  await assertRegisteredPlugin({ directory, doc, errors });
+  assertOptionalSubjects({ directory, doc, errors, root });
 } finally {
   fs.rmSync(directory, { recursive: true, force: true });
 }

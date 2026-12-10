@@ -112,6 +112,9 @@ jobs:
                 "${asset_names_file}" >/dev/null; then
               asset_patterns+=(--pattern release-subject.json)
             fi
+            for optional_zip in release-subjects/*-plugin.zip; do
+              if [ -f "$optional_zip" ]; then asset_patterns+=(--pattern "${optional_zip##*/}"); fi
+            done
             if ! gh release download "${RELEASE_TAG}" \
                 --repo "$GITHUB_REPOSITORY" \
                 "${asset_patterns[@]}" \
@@ -155,6 +158,9 @@ jobs:
             else
               archives+=(published-assets/openai.zip)
             fi
+            for optional_zip in release-subjects/*-plugin.zip; do
+              if [ -f "$optional_zip" ]; then archives+=("published-assets/${optional_zip##*/}"); fi
+            done
             for archive in "${archives[@]}"; do
               gh attestation verify "$archive" \
                 --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/publish-release.yml" \
@@ -186,6 +192,7 @@ jobs:
           PUBLISHED_OPENAI_SHA: ${{ steps.assets.outputs.published_openai_sha }}
           PUBLISHED_SKILLS_ONLY_SHA: ${{ steps.assets.outputs.published_skills_only_sha }}
           PUBLISHED_PORTABLE_SHA: ${{ steps.assets.outputs.published_portable_sha }}
+          OPTIONAL_PLUGIN_RECEIPTS: ${{ steps.assets.outputs.optional_plugin_receipts }}
           ATTESTATION_STATUS: ${{ steps.attestation.outputs.status }}
           VERIFIER_SHA: ${{ steps.verifier.outputs.verifier_sha }}
           VERIFIER_REF: ${{ steps.verifier.outputs.verifier_ref }}

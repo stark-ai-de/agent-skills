@@ -11,16 +11,16 @@ import { POST_RELEASE_RECEIPT_SCHEMA_PATH } from "./post-release-contract.mjs";
 import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const schemaRelativePath = POST_RELEASE_RECEIPT_SCHEMA_PATH;
 
 function parseArgs(argv) {
   const fileIndex = argv.indexOf("--file");
+
   const schemaIndex = argv.indexOf("--schema");
   return {
     file: fileIndex === -1 ? null : path.resolve(argv[fileIndex + 1]),
     schema:
       schemaIndex === -1
-        ? path.join(repositoryRoot, schemaRelativePath)
+        ? path.join(repositoryRoot, POST_RELEASE_RECEIPT_SCHEMA_PATH)
         : path.resolve(argv[schemaIndex + 1]),
   };
 }
@@ -183,7 +183,7 @@ function validateReceiptInvariants(receipt) {
   const isPassingArchive = receipt?.status === "pass" && isArchiveReceipt;
   if (!isPassingArchive) return findings;
 
-  const expectedNames = releaseAssetNamesForTag(receipt.release?.tag).filter((name) =>
+  const expectedNames = releaseAssetNamesForTag(receipt.release?.tag, receipt).filter((name) =>
     name.endsWith(".zip"),
   );
   const artifacts = Array.isArray(receipt.artifacts) ? receipt.artifacts : [];

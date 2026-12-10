@@ -2,7 +2,7 @@
 
 ID: ADR-0077
 Title: Protect multi-profile release subjects and publication
-Status: Accepted
+Status: Superseded
 Date: 2026-10-28
 Owner: stark-ai-de
 Scope: repository
@@ -13,7 +13,7 @@ Adoptable: false
 Variant: Long
 Canonical variant: Long
 Supersedes: ADR-0050
-Superseded by: None
+Superseded by: ADR-0086
 Guide verified: 2026-10-28
 Gist: Protected publication binds all profile archives and their independent handoffs to one reviewed release revision.
 

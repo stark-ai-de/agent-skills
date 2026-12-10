@@ -4,7 +4,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
-  compareSemver,
   hasBundledSkillImpact,
   validateOpenAiProfileVersions,
 } from "../lib/release-profile-impact.mjs";
@@ -20,6 +19,8 @@ import {
   FIRST_AUTOMATED_RELEASE_VERSION,
   GENERATED_RELEASE_FILES,
 } from "../lib/release-please.mjs";
+
+import { compareReleaseVersions as compareSemver } from "../lib/release-version-policy.mjs";
 
 const root = process.cwd();
 const semverPattern = /^\d+\.\d+\.\d+$/;

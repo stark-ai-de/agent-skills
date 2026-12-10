@@ -1,6 +1,7 @@
 // Consumer paths belong here; reusable rules and thresholds belong upstream.
 export const sourceRoots = [
   ".github",
+  "api",
   "docs/listing/openai/review-video",
   "scripts",
   "packages",

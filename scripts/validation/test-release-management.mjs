@@ -1,3 +1,4 @@
+import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
 import { updateRemoteProfile, releaseFailureCaseRunner } from "./lib/release-fixture-files.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -43,6 +44,7 @@ import {
 } from "../lib/release-please.mjs";
 import { runCli as verifyReleaseRecoverySubjects } from "../release/verify-release-recovery-subjects.mjs";
 import { recoverySubjectSetForVersion } from "../release/verify-prepublication-release-recovery.mjs";
+import { assertSelectionDependencyInstall } from "./release-workflow-fixtures.mjs";
 import { runSelectedProfileImpactChecks } from "./release-profile-impact-fixtures.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -54,9 +56,7 @@ const triggerClassifier = path.join(
   "scripts/release/classify-release-please-trigger.mjs",
 );
 
-function read(relative) {
-  return fs.readFileSync(path.join(repositoryRoot, relative), "utf8");
-}
+const read = (relative) => fs.readFileSync(path.join(repositoryRoot, relative), "utf8");
 
 function occurrences(text, pattern) {
   return [...text.matchAll(pattern)].length;
@@ -1524,14 +1524,46 @@ assert.match(
   /subject schema does not match release tag profile/,
   "a current three-profile candidate cannot be substituted for a historical schema-1 recovery subject",
 );
-assert.deepEqual(
-  releaseRecoverySubjectErrors(multiProfileSubjects, {
-    ...structuredClone(multiProfileSubjects),
-    sourceRevision: { ...multiProfileSubjects.sourceRevision, commit: recoveryCandidateSha },
-  }),
-  [],
-  "v0.32+ recovery requires matching complete three-ZIP subject membership",
-);
+const optionalProfileSubjects = {
+  ...structuredClone(multiProfileSubjects),
+  schemaVersion: 3,
+  optionalPlugins: {
+    focus: {
+      pluginId: "stark-ai-focus",
+      version: "0.1.5",
+      endpoint: "https://focus-mcp.stark-ai.de/mcp",
+      contentSha256: "4".repeat(64),
+    },
+  },
+  subjects: {
+    ...multiProfileSubjects.subjects,
+    focus: { name: "focus-plugin.zip", sha256: "4".repeat(64), bytes: 22 },
+  },
+};
+
+for (const origin of [multiProfileSubjects, optionalProfileSubjects]) {
+  const replacement = {
+    ...structuredClone(origin),
+    sourceRevision: { ...origin.sourceRevision, commit: recoveryCandidateSha },
+  };
+
+  assert.deepEqual(
+    releaseRecoverySubjectErrors(origin, replacement),
+    [],
+    "modern recovery retains the complete selected subject set",
+  );
+
+  for (const profile of ["openaiProfile", "openaiSkillsOnlyProfile"]) {
+    const changed = structuredClone(replacement);
+    changed[profile].version = "9.9.9";
+
+    assert.match(
+      releaseRecoverySubjectErrors(origin, changed).join(";"),
+      /not payload-equivalent/u,
+      `schema ${origin.schemaVersion} must retain the required ${profile} identity`,
+    );
+  }
+}
 assert.match(
   releaseRecoverySubjectErrors(multiProfileSubjects, {
     ...structuredClone(multiProfileSubjects),
@@ -1769,6 +1801,7 @@ assert.equal(
 
 const releasePleaseWorkflow = read(".github/workflows/release-please.yml");
 const validateWorkflow = read(".github/workflows/validate.yml");
+assertSelectionDependencyInstall(validateWorkflow);
 const publishWorkflow = read(".github/workflows/publish-release.yml");
 const evidenceWorkflow = read(".github/workflows/post-release-evidence.yml");
 const candidateVerifier = read("scripts/release/verify-main-release-candidate.mjs");
@@ -1787,7 +1820,10 @@ assert.match(
   publishWorkflow,
   /name: openai-tools\.zip[\s\S]*recovery_subject_set == 'multi-profile'/,
 );
-assert.match(recoverySubjectVerifier, /releaseAssetNamesForTag\(`v\$\{releaseVersion\}`\)/);
+assert.match(
+  recoverySubjectVerifier,
+  /releaseAssetNamesForTag\(`v\$\{releaseVersion\}`, origin\.document\)/,
+);
 assert.match(
   formatIgnore,
   /^CHANGELOG\.md$/m,
@@ -1837,18 +1873,12 @@ assert.ok(
 );
 
 assert.equal(occurrences(validateWorkflow, /^\s+archive: false$/gm), 4);
-for (const asset of [
-  "openai-skills-only.zip",
-  "openai-tools.zip",
-  "portable.zip",
-  "release-subject.json",
-]) {
+for (const asset of releaseAssetNamesForTag("v0.39.0")) {
   assert.match(validateWorkflow, new RegExp(`name: ${asset.replace(".", "\\.")}`));
 }
-assert.equal(occurrences(publishWorkflow, /actions\/download-artifact@v8/g), 15);
-assert.equal(occurrences(publishWorkflow, /^\s+skip-decompress: true$/gm), 15);
-assert.match(publishWorkflow, /^\s+environment: release$/m);
-assert.match(publishWorkflow, /^\s+RELEASE_ENVIRONMENT: release$/m);
+assert.match(validateWorkflow, /name: optional-plugin-zips/);
+assert.match(publishWorkflow, /uses: \.\/\.github\/actions\/download-selected-plugins/u);
+assert.match(publishWorkflow, /environment: release[\s\S]*RELEASE_ENVIRONMENT: release/);
 assert.doesNotMatch(publishWorkflow, /mark_latest|mark-latest/);
 assert.match(
   publishWorkflow,

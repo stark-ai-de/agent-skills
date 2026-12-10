@@ -2,8 +2,10 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 
 export const RELEASE_SUBJECT_FILE = "release-subject.json";
+
 export const RELEASE_SUBJECT_SCHEMA_PATH =
   "skill-evals/stark-ai-developer/evidence/release-subject.schema.json";
+
 export const HISTORICAL_RELEASES = Object.freeze({
   "v0.19.1": "35101f206b2416b2ac5a5fb7205fdd65c3f843b1",
 });
@@ -71,9 +73,13 @@ export function createReleaseSubject({
 }
 
 export function normalizeReleaseSubject(report, { releaseTag } = {}) {
+  const schemaVersion = report?.schemaVersion;
+  if (schemaVersion === 3) {
+    return report;
+  }
   if (
-    report?.schemaVersion === 2 &&
-    (!report?.openaiSkillsOnlyProfile || !report?.subjects?.openaiSkillsOnly)
+    schemaVersion === 2 &&
+    (!report.openaiSkillsOnlyProfile || !report.subjects?.openaiSkillsOnly)
   ) {
     throw new Error("multi-profile release subject is incomplete");
   }
@@ -130,7 +136,7 @@ export const releaseSubjectIdentity = (document) => {
     archiveProfile: document.archiveProfile,
   };
 
-  if (document.schemaVersion === 2) {
+  if (document.schemaVersion >= 2) {
     identity.openaiProfile = document.openaiProfile;
     identity.openaiSkillsOnlyProfile = document.openaiSkillsOnlyProfile;
   }

@@ -4,26 +4,18 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { validateFocusReleaseInputs } from "../plugin/prepare-focus-release.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const workflow = (name) => readFileSync(path.join(root, ".github/workflows", name), "utf-8");
 
-test("component workflows are manual, protected, immutable-ref releases", () => {
-  const focus = workflow("release-focus-plugin.yml");
+test("the Bionic Reading component workflow uses its own package target", () => {
   const bionic = workflow("release-bionic-reading.yml");
 
-  for (const text of [focus, bionic]) {
-    assert.match(text, /workflow_dispatch:/u);
-    assert.doesNotMatch(text, /plugins\.openai\.com|marketplace/iu);
-    assert.match(text, /persist-credentials: false/u);
-    assert.match(text, /sha256sum/u);
-  }
-
-  assert.doesNotMatch(focus, /\bnpm publish\b/iu);
-  assert.match(focus, /environment: focus-plugin-release/u);
+  assert.match(bionic, /workflow_dispatch:/u);
+  assert.doesNotMatch(bionic, /plugins\.openai\.com|marketplace/iu);
+  assert.match(bionic, /persist-credentials: false/u);
+  assert.match(bionic, /sha256sum/u);
   assert.match(bionic, /environment: bionic-reading-release/u);
-  assert.match(focus, /refs\/tags\/\$\{\{ inputs\.tag \}\}/u);
   assert.ok(bionic.includes("npm pack --pack-destination"));
   assert.ok(bionic.includes("jq -er '.[0].filename'"));
 });
@@ -46,31 +38,6 @@ test("MCP deployment is isolated to linked Vercel project and explicit rollback"
   }
 
   assert.doesNotMatch(text, /\bnpm publish\b|vercel link/u);
-});
-
-test("Focus preparation rejects traversal and malformed immutable identity", () => {
-  assert.throws(
-    () =>
-      validateFocusReleaseInputs({
-        root,
-        tag: "main",
-        evidence: "e.json",
-        expectedDigest: "x",
-        output: "out.zip",
-      }),
-    /approved Focus tag/u,
-  );
-  assert.throws(
-    () =>
-      validateFocusReleaseInputs({
-        root,
-        tag: "stark-ai-focus-v1.2.3",
-        evidence: "../e.json",
-        expectedDigest: "a".repeat(64),
-        output: "out.zip",
-      }),
-    /stay inside repository/u,
-  );
 });
 
 const script = path.join(root, "packages/focus-mcp/scripts/rollback.sh");

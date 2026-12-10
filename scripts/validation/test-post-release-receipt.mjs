@@ -9,6 +9,11 @@ import { copyFixtureFiles } from "./lib/release-fixture-files.mjs";
 import { createReleaseSubject, sha256File } from "../lib/release-subject.mjs";
 import { pluginArtifactPaths } from "../lib/release-descriptor.mjs";
 import { POST_RELEASE_CONTRACT_FILES } from "../release/post-release-contract.mjs";
+import {
+  assertOptionalReceiptEnvironment,
+  assertPreReleaseReceiptMembership,
+  workflowStepBlock,
+} from "./release-workflow-fixtures.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const validator = path.join(repositoryRoot, "scripts/release/validate-post-release-receipt.mjs");
@@ -16,18 +21,10 @@ const renderer = path.join(repositoryRoot, "scripts/release/render-post-release-
 const artifactPaths = pluginArtifactPaths(repositoryRoot);
 const schema = path.join(repositoryRoot, artifactPaths.postReleaseReceiptSchema);
 const manualTemplatePath = path.join(repositoryRoot, artifactPaths.manualClientLifecycleTemplate);
+const readSource = (relative) => fs.readFileSync(path.join(repositoryRoot, relative), "utf8");
 
 const lifecycleOperation = (status, reason) => ({ status, reason });
 const manualReceiptFixture = () => JSON.parse(fs.readFileSync(manualTemplatePath, "utf8"));
-
-function workflowStepBlock(workflow, stepName) {
-  const nameIndex = workflow.indexOf(stepName);
-  assert.notEqual(nameIndex, -1, `workflow step is missing: ${stepName}`);
-  const start = workflow.lastIndexOf("\n      - name:", nameIndex);
-  assert.notEqual(start, -1, `workflow step boundary is missing: ${stepName}`);
-  const next = workflow.indexOf("\n      - name:", nameIndex + stepName.length);
-  return workflow.slice(start, next === -1 ? workflow.length : next);
-}
 
 const archiveReceipt = () => {
   const openaiSha = "a".repeat(64);
@@ -233,9 +230,7 @@ const expectedArchiveLifecycle = {
   update: lifecycleOperation("not_applicable", "not_a_client_lifecycle_receipt"),
   remove: lifecycleOperation("not_applicable", "not_a_client_lifecycle_receipt"),
 };
-const preReleaseRendered = renderFixture("pre_release_archive", {
-  ...renderArchiveEnvironment,
-});
+const preReleaseRendered = renderFixture("pre_release_archive", renderArchiveEnvironment);
 assert.equal(preReleaseRendered.status, "pass");
 assert.deepEqual(preReleaseRendered.lifecycle.operations, expectedArchiveLifecycle);
 const postReleaseRendered = renderFixture("post_release_archive", {
@@ -848,26 +843,11 @@ for (const forbiddenText of [
   assert.match(result.stderr, /Post-release receipt validation errors/);
 }
 
-const publishWorkflow = fs.readFileSync(
-  path.join(repositoryRoot, ".github/workflows/publish-release.yml"),
-  "utf8",
-);
-const postReleaseWorkflow = fs.readFileSync(
-  path.join(repositoryRoot, ".github/workflows/post-release-evidence.yml"),
-  "utf8",
-);
-const postReleaseAction = fs.readFileSync(
-  path.join(repositoryRoot, ".github/actions/post-release-subjects/action.yml"),
-  "utf8",
-);
-const attestWorkflow = fs.readFileSync(
-  path.join(repositoryRoot, ".github/workflows/attest-release.yml"),
-  "utf8",
-);
-const rendererImplementationSource = fs.readFileSync(
-  path.join(repositoryRoot, "scripts/lib/post-release-receipt-renderer.mjs"),
-  "utf8",
-);
+const publishWorkflow = readSource(".github/workflows/publish-release.yml");
+const postReleaseWorkflow = readSource(".github/workflows/post-release-evidence.yml");
+const postReleaseAction = readSource(".github/actions/post-release-subjects/action.yml");
+const attestWorkflow = readSource(".github/workflows/attest-release.yml");
+const rendererImplementationSource = readSource("scripts/lib/post-release-receipt-renderer.mjs");
 assert.ok(
   publishWorkflow.indexOf("Recheck GitHub Release reconciliation") <
     publishWorkflow.indexOf("Attest release subjects"),
@@ -1057,5 +1037,18 @@ assert.ok(
 );
 assert.match(rendererImplementationSource, /not_a_client_lifecycle_receipt/);
 assert.doesNotMatch(rendererImplementationSource, /manual_web_desktop_evidence_required/);
+
+assertOptionalReceiptEnvironment({
+  workflow: postReleaseWorkflow,
+  environment: renderArchiveEnvironment,
+  renderFixture,
+});
+
+assertPreReleaseReceiptMembership({
+  root: repositoryRoot,
+  workflow: publishWorkflow,
+  environment: renderArchiveEnvironment,
+  validateFixture,
+});
 
 console.log("Post-release receipt and release sequencing fixtures passed.");

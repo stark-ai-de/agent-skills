@@ -264,9 +264,10 @@ Merging the generated release PR changes `.release-please-manifest.json` on
 read-only readiness option.
 
 The readiness job has read-only permissions. It binds the workflow and hosted
-`Validate` to the exact generated-release SHA, downloads `openai-skills-only.zip`,
-`openai-tools.zip`, `portable.zip`, and `release-subject.json` as four direct artifacts with no
-extraction or repacking, validates them, and computes the remote plan. The SHA
+`Validate` to the exact generated-release SHA. It downloads the required
+`openai-skills-only.zip`, `openai-tools.zip`, `portable.zip` and `release-subject.json`
+artifacts, plus the optional ZIPs named in the release subject. It verifies those
+bytes and computes the remote plan without extraction or repacking. The SHA
 must remain equal to or an ancestor of the currently observed protected `main`;
 later feature commits belong to the next release cycle and do not invalidate a
 waiting approval. Diverged, removed, or unprotected candidates fail closed. The
@@ -276,18 +277,25 @@ first API mutation it verifies that the environment exists, has a required
 reviewer, uses exactly one custom deployment-branch policy named `main`,
 confirms that `main` is protected, and disables administrator bypass.
 
+Each plugin's version is compared with its published predecessor before release.
+A changed package needs a higher version. An identical package can be reused
+at the same version. A lower version is rejected. Developer, Developer Tools
+and Portable use the last published catalog release. Focus and Ads use their
+own published package baselines. Independently published packages check the
+history of their GitHub or npm destination.
+
 ### Post-release evidence and lifecycle lanes
 
 `dry_run: true` never creates an artifact, attestation, tag, release, or asset.
 A real publish may resume a matching tag or draft, uploads only missing exact
 subjects, never replaces a named asset, and publishes the completed draft last
 with `make_latest=true`. A published target is satisfied only when
-`/releases/latest` returns the same release ID and tag. All three ZIPs are
+`/releases/latest` returns the same release ID and tag. All selected ZIPs are
 attested. The reconciler creates annotated tag objects and refs through the
 authenticated GitHub Git API; checkout credentials are never persisted.
 `v0.20.1` is the explicit legacy two-asset boundary; `v0.21.0` through
-`v0.31.0` require the historical three assets. From `v0.32.0` all four direct
-assets are required. For a historical two-ZIP release, an exact mutable release
+`v0.31.0` require the historical three assets. From `v0.32.0` the four direct
+assets form the required set. Release-subject schema 3 adds the selected plugin ZIPs to that set. For a historical two-ZIP release, an exact mutable release
 may accept a missing validated JSON without a valid ZIP attestation only when both exact
 ZIP assets have creation timestamps strictly before publication; after upload,
 the JSON timestamp must be strictly later. Equal, missing, or invalid timestamps
@@ -306,8 +314,8 @@ API, requires protected `main`, and binds `github.workflow_ref` and
 [`prepare-release-subjects.mjs`](../scripts/release/prepare-release-subjects.mjs)
 wrapper runs the tag-local [`verify-release-reproducibility.mjs`](../scripts/release/verify-release-reproducibility.mjs)
 script and translates the legacy evidence format used by historical tags.
-Hosted `Validate` uses the repository-owned script to build and upload the four
-direct artifacts on `main`. `Publish Release` downloads those exact bytes for
+Hosted `Validate` builds and uploads the required artifacts and any selected
+optional ZIPs on `main`. `Publish Release` downloads those exact bytes for
 attestation and publication; it does not require a local packaging workflow.
 The local `pnpm run build:release-subjects` command
 writes to `dist/release-subjects/` using the same script and is only a manual
@@ -328,9 +336,12 @@ historical status.
 
 After the protected `publish` job succeeds, its read-only `release-completion`
 job polls for up to ten minutes at 15-second intervals. It checks the annotated
-tag and exact release commit, the four direct assets and their subject-bound
+tag and exact release commit, the selected assets and their subject-bound
 digests, successful exact-tag Post-release Evidence after the latest release
-mutation, final Release Please labels, and both duplicate-free OpenAI handoffs.
+mutation, final Release Please labels, and both duplicate-free Developer OpenAI
+handoffs. For each selected OpenAI plugin, Publish creates one handoff
+issue per version with its ZIP link and SHA-256. Upload that ZIP in
+the OpenAI portal. The post-release receipt identifies all selected archives.
 It has no write permissions and does not use the `release` environment. A red
 completion job does not roll back an already-published release: repair or retry
 Post-release Evidence, then rerun only failed jobs with

@@ -1,0 +1,44 @@
+name: Download selected plugin ZIPs
+description: Restore optional ZIPs from the verified Validate run
+inputs:
+  directory:
+    description: Directory containing the release subject and receiving the ZIPs
+    required: true
+  run-id:
+    description: Successful Validate run
+    required: true
+  github-token:
+    description: Token with Actions read access
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: membership
+      shell: bash
+      env:
+        SUBJECT_DIRECTORY: ${{ inputs.directory }}
+      run: echo "selected=$(jq -er 'if has("optionalPlugins") then "yes" else "no" end' "$SUBJECT_DIRECTORY/release-subject.json")" >> "$GITHUB_OUTPUT"
+    - if: steps.membership.outputs.selected == 'yes'
+      uses: actions/download-artifact@v8
+      with:
+        name: optional-plugin-zips
+        repository: ${{ github.repository }}
+        run-id: ${{ inputs.run-id }}
+        github-token: ${{ inputs.github-token }}
+        path: ${{ runner.temp }}/selected-plugin-zips
+    - if: steps.membership.outputs.selected == 'yes'
+      shell: bash
+      env:
+        SUBJECT_DIRECTORY: ${{ inputs.directory }}
+      run: |
+        set -euo pipefail
+        jq -re '
+          . as $subject | .optionalPlugins | keys[] as $key |
+          $subject.subjects[$key].name |
+          if test("^[a-z][a-z0-9]*(-[a-z0-9]+)*-plugin\\.zip$") then . else error("Invalid optional archive name") end
+        ' "$SUBJECT_DIRECTORY/release-subject.json" |
+          while IFS= read -r name; do
+            cp -- "$RUNNER_TEMP/selected-plugin-zips/$name" "$SUBJECT_DIRECTORY/$name"
+            rm -- "$RUNNER_TEMP/selected-plugin-zips/$name"
+          done
+        test -z "$(ls -A "$RUNNER_TEMP/selected-plugin-zips")"

@@ -196,6 +196,7 @@ export const assertConsumerContract = (subject) => {
   assert.deepEqual(subject.legacy.rules, {});
   assert.deepEqual(subject.quality.roots, [
     ".github",
+    "api",
     "docs/listing/openai/review-video",
     "scripts",
     "packages",

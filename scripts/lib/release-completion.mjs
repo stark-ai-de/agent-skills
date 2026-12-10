@@ -1,3 +1,4 @@
+import { validateReleaseAssetHashes } from "./release-completion-assets.mjs";
 import {
   evidenceRunCoversRelease,
   postReleaseEvidenceTitle,
@@ -18,7 +19,6 @@ export const RELEASE_COMPLETION_ASSETS = Object.freeze([
 export const RELEASE_COMPLETION_MAX_WAIT_MS = 10 * 60 * 1000;
 export const RELEASE_COMPLETION_POLL_INTERVAL_MS = 15 * 1000;
 
-const SHA256_PATTERN = /^[a-f0-9]{64}$/;
 const COMMIT_PATTERN = /^[a-f0-9]{40}$/;
 const ISSUE_MARKER_PATTERN =
   /^<!-- openai-plugin-release:([A-Za-z0-9_.-]+)@([0-9]+\.[0-9]+\.[0-9]+) -->$/;
@@ -50,12 +50,6 @@ function normalizedEvidenceRun(run) {
     createdAt: run.createdAt ?? run.created_at ?? null,
     url: run.html_url ?? run.url ?? null,
   };
-}
-
-function releaseAssetMap(release) {
-  return new Map(
-    (Array.isArray(release?.assets) ? release.assets : []).map((asset) => [asset?.name, asset]),
-  );
 }
 
 function validateExpected(expected) {
@@ -98,7 +92,7 @@ function validateReleaseIdentity(observation, expected) {
     .map((asset) => asset?.name)
     .filter(Boolean)
     .sort();
-  const required = releaseAssetNamesForTag(expected.tag).sort();
+  const required = releaseAssetNamesForTag(expected.tag, observation?.subject).sort();
   if (JSON.stringify(assetNames) !== JSON.stringify(required)) {
     return failure(
       "release_asset_set_mismatch",
@@ -121,7 +115,7 @@ function validateReleaseIdentity(observation, expected) {
   }
   if (
     isMultiProfileReleaseTag(expected.tag) &&
-    (subject.schemaVersion !== 2 ||
+    (![2, 3].includes(subject.schemaVersion) ||
       subject.openaiProfile?.profile !== "new-remote" ||
       subject.openaiProfile?.pluginId !== "stark-ai-developer-tools" ||
       subject.openaiProfile?.transport !== "http" ||
@@ -140,44 +134,10 @@ function validateReleaseIdentity(observation, expected) {
     );
   }
 
-  const assets = releaseAssetMap(release);
-  const hashes = {};
-  const subjectNames = isMultiProfileReleaseTag(expected.tag)
-    ? [
-        ["openaiSkillsOnly", "openai-skills-only.zip"],
-        ["openai", "openai-tools.zip"],
-        ["portable", "portable.zip"],
-      ]
-    : [
-        ["openai", "openai.zip"],
-        ["portable", "portable.zip"],
-      ];
-  for (const [subjectKey, assetName] of subjectNames) {
-    const asset = assets.get(assetName);
-    const expectedSubject = subject.subjects?.[subjectKey];
-    if (
-      expectedSubject?.name !== assetName ||
-      !SHA256_PATTERN.test(expectedSubject?.sha256 ?? "") ||
-      !Number.isInteger(expectedSubject?.bytes) ||
-      expectedSubject.bytes < 1
-    ) {
-      return failure(
-        "release_subject_asset_invalid",
-        `release-subject.json has no valid ${assetName} identity`,
-      );
-    }
-    if (asset?.size !== expectedSubject.bytes) {
-      return failure("release_asset_size_mismatch", `${assetName} size does not match the subject`);
-    }
-    const digest =
-      /^sha256:([a-f0-9]{64})$/.exec(asset?.digest ?? "")?.[1] ?? asset?.observed_sha256;
-    if (digest !== expectedSubject.sha256) {
-      return failure(
-        "release_asset_digest_mismatch",
-        `${assetName} SHA-256 does not match release-subject.json`,
-      );
-    }
-    hashes[assetName] = expectedSubject.sha256;
+  const hashes = validateReleaseAssetHashes(release, subject, required);
+
+  if ("status" in hashes) {
+    return hashes;
   }
 
   const stateChangedAt = releaseStateChangedAt(release, required);
