@@ -25,72 +25,47 @@ const tooMany = () =>
 export const createAuth = function createAuth({ config, store, verifyAdsKey }) {
   const { origin, resource, secure, clients } = validateOAuthConfig(config);
 
-  const { blocked, cookie, managementPage, pageOptions, redirect, sessionFrom } =
-    createBrowserSupport({
-      clients,
-      origin,
-      randomToken,
-      secure,
-      store,
-      tokenPattern: TOKEN_PATTERN,
-    });
+  const browser = createBrowserSupport({ clients, origin, randomToken, secure, store, tokenPattern: TOKEN_PATTERN });
+  const { blocked, cookie, managementPage, pageOptions, redirect, sessionFrom } = browser;
 
   const allow = async (request, category, limit, extra = "") =>
     await store.allowRate(`${category}:${address(request)}:${extra}`, limit, 60_000);
 
   const validationContext = { clients, origin, resource, store, tokenPattern: TOKEN_PATTERN };
 
-  const parseInput = (url) => authorizationInput(url, validationContext);
-
-  const validateFlow = (request, parameters, session) =>
+  const checked = (request, parameters, session) =>
     checkedFlow(request, parameters, session, validationContext);
 
+  const common = { allow, randomToken, store, tooMany, blocked, sessionFrom, checkedFlow: checked };
+
   const authorizationContext = {
-    allow,
-    authorizationInput: parseInput,
-    blocked,
-    checkedFlow: validateFlow,
+    ...common,
+    authorizationInput: (url) => authorizationInput(url, validationContext),
     cookie,
     keyPattern: KEY_PATTERN,
     pageOptions,
-    randomToken,
     redirect,
-    sessionFrom,
-    store,
-    tooMany,
     verifyAdsKey,
   };
 
-  const authorization = (request, url) => handleAuthorization(request, url, authorizationContext);
-
   const tokenContext = { allow, clients, resource, store, tooMany, tokenPattern: TOKEN_PATTERN };
-  const token = (request) => handleToken(request, tokenContext);
-  const revoke = (request) => handleRevoke(request, tokenContext);
 
   const connectionsContext = {
-    allow,
-    blocked,
-    checkedFlow: validateFlow,
+    ...common,
     keyPattern: KEY_PATTERN,
     managementPage,
-    randomToken,
-    sessionFrom,
-    store,
     tokenPattern: TOKEN_PATTERN,
-    tooMany,
   };
 
-  const connections = (request) => handleConnections(request, connectionsContext);
-
   return createAuthApi({
-    authorization,
+    authorization: (request, url) => handleAuthorization(request, url, authorizationContext),
     blocked,
-    connections,
+    connections: (request) => handleConnections(request, connectionsContext),
     origin,
     resource,
-    revoke,
+    revoke: (request) => handleRevoke(request, tokenContext),
     sessionFrom,
     store,
-    token,
+    token: (request) => handleToken(request, tokenContext),
   });
 };
