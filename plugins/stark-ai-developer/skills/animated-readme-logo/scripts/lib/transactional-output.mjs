@@ -1,4 +1,4 @@
-import { finalizeOutputs } from "./transactional-output-recovery.mjs";
+import { backupDestinations, captureStagedOutputs, finalizeOutputs, installOutputs } from "./transactional-output-recovery.mjs";
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -179,67 +179,10 @@ export const replaceOutputsAtomically = function replaceOutputsAtomically(
   };
 
   try {
-    for (const item of state) {
-      item.stagedDirectoryChain = directoryChainSnapshot(operations, nodePath.dirname(item.staged));
-      item.destinationDirectoryChain = directoryChainSnapshot(
-        operations,
-        nodePath.dirname(item.destination),
-      );
-    }
-
-    assertDirectoryBindings(operations, state);
-
-    // Capture every validated source before mutating any destination. Callers may pass
-    // the snapshot taken immediately after validation; this closes the validation-to-
-    // commit gap as well as protecting the remainder of the transaction.
-    for (const item of state) {
-      const current = regularFileSnapshot(operations, item.stagedPath);
-
-      if (item.stagedSnapshot && !sameSnapshot(current, item.stagedSnapshot)) {
-        throw new Error("staged output changed after validation");
-      }
-
-      item.stagedSnapshot = current;
-    }
-
-    for (const item of state) {
-      if (!replace || !operations.existsSync(item.destinationPath)) {
-        continue;
-      }
-
-      assertDirectoryBindings(operations, state);
-      const destinationSnapshot = regularFileSnapshot(operations, item.destinationPath);
-      operations.renameSync(item.destinationPath, item.backupPath);
-      item.backedUp = true;
-      assertDirectoryBindings(operations, state);
-      item.backupSnapshot = regularFileSnapshot(operations, item.backupPath);
-
-      if (!sameSnapshot(destinationSnapshot, item.backupSnapshot)) {
-        throw new Error("destination content changed while it was being moved to recovery");
-      }
-    }
-
-    for (const item of state) {
-      installStagedOutput(item);
-
-      const installedSnapshot = regularFileSnapshot(operations, item.destinationPath);
-
-      if (!sameSnapshot(installedSnapshot, item.stagedSnapshot)) {
-        throw new Error("installed output does not match its validated content");
-      }
-    }
-
-    // Recheck the full installed set after the last link. A writer through an earlier
-    // public hard link must not turn unvalidated bytes into a successful transaction.
-    for (const item of state) {
-      verifyOutputPair(
-        item,
-        [item.destinationPath, item.stagedPath],
-        "output content changed while the output set was being installed",
-      );
-    }
-
-    assertDirectoryBindings(operations, state);
+    const transaction = { operations, state, assertDirectoryBindings, regularFileSnapshot, sameSnapshot };
+    captureStagedOutputs({ ...transaction, directoryChainSnapshot, dirname: nodePath.dirname });
+    backupDestinations({ ...transaction, replace });
+    installOutputs({ ...transaction, installStagedOutput, verifyOutputPair });
   } catch {
     if (replace && state.some((item) => item.backedUp || item.installed)) {
       // A path-based check followed by unlink or rename would introduce another TOCTOU
