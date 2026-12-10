@@ -34,12 +34,16 @@ flowchart TB
    existing owner already registers this root. A linked worktree needs an explicit
    inheritance decision; the helper refuses to guess.
 2. For a new configuration, run `python3 scripts/standalone.py --repo ROOT`
-   to preview, then add `--apply` within setup authority. The helper uses native
+   to preview the staged initialization and final destination, then add `--apply`
+   within setup authority. The helper uses native
    initialization in a private temporary directory and installs the completed
    `.grepai` directory with GNU `mv --no-clobber`. It puts the ignore marker inside
    `.grepai` and preserves existing project files. A setup collision asks the
    operator to review the resulting owner before retrying. GOB stores the index
    under the private `.grepai` once an authorized watcher starts.
+   Ignore-rule review skips only exact directory names excluded by native rule
+   discovery, using pinned defaults for preview and the generated configuration
+   before publication. Directories ignored only by `.gitignore` still need review.
 3. Adopt local Ollama on loopback with `OLLAMA_NO_CLOUD=1`. Pull `bge-m3` only with
    model installation authority. Require `/api/tags` to report manifest digest
    `7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab` for that model;
@@ -84,4 +88,5 @@ args = ["mcp-serve", "/absolute/project"]
 - Preserve the old configuration/index until a migration is verified; stop the owned watcher before rollback and never delete another workspace's collection.
 
 - Sources: [upstream initialization](https://github.com/yoanbernabeu/grepai/blob/dd38459f31a8b25e49b886511a15667caf43478b/cli/init.go), [MCP guidance](https://github.com/yoanbernabeu/grepai/blob/main/docs/src/content/docs/mcp.md).
+- Native ignore scope: [pinned defaults](https://github.com/yoanbernabeu/grepai/blob/dd38459f31a8b25e49b886511a15667caf43478b/config/config.go), [rule discovery](https://github.com/yoanbernabeu/grepai/blob/dd38459f31a8b25e49b886511a15667caf43478b/indexer/gitignore.go).
 - Installed 1.1.0 help confirms `--model`, `--backend gob` and the root argument to `mcp-serve`; newer main-branch documentation is not version qualification.

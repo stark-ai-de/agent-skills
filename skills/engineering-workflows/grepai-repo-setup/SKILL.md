@@ -61,7 +61,9 @@ metadata:
    the later steps that qualify them.
 3. Verify the model digest and actual 1024-dimensional output before authorized
    indexing. Preview and apply report nested `.grepaiignore` negations or unreadable
-   rules for owner review. Recheck exclusions, nested roots and symlinks before
+   rules for owner review, excluding directories that native rule discovery prunes.
+   Apply rechecks the generated configuration's exclusions before publication.
+   Recheck exclusions, nested roots and symlinks before
    starting the adopted root's watcher. Newly created symlinks and rule changes
    can affect what the watcher indexes.
 4. Add the documented root-bound native MCP entry through the client owner and

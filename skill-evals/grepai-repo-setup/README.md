@@ -24,6 +24,7 @@
 ## Standalone candidate
 
 - Run `python3 -B -m unittest discover -s skill-evals/grepai-repo-setup -p "test_*.py"` for preparation/ownership checks.
+- Regression cases cover native-pruned dependency directories, actual post-init exclusions, active Git-ignored nested rules, and the staged preview plan.
 - Run `python3 -B skill-evals/grepai-repo-setup/qualify_standalone.py` with GrepAI 1.1.0 for native initialization, retrieval, update, deletion and private exclusions in a disposable repository.
 - It uses a loopback embedding stub and an owned temporary watcher, with no production index or model call.
 - With native GrepAI 1.1.0 and 1.2.0, a preexisting nested negation blocked preparation before embedding. A negation added during initialization blocked publication. The normal fixture still returned the expected source and excluded the private marker.

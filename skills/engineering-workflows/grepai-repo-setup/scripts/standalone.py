@@ -15,6 +15,12 @@ import yaml
 MODEL = "bge-m3"
 MODEL_DIGEST = "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab"
 EXCLUSIONS = [".env", ".env.*", "*.pem", "*.key", "id_rsa", "id_ed25519", ".codegraph", ".local", ".codex", ".aws"]
+# Pinned GrepAI 1.1.0 defaults let preview run without invoking the CLI.
+# Apply rechecks the generated configuration before publishing it.
+NATIVE_IGNORED_DIRECTORIES = (
+    ".git", ".grepai", "node_modules", "vendor", "bin", "dist", "__pycache__",
+    ".venv", "venv", ".idea", ".vscode", "target", ".zig-cache", "zig-out", "qdrant_storage",
+)
 
 
 class ConfigurationCollision(ValueError):
@@ -26,9 +32,11 @@ class IgnoreReviewRequired(ValueError):
     """The setup cannot confirm the repository's ignore rules."""
 
 
-def review_ignore_rules(repo, staging=None):
+def review_ignore_rules(repo, ignore_patterns, staging=None):
     is_junction = getattr(os.path, "isjunction", lambda path: False)
     open_flags = getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    # Native rule discovery prunes exact directory basenames, not Git globs.
+    ignored_names = set(ignore_patterns)
 
     def report_walk_error(error):
         directory = Path(error.filename).relative_to(repo)
@@ -42,7 +50,7 @@ def review_ignore_rules(repo, staging=None):
         has_rule = rule.name in files or rule.name in children
         children[:] = [
             name for name in sorted(children)
-            if name != ".git" and root / name != staging and not is_junction(root / name)
+            if name not in ignored_names and root / name != staging and not is_junction(root / name)
         ]
         if not has_rule:
             continue
@@ -85,10 +93,12 @@ def prepare(repo, apply=False, executable="grepai", workspace_file=None):
         return {"status": "existing", "reason": "Existing configuration preserved; use its owner to qualify it."}
     if directory.exists():
         raise ValueError("Existing GrepAI state has no configuration; recover it through its owner")
-    review_ignore_rules(repo)
+    review_ignore_rules(repo, [*NATIVE_IGNORED_DIRECTORIES, *EXCLUSIONS])
     command = [executable, "init", "--provider", "ollama", "--model", MODEL, "--backend", "gob", "--yes"]
     if not apply:
-        return {"status": "planned", "command": command, "cwd": str(repo),
+        return {"status": "planned", "repository": str(repo),
+                "initialization": {"command": command, "cwd": "private temporary directory under repository"},
+                "publication": {"config": str(target), "replaceExisting": False},
                 "modelDigest": MODEL_DIGEST, "dimensions": 1024, "indexing": "not started"}
     with tempfile.TemporaryDirectory(prefix=".grepai-setup-", dir=repo) as temporary:
         stage = Path(temporary)
@@ -108,7 +118,7 @@ def prepare(repo, apply=False, executable="grepai", workspace_file=None):
         staged_config.chmod(0o600)
         (staged_directory / ".gitignore").write_text("*\n")
 
-        review_ignore_rules(repo, staging=stage)
+        review_ignore_rules(repo, config["ignore"], staging=stage)
         move = subprocess.run(
             ["mv", "-T", "--no-clobber", "--", str(staged_directory), str(directory)],
             capture_output=True,

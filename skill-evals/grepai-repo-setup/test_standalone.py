@@ -26,8 +26,64 @@ class StandaloneTests(unittest.TestCase):
         return standalone.prepare(self.repo, workspace_file=self.workspace, **kwargs)
 
     def test_preview_never_initializes_or_contacts_a_model(self):
-        self.assertEqual(self.prepare(executable="missing-binary")["status"], "planned")
+        plan = self.prepare(executable="missing-binary")
+        self.assertEqual(plan["status"], "planned")
+        self.assertEqual(plan["repository"], str(self.repo))
+        self.assertEqual(plan["initialization"]["command"][0], "missing-binary")
+        self.assertEqual(plan["initialization"]["cwd"], "private temporary directory under repository")
+        self.assertEqual(plan["publication"], {
+            "config": str(self.repo / ".grepai/config.yaml"), "replaceExisting": False,
+        })
+        self.assertNotIn("cwd", plan)
         self.assertFalse((self.repo / ".grepai").exists())
+        self.assertEqual(list(self.repo.glob(".grepai-setup-*")), [])
+
+    def test_preview_skips_native_excluded_rule_subtrees(self):
+        for directory in ("node_modules", "vendor", ".venv", ".aws"):
+            rule = self.repo / directory / "dependency/.grepaiignore"
+            rule.parent.mkdir(parents=True)
+            rule.write_text("!README.md\n")
+        unreadable = self.repo / "dist/.grepaiignore"
+        unreadable.parent.mkdir()
+        unreadable.write_bytes(b"\xff")
+
+        self.assertEqual(self.prepare(executable="must-not-run")["status"], "planned")
+        self.assertFalse((self.repo / ".grepai").exists())
+
+    @unittest.skipUnless(shutil.which("grepai"), "native GrepAI installation is needed")
+    def test_apply_skips_rules_pruned_by_native_configuration(self):
+        rule = self.repo / "node_modules/dependency/.grepaiignore"
+        rule.parent.mkdir(parents=True)
+        original = b"!README.md\n"
+        rule.write_bytes(original)
+
+        self.assertEqual(self.prepare(apply=True)["status"], "prepared")
+        config = standalone.yaml.safe_load((self.repo / ".grepai/config.yaml").read_text())
+        self.assertTrue(set(standalone.NATIVE_IGNORED_DIRECTORIES) <= set(config["ignore"]))
+        self.assertEqual(rule.read_bytes(), original)
+
+    def test_apply_rechecks_actual_native_exclusions(self):
+        rule = self.repo / "node_modules/dependency/.grepaiignore"
+        rule.parent.mkdir(parents=True)
+        rule.write_text("!README.md\n")
+        run = subprocess.run
+
+        def init_with_different_defaults(command, *args, **kwargs):
+            if command[:2] != ["grepai", "init"]:
+                return run(command, *args, **kwargs)
+            directory = Path(kwargs["cwd"]) / ".grepai"
+            directory.mkdir()
+            (directory / "config.yaml").write_text(
+                "embedder: {provider: ollama, model: bge-m3}\nstore: {backend: gob}\nignore: []\n"
+            )
+            return subprocess.CompletedProcess(command, 0)
+
+        with patch.object(standalone.subprocess, "run", side_effect=init_with_different_defaults) as native:
+            with self.assertRaisesRegex(ValueError, "node_modules/dependency/.grepaiignore"):
+                self.prepare(apply=True)
+        self.assertTrue(any(call.args[0][:2] == ["grepai", "init"] for call in native.call_args_list))
+        self.assertFalse((self.repo / ".grepai").exists())
+        self.assertEqual(list(self.repo.glob(".grepai-setup-*")), [])
 
     @unittest.skipUnless(shutil.which("grepai"), "native GrepAI installation is needed")
     def test_native_initialization_and_repeat_preserve_existing_configuration(self):
@@ -85,6 +141,7 @@ class StandaloneTests(unittest.TestCase):
         ignore.parent.mkdir()
         original = b"# existing scope\n!.env.private.py\n"
         ignore.write_bytes(original)
+        (self.repo / ".gitignore").write_text("nested/\n")
 
         for apply in (False, True):
             with self.subTest(apply=apply):
