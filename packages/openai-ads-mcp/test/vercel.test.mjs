@@ -282,6 +282,27 @@ test("failed initialization closes its pool, redacts details and retries on a la
   assert.equal(attempts, 2);
 });
 
+const assertScheduledCleanup = async (runtime, deploymentHost) => {
+  const deploymentOrigin = `https://${deploymentHost}`;
+  const cronHeaders = { host: deploymentHost, authorization: `Bearer ${config.cronSecret}` };
+
+  const scheduled = await runtime.fetch(
+    new Request(`${deploymentOrigin}/internal/prune`, { headers: cronHeaders }),
+  );
+
+  assert.equal(scheduled.status, 200);
+  assert.deepEqual(await scheduled.json(), { ok: true });
+
+  const unauthenticatedCron = await runtime.fetch(
+    new Request(`${deploymentOrigin}/internal/prune`, { headers: { host: deploymentHost } }),
+  );
+
+  assert.equal(unauthenticatedCron.status, 401);
+  await unauthenticatedCron.text();
+
+  await assertCronRejections(runtime, deploymentOrigin, cronHeaders);
+};
+
 test("the native Vercel entry reaches the real PostgreSQL service and protected cleanup route", async (t) => {
   const encryptionKey = randomBytes(32);
 
@@ -293,7 +314,6 @@ test("the native Vercel entry reaches the real PostgreSQL service and protected 
   let pools = 0;
   let attached = 0;
   const deploymentHost = "synthetic-deployment.vercel.app";
-  const deploymentOrigin = `https://${deploymentHost}`;
 
   const runtime = createVercelHandler({
     env: { VERCEL_URL: deploymentHost },
@@ -335,50 +355,10 @@ test("the native Vercel entry reaches the real PostgreSQL service and protected 
 
   assert.equal(pruned.status, 200);
   assert.deepEqual(await pruned.json(), { ok: true });
-  const cronHeaders = { host: deploymentHost, authorization: `Bearer ${config.cronSecret}` };
-
-  const scheduled = await runtime.fetch(
-    new Request(`${deploymentOrigin}/internal/prune`, { headers: cronHeaders }),
-  );
-
-  assert.equal(scheduled.status, 200);
-  assert.deepEqual(await scheduled.json(), { ok: true });
-
-  const unauthenticatedCron = await runtime.fetch(
-    new Request(`${deploymentOrigin}/internal/prune`, { headers: { host: deploymentHost } }),
-  );
-
-  assert.equal(unauthenticatedCron.status, 401);
-  await unauthenticatedCron.text();
-
-  await assertCronRejections(runtime, deploymentOrigin, cronHeaders);
+  await assertScheduledCleanup(runtime, deploymentHost);
 });
 
-test("compiled Vercel rewrites preserve discovery and OAuth queries and permit one-time credential downloads", async (t) => {
-  const encryptionKey = randomBytes(32);
-
-  const database = await createTestStore(t, {
-    encryptionKey,
-    deploymentEnvironment: config.deploymentEnvironment,
-  });
-
-  const runtime = createVercelHandler({
-    configLoader: () => ({ ...config, databaseUrl: database.databaseUrl, encryptionKey }),
-    attachPool: () => {},
-  });
-
-  t.after(() => runtime.close());
-
-  for (const path of [
-    "/.well-known/oauth-authorization-server",
-    "/.well-known/oauth-protected-resource/mcp",
-    "/oauth/authorize?state=keep%2Bthis&resource=https%3A%2F%2Fads.example.test%2Fmcp",
-    "/oauth/token",
-    "/oauth/revoke",
-  ]) {
-    assert.equal(throughVercelRewrites(`${origin}${path}`).url, `${origin}${path}`);
-  }
-
+const assertOneTimeDownload = async (runtime, database) => {
   const { apiKey, downloadUrl } = await credentialHandoff(database, config);
   const queried = await runtime.fetch(throughVercelRewrites(`${downloadUrl}?caller=value`));
   assert.equal(queried.status, 410);
@@ -406,4 +386,32 @@ test("compiled Vercel rewrites preserve discovery and OAuth queries and permit o
   const replay = await runtime.fetch(throughVercelRewrites(downloadUrl));
   assert.equal(replay.status, 410);
   await replay.text();
+};
+
+test("compiled Vercel rewrites preserve discovery and OAuth queries and permit one-time credential downloads", async (t) => {
+  const encryptionKey = randomBytes(32);
+
+  const database = await createTestStore(t, {
+    encryptionKey,
+    deploymentEnvironment: config.deploymentEnvironment,
+  });
+
+  const runtime = createVercelHandler({
+    configLoader: () => ({ ...config, databaseUrl: database.databaseUrl, encryptionKey }),
+    attachPool: () => {},
+  });
+
+  t.after(() => runtime.close());
+
+  for (const path of [
+    "/.well-known/oauth-authorization-server",
+    "/.well-known/oauth-protected-resource/mcp",
+    "/oauth/authorize?state=keep%2Bthis&resource=https%3A%2F%2Fads.example.test%2Fmcp",
+    "/oauth/token",
+    "/oauth/revoke",
+  ]) {
+    assert.equal(throughVercelRewrites(`${origin}${path}`).url, `${origin}${path}`);
+  }
+
+  await assertOneTimeDownload(runtime, database);
 });
