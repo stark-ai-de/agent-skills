@@ -1,8 +1,9 @@
+import { readJson } from "./state.mjs";
 import { hash } from "./content-identity.mjs";
 import { git, localFingerprints } from "./git.mjs";
-import { requireThat } from "./knowledge-input.mjs";
+import { object, string, requireThat } from "./knowledge-input.mjs";
 import os from "node:os";
-import { loadPolicy } from "./collection-policy.mjs";
+import { loadPolicy, defaultConfig } from "./collection-policy.mjs";
 import { loadStore } from "./collection-store.mjs";
 import { connect } from "./karakeep.mjs";
 
@@ -155,4 +156,68 @@ export const discoverProjectRemotes = async (repo) => {
   const remotes = new Map(remoteEntries);
 
   return { root, remotes, remoteUrls: new Set(remotes.values()) };
+};
+
+export const check = async function check({ repo, config = defaultConfig() }) {
+  let descriptor;
+
+  try {
+    descriptor = object(
+      await readJson(config),
+      ["schemaVersion", "projects", "collectionPolicy"],
+      ["schemaVersion", "projects"],
+    );
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return {
+        status: "needs_setup",
+        connection: "not_configured",
+        sync: "not_enabled",
+        reason: "Global knowledge configuration is missing.",
+      };
+    }
+
+    throw error;
+  }
+
+  requireThat(
+    descriptor.schemaVersion === 1 && Array.isArray(descriptor.projects),
+    "config",
+    "Unsupported installation descriptor.",
+  );
+  const { root, remotes, remoteUrls } = await discoverProjectRemotes(repo);
+
+  const matches = await Array.fromAsync(descriptor.projects, async (entry) => {
+    object(entry, ["remote", "policy"]);
+    string(entry.remote);
+    string(entry.policy);
+
+    // Ignore stale policies for unrelated repositories. Matching policies must be valid.
+    if (!remoteUrls.has(entry.remote)) {
+      return null;
+    }
+
+    const { policy: project } = await loadPolicy(entry.policy);
+    requireThat(
+      project.scope === "project" && project.repo.remote === entry.remote,
+      "config",
+      "Project descriptor and policy source identity differ.",
+    );
+
+    return entry.remote === remotes.get(project.repo.remoteName)
+      ? { ...entry, loadedPolicy: project }
+      : null;
+  });
+
+  const candidates = matches.filter(Boolean);
+
+  requireThat(candidates.length <= 1, "config", "Multiple project policies match the repository.");
+
+  if (!candidates.length) {
+    return unadoptedStatus(descriptor.collectionPolicy);
+  }
+
+  const [{ policy: policyFile, loadedPolicy: p }] = candidates;
+
+  return projectReadiness(root, p, policyFile);
 };

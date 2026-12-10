@@ -1,5 +1,5 @@
 import { assertDependentWritesBlocked, prepareDependencySource, seedGitRemote, writeGreppyFixtureConfig } from "./helper-fixture-data.mjs";
-import { status } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/collection-status.mjs";
+import { check, status } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/collection-status.mjs";
 import { captureCodeSource, sanitizeCodeRemote, normalizeCodeRecord } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/code-records.mjs";
 import { codeFixture, fixture, inspectBranchDrafts } from "./helper-fixture.mjs";
 import test from "node:test";
@@ -13,7 +13,6 @@ import {
   plan,
   apply,
   resume,
-  check,
 } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/reconcile.mjs";
 import { splitNote } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/managed-provenance.mjs";
 import { writeJson, readJson, readPrivate } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/state.mjs";

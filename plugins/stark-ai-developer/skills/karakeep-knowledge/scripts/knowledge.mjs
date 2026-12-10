@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { status } from "./knowledge/collection-status.mjs";
+import { check, status } from "./knowledge/collection-status.mjs";
 import { parseArgs } from "node:util";
 import { KnowledgeError } from "./knowledge/knowledge-input.mjs";
-import { check, inspect, plan, apply, resume } from "./knowledge/reconcile.mjs";
+import { inspect, plan, apply, resume } from "./knowledge/reconcile.mjs";
 
 const help =
   "Karakeep knowledge: check --repo ROOT [--config FILE]; inspect --policy FILE [--repo ROOT] --out FILE [--offline]; plan --policy FILE --inspection FILE --intent FILE --out FILE; apply --policy FILE --plan FILE --expect-plan SHA256; status --policy FILE [--online]; resume --policy FILE --operation ID [--recover-lock]. JSON stdout; diagnostics are redacted. No service or scheduler is started.";

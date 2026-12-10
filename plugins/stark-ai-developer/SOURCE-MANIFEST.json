@@ -3384,7 +3384,7 @@
       "byteLength": 3481,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge.mjs",
-      "sha256": "4facb0f71b1f985c005d034db6c7889a1b422c7a5571822e2a1312d718d1350e"
+      "sha256": "70a64984df5163fb166abba2b9b2462c84ad4e3d57a9d1ef3c244336d176f20d"
     },
     {
       "byteLength": 4528,
@@ -3459,10 +3459,10 @@
       "sha256": "d19fe59589453d7ea5972af660d5481213dead86ee588b8bf7843e7b253436a2"
     },
     {
-      "byteLength": 4531,
+      "byteLength": 6421,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/collection-status.mjs",
-      "sha256": "150dd416da899cc8ff5c39404c3f653a27b16c524260b5eb6c564f7c08060c02"
+      "sha256": "2b138e3a6d08c3cf17b93481de3fb3a089d37859327df062b6f25c144f687fd7"
     },
     {
       "byteLength": 2703,
@@ -3567,10 +3567,10 @@
       "sha256": "e4ca2e94fd33108b5c3d33d2707a34994649b9429251c720c8d2ee840b6572f5"
     },
     {
-      "byteLength": 10823,
+      "byteLength": 8581,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/reconcile.mjs",
-      "sha256": "2a070522792b067799dde609b03dab24708905bb1af8d123f813a8f52178430f"
+      "sha256": "44a1393d807a5bcee5f65f6c652e6802e69897ecea93816e693dd021fe0158cb"
     },
     {
       "byteLength": 1486,
@@ -3579,10 +3579,10 @@
       "sha256": "71a127ee7ac71d4bd308eb7665760fbb68339ae1daea98a314aa3ebf30636289"
     },
     {
-      "byteLength": 1328,
+      "byteLength": 1757,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/source-evidence.mjs",
-      "sha256": "a5ceb993c873f498391270ac50bccfa15f5d142f7b44a934a8444c2101bf9875"
+      "sha256": "dce94a3cda16c79569c944e42cf894e9b1c7de231061aa49757e6733ab17f923"
     },
     {
       "byteLength": 2914,
@@ -4299,5 +4299,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "b748f6ccd8bfa250e7289e4b10e59237c8c2bcf2d96fb3e50e0f1851b805bd08"
+  "treeHash": "d34e0ea9789a8d3ac828c8ec98af78523f8d1c2f8e72e68d98d35e728f976978"
 }

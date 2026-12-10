@@ -1,3 +1,4 @@
+import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
 import { readBookmarkContent } from "./bookmark-reads.mjs";
 import path from "node:path";
 
@@ -46,4 +47,22 @@ export const sourceEvidence = async (api, item, current, runDir) => {
   await writeJson(file, capture);
 
   return classifyCapture(item, capture, file);
+};
+
+export const sourceUrl = function sourceUrl(value) {
+  let u;
+
+  try {
+    u = new URL(value);
+  } catch {
+    throw new KnowledgeError("url", "Invalid source URL.");
+  }
+
+  requireThat(
+    ["http:", "https:"].includes(u.protocol) && !u.username && !u.password,
+    "url",
+    "Use an HTTP(S) source without embedded credentials.",
+  );
+
+  return u.href;
 };

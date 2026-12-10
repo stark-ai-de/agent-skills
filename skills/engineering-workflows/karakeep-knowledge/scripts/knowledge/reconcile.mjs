@@ -1,12 +1,12 @@
-import { discoverProjectRemotes, projectReadiness, unadoptedStatus } from "./collection-status.mjs";
+import { sourceUrl as url } from "./source-evidence.mjs";
 import { readBookmarkInventory } from "./bookmark-reads.mjs";
 import { validateLists } from "./bookmark-memberships.mjs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { hash, now } from "./content-identity.mjs";
-import { object, string, requireThat, KnowledgeError, inside } from "./knowledge-input.mjs";
+import { object, requireThat, inside } from "./knowledge-input.mjs";
 import { readPrivate, readJson, writeJson } from "./state.mjs";
-import { loadPolicy, defaultConfig } from "./collection-policy.mjs";
+import { loadPolicy } from "./collection-policy.mjs";
 import { loadStore, locations, lock } from "./collection-store.mjs";
 import { snapshot } from "./git.mjs";
 import { validateSnapshot } from "./snapshot-validation.mjs";
@@ -21,24 +21,6 @@ import { completeApplyReceipt, loadReceipt } from "./apply-receipt.mjs";
 import { applyItem } from "./apply-current.mjs";
 import { reconcileUncertain } from "./apply-recovery.mjs";
 import { validateIntentLineage } from "./intent-lineage.mjs";
-
-const url = function url(value) {
-  let u;
-
-  try {
-    u = new URL(value);
-  } catch {
-    throw new KnowledgeError("url", "Invalid source URL.");
-  }
-
-  requireThat(
-    ["http:", "https:"].includes(u.protocol) && !u.username && !u.password,
-    "url",
-    "Use an HTTP(S) source without embedded credentials.",
-  );
-
-  return u.href;
-};
 
 export const inspect = async function inspect({ repo, policy: policyFile, out, offline = false }) {
   const grant = await loadPolicy(policyFile);
@@ -306,68 +288,4 @@ export const resume = async function resume({
       await release();
     }
   }
-};
-
-export const check = async function check({ repo, config = defaultConfig() }) {
-  let descriptor;
-
-  try {
-    descriptor = object(
-      await readJson(config),
-      ["schemaVersion", "projects", "collectionPolicy"],
-      ["schemaVersion", "projects"],
-    );
-  } catch (error) {
-    if (error.code === "ENOENT") {
-      return {
-        status: "needs_setup",
-        connection: "not_configured",
-        sync: "not_enabled",
-        reason: "Global knowledge configuration is missing.",
-      };
-    }
-
-    throw error;
-  }
-
-  requireThat(
-    descriptor.schemaVersion === 1 && Array.isArray(descriptor.projects),
-    "config",
-    "Unsupported installation descriptor.",
-  );
-  const { root, remotes, remoteUrls } = await discoverProjectRemotes(repo);
-
-  const matches = await Array.fromAsync(descriptor.projects, async (entry) => {
-    object(entry, ["remote", "policy"]);
-    string(entry.remote);
-    string(entry.policy);
-
-    // Ignore stale policies for unrelated repositories. Matching policies must be valid.
-    if (!remoteUrls.has(entry.remote)) {
-      return null;
-    }
-
-    const { policy: project } = await loadPolicy(entry.policy);
-    requireThat(
-      project.scope === "project" && project.repo.remote === entry.remote,
-      "config",
-      "Project descriptor and policy source identity differ.",
-    );
-
-    return entry.remote === remotes.get(project.repo.remoteName)
-      ? { ...entry, loadedPolicy: project }
-      : null;
-  });
-
-  const candidates = matches.filter(Boolean);
-
-  requireThat(candidates.length <= 1, "config", "Multiple project policies match the repository.");
-
-  if (!candidates.length) {
-    return unadoptedStatus(descriptor.collectionPolicy);
-  }
-
-  const [{ policy: policyFile, loadedPolicy: p }] = candidates;
-
-  return projectReadiness(root, p, policyFile);
 };
