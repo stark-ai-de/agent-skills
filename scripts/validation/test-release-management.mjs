@@ -43,6 +43,7 @@ import {
 } from "../lib/release-please.mjs";
 import { runCli as verifyReleaseRecoverySubjects } from "../release/verify-release-recovery-subjects.mjs";
 import { recoverySubjectSetForVersion } from "../release/verify-prepublication-release-recovery.mjs";
+import { assertSelectionDependencyInstall } from "./release-workflow-fixtures.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const releaseImpactScript = path.join(repositoryRoot, "scripts/release/check-release-intent.mjs");
@@ -53,9 +54,7 @@ const triggerClassifier = path.join(
   "scripts/release/classify-release-please-trigger.mjs",
 );
 
-function read(relative) {
-  return fs.readFileSync(path.join(repositoryRoot, relative), "utf8");
-}
+const read = (relative) => fs.readFileSync(path.join(repositoryRoot, relative), "utf8");
 
 function occurrences(text, pattern) {
   return [...text.matchAll(pattern)].length;
@@ -1822,6 +1821,7 @@ assert.equal(
 
 const releasePleaseWorkflow = read(".github/workflows/release-please.yml");
 const validateWorkflow = read(".github/workflows/validate.yml");
+assertSelectionDependencyInstall(validateWorkflow);
 const publishWorkflow = read(".github/workflows/publish-release.yml");
 const evidenceWorkflow = read(".github/workflows/post-release-evidence.yml");
 const candidateVerifier = read("scripts/release/verify-main-release-candidate.mjs");

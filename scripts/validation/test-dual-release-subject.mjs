@@ -21,6 +21,9 @@ import {
   RELEASE_COMPLETION_ASSETS,
 } from "../lib/release-completion.mjs";
 import { assertOptionalSubjects } from "./optional-subject-fixtures.mjs";
+import { assertPublishedPackageVersions } from "./published-package-version-fixtures.mjs";
+
+assertPublishedPackageVersions();
 
 const root = process.cwd();
 const schemaPath = path.join(

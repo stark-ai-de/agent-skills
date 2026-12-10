@@ -10,6 +10,7 @@ import { pluginArtifactPaths } from "../lib/release-descriptor.mjs";
 import { POST_RELEASE_CONTRACT_FILES } from "../release/post-release-contract.mjs";
 import {
   assertOptionalReceiptEnvironment,
+  assertPreReleaseReceiptMembership,
   workflowStepBlock,
 } from "./release-workflow-fixtures.mjs";
 
@@ -19,6 +20,7 @@ const renderer = path.join(repositoryRoot, "scripts/release/render-post-release-
 const artifactPaths = pluginArtifactPaths(repositoryRoot);
 const schema = path.join(repositoryRoot, artifactPaths.postReleaseReceiptSchema);
 const manualTemplatePath = path.join(repositoryRoot, artifactPaths.manualClientLifecycleTemplate);
+const readSource = (relative) => fs.readFileSync(path.join(repositoryRoot, relative), "utf8");
 
 const lifecycleOperation = (status, reason) => ({ status, reason });
 const manualReceiptFixture = () => JSON.parse(fs.readFileSync(manualTemplatePath, "utf8"));
@@ -841,26 +843,11 @@ for (const forbiddenText of [
   assert.match(result.stderr, /Post-release receipt validation errors/);
 }
 
-const publishWorkflow = fs.readFileSync(
-  path.join(repositoryRoot, ".github/workflows/publish-release.yml"),
-  "utf8",
-);
-const postReleaseWorkflow = fs.readFileSync(
-  path.join(repositoryRoot, ".github/workflows/post-release-evidence.yml"),
-  "utf8",
-);
-const postReleaseAction = fs.readFileSync(
-  path.join(repositoryRoot, ".github/actions/post-release-subjects/action.yml"),
-  "utf8",
-);
-const attestWorkflow = fs.readFileSync(
-  path.join(repositoryRoot, ".github/workflows/attest-release.yml"),
-  "utf8",
-);
-const rendererImplementationSource = fs.readFileSync(
-  path.join(repositoryRoot, "scripts/lib/post-release-receipt-renderer.mjs"),
-  "utf8",
-);
+const publishWorkflow = readSource(".github/workflows/publish-release.yml");
+const postReleaseWorkflow = readSource(".github/workflows/post-release-evidence.yml");
+const postReleaseAction = readSource(".github/actions/post-release-subjects/action.yml");
+const attestWorkflow = readSource(".github/workflows/attest-release.yml");
+const rendererImplementationSource = readSource("scripts/lib/post-release-receipt-renderer.mjs");
 assert.ok(
   publishWorkflow.indexOf("Recheck GitHub Release reconciliation") <
     publishWorkflow.indexOf("Attest release subjects"),
@@ -1055,6 +1042,13 @@ assertOptionalReceiptEnvironment({
   workflow: postReleaseWorkflow,
   environment: renderArchiveEnvironment,
   renderFixture,
+});
+
+assertPreReleaseReceiptMembership({
+  root: repositoryRoot,
+  workflow: publishWorkflow,
+  environment: renderArchiveEnvironment,
+  validateFixture,
 });
 
 console.log("Post-release receipt and release sequencing fixtures passed.");

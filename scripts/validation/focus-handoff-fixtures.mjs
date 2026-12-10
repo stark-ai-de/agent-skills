@@ -46,6 +46,54 @@ assert.ok(plan.body.includes(sha256));
 
 assert.ok(plan.body.includes(assetUrl));
 
+assert.ok(plan.body.includes(`[${assetName}](${assetUrl})`));
+
+assert.ok(
+  plan.body.includes(
+    `https://github.com/${repository}/blob/${context.releaseSha}/docs/listing/openai/stark-ai-focus.md#first-public-release`,
+  ),
+);
+
+for (const evidence of [
+  "qualified HTTPS endpoint",
+  "deployment URL and ID",
+  "service version and source revision",
+  "formatter version",
+  "Reader resource URI and digests",
+  "tool-schema",
+  "protocol/SDK versions",
+  "dated Chat and Work observations",
+  "exact ZIP and SHA-256 above",
+  "upload, approval and publication separately",
+]) {
+  assert.ok(plan.body.includes(evidence), `Focus handoff must request ${evidence}`);
+}
+
+const adsName = "stark-ai-ads";
+const adsAsset = "ads-plugin.zip";
+const adsUrl = `https://github.com/${repository}/releases/download/${tag}/${adsAsset}`;
+
+const adsPlan = buildOpenAiReleasePlan({
+  ...context,
+  profileId: "ads",
+  listing: {
+    ...context.listing,
+    plugin: { name: adsName, version, displayName: "Ads API by stark AI" },
+  },
+  release: {
+    assets: [{ name: adsAsset, browser_download_url: adsUrl, digest: `sha256:${sha256}` }],
+  },
+  subject: {
+    schemaVersion: 3,
+    optionalPlugins: { ads: { pluginId: adsName, version } },
+    subjects: { ads: { name: adsAsset, sha256 } },
+  },
+});
+
+assert.ok(adsPlan.body.includes(`[${adsAsset}](${adsUrl})`));
+
+assert.doesNotMatch(adsPlan.body, /Reader resource|stark-ai-focus\.md/u);
+
 assert.throws(
   () => buildOpenAiReleasePlan({ ...context, subject: { schemaVersion: 2, subjects: {} } }),
   /focus was not selected/u,

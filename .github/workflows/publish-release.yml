@@ -726,6 +726,10 @@ jobs:
           fi
           portable_sha=$(sha256sum release-subjects/portable.zip | awk '{print $1}')
           portable_bytes=$(stat -c '%s' release-subjects/portable.zip)
+          optional_receipts=$(jq -c '
+            . as $subject |
+            [(.optionalPlugins // {} | keys[]) as $key | $subject.subjects[$key]]
+          ' release-subjects/release-subject.json)
 
           RECEIPT_TAG="${tag}" \
             SOURCE_COMMIT="${RELEASE_SHA}" \
@@ -736,6 +740,7 @@ jobs:
             OPENAI_BYTES="${openai_bytes}" \
             SKILLS_ONLY_BYTES="${skills_only_bytes}" \
             PORTABLE_BYTES="${portable_bytes}" \
+            OPTIONAL_PLUGIN_RECEIPTS="${optional_receipts}" \
             bun --bun scripts/release/render-post-release-receipt.mjs \
               --render pre_release_archive \
               --file pre-release-receipt.json

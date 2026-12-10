@@ -2,14 +2,17 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { unzipSync } from "fflate";
 import { compareReleaseVersions } from "./release-version-policy.mjs";
+import { readZipEntryModes } from "./zip-entry-modes.mjs";
 
 export const digest = (bytes, algorithm = "sha256", encoding = "hex") =>
   createHash(algorithm).update(bytes).digest(encoding);
 
 export const zipPayload = (bytes) => {
+  const modes = readZipEntryModes(Buffer.from(bytes));
+
   const members = Object.entries(unzipSync(bytes))
     .filter(([name]) => !/^source-manifest\.json$/iu.test(name))
-    .map(([name, data]) => [name, digest(data)])
+    .map(([name, data]) => [name, modes.get(name), digest(data)])
     .toSorted(([left], [right]) => left.localeCompare(right, "en"));
 
   return digest(JSON.stringify(members));
