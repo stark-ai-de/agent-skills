@@ -1,4 +1,8 @@
-import { readOptions, resolveRunProfile, validateExecutionOptions } from "./skillopt-cli-options.mjs";
+import {
+  readOptions,
+  resolveRunProfile,
+  validateExecutionOptions,
+} from "./skillopt-cli-options.mjs";
 
 const usage = `Usage: node check-skillopt-readiness.mjs --skill <skill> [options]
 

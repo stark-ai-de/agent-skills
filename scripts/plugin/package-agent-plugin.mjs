@@ -1,3 +1,4 @@
+import { rootArgument, pathArgument } from "../lib/plugin-cli-arguments.mjs";
 import path from "node:path";
 import process from "node:process";
 
@@ -7,17 +8,14 @@ import { validatePortableProjection } from "../lib/projection-portable-validatio
 import { pluginIdentity } from "../lib/release-descriptor.mjs";
 
 const parseArgs = function parseArgs(argv) {
-  const rootIndex = argv.indexOf("--root");
-  const outputIndex = argv.indexOf("--output");
-  const root = rootIndex === -1 ? process.cwd() : path.resolve(argv[rootIndex + 1]);
+  const root = rootArgument(argv);
   const identity = pluginIdentity(root);
 
   return {
     root,
-    output:
-      outputIndex === -1
-        ? path.join(root, "dist", "agent-plugins", `${identity.name}-${identity.version}.zip`)
-        : path.resolve(argv[outputIndex + 1]),
+    output: pathArgument(argv, "--output", () =>
+      path.join(root, "dist", "agent-plugins", `${identity.name}-${identity.version}.zip`),
+    ),
   };
 };
 

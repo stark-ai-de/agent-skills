@@ -40,7 +40,7 @@ const decodePayload = (mediaType, payload, base64) => {
   return decodeBase64(payload);
 };
 
-export const decodeEmbeddedImage = function decodeEmbeddedImage(source) {
+const decodeEmbeddedImage = function decodeEmbeddedImage(source) {
   const match = source.match(
     /^data:image\/(?<format>svg\+xml|png)(?<base64>;base64)?,(?<payload>.+)$/isu,
   );

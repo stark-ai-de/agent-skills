@@ -1,13 +1,15 @@
-const median = (values) => {
-  const ordered = values.toSorted((a, b) => a - b);
-  const middle = Math.floor(ordered.length / 2);
+import { median } from "./jev-next-skill-evidence.mjs";
 
-  return ordered.length % 2 ? ordered[middle] : (ordered[middle - 1] + ordered[middle]) / 2;
-};
-
+/**
+ * @param {import("./jev-selector-schema.mjs").Observation[]} rows - Scored observations.
+ * @param {"input_tokens" | "output_tokens" | "requests"} key - Recorded usage field.
+ */
 const sumKnown = (rows, key) =>
-  rows.every((row) => row[key] !== null) ? rows.reduce((n, row) => n + row[key], 0) : null;
+  rows.every((row) => row[key] !== null) ? rows.reduce((n, row) => n + (row[key] ?? 0), 0) : null;
 
+/**
+ * @param {import("./jev-selector-schema.mjs").Observation[]} rows - Scored observations.
+ */
 const group = (rows, includeTiming = true) => ({
   n: rows.length,
   correct: rows.filter((row) => row.correct).length,
@@ -16,21 +18,25 @@ const group = (rows, includeTiming = true) => ({
   medianMs:
     !includeTiming || rows.some((row) => row.error !== null)
       ? null
-      : median(rows.map((row) => row.selector_ms)),
+      : median(rows.flatMap((row) => row.selector_ms ?? [])),
   p95Ms:
     !includeTiming || rows.some((row) => row.error !== null)
       ? null
-      : rows.map((row) => row.selector_ms).toSorted((a, b) => a - b)[
+      : rows.flatMap((row) => row.selector_ms ?? []).toSorted((a, b) => a - b)[
           Math.ceil(rows.length * 0.95) - 1
         ],
   inputTokens: sumKnown(rows, "input_tokens"),
   outputTokens: sumKnown(rows, "output_tokens"),
   requests: sumKnown(rows, "requests"),
   medianInputTokens: rows.every((row) => row.input_tokens !== null)
-    ? median(rows.map((row) => row.input_tokens))
+    ? median(rows.flatMap((row) => row.input_tokens ?? []))
     : null,
 });
 
+/**
+ * @param {import("./jev-selector-schema.mjs").Observation[]} observations - Validated observations.
+ * @param {string[]} selectorArms - Measured selector identities.
+ */
 export const groupSelectorObservations = (observations, selectorArms) =>
   Object.fromEntries(
     selectorArms.map((arm) => {

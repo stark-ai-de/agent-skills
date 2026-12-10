@@ -28,7 +28,11 @@ const outputInstructions = function outputInstructions(payload) {
   return sections;
 };
 
-export const compilePrompt = function compilePrompt(config, payload, { contentToText, GatewayError }) {
+export const compilePrompt = function compilePrompt(
+  config,
+  payload,
+  { contentToText, GatewayError },
+) {
   const sections = outputInstructions(payload);
 
   for (const message of payload.messages) {

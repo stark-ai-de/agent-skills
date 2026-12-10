@@ -1,12 +1,14 @@
 #!/usr/bin/env node
+import { skillOptCommit as readRecordedSkillOptCommit } from "./run-metadata.mjs";
+import { readJson } from "./file-inputs.mjs";
+import { redactLocalOutput as redact } from "./diagnostic-redaction.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { verifyRunArtifacts } from "./verify-skillopt-run-artifacts.mjs";
-import { recordedSkillOptCommit as readRecordedSkillOptCommit } from "./readiness-platform.mjs";
 
 import { fail, parseSummaryArgs } from "./run-summary-arguments.mjs";
-import { countItems, readJson, readText, redact } from "./run-summary-files.mjs";
+import { countItems, readText } from "./run-summary-files.mjs";
 import { relative } from "./run-artifact-config.mjs";
 
 import {
@@ -17,7 +19,12 @@ import {
   summarizeParity,
 } from "./run-summary-config.mjs";
 
-import { formatDuration, formatMetric, renderRunSummary, runMetrics } from "./run-summary-markdown.mjs";
+import {
+  formatDuration,
+  formatMetric,
+  renderRunSummary,
+  runMetrics,
+} from "./run-summary-markdown.mjs";
 
 const root = process.cwd();
 
@@ -42,7 +49,11 @@ const readManifest = function readManifest(skill) {
 };
 
 const codexVersion = function codexVersion() {
-  const result = spawnSync("codex", ["--version"], { cwd: root, encoding: "utf-8", timeout: 30_000 });
+  const result = spawnSync("codex", ["--version"], {
+    cwd: root,
+    encoding: "utf-8",
+    timeout: 30_000,
+  });
 
   return result.status === 0
     ? redact((result.stdout || result.stderr || "").trim())
@@ -102,7 +113,11 @@ const configYamlPath =
 const configYaml = configYamlPath ? readText(configYamlPath) : "";
 
 const executionMode = resolveExecutionMode(resolvedConfig, configYaml);
-const { targetBackend, judgeBackend, optimizerBackend } = summarizeBackends(resolvedConfig, configYaml, executionMode);
+const { targetBackend, judgeBackend, optimizerBackend } = summarizeBackends(
+  resolvedConfig,
+  configYaml,
+  executionMode,
+);
 
 const { runProfile, officialParityStatus, officialParityGaps, upstreamBehaviorBypassed } =
   summarizeParity(manifest, resolvedConfig, configYaml, executionMode);
@@ -113,10 +128,11 @@ const configDefaults = summarizeDefaults(resolvedConfig, configYaml, executionMo
 const verification = verifyRunArtifacts({ root, skill: args.skill, run: runDir });
 const artifactStatus = verification.artifactChecklist;
 
-const recordedSkillOptCommit = readRecordedSkillOptCommit(
-  path.join(root, ".agents/tools/SkillOpt"),
-  path.join(root, ".agents/tools/SkillOpt.commit"),
-) ?? "not recorded";
+const recordedSkillOptCommit =
+  readRecordedSkillOptCommit(
+    path.join(root, ".agents/tools/SkillOpt"),
+    path.join(root, ".agents/tools/SkillOpt.commit"),
+  ) ?? "not recorded";
 
 const dataDir = path.join(workDir, "data");
 
@@ -222,19 +238,17 @@ if (args.json) {
   console.log(`Run profile: ${runProfile}; official-parity status: ${officialParityStatus}`);
   console.log(`Proof status: ${verification.proofStatus}`);
 
-  if (verification.proofBlockers.length)
-    {
-      console.log(`Proof blockers: ${verification.proofBlockers.join("; ")}`);
-    }
+  if (verification.proofBlockers.length) {
+    console.log(`Proof blockers: ${verification.proofBlockers.join("; ")}`);
+  }
 
   if (officialParityGaps.length) {
     console.log(`Official-parity gaps: ${officialParityGaps.join("; ")}`);
   }
 
-  if (upstreamBehaviorBypassed.length)
-    {
-      console.log(`Upstream behavior bypassed: ${upstreamBehaviorBypassed.join("; ")}`);
-    }
+  if (upstreamBehaviorBypassed.length) {
+    console.log(`Upstream behavior bypassed: ${upstreamBehaviorBypassed.join("; ")}`);
+  }
 
   console.log(
     `Model pins: optimizer=${modelPins.optimizer}; target=${modelPins.target}; judge=${modelPins.codex_cli_judge_model}; reflection=${modelPins.codex_cli_reflection_model}`,
@@ -261,9 +275,15 @@ if (args.json) {
     `Expected artifacts: ${artifactStatus.map((artifact) => `${artifact.name}=${artifact.exists ? "present" : "missing"}`).join(", ")}`,
   );
   console.log(`Eval-only status: ${verification.evalOnlyStatus}`);
-  console.log(`WebUI status: ${verification.webuiStatus.status} (${verification.webuiStatus.detail})`);
-  console.log(`Best skill: ${relative(root, bestSkill)}${fs.existsSync(bestSkill) ? "" : " (missing)"}`);
-  console.log(`Training log: ${relative(root, trainingLog)}${fs.existsSync(trainingLog) ? "" : " (missing)"}`);
+  console.log(
+    `WebUI status: ${verification.webuiStatus.status} (${verification.webuiStatus.detail})`,
+  );
+  console.log(
+    `Best skill: ${relative(root, bestSkill)}${fs.existsSync(bestSkill) ? "" : " (missing)"}`,
+  );
+  console.log(
+    `Training log: ${relative(root, trainingLog)}${fs.existsSync(trainingLog) ? "" : " (missing)"}`,
+  );
 } else if (outputPath) {
   console.log(`Wrote ${path.relative(root, outputPath).replaceAll("\\", "/")}`);
 } else {

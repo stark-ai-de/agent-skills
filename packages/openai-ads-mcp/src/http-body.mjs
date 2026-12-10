@@ -57,7 +57,9 @@ export const readBoundedBody = async (request, limit = 2_097_152) => {
 
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch (error) {
-    void reader.cancel().catch(() => undefined);
+    void reader.cancel().catch(() => {
+      // Cancellation failures must not replace the bounded request error.
+    });
 
     if (error instanceof HttpError) {
       throw error;

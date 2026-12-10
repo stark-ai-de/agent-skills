@@ -1,27 +1,14 @@
+import { readSkillMetadata } from "./skill-metadata.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { load as parseYaml } from "js-yaml";
-
-const FRONTMATTER_PATTERN = /^---\s*\r?\n(?<yaml>[\s\S]*?)\r?\n---(?:\r?\n|$)/u;
 
 export const asString = function asString(value) {
   return Object(value) !== value && String(value) === value ? value : undefined;
 };
 
 export const readSkillDescription = function readSkillDescription(skillRoot) {
-  const skillFile = path.join(skillRoot, "SKILL.md");
-  const content = fs.readFileSync(skillFile, "utf-8");
-  const frontmatter = content.match(FRONTMATTER_PATTERN);
-
-  if (!frontmatter) {
-    throw new Error("SKILL.md is missing YAML frontmatter");
-  }
-
-  const metadata = parseYaml(frontmatter.groups.yaml);
-
-  if (!metadata || Object(metadata) !== metadata || Array.isArray(metadata)) {
-    throw new Error("SKILL.md frontmatter must be a mapping");
-  }
+  const metadata = readSkillMetadata(skillRoot);
 
   if (!asString(metadata.description)?.trim()) {
     throw new Error("SKILL.md frontmatter description is missing");

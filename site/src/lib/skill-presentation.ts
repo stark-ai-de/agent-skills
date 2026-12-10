@@ -27,8 +27,6 @@ const PUBLIC_PRESENTATION_SOURCES_BY_SKILL = new Map<string, readonly string[]>(
       "site/src/components/jev-benchmark-promo.astro",
       "site/src/components/jev-benchmark-link.astro",
       "site/src/components/jev-feature-status.astro",
-      "site/src/components/jev-luna-low-dev9.astro",
-      "site/src/components/jev-next-skill-comparison.astro",
       "site/src/lib/jev-luna-low-dev9.mjs",
       "site/src/lib/jev-next-skill-benchmarks.mjs",
       "site/src/lib/jev-native-next-skill.mjs",
@@ -122,7 +120,7 @@ const latestPresentationDate = function latestPresentationDate(
 ): string {
   let latest = modifiedAt;
 
-  if (documentationPath) {
+  if (documentationPath !== undefined) {
     for (const source of [
       documentationPath,
       ...(PUBLIC_PRESENTATION_SOURCES_BY_SKILL.get(name) ?? []),
@@ -147,9 +145,10 @@ export const readSkillPresentation = async function readSkillPresentation({
 }: PresentationInput): Promise<SkillPresentation> {
   const documentationPath = kind === "public" ? PUBLIC_DOCUMENTATION_BY_SKILL.get(name) : undefined;
 
-  const pageMarkdown = documentationPath
-    ? await readFile(path.join(repoRoot, documentationPath), "utf-8")
-    : content;
+  const pageMarkdown =
+    documentationPath === undefined
+      ? content
+      : await readFile(path.join(repoRoot, documentationPath), "utf-8");
 
   const pageSourceDir = path.dirname(documentationPath ?? sourcePath);
 
@@ -161,7 +160,7 @@ export const readSkillPresentation = async function readSkillPresentation({
 
   return {
     documentationPath,
-    documentationUrl: documentationPath ? repoUrl(documentationPath) : undefined,
+    documentationUrl: documentationPath === undefined ? undefined : repoUrl(documentationPath),
     html,
     modifiedAt: latestPresentationDate(repoRoot, name, modifiedAt, documentationPath),
     publishedAt,

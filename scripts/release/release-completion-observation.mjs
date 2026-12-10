@@ -26,21 +26,7 @@ const collectAssets = (expected, transport, release) => {
       })
     : [];
 
-  const assets = flattenPages(assetPages).map((asset) => ({ ...asset }));
-
-  for (const name of releaseAssetNamesForTag(expected.tag).filter((item) =>
-    item.endsWith(".zip"),
-  )) {
-    const asset = releaseAsset(assets, name);
-
-    if (asset && !/^sha256:[a-f0-9]{64}$/u.test(asset.digest ?? "")) {
-      const bytes = transport.getBytes(`repos/${expected.repository}/releases/assets/${asset.id}`);
-      asset.observed_sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
-      asset.size = bytes.length;
-    }
-  }
-
-  return assets;
+  return flattenPages(assetPages).map((asset) => ({ ...asset }));
 };
 
 const collectSubject = (expected, transport, assets) => {
@@ -63,6 +49,18 @@ export const collectReleaseCompletionObservation = (expected, transport) => {
   const release = transport.getJson(`repos/${expected.repository}/releases/latest`);
   const assets = collectAssets(expected, transport, release);
   const subject = collectSubject(expected, transport, assets);
+
+  for (const name of releaseAssetNamesForTag(expected.tag, subject).filter((item) =>
+    item.endsWith(".zip"),
+  )) {
+    const asset = releaseAsset(assets, name);
+
+    if (asset && !/^sha256:[a-f0-9]{64}$/u.test(asset.digest ?? "")) {
+      const bytes = transport.getBytes(`repos/${expected.repository}/releases/assets/${asset.id}`);
+      asset.observed_sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
+      asset.size = bytes.length;
+    }
+  }
 
   const tagReference = transport.getJson(
     `repos/${expected.repository}/git/ref/tags/${encodeURIComponent(expected.tag)}`,

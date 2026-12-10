@@ -1,82 +1,64 @@
-import fs from "node:fs";
 import path from "node:path";
+import { isDirectory } from "./generated/shared/common/read-only-files.mjs";
+import { isFile, walkWorkspace } from "./generated/shared/context/read-only-files.mjs";
 
-export const isDirectory = function isDirectory(value) {
-  try {
-    return fs.statSync(value).isDirectory();
-  } catch {
-    return false;
-  }
-};
-
-export const isFile = function isFile(value) {
-  try {
-    return fs.statSync(value).isFile();
-  } catch {
-    return false;
-  }
-};
-
-const ignoredDirectories = new Set([
-  ".git",
-  ".hg",
-  ".svn",
-  ".next",
-  ".turbo",
-  "dist",
-  "build",
-  "coverage",
-  "node_modules",
-]);
-
-const walk = function walk(dir, predicate = () => true) {
-  const files = [];
-
-  const visit = function visit(current) {
-    let entries;
-
-    try {
-      entries = fs.readdirSync(current, { withFileTypes: true });
-    } catch {
-      return;
-    }
-
-    for (const entry of entries) {
-      const fullPath = path.join(current, entry.name);
-
-      if (entry.isDirectory()) {
-        if (!ignoredDirectories.has(entry.name)) {
-          visit(fullPath);
-        }
-      } else if (entry.isFile() && predicate(fullPath)) {
-        files.push(fullPath);
-      }
-    }
-  };
-
-  if (isDirectory(dir)) {
-    visit(dir);
-  }
-
-  return files.toSorted();
-};
-
-export const collectMemoryBankFiles = function collectMemoryBankFiles(inputPath) {
+const collectMemoryBankFiles = function collectMemoryBankFiles(inputPath) {
   const fullPath = path.resolve(inputPath);
 
   if (isFile(fullPath)) {
     return [fullPath];
   }
 
-  return isDirectory(fullPath) ? walk(fullPath) : [];
+  return isDirectory(fullPath) ? walkWorkspace(fullPath) : [];
 };
 
-export const collectProjectRuleFiles = function collectProjectRuleFiles(repo) {
-  const rulesDir = path.join(repo, ".cursor", "rules");
+export const contextFiles = function contextFiles(repo, memoryBanks, includeAgents = true) {
+  const files = [
+    ...walkWorkspace(path.join(repo, ".cursor", "rules"), (file) =>
+      /\.(?:[mM][dD][cC]|[mM][dD])$/u.test(file),
+    ),
+    path.join(repo, ".cursorrules"),
+    ...(includeAgents ? walkWorkspace(repo, (file) => path.basename(file) === "AGENTS.md") : []),
+  ].filter((file) => isFile(file));
 
-  return walk(rulesDir, (file) => /\.(?:mdc|md)$/iu.test(file));
+  for (const memoryBank of memoryBanks) {
+    files.push(...collectMemoryBankFiles(memoryBank));
+  }
+
+  return [...new Set(files)].toSorted();
 };
 
-export const collectAgentsFiles = function collectAgentsFiles(repo) {
-  return walk(repo, (file) => path.basename(file) === "AGENTS.md");
+export const relativeToRepo = function relativeToRepo(repo, file) {
+  const relative = path.relative(repo, file);
+
+  return relative.startsWith("..") ? file : relative || ".";
+};
+
+export const surfaceFor = function surfaceFor(repo, file, memoryBanks) {
+  const relative = relativeToRepo(repo, file).replaceAll("\\", "/");
+
+  if (memoryBanks.some((item) => file.startsWith(path.resolve(item)))) {
+    return "memory-bank";
+  }
+
+  if (relative === ".cursorrules") {
+    return "legacy-cursorrules";
+  }
+
+  if (path.basename(file) === "AGENTS.md") {
+    return "agents-md";
+  }
+
+  if (relative.startsWith(".cursor/rules/")) {
+    const ruleSurfaces = new Map([
+      [".mdc", "cursor-project-rule"],
+      [".md", "cursor-project-rule-plain-md"],
+    ]);
+
+    const suffix = [...ruleSurfaces.keys()].find((extension) => file.endsWith(extension));
+
+    return ruleSurfaces.get(suffix) ?? "unknown";
+  }
+
+  return "unknown";
 };

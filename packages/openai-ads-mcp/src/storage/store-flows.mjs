@@ -1,3 +1,5 @@
+import { activeFlowForUpdate } from "../flow-lock.mjs";
+
 const readFlow = (row, open) =>
   row
     ? {
@@ -46,15 +48,10 @@ export const createFlowStore = ({
   createFlow: createFlow({ randomToken, clock, query, seal, flowTtl }),
   getFlow: getFlow({ query, clock, open }),
   async updateFlow(id, revision, data) {
-    return transaction(async (client) => {
-      const {
-        rows: [row],
-      } = await client.query("SELECT * FROM ads_flows WHERE id = $1 AND revision = $2 FOR UPDATE", [
-        id,
-        revision,
-      ]);
+    return await transaction(async (client) => {
+      const row = await activeFlowForUpdate(client, id, revision, clock);
 
-      if (!row || Number(row.expires_at) <= (await clock(client))) {
+      if (!row) {
         return null;
       }
 
@@ -67,15 +64,10 @@ export const createFlowStore = ({
     });
   },
   async consumeFlow(id, revision) {
-    return transaction(async (client) => {
-      const {
-        rows: [row],
-      } = await client.query("SELECT * FROM ads_flows WHERE id = $1 AND revision = $2 FOR UPDATE", [
-        id,
-        revision,
-      ]);
+    return await transaction(async (client) => {
+      const row = await activeFlowForUpdate(client, id, revision, clock);
 
-      if (!row || Number(row.expires_at) <= (await clock(client))) {
+      if (!row) {
         return null;
       }
 

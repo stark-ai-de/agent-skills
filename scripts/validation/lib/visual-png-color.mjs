@@ -1,13 +1,7 @@
-const channelsByColor = new Map([
-  [0, 1],
-  [2, 3],
-  [3, 1],
-  [4, 2],
-  [6, 4],
-]);
+import { PNG_CHANNELS } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/lib/png-layout.mjs";
 
 export const pngChannels = (colorType) => {
-  const channels = channelsByColor.get(colorType);
+  const channels = PNG_CHANNELS.get(colorType);
 
   if (channels === undefined) {
     throw new Error(`unsupported PNG color type ${colorType}`);

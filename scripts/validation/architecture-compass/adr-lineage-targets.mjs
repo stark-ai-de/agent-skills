@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { headingCount, sectionText } from "./markdown-headings.mjs";
+import { headingCount } from "./markdown-headings.mjs";
+import { sectionText } from "../lib/markdown-contract.mjs";
 
 const readMetadata = function readMetadata(field, { lines, rel, fail }) {
   const prefix = `${field}: `;

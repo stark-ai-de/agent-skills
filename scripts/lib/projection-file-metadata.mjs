@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import { hashBytes } from "./canonical-json.mjs";
 import { normalizedGitFileMode } from "./git-index.mjs";
 
@@ -23,8 +22,4 @@ export const manifestEntry = function manifestEntry({ path: relativePath, bytes,
     mode: mode.toString(8).padStart(4, "0"),
     byteLength: bytes.length,
   };
-};
-
-export const fileHash = function fileHash(filePath) {
-  return hashBytes(fs.readFileSync(filePath));
 };

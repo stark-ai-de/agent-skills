@@ -60,7 +60,7 @@ export const status = async function status({ policy: policyFile, online = false
   };
 };
 
-export const unadoptedStatus = async (collectionPolicy) => {
+const unadoptedStatus = async (collectionPolicy) => {
   let connection = "not_configured";
   let diagnostic;
 
@@ -89,7 +89,7 @@ export const unadoptedStatus = async (collectionPolicy) => {
   };
 };
 
-export const projectReadiness = async (root, p, policyFile) => {
+const projectReadiness = async (root, p, policyFile) => {
   const current = await localFingerprints(root, p);
   const store = await loadStore(p);
   const checkpoint = store.checkpoints[p.id];
@@ -137,7 +137,7 @@ export const projectReadiness = async (root, p, policyFile) => {
   };
 };
 
-export const discoverProjectRemotes = async (repo) => {
+const discoverProjectRemotes = async (repo) => {
   const rootResult = await git(repo, ["rev-parse", "--show-toplevel"]);
   const root = rootResult.trim();
   const remoteNames = await git(root, ["remote"]);

@@ -1,4 +1,14 @@
-export const productRootCommands = new Map([
+import { qualityBuildPrerequisites } from "../quality/build-prerequisites.mjs";
+
+const productRootCommands = new Map([
+  [
+    "validate:mcp-hosting",
+    {
+      command:
+        "node scripts/validation/mcp-hosting/build.mjs && node --test scripts/validation/mcp-hosting/*.test.mjs",
+      surface: "package:root:focus-node",
+    },
+  ],
   [
     "package:focus-plugin",
     { command: "node scripts/plugin/package-focus-plugin.mjs", surface: "package:root:focus-node" },
@@ -15,7 +25,7 @@ export const productRootCommands = new Map([
     "validate:focus-mcp",
     {
       command:
-        "pnpm --filter @stark-ai-de/bionic-reading run build && pnpm --filter @stark-ai/focus-mcp run build && pnpm --filter @stark-ai/focus-mcp run typecheck && pnpm --filter @stark-ai/focus-mcp run test && pnpm --filter @stark-ai/focus-mcp run test:pack",
+        "pnpm --filter @stark-ai-de/bionic-reading run build && pnpm --filter @stark-ai/focus-explorer run typecheck && pnpm --filter @stark-ai/focus-explorer run test && pnpm --filter @stark-ai/focus-mcp run build && pnpm --filter @stark-ai/focus-mcp run typecheck && pnpm --filter @stark-ai/focus-mcp run test && pnpm --filter @stark-ai/focus-mcp run test:pack",
       surface: "package:root:pnpm-orchestration",
     },
   ],
@@ -51,6 +61,12 @@ export const productRootCommands = new Map([
   ],
 ]);
 
+export const rootCommandOwners = new Map(productRootCommands);
+
+for (const [name, command] of qualityBuildPrerequisites) {
+  rootCommandOwners.set(name, { command, surface: "package:root:pnpm-orchestration" });
+}
+
 export const nodeAutomationOwners = new Map([
   [
     ".github/workflows/memory-curator-portability.yml",
@@ -69,10 +85,6 @@ export const nodeAutomationOwners = new Map([
   [
     ".github/workflows/release-bionic-reading.yml",
     { surface: "ci:focus:node", requiredText: "node scripts/bionic-reading/prepare-release.mjs" },
-  ],
-  [
-    ".github/workflows/release-focus-plugin.yml",
-    { surface: "ci:focus:node", requiredText: "node scripts/plugin/prepare-focus-release.mjs" },
   ],
   [
     ".github/workflows/deploy-focus-mcp.yml",
@@ -98,11 +110,6 @@ export const nodeAutomationOwners = new Map([
 ]);
 
 export const internalNodeOwners = new Map([
-  ["scripts/quality/oxlint.mjs", "internal:shared-quality:node-cli"],
-  ["scripts/quality/changed.mjs", "internal:shared-quality:node-cli"],
-  ["scripts/quality/policy-fixture.mjs", "internal:shared-quality:node-cli"],
-  ["scripts/quality/usability-fixture.mjs", "internal:shared-quality:node-cli"],
-  ["scripts/quality/adoption-fixture.mjs", "internal:shared-quality:node-cli"],
   [
     "scripts/validation/architecture-compass/portless-guide.test.mjs",
     "internal:portless-guide:node-fixtures",
@@ -137,7 +144,7 @@ export const internalPythonOwners = new Map([
     "internal:skillopt-qualification:python",
   ],
   ["scripts/validation/lib/visual-svg-inspection-result.mjs", "internal:visual-validators:python"],
-  ["scripts/validation/lib/visual-drawio-validation.mjs", "internal:visual-validators:python"],
+  ["scripts/validation/lib/visual-drawio-process.mjs", "internal:visual-validators:python"],
   [
     "scripts/validation/skillopt-setup/validate-setup.mjs",
     "internal:skillopt-qualification:python",

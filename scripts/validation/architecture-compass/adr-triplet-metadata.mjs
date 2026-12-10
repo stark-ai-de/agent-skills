@@ -1,36 +1,4 @@
-const validateTags = function validateTags(metadata, rel, fail) {
-  const tags = metadata.get("Tags") ?? "";
-
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*(?:, [a-z0-9]+(?:-[a-z0-9]+)*)*$/u.test(tags)) {
-    fail(`${rel}: Tags must be a non-empty, comma-space-separated list of lowercase kebab tags`);
-  }
-};
-
-export const validateCommonTripletMetadata = function validateCommonTripletMetadata({
-  metadata,
-  variant,
-  rel,
-  fail,
-  variantLabels,
-}) {
-  if (metadata.get("Variant") !== variantLabels.get(variant)) {
-    fail(`${rel}: Variant must match the .${variant}.md filename`);
-  }
-
-  if (metadata.get("Canonical variant") !== "Long") {
-    fail(`${rel}: Canonical variant must be Long`);
-  }
-
-  if (!metadata.get("Applies when")?.trim()) {
-    fail(`${rel}: Applies when must be non-empty`);
-  }
-
-  if (!metadata.get("Gist")?.trim()) {
-    fail(`${rel}: Gist must be non-empty`);
-  }
-
-  validateTags(metadata, rel, fail);
-};
+import { validateMetadataDates } from "./triplet-metadata.mjs";
 
 export const validateTripletIdentity = function validateTripletIdentity(context) {
   const { metadata, expectedId, titleMatch, rel, fail } = context;
@@ -49,13 +17,9 @@ export const validateTripletIdentity = function validateTripletIdentity(context)
 };
 
 export const validateTripletDatesAndOwner = function validateTripletDatesAndOwner(context) {
-  const { metadata, rel, fail, isIsoDate } = context;
+  const { metadata, rel, fail } = context;
 
-  for (const field of ["Date", "Guide verified"]) {
-    if (!isIsoDate(metadata.get(field))) {
-      fail(`${rel}: ${field} must be a real ISO date (YYYY-MM-DD)`);
-    }
-  }
+  validateMetadataDates(rel, metadata, fail);
 
   if (metadata.get("Owner") !== "stark-ai-de") {
     fail(`${rel}: Owner must be stark-ai-de`);

@@ -15,7 +15,7 @@ import {
   verifyStagedArtifact,
 } from "./render-transaction-fingerprint.mjs";
 
-export class RenderCommitError extends Error {
+class RenderCommitError extends Error {
   constructor(message, { cause, preserveStagingDirectory = false } = {}) {
     super(message, { cause });
     this.name = "RenderCommitError";

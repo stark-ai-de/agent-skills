@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { sameNode as sameFileObservation } from "../lib/legacy-file-identity.mjs";
+import { sameFileObservation } from "../lib/file-observation.mjs";
 import { toPosix } from "../lib/legacy-paths.mjs";
 import { sameNodeIdentity } from "./legacy-reference-paths.mjs";
 

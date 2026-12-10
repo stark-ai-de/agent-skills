@@ -10,11 +10,11 @@ import { compareDirectoryIdentity } from "./openai-directory-comparison.mjs";
 import { verifyListingAgainstCategoryCatalog } from "./openai-directory-catalog.mjs";
 import { fetchJsonDocument } from "./openai-directory-fetch.mjs";
 
-export const fetchDirectoryDocument = async function fetchDirectoryDocument(
+const fetchDirectoryDocument = async function fetchDirectoryDocument(
   url,
   { fetchImpl = fetch, timeoutMs } = {},
 ) {
-  return fetchJsonDocument(url, {
+  return await fetchJsonDocument(url, {
     fetchImpl,
     timeoutMs: timeoutMs ?? DIRECTORY_FETCH_TIMEOUT_MS,
     userAgent: DIRECTORY_USER_AGENT,

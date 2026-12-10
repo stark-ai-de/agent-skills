@@ -31,7 +31,7 @@ test("hydrates correctly for either complete-notification order", () => {
   assert.equal(first.snapshot().displayMarkdown, "**orig**inal");
 });
 
-test("original view updates pending controls without a call", () => {
+const trackedHydratedReader = () => {
   const calls: unknown[] = [];
 
   const reader = new ReaderController((args) => {
@@ -42,6 +42,12 @@ test("original view updates pending controls without a call", () => {
 
   reader.receive({ kind: "input", input: opening });
   reader.receive({ kind: "result", result: formatted });
+
+  return { reader, calls };
+};
+
+test("original view updates pending controls without a call", () => {
+  const { reader, calls } = trackedHydratedReader();
   reader.edit({ kind: "enabled", enabled: false });
   reader.edit({ kind: "ratio", prefixRatio: 0.7 });
   assert.equal(reader.snapshot().displayMarkdown, "original");
@@ -151,23 +157,14 @@ for (const resultFirst of [false, true]) {
 }
 
 test("returning to Formatted reuses the result for matching source and options", async () => {
-  let calls = 0;
-
-  const reader = new ReaderController(() => {
-    calls += 1;
-
-    return Promise.resolve(formatted);
-  });
-
-  reader.receive({ kind: "input", input: opening });
-  reader.receive({ kind: "result", result: formatted });
+  const { reader, calls } = trackedHydratedReader();
   reader.edit({ kind: "enabled", enabled: false });
   await reader.refresh();
   reader.edit({ kind: "ratio", prefixRatio: 0.7 });
   reader.edit({ kind: "ratio", prefixRatio: 0.5 });
   reader.edit({ kind: "enabled", enabled: true });
   await reader.refresh();
-  assert.equal(calls, 0);
+  assert.equal(calls.length, 0);
   assert.equal(reader.snapshot().status, "Formatted");
   assert.equal(reader.snapshot().canCopyFormatted, true);
 });

@@ -4,7 +4,8 @@ import {
   openObservedFile,
   statDescriptor,
 } from "./legacy-file-descriptors.mjs";
-import { entryKind, sameIdentityChain, sameNode, sha256 } from "./legacy-file-identity.mjs";
+import { entryKind, sameIdentityChain, sha256 } from "./legacy-file-identity.mjs";
+import { sameFileObservation as sameNode } from "./file-observation.mjs";
 import { inspectSymlinkFree } from "./legacy-path-inspection.mjs";
 import { normalizedRelativePath, toPosix } from "./legacy-paths.mjs";
 

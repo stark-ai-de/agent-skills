@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { hashBytes } from "./canonical-json.mjs";
 
-export const ARTIFACT_PATH = "vendor/ssh-manager/runtime";
+const ARTIFACT_PATH = "vendor/ssh-manager/runtime";
 const SOURCE_REPOSITORY = "https://github.com/stark-ai-de/ssh-manager";
 
 const fail = (message) => {
@@ -176,13 +176,6 @@ export const artifactEntry = function artifactEntry(root) {
   }
 
   return { entry, directory };
-};
-
-export const runtimeArtifactFiles = function runtimeArtifactFiles(root) {
-  const { entry, directory } = artifactEntry(root);
-  const verified = validateRuntimeArtifact(directory, entry.artifact);
-
-  return [...verified.files.keys()].toSorted().map((name) => `${ARTIFACT_PATH}/${name}`);
 };
 
 export const copyRuntimeArtifact = function copyRuntimeArtifact({ root, output }) {

@@ -6,7 +6,7 @@ compatibility: Targets Codex evidence and execution prompts across Agent Skills 
 metadata:
   author: stark-ai-de
   category: codex-operations
-  version: "0.6.2"
+  version: "0.6.3"
 ---
 
 # Codex Spec Interviewer

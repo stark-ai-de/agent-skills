@@ -124,7 +124,7 @@ const checkProbe = (check, fixture, successfulTransport) =>
           assert.ok(!requestOptions.body.includes("export const"));
           assert.equal(requestOptions.redirect, "error");
 
-          return successfulTransport(url, requestOptions);
+          return await successfulTransport(url, requestOptions);
         },
       });
 
@@ -139,7 +139,7 @@ const checkProbe = (check, fixture, successfulTransport) =>
 
       const malformed = await probe({
         apiKey: "fixture-only",
-        transport: async () => new Response("secret upstream text"),
+        transport: () => Promise.resolve(new Response("secret upstream text")),
       });
 
       assert.equal(malformed.status, "incomplete");

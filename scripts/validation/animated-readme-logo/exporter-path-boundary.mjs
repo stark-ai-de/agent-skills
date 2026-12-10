@@ -36,26 +36,20 @@ const rejectsGifTimingThatDisagreesWithRecipeFps = ({
   assert.equal(existsSync(path.join(exportAssets, "wrong-timing.gif")), false);
 };
 
-const redactsAnInvalidAbsoluteRecipeArgument = ({ run, exporterCli, temp, exportRoot }) => {
+const redactsAnInvalidAbsoluteRecipeArgument = ({
+  expectExporterValidationFailure,
+  temp,
+  exportRoot,
+}) => {
   const privateRecipe = path.join(temp, "private-recipe.mjs");
 
-  const result = run(process.execPath, [
-    exporterCli,
-    "--root",
-    exportRoot,
-    "--recipe",
-    privateRecipe,
-    "--check",
-    "--json",
-  ]);
-
-  assert.equal(result.status, 1, result.output);
+  const result = expectExporterValidationFailure(exportRoot, privateRecipe);
   const payload = JSON.parse(result.stdout);
   assert.equal(payload.recipe, null);
   assert.doesNotMatch(result.stdout, new RegExp(privateRecipe.replaceAll("\\", "\\\\"), "u"));
 };
 
-const rejectsRootEscape = ({ run, exporterCli, exportRoot }) => {
+const rejectsRootEscape = ({ expectExporterValidationFailure, exportRoot }) => {
   writeFileSync(
     path.join(exportRoot, "unsafe-recipe.mjs"),
     readFileSync(path.join(exportRoot, "recipe.mjs"), "utf-8").replace(
@@ -64,17 +58,7 @@ const rejectsRootEscape = ({ run, exporterCli, exportRoot }) => {
     ),
   );
 
-  const result = run(process.execPath, [
-    exporterCli,
-    "--root",
-    exportRoot,
-    "--recipe",
-    "unsafe-recipe.mjs",
-    "--check",
-    "--json",
-  ]);
-
-  assert.equal(result.status, 1, result.output);
+  const result = expectExporterValidationFailure(exportRoot, "unsafe-recipe.mjs");
   assert.match(result.stdout, /"code":"ROOT_ESCAPE"/u);
 };
 
@@ -106,7 +90,7 @@ const checkSymlinkedSource = ({ run, exporterCli, temp, exportRoot }) => {
   return { outside };
 };
 
-const checkSymlinkedOutputParent = ({ run, exporterCli, exportRoot, outside }) => {
+const checkSymlinkedOutputParent = ({ expectExporterValidationFailure, exportRoot, outside }) => {
   for (const [name, source, animatedOutput] of [
     ["linked-source", "linked-source.svg", "assets/linked-source.gif"],
     ["linked-output", "logo.svg", "linked-output/escaped.gif"],
@@ -122,26 +106,28 @@ const checkSymlinkedOutputParent = ({ run, exporterCli, exportRoot, outside }) =
         ),
     );
 
-    const result = run(process.execPath, [
-      exporterCli,
-      "--root",
-      exportRoot,
-      "--recipe",
-      `${name}-recipe.mjs`,
-      "--check",
-      "--json",
-    ]);
-
-    assert.equal(result.status, 1, result.output);
+    const result = expectExporterValidationFailure(exportRoot, `${name}-recipe.mjs`);
     assert.match(result.stdout, /"code":"ROOT_ESCAPE"/u);
   }
 
   assert.equal(existsSync(path.join(outside, "escaped.gif")), false);
 };
 
-const rejectsSymlinkedInputAndOutputParentEscapes = ({ run, exporterCli, temp, exportRoot }) => {
+const rejectsSymlinkedInputAndOutputParentEscapes = ({
+  expectExporterValidationFailure,
+  run,
+  exporterCli,
+  temp,
+  exportRoot,
+}) => {
   const { outside } = checkSymlinkedSource({ run, exporterCli, temp, exportRoot });
-  checkSymlinkedOutputParent({ run, exporterCli, exportRoot, outside });
+  checkSymlinkedOutputParent({
+    expectExporterValidationFailure,
+    run,
+    exporterCli,
+    exportRoot,
+    outside,
+  });
 };
 
 export const checkPathBoundary = (context) => {

@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import compare from "semver/functions/compare.js";
+import { compareReleaseVersions } from "../lib/release-version-policy.mjs";
 import valid from "semver/functions/valid.js";
 import { extractChangelogReleaseNotes } from "../lib/release-changelog.mjs";
 
@@ -42,7 +42,10 @@ export const readReleaseSource = ({ root, commit, version }) => {
 const proposeManifest = (source, version) => {
   const pkg = JSON.parse(source);
   assert.equal(pkg.name, "@stark-ai-de/bionic-reading");
-  assert.ok(compare(version, pkg.version) >= 0, "A component release cannot downgrade the runtime");
+  assert.ok(
+    compareReleaseVersions(version, pkg.version) >= 0,
+    "A component release cannot downgrade the runtime",
+  );
 
   const proposed = source.replace(
     /^(?<prefix>[ \t]*"version"[ \t]*:[ \t]*")[^"]+"/mu,

@@ -1,21 +1,16 @@
+import outputFixture from "./output-fixture.mjs";
 import assert from "node:assert/strict";
-import path from "node:path";
 
-const stageSharedInodeWrite = ({ mappedRegularFileStats, mappedRegularFileBytes, temp }) => {
-  const stagedStatic = path.join(temp, "in-place-race-static", "new.png");
-  const stagedAnimated = path.join(temp, "in-place-race-animated", "new.gif");
-  const destinationStatic = path.join(temp, "in-place-race-output", "logo.png");
-  const destinationAnimated = path.join(temp, "in-place-race-output", "logo.gif");
+const stageSharedInodeWrite = ({ temp }) => {
+  const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+    outputFixture.outputPaths(temp, "in-place-race");
 
   const files = new Map([
     [stagedStatic, { content: "new-static", inode: 21 }],
     [stagedAnimated, { content: "new-animated", inode: 22 }],
   ]);
 
-  const operations = {
-    existsSync: (file) => files.has(file),
-    lstatSync: (file) => mappedRegularFileStats(files, file),
-    readFileSync: (file) => mappedRegularFileBytes(files, file),
+  const operations = outputFixture.transactionOperations(files, {
     linkSync(from, to) {
       if (from === stagedAnimated) {
         files.get(destinationStatic).content = "concurrent-in-place-static";
@@ -33,7 +28,7 @@ const stageSharedInodeWrite = ({ mappedRegularFileStats, mappedRegularFileBytes,
     rmSync() {
       throw new Error("no-replace recovery must not unlink a shared inode");
     },
-  };
+  });
 
   return {
     stagedStatic,
@@ -45,39 +40,17 @@ const stageSharedInodeWrite = ({ mappedRegularFileStats, mappedRegularFileBytes,
   };
 };
 
-const checkSharedInodeWrite = ({
-  isIncompleteRollback,
-  replaceOutputsAtomically,
-  stagedStatic,
-  stagedAnimated,
-  destinationStatic,
-  destinationAnimated,
-  files,
-  operations,
-}) => {
-  assert.throws(
-    () =>
-      replaceOutputsAtomically(
-        [
-          { staged: stagedStatic, destination: destinationStatic },
-          { staged: stagedAnimated, destination: destinationAnimated },
-        ],
-        { operations, replace: false },
-      ),
-    isIncompleteRollback,
-  );
+const checkSharedInodeWrite = (fixture) => {
+  const { replaceOutputsAtomically, stagedStatic, destinationStatic, destinationAnimated, files } =
+    fixture;
+
+  outputFixture.assertNoClobberRollback(replaceOutputsAtomically, fixture);
   assert.equal(files.get(destinationStatic).content, "concurrent-in-place-static");
   assert.equal(files.get(stagedStatic).content, "concurrent-in-place-static");
   assert.equal(files.get(destinationAnimated).content, "concurrent-animated");
 };
 
-const preservesSharedInodeDataChangedDuringCommit = ({
-  mappedRegularFileStats,
-  mappedRegularFileBytes,
-  isIncompleteRollback,
-  replaceOutputsAtomically,
-  temp,
-}) => {
+const preservesSharedInodeDataChangedDuringCommit = ({ replaceOutputsAtomically, temp }) => {
   const {
     stagedStatic,
     stagedAnimated,
@@ -85,10 +58,9 @@ const preservesSharedInodeDataChangedDuringCommit = ({
     destinationAnimated,
     files,
     operations,
-  } = stageSharedInodeWrite({ mappedRegularFileStats, mappedRegularFileBytes, temp });
+  } = stageSharedInodeWrite({ temp });
 
   checkSharedInodeWrite({
-    isIncompleteRollback,
     replaceOutputsAtomically,
     stagedStatic,
     stagedAnimated,
@@ -99,11 +71,9 @@ const preservesSharedInodeDataChangedDuringCommit = ({
   });
 };
 
-const stageHardLinkMutation = ({ mappedRegularFileStats, mappedRegularFileBytes, temp }) => {
-  const stagedStatic = path.join(temp, "content-race-static", "new.png");
-  const stagedAnimated = path.join(temp, "content-race-animated", "new.gif");
-  const destinationStatic = path.join(temp, "content-race-output", "logo.png");
-  const destinationAnimated = path.join(temp, "content-race-output", "logo.gif");
+const stageHardLinkMutation = ({ temp }) => {
+  const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+    outputFixture.outputPaths(temp, "content-race");
 
   const files = new Map([
     [stagedStatic, { content: "validated-static", inode: 41 }],
@@ -112,26 +82,19 @@ const stageHardLinkMutation = ({ mappedRegularFileStats, mappedRegularFileBytes,
 
   const removed = [];
 
-  const operations = {
-    existsSync: (file) => files.has(file),
-    lstatSync: (file) => mappedRegularFileStats(files, file),
-    readFileSync: (file) => mappedRegularFileBytes(files, file),
-    linkSync(from, to) {
-      files.set(to, files.get(from));
+  const operations = outputFixture.transactionOperations(
+    files,
+    {
+      linkSync(from, to) {
+        files.set(to, files.get(from));
 
-      if (from === stagedAnimated) {
-        files.get(destinationStatic).content = "concurrent-public-write";
-      }
+        if (from === stagedAnimated) {
+          files.get(destinationStatic).content = "concurrent-public-write";
+        }
+      },
     },
-    renameSync(from, to) {
-      files.set(to, files.get(from));
-      files.delete(from);
-    },
-    rmSync(file) {
-      removed.push(file);
-      files.delete(file);
-    },
-  };
+    removed,
+  );
 
   return {
     stagedStatic,
@@ -144,41 +107,24 @@ const stageHardLinkMutation = ({ mappedRegularFileStats, mappedRegularFileBytes,
   };
 };
 
-const checkHardLinkMutation = ({
-  isIncompleteRollback,
-  replaceOutputsAtomically,
-  stagedStatic,
-  stagedAnimated,
-  destinationStatic,
-  destinationAnimated,
-  files,
-  removed,
-  operations,
-}) => {
-  assert.throws(
-    () =>
-      replaceOutputsAtomically(
-        [
-          { staged: stagedStatic, destination: destinationStatic },
-          { staged: stagedAnimated, destination: destinationAnimated },
-        ],
-        { operations, replace: false },
-      ),
-    isIncompleteRollback,
-  );
+const checkHardLinkMutation = (fixture) => {
+  const {
+    replaceOutputsAtomically,
+    stagedStatic,
+    destinationStatic,
+    destinationAnimated,
+    files,
+    removed,
+  } = fixture;
+
+  outputFixture.assertNoClobberRollback(replaceOutputsAtomically, fixture);
   assert.equal(files.get(destinationStatic).content, "concurrent-public-write");
   assert.equal(files.get(stagedStatic).content, "concurrent-public-write");
   assert.equal(files.get(destinationAnimated).content, "validated-animated");
   assert.deepEqual(removed, []);
 };
 
-const rejectsValidatedHardLinkBytesChangedDuringInstall = ({
-  mappedRegularFileStats,
-  mappedRegularFileBytes,
-  isIncompleteRollback,
-  replaceOutputsAtomically,
-  temp,
-}) => {
+const rejectsValidatedHardLinkBytesChangedDuringInstall = ({ replaceOutputsAtomically, temp }) => {
   const {
     stagedStatic,
     stagedAnimated,
@@ -187,10 +133,9 @@ const rejectsValidatedHardLinkBytesChangedDuringInstall = ({
     files,
     removed,
     operations,
-  } = stageHardLinkMutation({ mappedRegularFileStats, mappedRegularFileBytes, temp });
+  } = stageHardLinkMutation({ temp });
 
   checkHardLinkMutation({
-    isIncompleteRollback,
     replaceOutputsAtomically,
     stagedStatic,
     stagedAnimated,

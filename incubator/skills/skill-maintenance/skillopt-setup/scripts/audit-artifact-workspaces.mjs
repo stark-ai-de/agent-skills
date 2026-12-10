@@ -95,9 +95,7 @@ export const classifyWorkspaces = function classifyWorkspaces(root, requestedSki
       configs: statDir(path.join(skillDir, "configs"), 0, 2),
       data: statDir(path.join(skillDir, "data"), 0, 3),
       outputs: statDir(path.join(skillDir, "outputs"), 0, 3),
-      manifest: fs.existsSync(manifestPath)
-        ? auditManifest(root, manifestPath, skill)
-        : null,
+      manifest: fs.existsSync(manifestPath) ? auditManifest(root, manifestPath, skill) : null,
       run_summaries: collectRunSummaries(root, skillDir),
       move_action: "do_not_move_raw_workspace",
     };

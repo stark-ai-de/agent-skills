@@ -29,4 +29,3 @@ export const requireAuth = function requireAuth(config, req, GatewayError) {
     throw new GatewayError(401, "Invalid authentication credentials", "invalid_api_key");
   }
 };
-

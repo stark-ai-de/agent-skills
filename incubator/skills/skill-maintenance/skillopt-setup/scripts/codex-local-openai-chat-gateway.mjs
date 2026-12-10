@@ -5,8 +5,15 @@ import { parseArgs, printUsage } from "./gateway-cli.mjs";
 
 import { mergeConfig, readConfigFile } from "./gateway-config-file.mjs";
 import { normalizeGatewayAuth, normalizeGatewayServer } from "./gateway-config-network.mjs";
-import { normalizeCodexLimits, normalizeCodexPolicy, normalizeGatewayFeatures } from "./gateway-config-codex.mjs";
-import { normalizeGatewayModels, normalizeGatewayWorkspaces } from "./gateway-config-workspaces.mjs";
+import {
+  normalizeCodexLimits,
+  normalizeCodexPolicy,
+  normalizeGatewayFeatures,
+} from "./gateway-config-codex.mjs";
+import {
+  normalizeGatewayModels,
+  normalizeGatewayWorkspaces,
+} from "./gateway-config-workspaces.mjs";
 import { applyEnvAndArgs } from "./gateway-config-overrides.mjs";
 import { createChatValidation } from "./gateway-chat-validation.mjs";
 
@@ -57,7 +64,9 @@ const ensureBoolean = function ensureBoolean(value, name, fallback) {
 
 const normalizeConfig = function normalizeConfig(config) {
   normalizeGatewayServer(config, {
-    ensurePositiveInteger, ensureBoolean, ...gatewayLimits,
+    ensurePositiveInteger,
+    ensureBoolean,
+    ...gatewayLimits,
   });
 
   normalizeCodexPolicy(config, ensureBoolean);
@@ -89,7 +98,12 @@ const main = function main() {
       applyEnvAndArgs(mergeConfig(defaultConfig(), readConfigFile(configPath)), args),
     );
 
-    const server = createServer(config, { GatewayError, safeSandboxes, contentToText, validateChatPayload });
+    const server = createServer(config, {
+      GatewayError,
+      safeSandboxes,
+      contentToText,
+      validateChatPayload,
+    });
     server.listen(config.server.port, config.server.host, () => {
       console.error(
         `codex-local-openai-chat-gateway listening on http://${config.server.host}:${config.server.port}/v1`,

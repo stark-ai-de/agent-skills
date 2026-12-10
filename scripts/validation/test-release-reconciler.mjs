@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { attestationFailureKind } from "../release/github-release-attestations.mjs";
+import { attestationFailureKind } from "../lib/release-subject-attestation.mjs";
 import { expectedRelease, plan, release, releaseSha } from "./release-reconciler-fixtures.mjs";
 
 for (const message of [

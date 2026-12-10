@@ -1,3 +1,4 @@
+import { seedSkillFixture } from "./fixtures.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -19,18 +20,11 @@ const configFor = (assetRoot) =>
     .replaceAll("<visual-eval-policy>", "text-only");
 
 const initFixture = (tempRepo, writeFile) => {
-  writeFile(path.join(tempRepo, "package.json"), "{}\n");
-  writeFile(path.join(tempRepo, ".gitignore"), ".agents/\n");
-  writeFile(
-    path.join(tempRepo, "incubator/skills", skillName, "SKILL.md"),
-    `---
-name: ${skillName}
-description: Temporary provider-readiness skill used only by the SkillOpt validator.
----
-
-# Provider Readiness Skill
-`,
-  );
+  seedSkillFixture(tempRepo, writeFile, {
+    name: skillName,
+    description: "Temporary provider-readiness skill used only by the SkillOpt validator.",
+    title: "Provider Readiness Skill",
+  });
   writeFile(path.join(tempRepo, "skill-evals", skillName, "README.md"), "# Eval proof\n");
 };
 

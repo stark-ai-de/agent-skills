@@ -3,26 +3,27 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import {
   tmpRoot,
-  runGit,
+  gitOutput,
   writeFixtureFile,
   assertNoCleanCopyArtifacts,
 } from "./smoke-install-fixture-cases.mjs";
 import {
-  fingerprintGitCandidateRepository,
-  copyGitCandidateRepository,
-} from "./smoke-install-contract.mjs";
+  appendToSameInode,
+  assertCandidateOperationFails,
+} from "./smoke-install-candidate-assertions.mjs";
+import { fingerprintGitCandidateRepository } from "./smoke-install-contract.mjs";
 
 const forwardSealRepositoryRoot = path.join(tmpRoot, "forward-seal-source");
 
 fs.mkdirSync(forwardSealRepositoryRoot, { recursive: true });
 
-runGit(["init", "--quiet"], forwardSealRepositoryRoot);
+gitOutput(["init", "--quiet"], forwardSealRepositoryRoot);
 
 writeFixtureFile(forwardSealRepositoryRoot, "a-victim.txt", "forward candidate A\n");
 
 writeFixtureFile(forwardSealRepositoryRoot, "z-trigger.txt", "forward candidate B\n");
 
-runGit(["add", "a-victim.txt", "z-trigger.txt"], forwardSealRepositoryRoot);
+gitOutput(["add", "a-victim.txt", "z-trigger.txt"], forwardSealRepositoryRoot);
 
 const forwardSealOrder = [];
 let forwardSealHookCount = 0;
@@ -46,12 +47,7 @@ assert.throws(
         ) {
           forwardSealHookCount += 1;
           const trigger = path.join(forwardSealRepositoryRoot, "z-trigger.txt");
-          const before = fs.lstatSync(trigger, { bigint: true });
-          fs.appendFileSync(trigger, "mutated after forward A witness\n");
-          const after = fs.lstatSync(trigger, { bigint: true });
-          assert.equal(after.dev, before.dev);
-          assert.equal(after.ino, before.ino);
-          assert.notEqual(after.size, before.size);
+          appendToSameInode(trigger, "mutated after forward A witness\n");
         }
       },
     }),
@@ -66,10 +62,10 @@ for (const operation of ["fingerprint", "copy"]) {
   const reverseSealRepositoryRoot = path.join(tmpRoot, `reverse-seal-${operation}-source`);
   const reverseSealDestinationRoot = path.join(tmpRoot, `reverse-seal-${operation}-copy`);
   fs.mkdirSync(reverseSealRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], reverseSealRepositoryRoot);
+  gitOutput(["init", "--quiet"], reverseSealRepositoryRoot);
   writeFixtureFile(reverseSealRepositoryRoot, "a-victim.txt", "reverse candidate A\n");
   writeFixtureFile(reverseSealRepositoryRoot, "z-trigger.txt", "reverse candidate B\n");
-  runGit(["add", "a-victim.txt", "z-trigger.txt"], reverseSealRepositoryRoot);
+  gitOutput(["add", "a-victim.txt", "z-trigger.txt"], reverseSealRepositoryRoot);
 
   let reverseSealHookCount = 0;
 
@@ -87,26 +83,16 @@ for (const operation of ["fingerprint", "copy"]) {
 
       reverseSealHookCount += 1;
       const victim = path.join(reverseSealRepositoryRoot, "a-victim.txt");
-      const before = fs.lstatSync(victim, { bigint: true });
-      fs.appendFileSync(victim, "mutated after forward A witness\n");
-      const after = fs.lstatSync(victim, { bigint: true });
-      assert.equal(after.dev, before.dev);
-      assert.equal(after.ino, before.ino);
-      assert.notEqual(after.size, before.size);
+      appendToSameInode(victim, "mutated after forward A witness\n");
     },
   };
 
-  const invoke =
-    operation === "fingerprint"
-      ? () => fingerprintGitCandidateRepository(reverseSealRepositoryRoot, options)
-      : () =>
-          copyGitCandidateRepository(
-            reverseSealRepositoryRoot,
-            reverseSealDestinationRoot,
-            options,
-          );
-
-  assert.throws(invoke, /changed before opening for snapshot: a-victim\.txt/u);
+  assertCandidateOperationFails(
+    operation,
+    { root: reverseSealRepositoryRoot, destination: reverseSealDestinationRoot },
+    options,
+    /changed before opening for snapshot: a-victim\.txt/u,
+  );
   assert.equal(reverseSealHookCount, 1);
 
   if (operation === "copy") {

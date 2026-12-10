@@ -1,6 +1,6 @@
 import { regularFile } from "./ads-plugin-source.mjs";
 
-export const adsPluginManifest = (source) => ({
+const adsPluginManifest = (source) => ({
   name: source.name,
   version: source.version,
   description: source.description,
@@ -39,7 +39,7 @@ export const adsPluginManifest = (source) => ({
   },
 });
 
-export const adsPluginMcpManifest = (deployment) => ({
+const adsPluginMcpManifest = (deployment) => ({
   mcpServers: {
     "openai-ads": {
       url: deployment.serverUrl,

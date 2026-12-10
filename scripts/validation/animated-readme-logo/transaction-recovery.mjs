@@ -1,43 +1,30 @@
+import outputFixture from "./output-fixture.mjs";
 import assert from "node:assert/strict";
 import path from "node:path";
 
-const stagePartialReplacement = ({ mappedRegularFileStats, mappedRegularFileBytes, temp }) => {
-  const stagedStatic = path.join(temp, "transaction-static", "new.png");
-  const stagedAnimated = path.join(temp, "transaction-animated", "new.gif");
-  const destinationStatic = path.join(temp, "transaction-output", "logo.png");
-  const destinationAnimated = path.join(temp, "transaction-output", "logo.gif");
+const stagePartialReplacement = ({ temp }) => {
+  const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+    outputFixture.outputPaths(temp, "transaction");
+
   const staticBackup = path.join(path.dirname(stagedStatic), "backup-logo.png");
   const animatedBackup = path.join(path.dirname(stagedAnimated), "backup-logo.gif");
 
-  const files = new Map([
-    [stagedStatic, "new-static"],
-    [stagedAnimated, "new-animated"],
-    [destinationStatic, "old-static"],
-    [destinationAnimated, "old-animated"],
-  ]);
+  const files = outputFixture.existingOutputs({
+    stagedStatic,
+    stagedAnimated,
+    destinationStatic,
+    destinationAnimated,
+  });
 
-  const operations = {
-    existsSync: (file) => files.has(file),
-    lstatSync: (file) => mappedRegularFileStats(files, file),
-    readFileSync: (file) => mappedRegularFileBytes(files, file),
-    renameSync(from, to) {
-      assert.equal(files.has(from), true);
-      files.set(to, files.get(from));
-      files.delete(from);
-    },
+  const operations = outputFixture.transactionOperations(files, {
     linkSync(from, to) {
       if (from === stagedAnimated && to === destinationAnimated) {
         throw new Error("injected");
       }
 
-      assert.equal(files.has(from), true);
-      assert.equal(files.has(to), false);
-      files.set(to, files.get(from));
+      outputFixture.linkFile(files, from, to);
     },
-    rmSync(file) {
-      files.delete(file);
-    },
-  };
+  });
 
   return {
     stagedStatic,
@@ -52,7 +39,6 @@ const stagePartialReplacement = ({ mappedRegularFileStats, mappedRegularFileByte
 };
 
 const checkPartialReplacementRecovery = ({
-  isIncompleteRollback,
   replaceOutputsAtomically,
   stagedStatic,
   stagedAnimated,
@@ -63,16 +49,10 @@ const checkPartialReplacementRecovery = ({
   files,
   operations,
 }) => {
-  assert.throws(
-    () =>
-      replaceOutputsAtomically(
-        [
-          { staged: stagedStatic, destination: destinationStatic },
-          { staged: stagedAnimated, destination: destinationAnimated },
-        ],
-        { operations },
-      ),
-    isIncompleteRollback,
+  outputFixture.assertIncompleteRollback(
+    replaceOutputsAtomically,
+    outputFixture.outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
+    { operations },
   );
   assert.equal(files.get(destinationStatic), "new-static");
   assert.equal(files.has(destinationAnimated), false);
@@ -82,13 +62,7 @@ const checkPartialReplacementRecovery = ({
   assert.equal(files.get(stagedAnimated), "new-animated");
 };
 
-const retainsRecoveryStateAfterAPartialReplacement = ({
-  mappedRegularFileStats,
-  mappedRegularFileBytes,
-  isIncompleteRollback,
-  replaceOutputsAtomically,
-  temp,
-}) => {
+const retainsRecoveryStateAfterAPartialReplacement = ({ replaceOutputsAtomically, temp }) => {
   const {
     stagedStatic,
     stagedAnimated,
@@ -98,10 +72,9 @@ const retainsRecoveryStateAfterAPartialReplacement = ({
     animatedBackup,
     files,
     operations,
-  } = stagePartialReplacement({ mappedRegularFileStats, mappedRegularFileBytes, temp });
+  } = stagePartialReplacement({ temp });
 
   checkPartialReplacementRecovery({
-    isIncompleteRollback,
     replaceOutputsAtomically,
     stagedStatic,
     stagedAnimated,
@@ -114,42 +87,23 @@ const retainsRecoveryStateAfterAPartialReplacement = ({
   });
 };
 
-const stageSuccessfulReplacement = ({ mappedRegularFileStats, mappedRegularFileBytes, temp }) => {
-  const stagedStatic = path.join(temp, "cleanup-static", "new.png");
-  const stagedAnimated = path.join(temp, "cleanup-animated", "new.gif");
-  const destinationStatic = path.join(temp, "cleanup-output", "logo.png");
-  const destinationAnimated = path.join(temp, "cleanup-output", "logo.gif");
+const stageSuccessfulReplacement = ({ temp }) => {
+  const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+    outputFixture.outputPaths(temp, "cleanup");
+
   const retainedStaticBackup = path.join(path.dirname(stagedStatic), "backup-logo.png");
   const retainedAnimatedBackup = path.join(path.dirname(stagedAnimated), "backup-logo.gif");
 
-  const files = new Map([
-    [stagedStatic, "new-static"],
-    [stagedAnimated, "new-animated"],
-    [destinationStatic, "old-static"],
-    [destinationAnimated, "old-animated"],
-  ]);
+  const files = outputFixture.existingOutputs({
+    stagedStatic,
+    stagedAnimated,
+    destinationStatic,
+    destinationAnimated,
+  });
 
   const removed = [];
 
-  const operations = {
-    existsSync: (file) => files.has(file),
-    lstatSync: (file) => mappedRegularFileStats(files, file),
-    readFileSync: (file) => mappedRegularFileBytes(files, file),
-    renameSync(from, to) {
-      assert.equal(files.has(from), true);
-      files.set(to, files.get(from));
-      files.delete(from);
-    },
-    linkSync(from, to) {
-      assert.equal(files.has(from), true);
-      assert.equal(files.has(to), false);
-      files.set(to, files.get(from));
-    },
-    rmSync(file) {
-      removed.push(file);
-      files.delete(file);
-    },
-  };
+  const operations = outputFixture.transactionOperations(files, {}, removed);
 
   return {
     stagedStatic,
@@ -178,10 +132,7 @@ const checkRetainedRecoveryLinks = ({
 }) => {
   assert.deepEqual(
     replaceOutputsAtomically(
-      [
-        { staged: stagedStatic, destination: destinationStatic },
-        { staged: stagedAnimated, destination: destinationAnimated },
-      ],
+      outputFixture.outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
       { operations },
     ),
     { preserveStageDirectories: true, retainedRecovery: true },
@@ -195,12 +146,7 @@ const checkRetainedRecoveryLinks = ({
   assert.deepEqual(removed, []);
 };
 
-const retainsSuccessfulReplacementRecoveryLinks = ({
-  mappedRegularFileStats,
-  mappedRegularFileBytes,
-  replaceOutputsAtomically,
-  temp,
-}) => {
+const retainsSuccessfulReplacementRecoveryLinks = ({ replaceOutputsAtomically, temp }) => {
   const {
     stagedStatic,
     stagedAnimated,
@@ -211,7 +157,7 @@ const retainsSuccessfulReplacementRecoveryLinks = ({
     files,
     removed,
     operations,
-  } = stageSuccessfulReplacement({ mappedRegularFileStats, mappedRegularFileBytes, temp });
+  } = stageSuccessfulReplacement({ temp });
 
   checkRetainedRecoveryLinks({
     replaceOutputsAtomically,

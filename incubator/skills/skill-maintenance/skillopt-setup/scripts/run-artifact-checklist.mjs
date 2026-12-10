@@ -9,8 +9,9 @@ export const artifactExpectations = function artifactExpectations(skillName, con
     configInfo.values.env_out_root ||
     (skillName ? `.agents/skillopt-work/${skillName}/outputs/run-unknown` : "");
 
-  return [...DEFAULT_REQUIRED, "steps/", "skills/", "training.log"]
-    .map((name) => `${outRoot.replace(/\/$/u, "")}/${name}`);
+  return [...DEFAULT_REQUIRED, "steps/", "skills/", "training.log"].map(
+    (name) => `${outRoot.replace(/\/$/u, "")}/${name}`,
+  );
 };
 
 const artifact = function artifact({ root, runDir }, name, required = true, note = "") {
@@ -37,7 +38,10 @@ const directoryArtifact = function directoryArtifact({ root, runDir }, name, req
   };
 };
 
-export const artifactChecklist = function artifactChecklist(location, { useSlowUpdate, useMetaSkill }) {
+export const artifactChecklist = function artifactChecklist(
+  location,
+  { useSlowUpdate, useMetaSkill },
+) {
   return [
     ...DEFAULT_REQUIRED.map((name) => artifact(location, name)),
     directoryArtifact(location, "steps", true, "per-step SkillOpt artifacts"),

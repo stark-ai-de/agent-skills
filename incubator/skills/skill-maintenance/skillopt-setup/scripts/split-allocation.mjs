@@ -1,4 +1,5 @@
-import { isNoneBullet } from "./readiness-eval-markdown.mjs";
+import { isNoneAssertion as isNoneBullet } from "./eval-markdown.mjs";
+
 import { groupItems } from "./split-group-membership.mjs";
 import { heldoutFloorFor, targetSplitCounts } from "./split-allocation-targets.mjs";
 
@@ -60,17 +61,20 @@ const scoreCandidate = function scoreCandidate(key, assignment, { itemCount, tar
     assignment,
     deficit: Math.max(0, floor - val) + Math.max(0, floor - test),
     visual: valVisual + testVisual,
-    distance: Math.abs(train - targets.train) + Math.abs(val - targets.val) + Math.abs(test - targets.test),
+    distance:
+      Math.abs(train - targets.train) + Math.abs(val - targets.val) + Math.abs(test - targets.test),
     imbalance: Math.abs(val - test),
   };
 };
 
 const compareCandidates = function compareCandidates(left, right) {
-  return left.deficit - right.deficit ||
+  return (
+    left.deficit - right.deficit ||
     right.visual - left.visual ||
     left.distance - right.distance ||
     left.imbalance - right.imbalance ||
-    left.assignment.localeCompare(right.assignment);
+    left.assignment.localeCompare(right.assignment)
+  );
 };
 
 const chooseAssignment = function chooseAssignment(groups, itemCount, ratios) {
@@ -80,7 +84,12 @@ const chooseAssignment = function chooseAssignment(groups, itemCount, ratios) {
     states = nextStates(states, group, itemCount);
   }
 
-  const context = { itemCount, targets: targetSplitCounts(itemCount, ratios), floor: heldoutFloorFor(itemCount) };
+  const context = {
+    itemCount,
+    targets: targetSplitCounts(itemCount, ratios),
+    floor: heldoutFloorFor(itemCount),
+  };
+
   let best = null;
 
   for (const [key, assignment] of states) {

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-import { argument } from "../lib/release-cli-arguments.mjs";
-import { compareSemver } from "./release-intent-versions.mjs";
-import fs from "node:fs";
+import { writeGithubOutput as appendOutput } from "../lib/cli-output.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
+
+import { compareSemver } from "../lib/release-profile-impact.mjs";
 import path from "node:path";
 import process from "node:process";
 
@@ -54,11 +55,6 @@ const parseArgs = function parseArgs(argv) {
     assetNamesFile: path.resolve(assetNamesFile),
     githubOutput: path.resolve(githubOutput),
   };
-};
-
-const appendOutput = function appendOutput(filePath, values) {
-  const lines = Object.entries(values).map(([name, value]) => `${name}=${value}`);
-  fs.appendFileSync(filePath, `${lines.join("\n")}\n`);
 };
 
 const repositoryRoot = process.cwd();

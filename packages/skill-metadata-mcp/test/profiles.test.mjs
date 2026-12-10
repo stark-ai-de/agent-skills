@@ -1,4 +1,8 @@
-import { assertReproducibleDesktop, prepareDesktopCheckout } from "./desktop-profile-fixture.mjs";
+import {
+  assertReproducibleDesktop,
+  prepareDesktopCheckout,
+  checkReleaseArchives,
+} from "./desktop-profile-fixture.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import fs from "node:fs";
@@ -19,6 +23,20 @@ import { validatePluginManifest } from "../src/core.mjs";
 import { openAiIdentityFromSource } from "../../../scripts/lib/openai-listing-identity.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
+
+const checkedManifest = (staged) => {
+  assert.deepEqual(
+    validateOpenAiProjection({
+      root,
+      targetRoot: staged.stage,
+      bundle: staged.bundle,
+      listing: staged.listing,
+    }).errors,
+    [],
+  );
+
+  return JSON.parse(fs.readFileSync(path.join(staged.stage, ".codex-plugin/plugin.json")));
+};
 
 const source = JSON.parse(
   fs.readFileSync(path.join(root, "plugins/stark-ai-developer.source.json")),
@@ -87,19 +105,7 @@ test("fallback preserves pending reviews and requires route-specific unavailabil
 });
 
 const assertRemoteProjection = (staged) => {
-  assert.deepEqual(
-    validateOpenAiProjection({
-      root,
-      targetRoot: staged.stage,
-      bundle: staged.bundle,
-      listing: staged.listing,
-    }).errors,
-    [],
-  );
-
-  const manifest = JSON.parse(
-    fs.readFileSync(path.join(staged.stage, ".codex-plugin/plugin.json")),
-  );
+  const manifest = checkedManifest(staged);
 
   assert.equal(
     validatePluginManifest({
@@ -159,7 +165,10 @@ test("new remote ZIP carries one real MCP, unchanged skills, provenance and repr
 
 test("legacy target remains skills-only and identity selection has one canonical owner", () => {
   assert.equal(openAiIdentityFromSource(source, "existing-remote").pluginId, source.pluginId);
-  assert.equal(openAiIdentityFromSource(source, "existing-remote").version, "2.0.1");
+  assert.equal(
+    openAiIdentityFromSource(source, "existing-remote").version,
+    source.openai.profiles["existing-remote"].version,
+  );
   assert.throws(() => openAiIdentityFromSource(source, "invalid"));
   withOpenAiStage(
     root,
@@ -223,19 +232,7 @@ test("desktop candidate contains a self-contained validator and notices, not SSH
     withOpenAiStage(
       root,
       (staged) => {
-        assert.deepEqual(
-          validateOpenAiProjection({
-            root,
-            targetRoot: staged.stage,
-            bundle: staged.bundle,
-            listing: staged.listing,
-          }).errors,
-          [],
-        );
-
-        const manifest = JSON.parse(
-          fs.readFileSync(path.join(staged.stage, ".codex-plugin/plugin.json")),
-        );
+        const manifest = checkedManifest(staged);
 
         assert.equal(manifest.name, "stark-ai-developer-desktop");
         assert.equal(manifest.requires_local_executor, true);
@@ -380,6 +377,7 @@ test(
       );
 
       assert.equal(result.status, 0, result.stderr + result.stdout);
+      checkReleaseArchives(subjects);
       const evidence = JSON.parse(fs.readFileSync(evidencePath));
       assert.equal(evidence.reproducibility.byteIdentical, true);
       assert.equal(evidence.package.version, fixtureSource.version);
@@ -389,7 +387,7 @@ test(
       });
       assert.equal(evidence.projections.openaiSkillsOnly.package.name, "stark-ai-developer");
       assert.equal(fs.existsSync(path.join(subjects, "openai-desktop.zip")), false);
-      assertReproducibleDesktop(checkout, temp);
+      assertReproducibleDesktop(checkout, temp, fixtureSource);
     } finally {
       fs.rmSync(temp, { recursive: true, force: true });
     }

@@ -1,4 +1,7 @@
-import { gatewayFilesystemPermissions, gatewayShellEnvironment } from "./gateway-process-environment.mjs";
+import {
+  gatewayFilesystemPermissions,
+  gatewayShellEnvironment,
+} from "./gateway-process-environment.mjs";
 import { writeOutputSchema } from "./gateway-response-schema.mjs";
 
 const gatewayPermissionProfile = "codex_gateway_text";
@@ -34,15 +37,19 @@ export const buildCodexArgs = function buildCodexArgs(config, invocation, contex
     "--ephemeral",
   ];
 
-  if (config.codex.approval_policy)
-    {args.push("-c", `approval_policy=${JSON.stringify(config.codex.approval_policy)}`);}
+  if (config.codex.approval_policy) {
+    args.push("-c", `approval_policy=${JSON.stringify(config.codex.approval_policy)}`);
+  }
 
-  if (invocation.reasoningEffort)
-    {args.push("-c", `model_reasoning_effort=${JSON.stringify(invocation.reasoningEffort)}`);}
+  if (invocation.reasoningEffort) {
+    args.push("-c", `model_reasoning_effort=${JSON.stringify(invocation.reasoningEffort)}`);
+  }
 
   const schemaPath = writeOutputSchema(config, payload, tempDir, GatewayError);
 
-  if (schemaPath) {args.push("--output-schema", schemaPath);}
+  if (schemaPath) {
+    args.push("--output-schema", schemaPath);
+  }
 
   args.push("-");
 

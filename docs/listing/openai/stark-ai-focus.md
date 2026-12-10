@@ -2,7 +2,9 @@
 
 Use the [public Focus page](https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/) for product information. This document covers qualification and release operations.
 
-Enable adaptive presentation for a conversation or select a profile yourself. Each eligible reply shows the active mode, for example **Focus · Auto → Caveman**. Human replies and subagent reports have independent defaults. Choose Bionic emphasis separately. Opening the Reader displays only the selected passage and lets you adjust emphasis or copy Markdown. The coding strategy Ponytail requires its own opt-in.
+Enable adaptive presentation for a conversation or select a profile yourself. Each eligible reply shows the active mode, for example **Focus · Auto → Caveman**. Human replies and subagent reports have independent defaults. Choose Bionic emphasis separately. Opening the Reader displays only the selected passage and lets you adjust emphasis or copy Markdown. Auto chooses a Ponytail strategy for authorized code changes. A scoped Ponytail selection or off setting takes precedence.
+
+[Focus modes and profiles — German visual guide](https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/modi/)
 
 ## Privacy
 
@@ -16,17 +18,27 @@ Report reproducible issues through the [project issue tracker](https://github.co
 
 Source and runtime components use the repository license and the third-party notices shipped with each artifact. Prefix emphasis is a presentation preference. The service provides no medical advice or guaranteed improvement in reading speed.
 
-## Candidate qualification
+## Candidate packaging
 
-Build the service, qualify its HTTPS endpoint and collect compatibility evidence before packaging. Use the With MCP submission path. Record the archive SHA-256, immutable service and formatter builds, versioned Reader resource, host/protocol versions and observations on Chat and Work. Verify off/reset, headless fallback, outage handling and rollback against the previous UI resource.
+Run `pnpm run package:focus-plugin --target openai` to build an upload candidate from the Focus sources. The OpenAI ZIP contains `.codex-plugin/plugin.json` and an anonymous HTTPS connection in `.mcp.json`. The portable target declares the same connection in its root `mcp.json`. The packager uses the registered Focus endpoint by default.
 
-Focus uses one anonymous HTTPS endpoint. The portable ZIP declares its transport and URL in root `mcp.json`. To build the OpenAI upload, pass `--target openai` to `pnpm run package:focus-plugin` with the signed deployment evidence. The OpenAI ZIP uses `.codex-plugin/plugin.json` and one `.mcp.json` with `extensions.com.openai.auth.type` set to `none`. The component release uses this target. Verify the uploaded archive and both Reader tools in each supported host.
+Use a packaged candidate to verify the listing and Reader behavior in supported hosts. The [Focus specification](../../specs/focus-plugin-spec.md) describes the product acceptance cases.
 
-See the [Focus specification](../../specs/focus-plugin-spec.md) for all acceptance fixtures. Candidate creation, domain verification, portal review and publication have distinct evidence requirements.
+## Catalog release and Git hosting
+
+The shared catalog release takes Focus only when its admitted package changes. Verify the archive name, plugin version and SHA-256 from the GitHub release subject before handing off the ZIP. Keep the existing anonymous MCP URL and submitted video URL until their replacements have been verified through the portal.
+
+The repository-root Vercel configuration builds separate Focus and Developer Tools functions. In a staged Git build, set the Focus rate-limit variables and allow the shared and legacy hosts. Use separate Focus and Developer Tools challenge variables. Configure the production project to stage deployments without automatically assigning production domains.
+
+For the Git pilot, run `packages/focus-mcp/scripts/qualify-endpoint.mjs --git-observation` with the deployment URL, deployment ID and Git revision. Use `--protected` on the staged production deployment if it requires Vercel authentication. Before activation and again on the public alias after promotion, the command calls both Focus tools, compares every retained Reader resource digest and confirms readiness remains unchanged. It accepts both `/focus/mcp` and the retained `/mcp` route. Record both `git-deployment-observation` results with the ZIP SHA-256 and the Reader observation when applicable.
+
+A Git observation records endpoint behavior without attesting a prebuilt service archive. The protected service rollback uses the default qualification mode with the attested `--serviceDigest`, which performs the same endpoint checks and emits `kind: "deployment"`.
+
+Retain the protected service workflow until the Git deployment has passed its hosted checks. Keep submitted video URLs and the existing per-host endpoints reachable during the migration.
 
 ## First public release
 
-Use the GitHub component release and its verified `focus-plugin.zip`. Its single connection must be `https://focus-mcp.stark-ai.de/mcp` with no authentication. Record the Git tag, SHA-256, deployment qualification and signed rollback beside the verified archive. The GitHub workflow prepares a draft release. After the maintainer publishes it, download the public asset and confirm its SHA-256 again.
+Use the `focus-plugin.zip` linked in the catalog release issue. The issue records the plugin version and SHA-256. Its single connection must be `https://focus-mcp.stark-ai.de/mcp` with no authentication.
 
 1. Qualify the exact candidate privately in Chat and Work. Record the version, archive digest and service and Reader identities. Verify the mode indicator, appearance during progress, exact output, independent Bionic Reading and Reader controls.
 2. Record the walkthrough using the exact candidate in ChatGPT, with synthetic text. Show Auto and manual selection, simple formatting, opening the Reader, adjusting emphasis, resetting and copying, and a request without a selected passage. Host the MP4, English captions and transcript at a versioned Focus path on the existing review site. Check playback anonymously before setting `review.demo_recording_url` in the Focus source.

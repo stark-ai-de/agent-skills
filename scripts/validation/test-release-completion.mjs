@@ -177,6 +177,19 @@ assert.equal(
   "openai_handoff_duplicate",
 );
 
+await Promise.all(
+  [
+    [{ observe: null }, /release completion requires an observer/u],
+    [{ maxWaitMs: 0 }, /maxWaitMs must be a positive integer/u],
+    [{ pollIntervalMs: 0 }, /pollIntervalMs must be a positive integer/u],
+  ].map(([invalidOptions, expectedError]) =>
+    assert.rejects(
+      waitForReleaseCompletion({ observe: observation, expected, ...invalidOptions }),
+      expectedError,
+    ),
+  ),
+);
+
 let clock = 0;
 
 await assert.rejects(
@@ -186,8 +199,10 @@ await assert.rejects(
     maxWaitMs: 30,
     pollIntervalMs: 15,
     now: () => clock,
-    sleep: async (milliseconds) => {
+    sleep: (milliseconds) => {
       clock += milliseconds;
+
+      return Promise.resolve();
     },
   }),
   (error) =>

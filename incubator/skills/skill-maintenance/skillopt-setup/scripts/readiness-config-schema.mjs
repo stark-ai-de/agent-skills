@@ -18,7 +18,11 @@ const localPythonCommand = function localPythonCommand(skillOptPath, resolveUvCo
   return uv ? { command: uv, argsPrefix: ["run", "python"] } : null;
 };
 
-const localHelpOptions = function localHelpOptions(skillOptPath, script, { commandResult, resolveUvCommand }) {
+const localHelpOptions = function localHelpOptions(
+  skillOptPath,
+  script,
+  { commandResult, resolveUvCommand },
+) {
   const python = localPythonCommand(skillOptPath, resolveUvCommand);
 
   if (!python) {
@@ -90,7 +94,11 @@ const structuredConfigPaths = function structuredConfigPaths(skillOptPath) {
   const configPy = path.join(skillOptPath, "skillopt/config.py");
   const text = readText(configPy);
 
-  return new Set([...text.matchAll(/"(?<keyPath>[a-z]+\.[a-zA-Z0-9_]+)"\s*:/gu)].map((match) => match.groups.keyPath));
+  return new Set(
+    [...text.matchAll(/"(?<keyPath>[a-z]+\.[a-zA-Z0-9_]+)"\s*:/gu)].map(
+      (match) => match.groups.keyPath,
+    ),
+  );
 };
 
 const unsupportedConfigKeys = function unsupportedConfigKeys(text, supported, supportedPaths) {

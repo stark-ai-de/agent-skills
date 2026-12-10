@@ -3,7 +3,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import {
   tmpRoot,
-  runGit,
+  gitOutput,
   writeFixtureFile,
   assertNoCleanCopyArtifacts,
 } from "./smoke-install-fixture-cases.mjs";
@@ -18,7 +18,7 @@ import { copyGitCandidateRepository } from "./smoke-install-contract.mjs";
 import { terminateFixtureWriter } from "./smoke-install-fixture-cleanup.mjs";
 import { checkExactPublicSkillList } from "./smoke-install-list-cases.mjs";
 
-const pathFixture = { tmpRoot, runGit, writeFixtureFile, assertNoCleanCopyArtifacts };
+const pathFixture = { tmpRoot, gitOutput, writeFixtureFile, assertNoCleanCopyArtifacts };
 
 checkParentSymlink(pathFixture);
 
@@ -54,10 +54,10 @@ if (process.platform !== "win32" && hasRequiredOpenFlags && hasMkfifoCapability)
   const fifoRaceDestinationRoot = path.join(tmpRoot, "fifo-race-copy");
   const fifoRaceOutsideFile = path.join(tmpRoot, "fifo-race-outside.txt");
   fs.mkdirSync(fifoRaceRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], fifoRaceRepositoryRoot);
+  gitOutput(["init", "--quiet"], fifoRaceRepositoryRoot);
   writeFixtureFile(fifoRaceRepositoryRoot, "a-safe.txt", "safe candidate before FIFO race\n");
   writeFixtureFile(fifoRaceRepositoryRoot, "tracked-fifo.txt", "original regular candidate\n");
-  runGit(["add", "a-safe.txt", "tracked-fifo.txt"], fifoRaceRepositoryRoot);
+  gitOutput(["add", "a-safe.txt", "tracked-fifo.txt"], fifoRaceRepositoryRoot);
   fs.writeFileSync(fifoRaceOutsideFile, "external FIFO bytes must not be copied\n");
 
   const fifoTarget = path.join(fifoRaceRepositoryRoot, "tracked-fifo.txt");

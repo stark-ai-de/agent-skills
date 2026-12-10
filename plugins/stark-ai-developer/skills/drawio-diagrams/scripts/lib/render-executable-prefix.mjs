@@ -1,6 +1,6 @@
+import { truncateDiagnostic } from "./diagnostics.mjs";
 import fs from "node:fs";
 import { isWindowsPath, WINDOWS_EXECUTABLE_RE } from "./drawio-command-paths.mjs";
-import { truncateDiagnostic } from "./render-command-diagnostics.mjs";
 
 const MAX_EXECUTABLE_PREFIX_BYTES = 64 * 1024;
 
@@ -16,7 +16,7 @@ const WINDOWS_WRAPPER_MARKERS = [
   { pattern: /\.[Ee][Xx][Ee](?:$|[\\s"'\\/])/u, label: ".exe" },
 ];
 
-export const readFilePrefix = function readFilePrefix(file, limit = MAX_EXECUTABLE_PREFIX_BYTES) {
+const readFilePrefix = function readFilePrefix(file, limit = MAX_EXECUTABLE_PREFIX_BYTES) {
   let handle;
 
   try {
@@ -44,13 +44,13 @@ export const readFilePrefix = function readFilePrefix(file, limit = MAX_EXECUTAB
   }
 };
 
-export const markerLabels = function markerLabels(source) {
+const markerLabels = function markerLabels(source) {
   return WINDOWS_WRAPPER_MARKERS.flatMap(({ pattern, label }) =>
     pattern.test(source) ? [label] : [],
   );
 };
 
-export const shellWrapperTarget = function shellWrapperTarget(source) {
+const shellWrapperTarget = function shellWrapperTarget(source) {
   const match = source.match(
     /\b[Ee][Xx][Ee][Cc]\s+(?:['"](?<quoted>[^'"]+)['"]|(?<bare>[^\s;&|]+))/u,
   );

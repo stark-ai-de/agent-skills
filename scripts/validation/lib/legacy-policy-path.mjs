@@ -1,5 +1,6 @@
 import fs from "node:fs";
-import { sameIdentityChain, sameNode } from "./legacy-file-identity.mjs";
+import { sameIdentityChain } from "./legacy-file-identity.mjs";
+import { sameFileObservation as sameNode } from "./file-observation.mjs";
 import { inspectSymlinkFree } from "./legacy-path-inspection.mjs";
 import { toPosix } from "./legacy-paths.mjs";
 

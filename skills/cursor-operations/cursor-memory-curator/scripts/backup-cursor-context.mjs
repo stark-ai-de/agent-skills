@@ -1,102 +1,127 @@
-import { backupDestination, describeMemoryBanks } from "./backup-bank-destinations.mjs";
-import { buildPlan, revalidatePlanSources } from "./backup-plan.mjs";
-import { checkStorageCustody, isWithin } from "./backup-storage-boundary.mjs";
-import { enterVerifiedDirectory } from "./backup-enter-directory.mjs";
-import { ensurePrivateBackupRoot } from "./backup-private-root.mjs";
-import { createPathChecks } from "./backup-path-checks.mjs";
-import { createBackupDiscovery } from "./backup-file-discovery.mjs";
-import { createPathSnapshotChecks } from "./backup-path-snapshot.mjs";
-import { createStableFileReaders } from "./backup-stable-file.mjs";
-import { usage, fail, output, testCheckpoint } from "./backup-cli-support.mjs";
-import { createBackup } from "./backup-transaction.mjs";
-import { toManifestPath } from "./backup-manifest-publication.mjs";
+import { walkBackupFiles } from "./generated/shared/common/backup-discovery.mjs";
+import { planBackup, writeBackup } from "./generated/shared/common/backup-operation.mjs";
+import { parseBackupArguments } from "./generated/shared/common/backup-arguments.mjs";
 import fs from "node:fs";
 import path from "node:path";
-
-import { parseArgs } from "./backup-arguments.mjs";
-import { defaultBackupRoot, identityHash, sha256, timestamp } from "./backup-location.mjs";
-
-const manifestName = "backup-manifest.json";
-
-const forceNoFollowFallback =
-  process.env.NODE_ENV === "test" &&
-  process.env.AGENT_MEMORY_CURATOR_TEST_FORCE_NO_NOFOLLOW === "1";
-
-const noFollowFlag = forceNoFollowFallback ? undefined : fs.constants.O_NOFOLLOW;
-const nonBlockFlag = fs.constants.O_NONBLOCK;
-
-const statIdentity = function statIdentity(stat) {
-  // POSIX mode encodes the file type above the lowest four octal digits.
-  const mode = stat.mode % 65_536n;
-  const fileType = mode - (mode % 4096n);
-
-  return `${stat.dev}:${stat.ino}:${fileType}`;
-};
-
-const statVersion = function statVersion(stat) {
-  return `${statIdentity(stat)}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}`;
-};
-
-const sameIdentity = function sameIdentity(left, right) {
-  return statIdentity(left) === statIdentity(right);
-};
-
-const { capturePathSnapshot, assertPathSnapshot } = createPathSnapshotChecks(statIdentity);
-
-const secureOpenFlags = function secureOpenFlags(base, label, { nonBlocking = false } = {}) {
-  let flags = base;
-
-  if (Number.isInteger(noFollowFlag)) {
-    flags += noFollowFlag;
-  }
-
-  if (nonBlocking) {
-    if (!Number.isInteger(nonBlockFlag)) {
-      throw new TypeError(`${label} cannot be opened safely because O_NONBLOCK is unavailable`);
-    }
-
-    flags += nonBlockFlag;
-  }
-
-  return flags;
-};
-
-const { openStableRegularFile, readStableDescriptor, readStablePath } = createStableFileReaders({
-  capturePathSnapshot,
-  assertPathSnapshot,
-  secureOpenFlags,
-  sameIdentity,
-  statVersion,
-});
-
-const checkDirectoryAccess = (value) => fs.accessSync(value, fs.constants.R_OK + fs.constants.X_OK);
+import { fail } from "./generated/shared/common/backup-cli-support.mjs";
+import { isWithin } from "./generated/shared/common/containment.mjs";
+import { sanitizeSegment } from "./generated/shared/common/cli-paths.mjs";
+import { sourceAccess } from "./generated/shared/common/backup-runtime.mjs";
 
 const {
   inspectPath,
+  openStableRegularFile,
   requireReadableDirectory,
   requireReadableRegularFile,
-  requireReadableFileOrDirectory,
   isLegacyRegularFile,
-} = createPathChecks({ openStableRegularFile, checkDirectoryAccess });
+} = sourceAccess;
+const manifestName = "backup-manifest.json";
 
-const { walk, collectProjectFiles } = createBackupDiscovery({
-  inspectPath,
-  requireReadableDirectory,
-  fail,
-});
+function usage() {
+  fs.writeSync(
+    1,
+    `Usage: backup-cursor-context.mjs [--repo PATH] [--memory-bank PATH] [--backup-root PATH --backup-root-alias NAME] [--include PATH ...]
 
-const enterDirectory = (name, options) => enterVerifiedDirectory(name, options, sameIdentity);
+Create a no-clobber backup of Cursor context files.
 
-const assertStorageCustody = (storage, targetRepo) =>
-  checkStorageCustody(storage, targetRepo, { assertPathSnapshot, sameIdentity, readStablePath });
+Options:
+  --repo PATH         Use PATH instead of the current working directory.
+  --memory-bank PATH  Discover this readable regular file or directory in legacy mode.
+                      May be passed more than once.
+  --backup-root PATH  Store backups below this directory instead of the deterministic
+                      per-repository user state directory. The root must be outside
+                      the target and every other Git worktree.
+  --backup-root-alias NAME
+                      Required with --backup-root. Use a stable, non-sensitive name
+                      for portable recovery records; path separators are rejected.
+  --include PATH      Back up one exact regular file. May be passed more than once.
+                      Globs, directories, symlinks, and symlinked parents are rejected.
+  -h, --help          Show this help.
 
-const openExclusiveBackup = function openExclusiveBackup(name, label) {
-  return fs.openSync(
-    name,
-    secureOpenFlags(fs.constants.O_RDWR + fs.constants.O_CREAT + fs.constants.O_EXCL, label),
-    0o600,
+One or more --include values select exact mode: only the deduplicated explicit
+files are copied. With no --include, legacy mode discovers the established Cursor
+context surfaces and any --memory-bank inputs. Explicit discovery roots must exist
+and be readable. Legacy discovery rejects symlinks, symlinked parents, and directory
+traversal errors before backup-root creation. By default, backups use a deterministic
+per-repository root below XDG_STATE_HOME (or the user's portable local-state
+directory). The script rejects any default or explicit backup root inside a Git
+worktree before copying. It atomically creates
+.cursor-context.backup.<timestamp>.<suffix>, never overwrites a file, and writes
+${manifestName} with size and SHA-256 evidence. It does not edit or delete context
+files.\n`,
   );
+}
+
+const parseArgs = function parseArgs() {
+  const options = parseBackupArguments({
+    usage,
+    resolvePath: (value) => path.resolve(value),
+    defaults: { memoryBanks: [] },
+    values: [["--memory-bank", ["memoryBanks"]]],
+  });
+
+  return { ...options, memoryBanks: options.memoryBanks.map((bank) => path.resolve(bank)) };
 };
+
+function requireReadableFileOrDirectory(value, label) {
+  try {
+    const stat = inspectPath(value, label);
+    if (!stat.isFile() && !stat.isDirectory()) {
+      throw new Error(`${label} must name an existing regular file or directory: ${value}`);
+    }
+    fs.accessSync(
+      value,
+      stat.isDirectory() ? fs.constants.R_OK | fs.constants.X_OK : fs.constants.R_OK,
+    );
+    if (stat.isFile()) {
+      const opened = openStableRegularFile(value, label);
+      fs.closeSync(opened.descriptor);
+    }
+    return stat;
+  } catch (error) {
+    fail(error.message, 1);
+  }
+}
+
+const walk = (directory, predicate) => walkBackupFiles(directory, "cursor", predicate);
+
+function collectProjectFiles(repo) {
+  return [
+    ...walk(path.join(repo, ".cursor", "rules")),
+    path.join(repo, ".cursorrules"),
+    ...walk(repo, (file) => path.basename(file) === "AGENTS.md"),
+  ];
+}
+
+function describeMemoryBanks(inputs) {
+  return [...new Set(inputs.map((item) => path.resolve(item)))].sort().map((input, index) => {
+    const stat = requireReadableFileOrDirectory(input, "--memory-bank");
+    if (stat.isFile()) {
+      return {
+        files: [input],
+        index,
+        input,
+        kind: "file",
+        ownerName: path.basename(path.dirname(input)),
+      };
+    }
+    return {
+      files: walk(input),
+      index,
+      input,
+      kind: "directory",
+      ownerName: path.basename(input),
+    };
+  });
+}
+
+function bankOwns(descriptor, file) {
+  return descriptor.kind === "file" ? descriptor.input === file : isWithin(descriptor.input, file);
+}
+
+function bankRelativePath(descriptor, file) {
+  return descriptor.kind === "file" ? path.basename(file) : path.relative(descriptor.input, file);
+}
 
 const {
   backupRoot: requestedBackupRoot,
@@ -104,123 +129,41 @@ const {
   includePaths,
   memoryBanks,
   repo,
-} = parseArgs(process.argv.slice(2), { fail, usage: () => usage(manifestName) });
-
+} = parseArgs();
 const exactMode = includePaths.length > 0;
 
 requireReadableDirectory(repo, "repo path");
-
 for (const file of includePaths) {
   requireReadableRegularFile(file, "--include");
 }
 
-const bankDescriptors = exactMode
-  ? []
-  : describeMemoryBanks(memoryBanks, { requireReadableFileOrDirectory, walk });
-
+const bankDescriptors = exactMode ? [] : describeMemoryBanks(memoryBanks);
 const files = exactMode
   ? includePaths
   : [
       ...collectProjectFiles(repo),
       ...bankDescriptors.flatMap((descriptor) => descriptor.files),
     ].filter((file) => isLegacyRegularFile(file));
+if (files.length === 0) fail("No Cursor context files found to back up.", 1);
 
-if (files.length === 0) {
-  fail("No Cursor context files found to back up.", 1);
-}
+const plan = planBackup(files, exactMode, (file) => {
+  if (isWithin(repo, file)) return path.relative(repo, file);
 
-const sourceChecks = {
-  openStableRegularFile,
-  readStableDescriptor,
-  assertPathSnapshot,
-  statIdentity,
-  statVersion,
-  sha256,
-};
-
-const plan = buildPlan(
-  files,
-  (file, index) => backupDestination(file, index, { exactMode, repo, bankDescriptors }),
-  { ...sourceChecks, isWithin, fail, toManifestPath },
-);
-
-testCheckpoint("after-source-plan");
-
-try {
-  revalidatePlanSources(plan, sourceChecks);
-} catch (error) {
-  fail(`source revalidation failed before backup-root creation: ${error.message}`, 1);
-}
-
-const repoIdentityHash = identityHash(repo);
-
-const backupStorage = ensurePrivateBackupRoot(
-  requestedBackupRoot ?? defaultBackupRoot(repo, fail),
+  const owner = bankDescriptors
+    .filter((descriptor) => bankOwns(descriptor, file))
+    .sort((left, right) => right.input.length - left.input.length || left.index - right.index)[0];
+  if (!owner) fail(`discovered Cursor context escaped its configured roots: ${file}`, 1);
+  return path.join(
+    "external-memory-bank",
+    `${String(owner.index + 1).padStart(3, "0")}-${sanitizeSegment(owner.ownerName)}`,
+    bankRelativePath(owner, file),
+  );
+});
+writeBackup(plan, {
+  runtime: "cursor",
   repo,
-  {
-    readStablePath,
-    capturePathSnapshot,
-    statIdentity,
-    enterDirectory,
-    sameIdentity,
-    assertStorageCustody,
-    checkStorageAccess: () =>
-      fs.accessSync(".", fs.constants.R_OK + fs.constants.W_OK + fs.constants.X_OK),
-  },
-);
-
-const storageLocatorRoot = requestedBackupRoot
-  ? path.join("external-root", backupRootAlias)
-  : path.join("user-state", "agent-memory-curator-backups", "cursor", repoIdentityHash);
-
-const writerChecks = {
-  enterDirectory,
-  openExclusiveBackup,
-  openStableRegularFile,
-  readStableDescriptor,
-  sameIdentity,
-  statIdentity,
-  sha256,
-};
-
-const backup = createBackup(
-  backupStorage,
-  plan,
-  {
-    prefix: ".cursor-context.backup",
-    storageLocatorRoot,
-    mode: exactMode ? "exact" : "legacy",
-    repo,
-  },
-  {
-    assertStorageCustody,
-    timestamp,
-    enterDirectory,
-    capturePathSnapshot,
-    sameIdentity,
-    statIdentity,
-    assertPathSnapshot,
-    sourceChecks,
-    writerChecks,
-    secureOpenFlags,
-    manifestName,
-  },
-);
-
-output(`Backup created at ${backup.backupDir}`);
-
-output(`Backup ID: ${backup.backupId}`);
-
-output(`Backup storage root: ${backupStorage.path}`);
-
-output(`Backup storage locator: ${backup.storageLocator}`);
-
-output("Backup storage policy: outside-git-worktree");
-
-output(`Backup mode: ${exactMode ? "exact" : "legacy"}`);
-
-output(`Files backed up: ${plan.length}`);
-
-output(`Exact includes backed up: ${exactMode ? plan.length : 0}`);
-
-output(`Manifest: ${path.join(backup.backupDir, manifestName)}`);
+  identity: repo,
+  requestedBackupRoot,
+  backupRootAlias,
+  exactMode,
+});

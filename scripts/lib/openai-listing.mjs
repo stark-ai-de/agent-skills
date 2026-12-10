@@ -4,7 +4,7 @@ import path from "node:path";
 import { pluginIdentity } from "./release-descriptor.mjs";
 import { pluginArtifactPaths } from "./release-plugin-artifacts.mjs";
 
-export const listingPath = function listingPath(root) {
+const listingPath = function listingPath(root) {
   return pluginArtifactPaths(root).listing;
 };
 

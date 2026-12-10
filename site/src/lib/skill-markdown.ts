@@ -43,7 +43,7 @@ export const normalizeSkillMarkdown = function normalizeSkillMarkdown(
 
         if (!activeFence) {
           activeFence = { marker: fence[0], length: fence.length };
-        } else if (fence[0] === activeFence.marker && fence.length >= activeFence.length) {
+        } else if (fence.startsWith(activeFence.marker) && fence.length >= activeFence.length) {
           activeFence = undefined;
         }
 
@@ -110,7 +110,7 @@ export const summarizeDescription = function summarizeDescription(
   maxLength = 116,
 ): string {
   const normalized = value.replaceAll(/\s+/gu, " ").trim();
-  const sentenceMatch = normalized.match(/[.!?](?=\s|$)/u);
+  const sentenceMatch = /[.!?](?=\s|$)/u.exec(normalized);
 
   const firstSentence =
     sentenceMatch?.index === undefined ? normalized : normalized.slice(0, sentenceMatch.index + 1);

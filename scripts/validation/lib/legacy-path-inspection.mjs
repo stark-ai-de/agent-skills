@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { sameNode } from "./legacy-file-identity.mjs";
+import { sameFileObservation as sameNode } from "./file-observation.mjs";
 import { normalizedRelativePath, toPosix } from "./legacy-paths.mjs";
 
 const inspectRoot = (resolvedRoot, errors, label, validationRootStat) => {

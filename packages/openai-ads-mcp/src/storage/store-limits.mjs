@@ -55,7 +55,7 @@ export const createStoreLimits = ({
   async acquireLease({ scope, ownerId, limit, globalLimit, ttlMs }) {
     validateLease({ scope, ownerId, limit, globalLimit, ttlMs }, positiveInteger, ttl);
 
-    return transaction(async (client) => {
+    return await transaction(async (client) => {
       await lockTransaction(client, `lease:${scope}`);
       const timestamp = await clock(client);
       await client.query("DELETE FROM ads_leases WHERE scope = $1 AND expires_at <= $2", [

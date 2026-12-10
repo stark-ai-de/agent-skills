@@ -1,7 +1,8 @@
+import { truncateDiagnostic } from "./diagnostics.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { isWindowsPath } from "./drawio-command-paths.mjs";
-import { truncateDiagnostic } from "./render-command-diagnostics.mjs";
+
 import {
   classifyWindowsCandidate,
   hasExecutePermission,

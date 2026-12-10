@@ -11,7 +11,7 @@ export const applyOrder = function applyOrder(item) {
   return item.inputs.length ? 2 : 1;
 };
 
-export const boundDependencies = function boundDependencies(item, operation) {
+const boundDependencies = function boundDependencies(item, operation) {
   const refs = item.references.filter((reference) => reference.outcome === "verified");
   // Old plans bind input hashes directly; unbound verified references need a new plan.
   const dependencies = operation.dependencies ?? (refs.length ? null : item.inputs);
@@ -62,7 +62,7 @@ const storedContentHash = async function storedContentHash(dependency, { store, 
   return current.content?.type === "text" ? hash(current.content.text) : undefined;
 };
 
-export const verifyDependency = async function verifyDependency(dependency, context) {
+const verifyDependency = async function verifyDependency(dependency, context) {
   const { data, inspection, store } = context;
 
   const original =

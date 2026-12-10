@@ -1,31 +1,4 @@
-export const sectionText = (value, heading) => {
-  const lines = value.split(/\r?\n/u);
-  const start = lines.indexOf(`## ${heading}`);
-
-  if (start === -1) {
-    return "";
-  }
-
-  const collected = [];
-
-  for (const line of lines.slice(start + 1)) {
-    if (line.startsWith("## ")) {
-      break;
-    }
-
-    collected.push(line);
-  }
-
-  return collected.join("\n").trim();
-};
-
-const nextFence = (open, marker) => {
-  if (!open) {
-    return marker;
-  }
-
-  return marker[0] === open[0] && marker.length >= open.length ? null : open;
-};
+import { fenceTransition } from "../lib/markdown-contract.mjs";
 
 const readHeading = (line, index) => {
   const match = /^ {0,3}(?<prefix>#{1,6})[ \t]+(?<heading>.+?)[ \t]*$/u.exec(line);
@@ -45,12 +18,10 @@ const markdownHeadings = (value) => {
   let fence = null;
 
   for (const [index, line] of value.split(/\r?\n/u).entries()) {
-    const fenceMatch = /^ {0,3}(?<marker>`{3,}|~{3,})/u.exec(line);
+    const nextFence = fenceTransition(line, fence);
 
-    if (fenceMatch) {
-      const { marker } = fenceMatch.groups;
-
-      fence = nextFence(fence, marker);
+    if (nextFence !== undefined) {
+      fence = nextFence;
       continue;
     }
 

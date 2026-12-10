@@ -1,3 +1,4 @@
+import { write } from "../../incubator/skills/engineering-workflows/review-fix-swarm/scripts/lib/fixture-files.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -62,14 +63,6 @@ const grade = function grade(dir, id = "duplicate-validators") {
   const result = cli(["grade", "--case", id, "--dir", dir]);
 
   return { exit: result.status, ...JSON.parse(result.stdout) };
-};
-
-const write = function write(dir, files) {
-  for (const [relative, source] of Object.entries(files)) {
-    const target = path.join(dir, relative);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, source);
-  }
 };
 
 const kit = fileURLToPath(

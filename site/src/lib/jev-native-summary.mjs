@@ -1,14 +1,15 @@
-import { fail, members } from "./jev-native-cases.mjs";
+import { fail } from "./jev-native-cases.mjs";
 
-const median = (values) => {
-  const a = [...values].toSorted((x, y) => x - y);
-  const middle = Math.floor(a.length / 2);
+import { CATEGORIES, median, sameMembers } from "./jev-next-skill-evidence.mjs";
 
-  return a.length % 2 ? a[middle] : (a[middle - 1] + a[middle]) / 2;
-};
-
+/**
+ * @param {number[]} values - Validated observations.
+ */
 const p95 = (values) => [...values].toSorted((x, y) => x - y)[Math.ceil(values.length * 0.95) - 1];
 
+/**
+ * @param {import("./jev-native-next-skill-contract.d.mts").NativeObservation[]} rows - Validated Native observations.
+ */
 const summarize = function summarize(rows) {
   const times = rows.map((row) => row.selector_ms);
 
@@ -26,14 +27,15 @@ const summarize = function summarize(rows) {
   };
 };
 
+/**
+ * @param {import("./jev-native-next-skill-contract.d.mts").NativeNextSkillReport} native - Audited Native supplement.
+ */
 export const summarizeNativeGroups = function summarizeNativeGroups(native) {
+  /** @type {Record<string, ReturnType<typeof summarize>>} */
   const groups = {};
-  fail(
-    members(Object.keys(native.groups ?? {}), ["all", "skill", "none"]),
-    "missing Native groups",
-  );
+  fail(sameMembers(Object.keys(native.groups ?? {}), CATEGORIES), "missing Native groups");
 
-  for (const category of ["all", "skill", "none"]) {
+  for (const category of CATEGORIES) {
     groups[category] = summarize(
       native.observations.filter((row) => category === "all" || row.category === category),
     );
@@ -49,6 +51,10 @@ export const summarizeNativeGroups = function summarizeNativeGroups(native) {
   return groups;
 };
 
+/**
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy} study - Qualified hidden32 cohort.
+ * @param {ReturnType<typeof summarizeNativeGroups>} groups - Recomputed Native group metrics.
+ */
 export const comparisonRows = function comparisonRows(study, groups) {
   const nativeMedianMs = groups.skill.median_ms;
 

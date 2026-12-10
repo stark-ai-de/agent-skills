@@ -1,11 +1,11 @@
+import outputFixture from "./output-fixture.mjs";
 import assert from "node:assert/strict";
 import path from "node:path";
 
-const stageChangedBackup = ({ mappedRegularFileStats, mappedRegularFileBytes, temp }) => {
-  const stagedStatic = path.join(temp, "backup-race-static", "new.png");
-  const stagedAnimated = path.join(temp, "backup-race-animated", "new.gif");
-  const destinationStatic = path.join(temp, "backup-race-output", "logo.png");
-  const destinationAnimated = path.join(temp, "backup-race-output", "logo.gif");
+const stageChangedBackup = ({ temp }) => {
+  const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+    outputFixture.outputPaths(temp, "backup-race");
+
   const staticBackup = path.join(path.dirname(stagedStatic), "backup-logo.png");
 
   const files = new Map([
@@ -17,26 +17,20 @@ const stageChangedBackup = ({ mappedRegularFileStats, mappedRegularFileBytes, te
 
   const removed = [];
 
-  const operations = {
-    existsSync: (file) => files.has(file),
-    lstatSync: (file) => mappedRegularFileStats(files, file),
-    readFileSync: (file) => mappedRegularFileBytes(files, file),
-    linkSync(from, to) {
-      files.set(to, files.get(from));
-    },
-    renameSync(from, to) {
-      files.set(to, files.get(from));
-      files.delete(from);
+  const operations = outputFixture.transactionOperations(
+    files,
+    {
+      renameSync(from, to) {
+        files.set(to, files.get(from));
+        files.delete(from);
 
-      if (from === destinationStatic) {
-        files.get(to).content = "concurrent-backup-write";
-      }
+        if (from === destinationStatic) {
+          files.get(to).content = "concurrent-backup-write";
+        }
+      },
     },
-    rmSync(file) {
-      removed.push(file);
-      files.delete(file);
-    },
-  };
+    removed,
+  );
 
   return {
     stagedStatic,
@@ -51,7 +45,6 @@ const stageChangedBackup = ({ mappedRegularFileStats, mappedRegularFileBytes, te
 };
 
 const checkChangedBackup = ({
-  isIncompleteRollback,
   replaceOutputsAtomically,
   stagedStatic,
   stagedAnimated,
@@ -62,29 +55,17 @@ const checkChangedBackup = ({
   removed,
   operations,
 }) => {
-  assert.throws(
-    () =>
-      replaceOutputsAtomically(
-        [
-          { staged: stagedStatic, destination: destinationStatic },
-          { staged: stagedAnimated, destination: destinationAnimated },
-        ],
-        { operations, replace: true },
-      ),
-    isIncompleteRollback,
+  outputFixture.assertIncompleteRollback(
+    replaceOutputsAtomically,
+    outputFixture.outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
+    { operations, replace: true },
   );
   assert.equal(files.get(staticBackup).content, "concurrent-backup-write");
   assert.equal(files.get(destinationAnimated).content, "prior-animated");
   assert.deepEqual(removed, []);
 };
 
-const retainsASameInodeBackupChangedDuringRename = ({
-  mappedRegularFileStats,
-  mappedRegularFileBytes,
-  isIncompleteRollback,
-  replaceOutputsAtomically,
-  temp,
-}) => {
+const retainsASameInodeBackupChangedDuringRename = ({ replaceOutputsAtomically, temp }) => {
   const {
     stagedStatic,
     stagedAnimated,
@@ -94,10 +75,9 @@ const retainsASameInodeBackupChangedDuringRename = ({
     files,
     removed,
     operations,
-  } = stageChangedBackup({ mappedRegularFileStats, mappedRegularFileBytes, temp });
+  } = stageChangedBackup({ temp });
 
   checkChangedBackup({
-    isIncompleteRollback,
     replaceOutputsAtomically,
     stagedStatic,
     stagedAnimated,

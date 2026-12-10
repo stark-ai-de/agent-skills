@@ -1,7 +1,7 @@
 import path from "node:path";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-import { tmpRoot, runGit, writeFixtureFile } from "./smoke-install-fixture-cases.mjs";
+import { tmpRoot, gitOutput, writeFixtureFile } from "./smoke-install-fixture-cases.mjs";
 import {
   fingerprintGitCandidateRepository,
   listGitCandidatePaths,
@@ -19,7 +19,7 @@ const ambientSystemConfig = path.join(tmpRoot, "ambient-system.gitconfig");
 
 for (const fixtureRoot of [ambientSourceRepositoryRoot, ambientDecoyRepositoryRoot]) {
   fs.mkdirSync(fixtureRoot, { recursive: true });
-  runGit(["init", "--quiet"], fixtureRoot);
+  gitOutput(["init", "--quiet"], fixtureRoot);
   writeFixtureFile(fixtureRoot, "safe.txt", "shared safe bytes\n");
 }
 
@@ -27,9 +27,9 @@ writeFixtureFile(ambientSourceRepositoryRoot, "omitted-secret.txt", "requested r
 
 writeFixtureFile(ambientSourceRepositoryRoot, "ambient-hidden.txt", "ambient visible bytes\n");
 
-runGit(["add", "safe.txt", "omitted-secret.txt"], ambientSourceRepositoryRoot);
+gitOutput(["add", "safe.txt", "omitted-secret.txt"], ambientSourceRepositoryRoot);
 
-runGit(["add", "safe.txt"], ambientDecoyRepositoryRoot);
+gitOutput(["add", "safe.txt"], ambientDecoyRepositoryRoot);
 
 const ambientBaseline = fingerprintGitCandidateRepository(ambientSourceRepositoryRoot);
 

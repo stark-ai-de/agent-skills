@@ -1,10 +1,10 @@
-import { packageCommandRuntimes } from "../lib/runtime-selection.mjs";
-import { productRootCommands } from "./runtime-command-owners.mjs";
+import { normalRootCommands, packageCommandRuntimes } from "../lib/runtime-selection.mjs";
+import { rootCommandOwners } from "./runtime-command-owners.mjs";
 
-const nativeRootScripts = new Set(["format", "format:check", "lint"]);
+const nativeRootScripts = new Set(["format", "format:check", "lint", "lint:fix"]);
 
 const checkRootCommands = (rootScripts, findings) => {
-  for (const [name, owner] of productRootCommands) {
+  for (const [name, owner] of rootCommandOwners) {
     if (rootScripts[name] !== owner.command) {
       findings.push(`${name}: product tooling must preserve its declared command`);
     }
@@ -63,7 +63,7 @@ const rootSurface = (name, command) => {
     return "package:root:native-oxc";
   }
 
-  const owner = productRootCommands.get(name);
+  const owner = rootCommandOwners.get(name);
 
   if (owner?.command === command) {
     return owner.surface;
@@ -104,7 +104,7 @@ export const discoverPackageScriptSurfaces = (rootScripts, siteScripts) => {
   checkRootCommands(rootScripts, findings);
   checkRootEntrypoints(rootScripts, findings);
 
-  for (const [name, command] of Object.entries(rootScripts)) {
+  for (const [name, command] of normalRootCommands(rootScripts, occurrences)) {
     const source = `package.json#scripts.${name}`;
     const surface = rootSurface(name, command);
 

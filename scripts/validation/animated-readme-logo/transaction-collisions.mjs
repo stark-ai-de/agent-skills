@@ -1,21 +1,16 @@
+import outputFixture from "./output-fixture.mjs";
 import assert from "node:assert/strict";
-import path from "node:path";
 
-const stageCommitCollision = ({ mappedRegularFileStats, mappedRegularFileBytes, temp }) => {
-  const stagedStatic = path.join(temp, "no-clobber-static", "new.png");
-  const stagedAnimated = path.join(temp, "no-clobber-animated", "new.gif");
-  const destinationStatic = path.join(temp, "no-clobber-output", "logo.png");
-  const destinationAnimated = path.join(temp, "no-clobber-output", "logo.gif");
+const stageCommitCollision = ({ temp }) => {
+  const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+    outputFixture.outputPaths(temp, "no-clobber");
 
   const files = new Map([
     [stagedStatic, { content: "new-static", inode: 1 }],
     [stagedAnimated, { content: "new-animated", inode: 2 }],
   ]);
 
-  const operations = {
-    existsSync: (file) => files.has(file),
-    lstatSync: (file) => mappedRegularFileStats(files, file),
-    readFileSync: (file) => mappedRegularFileBytes(files, file),
+  const operations = outputFixture.transactionOperations(files, {
     linkSync(from, to) {
       if (to === destinationAnimated) {
         files.set(to, { content: "concurrent-animated", inode: 3 });
@@ -25,15 +20,7 @@ const stageCommitCollision = ({ mappedRegularFileStats, mappedRegularFileBytes, 
       assert.equal(files.has(to), false);
       files.set(to, files.get(from));
     },
-    rmSync(file) {
-      files.delete(file);
-    },
-    renameSync(from, to) {
-      assert.equal(files.has(from), true);
-      files.set(to, files.get(from));
-      files.delete(from);
-    },
-  };
+  });
 
   return {
     stagedStatic,
@@ -45,40 +32,24 @@ const stageCommitCollision = ({ mappedRegularFileStats, mappedRegularFileBytes, 
   };
 };
 
-const checkCommitCollision = ({
-  isIncompleteRollback,
-  replaceOutputsAtomically,
-  stagedStatic,
-  stagedAnimated,
-  destinationStatic,
-  destinationAnimated,
-  files,
-  operations,
-}) => {
-  assert.throws(
-    () =>
-      replaceOutputsAtomically(
-        [
-          { staged: stagedStatic, destination: destinationStatic },
-          { staged: stagedAnimated, destination: destinationAnimated },
-        ],
-        { operations, replace: false },
-      ),
-    isIncompleteRollback,
-  );
+const checkCommitCollision = (fixture) => {
+  const {
+    replaceOutputsAtomically,
+    stagedStatic,
+    destinationStatic,
+    destinationAnimated,
+    files,
+    stagedAnimated,
+  } = fixture;
+
+  outputFixture.assertNoClobberRollback(replaceOutputsAtomically, fixture);
   assert.equal(files.get(destinationStatic).content, "new-static");
   assert.equal(files.get(destinationAnimated).content, "concurrent-animated");
   assert.equal(files.get(stagedStatic).content, "new-static");
   assert.equal(files.get(stagedAnimated).content, "new-animated");
 };
 
-const preservesAPartialCommitTimeCollisionForRecovery = ({
-  mappedRegularFileStats,
-  mappedRegularFileBytes,
-  isIncompleteRollback,
-  replaceOutputsAtomically,
-  temp,
-}) => {
+const preservesAPartialCommitTimeCollisionForRecovery = ({ replaceOutputsAtomically, temp }) => {
   const {
     stagedStatic,
     stagedAnimated,
@@ -86,10 +57,9 @@ const preservesAPartialCommitTimeCollisionForRecovery = ({
     destinationAnimated,
     files,
     operations,
-  } = stageCommitCollision({ mappedRegularFileStats, mappedRegularFileBytes, temp });
+  } = stageCommitCollision({ temp });
 
   checkCommitCollision({
-    isIncompleteRollback,
     replaceOutputsAtomically,
     stagedStatic,
     stagedAnimated,
@@ -100,21 +70,16 @@ const preservesAPartialCommitTimeCollisionForRecovery = ({
   });
 };
 
-const stageRollbackCollision = ({ mappedRegularFileStats, mappedRegularFileBytes, temp }) => {
-  const stagedStatic = path.join(temp, "rollback-race-static", "new.png");
-  const stagedAnimated = path.join(temp, "rollback-race-animated", "new.gif");
-  const destinationStatic = path.join(temp, "rollback-race-output", "logo.png");
-  const destinationAnimated = path.join(temp, "rollback-race-output", "logo.gif");
+const stageRollbackCollision = ({ temp }) => {
+  const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+    outputFixture.outputPaths(temp, "rollback-race");
 
   const files = new Map([
     [stagedStatic, { content: "new-static", inode: 11 }],
     [stagedAnimated, { content: "new-animated", inode: 12 }],
   ]);
 
-  const operations = {
-    existsSync: (file) => files.has(file),
-    lstatSync: (file) => mappedRegularFileStats(files, file),
-    readFileSync: (file) => mappedRegularFileBytes(files, file),
+  const operations = outputFixture.transactionOperations(files, {
     linkSync(from, to) {
       if (from === stagedAnimated) {
         files.set(destinationStatic, { content: "concurrent-static", inode: 13 });
@@ -130,15 +95,7 @@ const stageRollbackCollision = ({ mappedRegularFileStats, mappedRegularFileBytes
 
       files.set(to, files.get(from));
     },
-    renameSync(from, to) {
-      assert.equal(files.has(from), true);
-      files.set(to, files.get(from));
-      files.delete(from);
-    },
-    rmSync(file) {
-      files.delete(file);
-    },
-  };
+  });
 
   return {
     stagedStatic,
@@ -162,10 +119,7 @@ const checkRollbackCollision = ({
   assert.throws(
     () =>
       replaceOutputsAtomically(
-        [
-          { staged: stagedStatic, destination: destinationStatic },
-          { staged: stagedAnimated, destination: destinationAnimated },
-        ],
+        outputFixture.outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
         { operations, replace: false },
       ),
     (failure) => failure.code === "OUTPUT_ROLLBACK_INCOMPLETE",
@@ -175,12 +129,7 @@ const checkRollbackCollision = ({
   assert.equal(files.get(stagedStatic).content, "new-static");
 };
 
-const neverDeletesAReplacementThatRacesWithRollback = ({
-  mappedRegularFileStats,
-  mappedRegularFileBytes,
-  replaceOutputsAtomically,
-  temp,
-}) => {
+const neverDeletesAReplacementThatRacesWithRollback = ({ replaceOutputsAtomically, temp }) => {
   const {
     stagedStatic,
     stagedAnimated,
@@ -188,7 +137,7 @@ const neverDeletesAReplacementThatRacesWithRollback = ({
     destinationAnimated,
     files,
     operations,
-  } = stageRollbackCollision({ mappedRegularFileStats, mappedRegularFileBytes, temp });
+  } = stageRollbackCollision({ temp });
 
   checkRollbackCollision({
     replaceOutputsAtomically,

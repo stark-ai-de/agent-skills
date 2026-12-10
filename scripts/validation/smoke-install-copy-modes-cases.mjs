@@ -5,7 +5,7 @@ import {
   tmpRoot,
   assertNoCleanCopyArtifacts,
   writeFixtureFile,
-  runGit,
+  gitOutput,
 } from "./smoke-install-fixture-cases.mjs";
 import {
   fingerprintGitCandidateRepository,
@@ -166,7 +166,7 @@ const reverseCreationRepositoryRoot = path.join(tmpRoot, "reverse-creation-sourc
 
 fs.mkdirSync(reverseCreationRepositoryRoot, { recursive: true });
 
-runGit(["init", "--quiet"], reverseCreationRepositoryRoot);
+gitOutput(["init", "--quiet"], reverseCreationRepositoryRoot);
 
 writeFixtureFile(
   reverseCreationRepositoryRoot,
@@ -186,7 +186,7 @@ for (const candidatePath of candidatePaths.toReversed()) {
   fs.chmodSync(path.join(reverseCreationRepositoryRoot, ...candidatePath.split("/")), 0o644);
 }
 
-runGit(["add", ".gitignore", "skills/public-skill/SKILL.md"], reverseCreationRepositoryRoot);
+gitOutput(["add", ".gitignore", "skills/public-skill/SKILL.md"], reverseCreationRepositoryRoot);
 
 assert.deepEqual(
   fingerprintGitCandidateRepository(reverseCreationRepositoryRoot),

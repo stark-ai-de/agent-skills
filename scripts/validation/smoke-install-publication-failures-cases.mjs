@@ -6,6 +6,7 @@ import {
   writeFixtureFile,
   assertNoCleanCopyArtifacts,
 } from "./smoke-install-fixture-cases.mjs";
+import { assertPublicationBytes } from "./smoke-install-candidate-assertions.mjs";
 import { copyGitCandidateRepository } from "./smoke-install-contract.mjs";
 import { publicationRepositoryRoot } from "./smoke-install-publication-cases.mjs";
 
@@ -85,24 +86,10 @@ try {
       assert.equal(destination, publicationFailureStagingRoot);
       assert.equal(path.dirname(source), path.dirname(destination));
       assert.equal(fs.existsSync(destination), false);
-      assert.equal(
-        fs.readFileSync(path.join(source, "candidate.txt"), "utf-8"),
-        "candidate publication bytes\n",
-      );
-      assert.equal(
-        fs.readFileSync(path.join(source, "nested", "second.txt"), "utf-8"),
-        "second publication bytes\n",
-      );
+      assertPublicationBytes(source);
       const result = originalRenameSync(source, destination);
       assert.equal(fs.existsSync(source), false);
-      assert.equal(
-        fs.readFileSync(path.join(destination, "candidate.txt"), "utf-8"),
-        "candidate publication bytes\n",
-      );
-      assert.equal(
-        fs.readFileSync(path.join(destination, "nested", "second.txt"), "utf-8"),
-        "second publication bytes\n",
-      );
+      assertPublicationBytes(destination);
 
       return result;
     }
@@ -114,14 +101,7 @@ try {
     if (target === publicationFailureStagingRoot) {
       hiddenPublicationCleanupCount += 1;
       assert.equal(fs.existsSync(publicationFailureDestinationRoot), false);
-      assert.equal(
-        fs.readFileSync(path.join(target, "candidate.txt"), "utf-8"),
-        "candidate publication bytes\n",
-      );
-      assert.equal(
-        fs.readFileSync(path.join(target, "nested", "second.txt"), "utf-8"),
-        "second publication bytes\n",
-      );
+      assertPublicationBytes(target);
     }
 
     return originalRmSync(target, options);
@@ -138,14 +118,7 @@ try {
         publicationFailureStagingRoot = stagingRoot;
         assert.equal(source, publicationFailureDestinationRoot);
         assert.equal(fs.existsSync(stagingRoot), false);
-        assert.equal(
-          fs.readFileSync(path.join(source, "candidate.txt"), "utf-8"),
-          "candidate publication bytes\n",
-        );
-        assert.equal(
-          fs.readFileSync(path.join(source, "nested", "second.txt"), "utf-8"),
-          "second publication bytes\n",
-        );
+        assertPublicationBytes(source);
         throw publicationPrimaryFailure;
       },
     });

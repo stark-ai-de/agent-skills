@@ -16,7 +16,7 @@ const METHOD_STORE = 0;
 const S_IFREG = 0o10_0000;
 const ZIP64_THRESHOLD = 0xff_ff_ff_ff;
 
-export const ARCHIVE_PROFILE = "zip-store-v1";
+const ARCHIVE_PROFILE = "zip-store-v1";
 
 const RELEASE_BUILD_ENV = {
   TZ: "UTC",

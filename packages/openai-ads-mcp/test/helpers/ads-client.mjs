@@ -19,16 +19,17 @@ export const mockClient = function mockClient(responses, options = {}) {
     apiKey: key,
     expectedAccountId: account.id,
     ...options,
-    fetchImpl: async (url, init) => {
-      calls.push({ url: new URL(url), init });
-      const response = responses.shift();
+    fetchImpl: (url, init) =>
+      Promise.try(() => {
+        calls.push({ url: new URL(url), init });
+        const response = responses.shift();
 
-      if (response instanceof Error) {
-        throw response;
-      }
+        if (response instanceof Error) {
+          throw response;
+        }
 
-      return response instanceof Response ? response : Response.json(response);
-    },
+        return response instanceof Response ? response : Response.json(response);
+      }),
   });
 
   return { client, calls };
@@ -72,7 +73,7 @@ const campaignResponse = async function campaignResponse({
   responsePadding,
 }) {
   if (url.pathname === "/v1/campaigns" && options.method === "GET") {
-    return campaignList(suffix, pending, blockCampaigns);
+    return await campaignList(suffix, pending, blockCampaigns);
   }
 
   if (url.pathname === "/v1/campaigns" && options.method === "POST") {

@@ -4,7 +4,9 @@ import { setTimeout as waitForTimeout } from "node:timers/promises";
 const signalWindowsTree = function signalWindowsTree(child, signalName) {
   const args = ["/PID", String(child.pid), "/T"];
 
-  if (signalName === "SIGKILL") {args.push("/F");}
+  if (signalName === "SIGKILL") {
+    args.push("/F");
+  }
 
   const terminator = spawn("taskkill", args, {
     stdio: "ignore",
@@ -12,14 +14,18 @@ const signalWindowsTree = function signalWindowsTree(child, signalName) {
   });
 
   terminator.once("error", () => {
-    if (child.exitCode === null) {child.kill(signalName);}
+    if (child.exitCode === null) {
+      child.kill(signalName);
+    }
   });
 };
 
 export const signalProcessTree = function signalProcessTree(child, signalName) {
   const { pid } = child;
 
-  if (!Number.isInteger(pid) || pid <= 0) {return;}
+  if (!Number.isInteger(pid) || pid <= 0) {
+    return;
+  }
 
   if (process.platform === "win32") {
     signalWindowsTree(child, signalName);
@@ -30,9 +36,13 @@ export const signalProcessTree = function signalProcessTree(child, signalName) {
   try {
     process.kill(-pid, signalName);
   } catch (error) {
-    if (error?.code === "ESRCH") {return;}
+    if (error?.code === "ESRCH") {
+      return;
+    }
 
-    if (child.exitCode === null) {child.kill(signalName);}
+    if (child.exitCode === null) {
+      child.kill(signalName);
+    }
   }
 };
 
@@ -82,7 +92,11 @@ const runTaskkill = async function runTaskkill(pid) {
   await promise;
 };
 
-export const reapRemainingProcessTree = async function reapRemainingProcessTree(child, graceMs, terminationAlreadyRequested) {
+export const reapRemainingProcessTree = async function reapRemainingProcessTree(
+  child,
+  graceMs,
+  terminationAlreadyRequested,
+) {
   const { pid } = child;
 
   if (!Number.isInteger(pid) || pid <= 0) {

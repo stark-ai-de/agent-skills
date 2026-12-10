@@ -32,33 +32,32 @@ const producer = function producer() {
       ".": { releaseType: "node", changelogType: "github", skipGithubRelease: true },
     },
     releasedVersions: { ".": FixtureVersion.parse("0.25.2") },
-    buildPullRequests: async () => {
+    buildPullRequests: () => {
       calls.push("plan");
 
-      return [pull];
+      return Promise.resolve([pull]);
     },
-    createPullRequests: async () => {
+    createPullRequests: () => {
       calls.push("create-pr");
 
-      return [{ number: 119 }];
+      return Promise.resolve([{ number: 119 }]);
     },
-    createReleases: async () => {
-      throw new Error("publication is forbidden");
-    },
+    createReleases: () => Promise.reject(new Error("publication is forbidden")),
   };
 
   const library = {
     VERSION: "17.11.2",
     Manifest: {
-      fromManifest: async (...args) => {
-        assert.deepEqual(args.slice(1), [
-          "main",
-          "release-please-config.json",
-          ".release-please-manifest.json",
-        ]);
+      fromManifest: (...args) =>
+        Promise.resolve().then(() => {
+          assert.deepEqual(args.slice(1), [
+            "main",
+            "release-please-config.json",
+            ".release-please-manifest.json",
+          ]);
 
-        return manifest;
-      },
+          return manifest;
+        }),
     },
   };
 
@@ -68,8 +67,10 @@ const producer = function producer() {
     manifest,
     library,
     github: {},
-    verify: async () => {
+    verify: () => {
       calls.push("verify");
+
+      return Promise.resolve();
     },
   };
 };
@@ -111,12 +112,10 @@ test("unexpected generated candidate is not written", async () => {
 test("state drift after preview blocks creation", async () => {
   const p = producer();
   let checks = 0;
-  p.verify = async () => {
+  p.verify = () => {
     checks += 1;
 
-    if (checks === 2) {
-      throw new Error("main moved");
-    }
+    return checks === 2 ? Promise.reject(new Error("main moved")) : Promise.resolve();
   };
 
   await assert.rejects(prepareForwardRelease({ ...p, apply: true }), /main moved/u);

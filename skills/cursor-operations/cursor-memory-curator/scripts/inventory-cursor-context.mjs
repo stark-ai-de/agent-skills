@@ -1,20 +1,12 @@
-import {
-  collectAgentsFiles,
-  collectMemoryBankFiles,
-  collectProjectRuleFiles,
-  isDirectory,
-  isFile,
-} from "./context-discovery.mjs";
-import {
-  classifySurface,
-  formatBytes,
-  parseFrontmatter,
-  relativeToRepo,
-} from "./inventory-file-metadata.mjs";
-import fs from "node:fs";
-import path from "node:path";
+import { parseContextOptions } from "./context-options.mjs";
+import { contextFiles, relativeToRepo, surfaceFor } from "./context-discovery.mjs";
+import { isDirectory, readStats } from "./generated/shared/common/read-only-files.mjs";
+import { formatBytes } from "./generated/shared/common/file-metadata.mjs";
+import { readFrontmatter } from "./generated/shared/context/file-metadata.mjs";
+import { fail } from "./generated/shared/common/backup-cli-support.mjs";
+import { printJson } from "./generated/shared/common/reporting.mjs";
 
-const usage = function usage() {
+function usage() {
   console.log(`Usage: inventory-cursor-context.mjs [--repo PATH] [--memory-bank PATH] [--json]
 
 List Cursor context files with size, modification metadata, and rule frontmatter.
@@ -27,73 +19,16 @@ Options:
   -h, --help          Show this help.
 
 This script is read-only. It does not print context file contents.`);
-};
+}
 
-const fail = function fail(message) {
-  console.error(`Error: ${message}`);
-  process.exit(2);
-};
+function recordFor(repo, file, memoryBanks) {
+  const stats = readStats(file);
 
-const parseArgs = function parseArgs() {
-  let repo = process.cwd();
-  const memoryBanks = [];
-  let format = "text";
-  const args = process.argv.slice(2).values();
-
-  const acceptPath = new Map([
-    [
-      "--repo",
-      (value) => {
-        repo = value;
-      },
-    ],
-    ["--memory-bank", (value) => memoryBanks.push(value)],
-  ]);
-
-  for (const arg of args) {
-    if (["-h", "--help"].includes(arg)) {
-      usage();
-      process.exit(0);
-    }
-
-    if (arg === "--json") {
-      format = "json";
-      continue;
-    }
-
-    const accept = acceptPath.get(arg);
-
-    if (!accept) {
-      fail(`unknown argument: ${arg}`);
-    }
-
-    const { value } = args.next();
-
-    if (!value) {
-      fail(`${arg} requires a path.`);
-    }
-
-    accept(value);
-  }
-
-  return {
-    format,
-    memoryBanks,
-    repo: path.resolve(repo),
-  };
-};
-
-const recordFor = function recordFor(repo, file, sourceKind = "repo") {
-  let stats;
-
-  try {
-    stats = fs.statSync(file);
-  } catch {
+  if (!stats) {
     return null;
   }
 
-  const surface = classifySurface(repo, file, sourceKind);
-
+  const surface = surfaceFor(repo, file, memoryBanks);
   return {
     path: file,
     relative_path: relativeToRepo(repo, file),
@@ -101,43 +36,25 @@ const recordFor = function recordFor(repo, file, sourceKind = "repo") {
     size_bytes: stats.size,
     size: formatBytes(stats.size),
     modified_at: stats.mtime.toISOString(),
-    frontmatter: file.endsWith(".mdc") ? parseFrontmatter(file) : null,
+    frontmatter: file.endsWith(".mdc")
+      ? readFrontmatter(file, ["alwaysApply", "description", "globs"])
+      : null,
     note:
       surface === "cursor-project-rule-plain-md"
         ? "Plain Markdown under .cursor/rules lacks Cursor Project Rule metadata; consider .mdc or AGENTS.md."
         : null,
   };
-};
+}
 
-const printJson = function printJson(payload) {
-  console.log(JSON.stringify(payload, null, 2));
-};
-
-const { format, memoryBanks, repo } = parseArgs();
+const { format, memoryBanks, repo } = parseContextOptions(usage);
 
 if (!isDirectory(repo)) {
   fail(`repo path is not a directory: ${repo}`);
 }
 
-const candidateFiles = [
-  ...collectProjectRuleFiles(repo),
-  path.join(repo, ".cursorrules"),
-  ...collectAgentsFiles(repo),
-].filter((file) => isFile(file));
-
-for (const memoryBank of memoryBanks) {
-  candidateFiles.push(...collectMemoryBankFiles(memoryBank));
-}
-
-const records = [...new Set(candidateFiles)].toSorted().flatMap((file) => {
-  const record = recordFor(
-    repo,
-    file,
-    memoryBanks.some((item) => file.startsWith(path.resolve(item))) ? "memory-bank" : "repo",
-  );
-
-  return record ? [record] : [];
-});
+const records = contextFiles(repo, memoryBanks)
+  .map((file) => recordFor(repo, file, memoryBanks))
+  .filter(Boolean);
 
 const payload = {
   repo,
@@ -153,22 +70,17 @@ if (format === "json") {
   printJson(payload);
 } else {
   console.log(`Repo: ${repo}`);
-
   if (records.length === 0) {
     console.log(payload.message);
-  }
-
-  for (const record of records) {
-    const frontmatter = record.frontmatter
-      ? ` description=${JSON.stringify(record.frontmatter.description)} globs=${JSON.stringify(record.frontmatter.globs)} alwaysApply=${JSON.stringify(record.frontmatter.alwaysApply)}`
-      : "";
-
-    console.log(
-      `${record.size} ${record.modified_at} ${record.surface} ${record.relative_path}${frontmatter}`,
-    );
-
-    if (record.note) {
-      console.log(`  note: ${record.note}`);
+  } else {
+    for (const record of records) {
+      const frontmatter = record.frontmatter
+        ? ` description=${JSON.stringify(record.frontmatter.description)} globs=${JSON.stringify(record.frontmatter.globs)} alwaysApply=${JSON.stringify(record.frontmatter.alwaysApply)}`
+        : "";
+      console.log(
+        `${record.size} ${record.modified_at} ${record.surface} ${record.relative_path}${frontmatter}`,
+      );
+      if (record.note) console.log(`  note: ${record.note}`);
     }
   }
 }

@@ -20,7 +20,6 @@ export const normalizeCodexPolicy = function normalizeCodexPolicy(config, ensure
   if (config.codex.inherit_env) {
     throw new Error("codex.inherit_env=true is unsupported for the strict gateway");
   }
-
 };
 
 export const normalizeGatewayFeatures = function normalizeGatewayFeatures(config, ensureBoolean) {
@@ -33,10 +32,12 @@ export const normalizeGatewayFeatures = function normalizeGatewayFeatures(config
   ]) {
     config.features[key] = ensureBoolean(config.features[key], `features.${key}`);
   }
-
 };
 
-export const normalizeCodexLimits = function normalizeCodexLimits(config, { ensurePositiveInteger, ensureNonNegativeInteger }) {
+export const normalizeCodexLimits = function normalizeCodexLimits(
+  config,
+  { ensurePositiveInteger, ensureNonNegativeInteger },
+) {
   config.codex.default_timeout_seconds = ensurePositiveInteger(
     config.codex.default_timeout_seconds,
     "codex.default_timeout_seconds",
@@ -80,5 +81,4 @@ export const normalizeCodexLimits = function normalizeCodexLimits(config, { ensu
   if (config.codex.allowed_profiles.length > 0) {
     throw new Error("codex.allowed_profiles must be empty for the strict gateway");
   }
-
 };

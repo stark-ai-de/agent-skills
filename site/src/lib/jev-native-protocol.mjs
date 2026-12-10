@@ -1,32 +1,41 @@
+import { matchesFlag, sameSourceDigests } from "./jev-next-skill-evidence.mjs";
 import Ajv2020 from "ajv/dist/2020.js";
-import { nativeIdentity, fail, members } from "./jev-native-cases.mjs";
+import { nativeIdentity, fail } from "./jev-native-cases.mjs";
 
-const { STUDY, EXPECTED } = nativeIdentity;
+const { STUDY } = nativeIdentity;
 const isString = new Ajv2020().compile({ type: "string" });
 const SHA = /^[a-f0-9]{64}$/u;
 
-const sourceEqual = (a, b) =>
-  a &&
-  b &&
-  members(Object.keys(a), Object.keys(b)) &&
-  Object.entries(a).every(([name, hash]) => SHA.test(hash) && b[name] === hash);
-
+/**
+ * @param {string} value - Measured timestamp.
+ */
 const parseDate = (value) => (isString(value) ? Date.parse(value) : Number.NaN);
 
+/**
+ * @param {import("./jev-native-next-skill-contract.d.mts").NativeNextSkillReport} native - Audited Native supplement.
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy} study - Qualified hidden32 cohort.
+ * @param {string} expectedSchema - Supported report schema.
+ */
 const validateComparison = function validateComparison(native, study, expectedSchema) {
   fail(native?.schema === expectedSchema, "missing or unsupported Native supplement");
   fail(native.comparison?.study_id === STUDY, "wrong comparison cohort");
 
-  for (const field of ["freeze_sha256", ...Object.keys(EXPECTED)]) {
+  /** @type {("freeze_sha256" | "tasks_sha256" | "catalog_sha256")[]} */
+  const fields = ["freeze_sha256", "tasks_sha256", "catalog_sha256"];
+
+  for (const field of fields) {
     fail(native.comparison[field] === study.provenance[field], `Native ${field} mismatch`);
   }
 
   fail(
-    sourceEqual(native.comparison.source_sha256, study.provenance.source_sha256.next_skill),
+    sameSourceDigests(native.comparison.source_sha256, study.provenance.source_sha256.next_skill),
     "Native prepared a different runtime",
   );
 };
 
+/**
+ * @param {import("./jev-native-next-skill-contract.d.mts").NativeNextSkillReport} native - Audited Native supplement.
+ */
 const validateModel = function validateModel(native) {
   fail(
     native.model?.requested === "gpt-6-luna" &&
@@ -42,6 +51,10 @@ const validateModel = function validateModel(native) {
   fail(native.statistics?.p95 === "nearest_rank", "Native percentile convention differs");
 };
 
+/**
+ * @param {NonNullable<import("./jev-native-next-skill-contract.d.mts").NativeNextSkillReport["measurement"]>} m - Recorded measurement window.
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy} study - Qualified hidden32 cohort.
+ */
 const validateMeasurementDates = function validateMeasurementDates(m, study) {
   fail(
     Number.isFinite(parseDate(m.started_at)) &&
@@ -52,6 +65,10 @@ const validateMeasurementDates = function validateMeasurementDates(m, study) {
   );
 };
 
+/**
+ * @param {import("./jev-native-next-skill-contract.d.mts").NativeNextSkillReport} native - Audited Native supplement.
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy} study - Qualified hidden32 cohort.
+ */
 const validateMeasurement = function validateMeasurement(native, study) {
   const m = native.measurement;
 
@@ -65,13 +82,29 @@ const validateMeasurement = function validateMeasurement(native, study) {
     separate_measurement_window: true,
   };
 
+  /** @type {(keyof typeof expected)[]} */
+  const fields = [
+    "timing_scope",
+    "deadline_seconds",
+    "harness_retries",
+    "warmup",
+    "fallbacks",
+    "jev_api_calls",
+    "separate_measurement_window",
+  ];
+
   fail(
-    m && Object.entries(expected).every(([field, value]) => m[field] === value),
+    m !== undefined && fields.every((field) => m[field] === expected[field]),
     "measurement protocol changed",
   );
   validateMeasurementDates(m, study);
+
+  return m;
 };
 
+/**
+ * @param {import("./jev-native-next-skill-contract.d.mts").NativeNextSkillReport} native - Audited Native supplement.
+ */
 const validateAudit = function validateAudit(native) {
   for (const field of [
     "freeze",
@@ -94,10 +127,15 @@ const validateAudit = function validateAudit(native) {
     "raw_events",
     "process_cleanup",
   ]) {
-    fail(native.audit?.[field] === true, `raw audit ${field} failed or absent`);
+    fail(matchesFlag(native.audit?.[field], true), `raw audit ${field} failed or absent`);
   }
 };
 
+/**
+ * @param {import("./jev-native-next-skill-contract.d.mts").NativeNextSkillReport} native - Audited Native supplement.
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy} study - Qualified hidden32 cohort.
+ * @param {string} expectedSchema - Supported report schema.
+ */
 export const validateNativeProtocol = function validateNativeProtocol(
   native,
   study,
@@ -105,7 +143,7 @@ export const validateNativeProtocol = function validateNativeProtocol(
 ) {
   validateComparison(native, study, expectedSchema);
   validateModel(native);
-  validateMeasurement(native, study);
+  const measurement = validateMeasurement(native, study);
   validateAudit(native);
   fail(
     native.counting?.planned === 64 &&
@@ -114,4 +152,6 @@ export const validateNativeProtocol = function validateNativeProtocol(
       native.observations?.length === 64,
     "Native schedule incomplete",
   );
+
+  return measurement;
 };

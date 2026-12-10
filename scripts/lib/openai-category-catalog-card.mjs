@@ -1,6 +1,6 @@
 import { asString } from "./openai-directory-skill-records.mjs";
 
-export const EXPECTED_CATEGORY_INSTALLATION_POLICY = "AVAILABLE";
+const EXPECTED_CATEGORY_INSTALLATION_POLICY = "AVAILABLE";
 
 export const catalogCardFromEntry = function catalogCardFromEntry(entry) {
   return {

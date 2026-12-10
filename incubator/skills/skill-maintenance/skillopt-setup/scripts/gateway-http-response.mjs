@@ -51,7 +51,19 @@ const writeSse = function writeSse(res, payload) {
 };
 
 export const handleStream = async function handleStream(context) {
-  const { config, req, res, requestId, payload, invocation, prompt, signal, runCodex, GatewayError } = context;
+  const {
+    config,
+    req,
+    res,
+    requestId,
+    payload,
+    invocation,
+    prompt,
+    signal,
+    runCodex,
+    GatewayError,
+  } = context;
+
   const result = await runCodex(config, invocation, payload, { prompt, signal, GatewayError });
 
   if (req.destroyed) {
@@ -66,10 +78,9 @@ export const handleStream = async function handleStream(context) {
   writeSse(res, completionChunk(requestId, payload.model, { role: "assistant" }));
 
   try {
-    if (result.text)
-      {
-        writeSse(res, completionChunk(requestId, payload.model, { content: result.text }));
-      }
+    if (result.text) {
+      writeSse(res, completionChunk(requestId, payload.model, { content: result.text }));
+    }
 
     writeSse(res, completionChunk(requestId, payload.model, {}, "stop"));
     writeSse(res, "[DONE]");
@@ -79,4 +90,3 @@ export const handleStream = async function handleStream(context) {
     }
   }
 };
-

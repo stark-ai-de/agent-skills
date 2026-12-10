@@ -52,7 +52,7 @@ export const assertOAuthPreflight = async (app, path) => {
 export const modernCaller =
   (app, token) =>
   async (method, params = {}, headers = {}) =>
-    app.handle(
+    await app.handle(
       new Request(`${origin}/mcp`, {
         method: "POST",
         headers: {

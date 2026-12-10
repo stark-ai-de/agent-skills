@@ -25,7 +25,10 @@ Options:
   --help`;
 
 const flags = new Map([["--json", ["json", true]]]);
-const values = new Map([["--root", "root"], ["--skill", "skill"]]);
+const values = new Map([
+  ["--root", "root"],
+  ["--skill", "skill"],
+]);
 
 const parseArgs = function parseArgs(argv) {
   const args = { root: defaultRoot, skill: null, json: false };
@@ -61,15 +64,10 @@ const compareDirectories = function compareDirectories(left, right) {
 
   const changed = [...leftFiles]
     .filter((file) => rightFiles.has(file))
-    .filter(
-      (file) =>
-        sha256File(path.join(left, file)) !==
-        sha256File(path.join(right, file)),
-    );
+    .filter((file) => sha256File(path.join(left, file)) !== sha256File(path.join(right, file)));
 
   return {
-    status:
-      missing.length || extra.length || changed.length ? "differs" : "matched",
+    status: missing.length || extra.length || changed.length ? "differs" : "matched",
     installed_files: leftFiles.size,
     tracked_files: rightFiles.size,
     missing_from_installed: missing.slice(0, 25),
@@ -80,16 +78,15 @@ const compareDirectories = function compareDirectories(left, right) {
 };
 
 const manifestRequiresRefresh = function manifestRequiresRefresh(manifest) {
-  return (
-    manifest.status !== "matched" &&
-    manifest.status !== "legacy_compatibility_copy"
-  );
+  return manifest.status !== "matched" && manifest.status !== "legacy_compatibility_copy";
 };
 
 const auditRecommendations = function auditRecommendations(templateChecks, manifests, workspaces) {
   const templateDrift = templateChecks.some((check) => check.status !== "matched");
   const staleManifests = manifests.some(manifestRequiresRefresh);
-  const regressingRuns = workspaces.some((workspace) => workspace.run_summaries.regressing_runs > 0);
+  const regressingRuns = workspaces.some(
+    (workspace) => workspace.run_summaries.regressing_runs > 0,
+  );
 
   const incompleteSummaryScans = workspaces.some(
     (workspace) => workspace.run_summaries.discovery.status !== "complete",
@@ -195,7 +192,11 @@ const buildAudit = function buildAudit(args) {
     }
   }
 
-  const recommendations = auditRecommendations(classifications[0].template_checks, manifests, workspaces);
+  const recommendations = auditRecommendations(
+    classifications[0].template_checks,
+    manifests,
+    workspaces,
+  );
 
   return {
     schema_version: 1,

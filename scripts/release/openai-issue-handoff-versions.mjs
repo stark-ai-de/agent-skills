@@ -1,14 +1,31 @@
-import compare from "semver/functions/compare.js";
+import { optionalProducts } from "../lib/optional-release-products.mjs";
+import { compareReleaseVersions as compare } from "../lib/release-version-policy.mjs";
 import valid from "semver/functions/valid.js";
 
-const selectProfile = (subject, profileId) => {
-  const multiple = subject.schemaVersion === 2;
+const selectedOptionalProfile = (subject, profileId) => {
+  const selected = (subject.optionalPlugins ?? {})[profileId];
+  const selectedArchive = (subject.subjects ?? {})[profileId];
 
-  if (multiple && !["existing-skills-only", "new-remote"].includes(profileId)) {
+  if (!selected || !selectedArchive) {
+    throw new Error(`${profileId} was not selected for this release`);
+  }
+
+  return { selected, selectedArchive };
+};
+
+const selectProfile = (subject, profileId) => {
+  const multiple = subject.schemaVersion >= 2;
+  const optional = Object.hasOwn(optionalProducts, profileId);
+
+  if (multiple && !optional && !["existing-skills-only", "new-remote"].includes(profileId)) {
     throw new Error("A multi-profile handoff requires an explicit selected profile");
   }
 
   const archives = subject.subjects ?? {};
+
+  if (optional) {
+    return selectedOptionalProfile(subject, profileId);
+  }
 
   if (multiple && profileId === "existing-skills-only") {
     return {

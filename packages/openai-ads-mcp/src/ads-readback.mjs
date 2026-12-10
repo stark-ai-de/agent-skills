@@ -67,7 +67,7 @@ const matchesArray = (actual, expected) =>
   actual.length === expected.length &&
   expected.every((value, index) => matchesRequested(actual[index], value));
 
-export const matchesRequested = (actual, expected, exactObject = false) => {
+const matchesRequested = (actual, expected, exactObject = false) => {
   if (Array.isArray(expected)) {
     return matchesArray(actual, expected);
   }

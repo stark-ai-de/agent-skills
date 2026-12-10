@@ -1,17 +1,4 @@
-import path from "node:path";
-
-const redact = function redact(text) {
-  const home = process.env.HOME ? path.resolve(process.env.HOME) : "";
-
-  return String(text || "")
-    .replaceAll(home, "~")
-    .replaceAll(/sk-[A-Za-z0-9_-]{20,}/gu, "[redacted-token]")
-    .replaceAll(
-      /\b(?:ghp_|github_pat_|xox[baprs]-|AKIA|ASIA)[A-Za-z0-9_/-]{12,}\b/gu,
-      "[redacted-token]",
-    )
-    .replaceAll(/[A-Za-z0-9+/=._-]{48,}/gu, "[redacted-long-token]");
-};
+import { redactGatewayOutput as redact } from "./diagnostic-redaction.mjs";
 
 export const logCodexFailure = function logCodexFailure(invocation, code, signalName, stderr) {
   console.error(
@@ -36,4 +23,3 @@ export const logCodexSpawnFailure = function logCodexSpawnFailure(invocation, er
     }),
   );
 };
-

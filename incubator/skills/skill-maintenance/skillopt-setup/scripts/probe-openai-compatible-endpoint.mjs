@@ -56,14 +56,9 @@ const validateArgs = function validateArgs(args) {
 
 const parseArgs = function parseArgs(argv) {
   const args = {
-    baseUrl:
-      process.env.SKILLOPT_OPENAI_BASE_URL || process.env.OPENAI_BASE_URL || "",
-    apiKey:
-      process.env.SKILLOPT_OPENAI_API_KEY || process.env.OPENAI_API_KEY || "",
-    model:
-      process.env.SKILLOPT_TARGET_MODEL ||
-      process.env.SKILLOPT_OPTIMIZER_MODEL ||
-      "",
+    baseUrl: process.env.SKILLOPT_OPENAI_BASE_URL || process.env.OPENAI_BASE_URL || "",
+    apiKey: process.env.SKILLOPT_OPENAI_API_KEY || process.env.OPENAI_API_KEY || "",
+    model: process.env.SKILLOPT_TARGET_MODEL || process.env.SKILLOPT_OPTIMIZER_MODEL || "",
     timeoutMs: defaultTimeoutMs,
     json: false,
   };
@@ -74,8 +69,6 @@ const parseArgs = function parseArgs(argv) {
 
   return args;
 };
-
-
 
 const requestJson = async function requestJson(args, method, path, body = null) {
   const controller = new AbortController();
@@ -124,9 +117,7 @@ const requestJson = async function requestJson(args, method, path, body = null) 
 };
 
 const printHuman = function printHuman(result) {
-  console.log(
-    `OpenAI-compatible endpoint probe: ${result.ok ? "ready" : "blocked"}`,
-  );
+  console.log(`OpenAI-compatible endpoint probe: ${result.ok ? "ready" : "blocked"}`);
   console.log(`Base URL: ${result.base_url}`);
   console.log(`Model: ${result.model}`);
   console.log(`Auth present: ${result.auth_present ? "yes" : "no"}`);
@@ -160,19 +151,11 @@ const checkEndpoint = async function checkEndpoint(args, result) {
       max_tokens: 16,
     };
 
-    result.chat = await requestJson(
-      args,
-      "POST",
-      "/chat/completions",
-      chatBody,
-    );
+    result.chat = await requestJson(args, "POST", "/chat/completions", chatBody);
     const content = result.chat.assistantContent || "";
     delete result.models.assistantContent;
     delete result.chat.assistantContent;
-    result.ok =
-      result.models.ok &&
-      result.chat.ok &&
-      content.includes("SKILLOPT_ENDPOINT_READY");
+    result.ok = result.models.ok && result.chat.ok && content.includes("SKILLOPT_ENDPOINT_READY");
   } catch (error) {
     result.error = redact(
       error instanceof Error ? error.message : String(error),
@@ -183,10 +166,7 @@ const checkEndpoint = async function checkEndpoint(args, result) {
 
 const main = async function main() {
   const args = parseArgs(process.argv.slice(2));
-  args.sensitiveValues = [
-    ...sensitiveUrlValues(args.baseUrl),
-    args.apiKey,
-  ].filter(Boolean);
+  args.sensitiveValues = [...sensitiveUrlValues(args.baseUrl), args.apiKey].filter(Boolean);
 
   const result = {
     ok: false,

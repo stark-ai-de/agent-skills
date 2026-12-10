@@ -44,7 +44,3 @@ export const enumerateTree = function enumerateTree(
 
   return entries.flatMap((entry) => enumerateTree(root, entry, { excludeGeneratedCaches }));
 };
-
-export const listProjectionFiles = function listProjectionFiles(root) {
-  return enumerateTree(root).map((entry) => entry.relative);
-};

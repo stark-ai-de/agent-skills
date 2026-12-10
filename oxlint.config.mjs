@@ -7,7 +7,8 @@ import modularity, {
 import react from "@servrox/code-quality/oxlint/react";
 import strict from "@servrox/code-quality/oxlint/strict";
 
-import { sourceIgnores } from "./scripts/quality/scope.mjs";
+import { sourceIgnores, typeAwareFiles, typeAwareRoots } from "./scripts/quality/scope.mjs";
+import { typeRules } from "./scripts/quality/type-rules.mjs";
 
 export default {
   extends: [core, strict, modularity, antiSlop],
@@ -16,7 +17,11 @@ export default {
   ignorePatterns: [...(core.ignorePatterns ?? []), ...sourceIgnores],
   overrides: [
     {
-      files: ["site/src/**/*.{js,jsx,ts,tsx}"],
+      files: [
+        "site/src/**/*.{js,jsx,ts,tsx}",
+        "packages/focus-mcp/src/reader/**/*.ts",
+        "packages/focus-explorer/src/**/*.{js,jsx,ts,tsx}",
+      ],
       env: { browser: true },
     },
     {
@@ -24,20 +29,6 @@ export default {
       files: ["docs/listing/openai/review-video/src/**/*.{js,jsx,ts,tsx}"],
       plugins: [...core.plugins, ...react.plugins],
       env: { browser: true },
-    },
-    {
-      // Manifest-declared package roots preserve their existing public API.
-      // ADR-0080 permits exact entrypoint adaptations; internal owners stay checked.
-      files: ["packages/bionic-reading/src/index.ts", "packages/focus-mcp/src/index.ts"],
-      rules: { "modularity/no-reexports": "off" },
-    },
-    {
-      // The exporter loads an explicitly selected, reviewed local recipe module.
-      // CommonJS dynamic require remains forbidden, including in this entrypoint.
-      files: [
-        "skills/engineering-workflows/animated-readme-logo/scripts/export-readme-logo-animation.mjs",
-      ],
-      rules: { "import/no-dynamic-require": ["error", { esmodule: false }] },
     },
     {
       // The public ESM entrypoint and compatibility contract expose the complete API.
@@ -63,6 +54,12 @@ export default {
           ),
         ],
       },
+    },
+    {
+      // Preserve the qualified typed scope while the full pass validates all directives.
+      files: ["**/*"],
+      excludeFiles: [...typeAwareRoots.map((root) => `${root}/**`), ...typeAwareFiles],
+      rules: Object.fromEntries([...typeRules].map((rule) => [rule, "off"])),
     },
   ],
 };

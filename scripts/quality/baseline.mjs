@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-import { createBaseline, findRegressions } from "@servrox/code-quality/baseline";
+import { findRegressions } from "@servrox/code-quality/baseline";
 
 export const baselinePath = "tools/quality/lint-baseline.json";
 
@@ -25,6 +25,12 @@ export const assertBaselineDoesNotGrow = (candidate, previous) => {
 
 export const checkBaselineHistory = (candidate, baseSha = process.env.QUALITY_BASE_SHA) => {
   if (!baseSha) {
+    assert.notEqual(
+      process.env.GITHUB_EVENT_NAME,
+      "pull_request",
+      "PR CI requires QUALITY_BASE_SHA",
+    );
+
     return;
   }
 
@@ -39,24 +45,17 @@ export const checkBaselineHistory = (candidate, baseSha = process.env.QUALITY_BA
     maxBuffer: 64 * 1024 * 1024,
   });
 
-  if (result.error) {
-    throw result.error;
+  if (result.error || result.signal) {
+    throw result.error ?? new Error("Could not inspect the PR base baseline");
   }
-
-  assert.equal(result.signal, null, "Could not inspect the PR base baseline");
 
   if (result.status !== 0) {
     assert.equal(result.status, 128, result.stderr);
-
-    const tracked = execFileSync("git", ["ls-tree", "-z", baseSha, "--", baselinePath], {
-      encoding: "utf-8",
-    });
-
-    assert.equal(tracked, "", "Could not read the PR base baseline");
-
-    if (previousManifest.devDependencies?.["@servrox/code-quality"] !== undefined) {
-      assertBaselineDoesNotGrow(candidate, createBaseline([]));
-    }
+    assert.equal(
+      previousManifest.devDependencies?.["@servrox/code-quality"],
+      undefined,
+      "An adopted repository must retain its baseline history",
+    );
 
     return;
   }
@@ -65,18 +64,7 @@ export const checkBaselineHistory = (candidate, baseSha = process.env.QUALITY_BA
 };
 
 export const readBaseline = () => {
-  let baseline;
-
-  try {
-    baseline = JSON.parse(readFileSync(baselinePath, "utf-8"));
-  } catch (error) {
-    if (error.code !== "ENOENT") {
-      throw error;
-    }
-
-    baseline = createBaseline([]);
-  }
-
+  const baseline = JSON.parse(readFileSync(baselinePath, "utf-8"));
   findRegressions([], baseline);
 
   const infrastructureBudget = Object.keys(baseline.entries).filter((identity) => {
@@ -84,7 +72,13 @@ export const readBaseline = () => {
 
     return (
       file.startsWith("scripts/quality/") ||
-      ["oxlint.config.mjs", "oxfmt.config.mjs"].includes(file)
+      [
+        ".dependency-cruiser.mjs",
+        "code-quality.config.mjs",
+        "knip.config.mjs",
+        "oxlint.config.mjs",
+        "oxfmt.config.mjs",
+      ].includes(file)
     );
   });
 

@@ -9,7 +9,7 @@ import { canonicalEvidenceText } from "./legacy-lineage-normalization.mjs";
 import { isText } from "./legacy-lineage-values.mjs";
 import { decodeReferencesOutsideCodeSpans } from "./legacy-markdown-code-references.mjs";
 import { closeReadWitnesses } from "./legacy-file-witnesses.mjs";
-import { headingSectionRecords, materialUnits } from "./legacy-markdown-headings.mjs";
+import { headingSectionRecords } from "./legacy-markdown-headings.mjs";
 
 const finalizeErrors = function finalizeErrors(errors) {
   return [...new Set(errors)].toSorted();
@@ -22,13 +22,6 @@ const emptyLineageSummary = function emptyLineageSummary() {
     expectations: 0,
     sourceUnits: 0,
   };
-};
-
-export const extractLegacyMaterialUnits = function extractLegacyMaterialUnits(text) {
-  const errors = [];
-  const units = materialUnits("<inline>", text, errors);
-
-  return { errors, units };
 };
 
 export const inspectVisibleMarkdownTarget = function inspectVisibleMarkdownTarget(
@@ -71,7 +64,7 @@ export const inspectVisibleMarkdownTarget = function inspectVisibleMarkdownTarge
   return { markerCounts, matches: 1, text: section.rawContent };
 };
 
-export const canonicalMaterialFingerprint = function canonicalMaterialFingerprint(marker) {
+const canonicalMaterialFingerprint = function canonicalMaterialFingerprint(marker) {
   return canonicalEvidenceText(marker, { semantic: true }).replace(/^\s*-\s*/u, "");
 };
 
@@ -84,7 +77,7 @@ const materialFingerprintVariants = function materialFingerprintVariants(marker)
   );
 };
 
-export const sourceMaterialFingerprints = function sourceMaterialFingerprints(marker) {
+const sourceMaterialFingerprints = function sourceMaterialFingerprints(marker) {
   if (!isText(marker)) {
     return [];
   }

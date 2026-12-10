@@ -63,7 +63,7 @@ const archiveArtifacts = function archiveArtifacts(packageStatus, role = "genera
     ? MULTI_PROFILE_ARCHIVE_SUBJECTS
     : LEGACY_ARCHIVE_SUBJECTS;
 
-  return subjects.map(({ name, sha256, bytes, publishedSha256 }) => {
+  const required = subjects.map(({ name, sha256, bytes, publishedSha256 }) => {
     const publishedDigest = envValue(publishedSha256);
 
     return {
@@ -74,6 +74,10 @@ const archiveArtifacts = function archiveArtifacts(packageStatus, role = "genera
       ...(publishedDigest && { publishedSha256: publishedDigest }),
     };
   });
+
+  const optional = JSON.parse(envValue("OPTIONAL_PLUGIN_RECEIPTS", "[]"));
+
+  return [...required, ...optional.map((subject) => ({ ...subject, role }))];
 };
 
 const archiveSubjects = function archiveSubjects(artifacts) {

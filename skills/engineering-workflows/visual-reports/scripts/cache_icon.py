@@ -5,13 +5,146 @@ import hashlib
 import http.client
 import ipaddress
 import json
+import os
 from pathlib import Path
 import re
+import secrets
 import socket
+import stat
 import time
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, Request, build_opener
 import xml.etree.ElementTree as ET
+
+
+CACHE_COMPONENTS = ('.cache', 'show-html', 'icons')
+MAX_CACHE_ENTRY_BYTES = 2 * 1024 * 1024
+
+
+def secure_cache_supported():
+    return (os.name == 'posix' and all(hasattr(os, name) for name in
+            ('O_DIRECTORY', 'O_NOFOLLOW', 'O_NONBLOCK')) and
+            os.open in os.supports_dir_fd and os.mkdir in os.supports_dir_fd and
+            os.stat in os.supports_dir_fd and os.stat in os.supports_follow_symlinks and
+            os.unlink in os.supports_dir_fd and os.rename in os.supports_dir_fd)
+
+
+def open_cache_directory(repo):
+    if not secure_cache_supported():
+        raise OSError('Secure icon caching requires POSIX descriptor-relative filesystem operations')
+    directory = os.open(repo, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        if not stat.S_ISDIR(os.fstat(directory).st_mode):
+            raise OSError('Repository is not a directory')
+        for component in CACHE_COMPONENTS:
+            try:
+                os.mkdir(component, mode=0o777, dir_fd=directory)
+            except FileExistsError:
+                pass
+            child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                            dir_fd=directory)
+            try:
+                if not stat.S_ISDIR(os.fstat(child).st_mode):
+                    raise OSError('Cache path contains a non-directory component')
+            except BaseException:
+                os.close(child)
+                raise
+            os.close(directory)
+            directory = child
+        return directory
+    except BaseException:
+        os.close(directory)
+        raise
+
+
+def cache_entry_exists(directory, name):
+    try:
+        info = os.stat(name, dir_fd=directory, follow_symlinks=False)
+    except FileNotFoundError:
+        return False
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ValueError(f'Cache entry is linked or nonregular: {name}')
+    return True
+
+
+def read_cache_entry(directory, name):
+    try:
+        descriptor = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                             dir_fd=directory)
+    except OSError as error:
+        raise ValueError(f'Cache entry is unsafe: {name}') from error
+    try:
+        info = os.fstat(descriptor)
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or
+                info.st_size > MAX_CACHE_ENTRY_BYTES):
+            raise ValueError(f'Cache entry is linked, nonregular or oversized: {name}')
+        with os.fdopen(descriptor, 'rb') as stream:
+            descriptor = None
+            body = stream.read(MAX_CACHE_ENTRY_BYTES + 1)
+        if len(body) > MAX_CACHE_ENTRY_BYTES:
+            raise ValueError(f'Cache entry is oversized: {name}')
+        return body
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
+
+
+def stage_cache_entry(directory, name, body):
+    if not isinstance(body, bytes) or len(body) > MAX_CACHE_ENTRY_BYTES:
+        raise ValueError(f'Cache entry is oversized: {name}')
+    for _ in range(32):
+        temporary = f'.cache-icon-{secrets.token_hex(16)}.tmp'
+        try:
+            descriptor = os.open(temporary,
+                                 os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                                 0o600, dir_fd=directory)
+            break
+        except FileExistsError:
+            continue
+    else:
+        raise OSError('Could not allocate a private cache temporary file')
+    try:
+        info = os.fstat(descriptor)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise OSError('Cache temporary file is not a private regular file')
+        remaining = memoryview(body)
+        while remaining:
+            written = os.write(descriptor, remaining)
+            if written <= 0:
+                raise OSError('Could not write complete cache entry')
+            remaining = remaining[written:]
+        os.fsync(descriptor)
+    except BaseException:
+        try:
+            os.unlink(temporary, dir_fd=directory)
+        except OSError:
+            pass
+        raise
+    finally:
+        os.close(descriptor)
+    return temporary
+
+
+def install_cache_entries(directory, entries):
+    for name in entries:
+        cache_entry_exists(directory, name)
+    staged = []
+    try:
+        for name, body in entries.items():
+            staged.append([stage_cache_entry(directory, name, body), name])
+        # Refuse unsafe refresh destinations even if they changed during staging.
+        for name in entries:
+            cache_entry_exists(directory, name)
+        for item in staged:
+            os.replace(item[0], item[1], src_dir_fd=directory, dst_dir_fd=directory)
+            item[0] = None
+    finally:
+        for temporary, _ in staged:
+            if temporary is not None:
+                try:
+                    os.unlink(temporary, dir_fd=directory)
+                except OSError:
+                    pass
 
 
 def validate_svg(payload):
@@ -160,24 +293,31 @@ def main():
     result = subprocess.run(['git', '-C', str(repo), 'check-ignore', '--quiet', '.cache/show-html/icons/probe'], check=False)
     if result.returncode != 0:
         parser.error('Cache path is not Git-ignored; add a scoped ignore rule first')
-    cache = repo / '.cache' / 'show-html' / 'icons'
-    cache.mkdir(parents=True, exist_ok=True)
+    cache = repo.joinpath(*CACHE_COMPONENTS)
     key = hashlib.sha256(args.url.encode()).hexdigest()
-    metadata_file = cache / (key + '.json')
-    payload_file = cache / (key + '.asset')
-    if not args.refresh and metadata_file.exists() and payload_file.exists():
-        metadata = json.loads(metadata_file.read_text())
-        if metadata['sha256'] == hashlib.sha256(payload_file.read_bytes()).hexdigest():
-            print(json.dumps({**metadata, 'cache': 'hit', 'path': str(payload_file)}))
-            return
-        raise ValueError('Cache checksum mismatch; inspect before explicit refresh')
+    metadata_name = key + '.json'
+    payload_name = key + '.asset'
+    payload_file = cache / payload_name
+    cache_directory = open_cache_directory(repo)
+    try:
+        metadata_exists = cache_entry_exists(cache_directory, metadata_name)
+        payload_exists = cache_entry_exists(cache_directory, payload_name)
+        if not args.refresh and metadata_exists and payload_exists:
+            metadata = json.loads(read_cache_entry(cache_directory, metadata_name))
+            payload = read_cache_entry(cache_directory, payload_name)
+            if metadata['sha256'] == hashlib.sha256(payload).hexdigest():
+                print(json.dumps({**metadata, 'cache': 'hit', 'path': str(payload_file)}))
+                return
+            raise ValueError('Cache checksum mismatch; inspect before explicit refresh')
+    finally:
+        os.close(cache_directory)
     opener = build_public_opener()
     with opener.open(Request(args.url, headers={'User-Agent': 'visual-reports-asset-cache/1.0'}), timeout=15) as response:
         validate_public_https_url(response.url, 'Final asset URL')
         payload = response.read(2 * 1024 * 1024 + 1)
         media_type = response.headers.get_content_type()
         final_url = response.url
-    if len(payload) > 2 * 1024 * 1024:
+    if len(payload) > MAX_CACHE_ENTRY_BYTES:
         raise ValueError('Icon exceeds 2 MiB')
     if media_type == 'image/svg+xml' or payload.lstrip().startswith((b'<svg', b'<?xml')):
         validate_svg(payload)
@@ -193,8 +333,15 @@ def main():
     else:
         raise ValueError('Unsupported or invalid image response')
     metadata = {'url': args.url, 'finalUrl': final_url, 'identityUrl': args.identity_url, 'label': args.label, 'licenseUrl': args.license_url, 'retrievedAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'mediaType': media_type, 'sha256': hashlib.sha256(payload).hexdigest()}
-    payload_file.write_bytes(payload)
-    metadata_file.write_text(json.dumps(metadata, indent=2) + '\n')
+    metadata_body = (json.dumps(metadata, indent=2) + '\n').encode('utf-8')
+    cache_directory = open_cache_directory(repo)
+    try:
+        install_cache_entries(cache_directory, {
+            payload_name: payload,
+            metadata_name: metadata_body,
+        })
+    finally:
+        os.close(cache_directory)
     print(json.dumps({**metadata, 'cache': 'miss', 'path': str(payload_file)}))
 
 

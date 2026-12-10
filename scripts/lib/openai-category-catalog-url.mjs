@@ -1,9 +1,8 @@
 import { asString } from "./openai-directory-skill-records.mjs";
 
-export const CHATGPT_CATEGORY_CATALOG_PREFIX =
-  "https://chatgpt.com/backend-api/ps/plugin-categories/";
+const CHATGPT_CATEGORY_CATALOG_PREFIX = "https://chatgpt.com/backend-api/ps/plugin-categories/";
 
-export const CATEGORY_CATALOG_PAGE_LIMIT = 50;
+const CATEGORY_CATALOG_PAGE_LIMIT = 50;
 
 export const categorySlugFromName = function categorySlugFromName(category) {
   const slug = (asString(category) ?? "")

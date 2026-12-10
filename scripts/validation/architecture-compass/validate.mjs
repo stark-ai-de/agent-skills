@@ -1,11 +1,11 @@
+import { sharedQualityContractErrors } from "./shared-quality-contract.mjs";
+import { validateVariantMetadata } from "./triplet-metadata.mjs";
+import { tripletSource, validateVariantCounts } from "./triplet-variants.mjs";
 import { validateReceiptAsset } from "./receipt-asset-validation.mjs";
 import { readInternalMetadata, readPublicMetadata } from "./adr-metadata-reader.mjs";
 import { validateInternalTripletMetadata } from "./adr-internal-metadata.mjs";
 import { validatePublicTripletMetadata } from "./adr-public-metadata.mjs";
-import {
-  validateCommonTripletMetadata,
-  validateTripletConsistency,
-} from "./adr-triplet-metadata.mjs";
+import { validateTripletConsistency } from "./adr-triplet-metadata.mjs";
 import { validateDecisionSections } from "./adr-decision-sections.mjs";
 import { createLineageTextFormatter, validateGuideLineage } from "./adr-lineage-targets.mjs";
 import { validateVariantNavigation } from "./adr-variant-navigation.mjs";
@@ -20,7 +20,8 @@ import { validateLegacyReferenceEvidence } from "./verify-legacy-reference-sourc
 import { sha256 } from "../lib/legacy-file-identity.mjs";
 import { validateLegacyCaseLineage } from "../lib/legacy-case-lineage.mjs";
 
-import { headingCount, sectionText } from "./markdown-headings.mjs";
+import { headingCount } from "./markdown-headings.mjs";
+import { sectionText } from "../lib/markdown-contract.mjs";
 import { createPayloadFileReaders } from "./payload-files.mjs";
 import { validateSupersession } from "./adr-supersession.mjs";
 import { simplificationContractErrors } from "./simplification-contract.mjs";
@@ -29,22 +30,11 @@ const fail = function fail(message) {
   errors.push(message);
 };
 
-const isIsoDate = function isIsoDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/u.test(value ?? "")) {
-    return false;
-  }
-
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-
-  return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
-};
-
 const parseTriplet = function parseTriplet(file, match) {
-  const text = readRegularFile(file);
-  const rel = relative(file);
-  const [, stem, rawId, slug, variant] = match;
-  const idNumber = Number(rawId);
-  const lines = text.split(/\r?\n/u);
+  const { text, rel, stem, rawId, slug, variant, idNumber, lines } = tripletSource(file, match, {
+    readRegularFile,
+    relative,
+  });
   const titleMatch = /^# (?<id>AC-ADR-\d{3}): (?<title>.+)$/u.exec(lines[0] ?? "");
 
   if (!titleMatch) {
@@ -75,13 +65,12 @@ const parseTriplet = function parseTriplet(file, match) {
     fail,
     allowedStatuses,
     expectedStems,
-    isIsoDate,
     skillRuntimeIds,
     allowedCategories,
     expectedCategories,
   });
 
-  validateCommonTripletMetadata({ metadata, variant, rel, fail, variantLabels });
+  validateVariantMetadata(rel, metadata, variant, fail);
 
   const decision = validateDecisionSections({
     text,
@@ -95,11 +84,10 @@ const parseTriplet = function parseTriplet(file, match) {
 };
 
 const parseInternalTriplet = function parseInternalTriplet(file, match) {
-  const text = readRegularFile(file);
-  const rel = relative(file);
-  const [, stem, rawId, slug, variant] = match;
-  const idNumber = Number(rawId);
-  const lines = text.split(/\r?\n/u);
+  const { text, rel, stem, rawId, slug, variant, idNumber, lines } = tripletSource(file, match, {
+    readRegularFile,
+    relative,
+  });
   const expectedId = `AC-INTERNAL-${rawId}`;
   const titleMatch = new RegExp(`^# (${expectedId}): (.+)$`, "u").exec(lines[0] ?? "");
   const navigationIndex = lines.findIndex((line) => line.startsWith("Variants: "));
@@ -137,11 +125,10 @@ const parseInternalTriplet = function parseInternalTriplet(file, match) {
     expectedInternalStems,
     idNumber,
     stem,
-    isIsoDate,
     internalAllowedCategories,
   });
 
-  validateCommonTripletMetadata({ metadata, variant, rel, fail, variantLabels });
+  validateVariantMetadata(rel, metadata, variant, fail);
 
   if (!/(?:non-authority|not .*authority|not .*public|not .*portable)/iu.test(text)) {
     fail(
@@ -216,12 +203,6 @@ const expectedPublicWorkflows = [
   "plan-refactor",
   "plan-run-refactor",
 ];
-
-const variantLabels = new Map([
-  ["short", "Short"],
-  ["long", "Long"],
-  ["guide", "Guide"],
-]);
 
 const metadataFields = [
   "ID",
@@ -337,9 +318,13 @@ const expectedCategories = new Map([
   [71, "governance"],
   [72, "stack-tooling"],
   [73, "repository-architecture"],
+  [74, "stack-tooling"],
+  [75, "stack-tooling"],
 ]);
 
 const expectedStems = new Map([
+  [74, "ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill"],
+  [75, "ac-adr-075-adopt-shared-quality-in-the-public-skill-repository-profile"],
   [71, "ac-adr-071-run-repository-bootstrap-during-setup"],
   [72, "ac-adr-072-own-shared-editing-defaults-in-the-repository"],
   [73, "ac-adr-073-own-git-path-and-line-ending-defaults-in-the-repository"],
@@ -783,13 +768,7 @@ for (const [idNumber, stem] of expectedInternalStems) {
     fail(`AC-INTERNAL-${label}: approved stem is ${stem}`);
   }
 
-  for (const variant of variants) {
-    const count = idRecords.filter((record) => record.variant === variant).length;
-
-    if (count !== 1) {
-      fail(`AC-INTERNAL-${label}: expected exactly one .${variant}.md variant; found ${count}`);
-    }
-  }
+  validateVariantCounts(idRecords, `AC-INTERNAL-${label}`, { fail, variants });
 
   validateTripletConsistency(
     idRecords,
@@ -921,13 +900,7 @@ for (const id of expectedAdrIds) {
     fail(`AC-ADR-${label}: ID collision across stems: ${[...stems].toSorted().join(", ")}`);
   }
 
-  for (const variant of variants) {
-    const count = idRecords.filter((record) => record.variant === variant).length;
-
-    if (count !== 1) {
-      fail(`AC-ADR-${label}: expected exactly one .${variant}.md variant; found ${count}`);
-    }
-  }
+  validateVariantCounts(idRecords, `AC-ADR-${label}`, { fail, variants });
 
   validateTripletConsistency(idRecords, identityFields, "a triplet", fail);
 
@@ -1425,34 +1398,15 @@ for (const file of assetFiles) {
 
 const qualityGuideFile = path.join(
   referencesDir,
-  "ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.guide.md",
+  "ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill.guide.md",
 );
+const qualitySkillFile = path.join(path.dirname(skillDir), "code-quality", "SKILL.md");
 
-const qualityGuideText = readRegularFile(qualityGuideFile);
-
-const qualityGitPins = [
-  ...qualityGuideText.matchAll(
-    /git\+https:\/\/github\.com\/servrox\/code-quality\.git#(?<revision>[^\s'"`]+)/gu,
-  ),
-];
-
-if (
-  qualityGitPins.length === 0 ||
-  qualityGitPins.some((match) => !/^[a-f0-9]{40}$/u.test(match[1]))
-) {
-  fail(
-    `${relative(qualityGuideFile)}: shared-quality installation requires a full immutable Git SHA`,
-  );
-}
-
-for (const preset of ["core", "strict", "modularity", "anti-slop"]) {
-  if (!qualityGuideText.includes(`from "@servrox/code-quality/oxlint/${preset}"`)) {
-    fail(`${relative(qualityGuideFile)}: missing mandatory shared-quality import ${preset}`);
-  }
-}
-
-if (!qualityGuideText.includes('from "@servrox/code-quality/oxfmt"')) {
-  fail(`${relative(qualityGuideFile)}: missing mandatory shared-quality formatter import`);
+for (const error of sharedQualityContractErrors(
+  { file: relative(qualityGuideFile), text: readRegularFile(qualityGuideFile) },
+  { file: relative(qualitySkillFile), text: readRegularFile(qualitySkillFile) },
+)) {
+  fail(error);
 }
 
 const setupReportFile = path.join(assetsDir, "setup-report-template.md");

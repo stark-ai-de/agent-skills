@@ -1,9 +1,10 @@
+import { publishRevision } from "./report-actions.mjs";
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
 import { rename } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { publishRevision } from "../scripts/lib/report-store.mjs";
+
 import { waitForBrowserCondition } from "./browser-cdp.mjs";
 
 const checkInitialPreview = async ({ navigate, evaluate, url }) => {

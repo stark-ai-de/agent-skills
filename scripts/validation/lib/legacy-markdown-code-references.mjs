@@ -1,12 +1,8 @@
-import {
-  backtickRunLength,
-  hasClosingBacktickRun,
-  isEscapedPunctuation,
-} from "./legacy-markdown-code-spans.mjs";
+import { backtickRunLength, inlineTokenAt } from "./legacy-markdown-code-spans.mjs";
 import { decodeCommonMarkCharacterReferences } from "./legacy-markdown-entities.mjs";
 
 const consumeBackticks = function consumeBackticks(context, cursor, state) {
-  const { lines, lineIndex, line, stripMatchedCodeDelimiters } = context;
+  const { line, stripMatchedCodeDelimiters } = context;
   const length = backtickRunLength(line, cursor);
   const end = cursor + length;
   const closing = state.inlineCodeLength === length;
@@ -19,13 +15,7 @@ const consumeBackticks = function consumeBackticks(context, cursor, state) {
     return { end, text: stripMatchedCodeDelimiters && closing ? "" : line.slice(cursor, end) };
   }
 
-  if (!hasClosingBacktickRun(lines, lineIndex, end, length)) {
-    return null;
-  }
-
-  state.inlineCodeLength = length;
-
-  return { end, text: stripMatchedCodeDelimiters ? "" : line.slice(cursor, end) };
+  return null;
 };
 
 const readLiteral = function readLiteral(context, cursor, state) {
@@ -39,12 +29,19 @@ const readLiteral = function readLiteral(context, cursor, state) {
     return { end: cursor + 1, text: line.charAt(cursor) };
   }
 
-  if (isEscapedPunctuation(line, cursor)) {
-    return { end: cursor + 2, text: line.slice(cursor, cursor + 2) };
+  const token = inlineTokenAt(context.lines, context.lineIndex, cursor);
+
+  if (token?.kind === "escape") {
+    return { end: cursor + token.length, text: token.text };
   }
 
-  if (line.charAt(cursor) === "`") {
-    return consumeBackticks(context, cursor, state);
+  if (token?.closed) {
+    state.inlineCodeLength = token.length;
+
+    return {
+      end: cursor + token.length,
+      text: context.stripMatchedCodeDelimiters ? "" : token.text,
+    };
   }
 
   return null;

@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { argument } from "../lib/release-cli-arguments.mjs";
+import { parseGitHubJson } from "../lib/github-cli.mjs";
+import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
+import { writeGithubOutput } from "../lib/cli-output.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
+
 import { spawnSync } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
 import process from "node:process";
-import { pathToFileURL } from "node:url";
 
 import {
   generatedReleasePullRequest,
@@ -30,24 +31,11 @@ const ghJson = (endpoint, flags = []) => {
     throw new Error(`GitHub API failed for ${endpoint}: ${result.stderr.trim()}`);
   }
 
-  return JSON.parse(result.stdout);
+  return parseGitHubJson(result.stdout, "GitHub API returned invalid JSON");
 };
 
 const ghJsonPages = (endpoint) =>
   ghJson(endpoint, ["--paginate", "--slurp"]).flatMap((page) => (Array.isArray(page) ? page : []));
-
-const writeGithubOutput = function writeGithubOutput(filePath, values) {
-  if (!filePath) {
-    return;
-  }
-
-  fs.appendFileSync(
-    filePath,
-    `${Object.entries(values)
-      .map(([name, value]) => `${name}=${value}`)
-      .join("\n")}\n`,
-  );
-};
 
 const releaseMergeArguments = (argv) => {
   const repository = argument(argv, "--repository");
@@ -198,11 +186,4 @@ export const runCli = function runCli(argv = process.argv.slice(2)) {
   return result;
 };
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  try {
-    runCli();
-  } catch (error) {
-    console.error(error.message);
-    process.exitCode = 1;
-  }
-}
+await runCliWhenInvoked(import.meta.url, runCli);

@@ -4,8 +4,12 @@ import { displayMath, inlineMath } from "./math.js";
 
 const markdownLexer = new Marked({ gfm: true, extensions: [displayMath, inlineMath] });
 
+type TokenByType = {
+  [K in MarkedToken["type"]]: Extract<MarkedToken, { type: K }>;
+};
+
 type Handlers = {
-  [K in MarkedToken["type"]]: (token: Extract<MarkedToken, { type: K }>) => Node | string;
+  [K in keyof TokenByType]: (token: TokenByType[K]) => Node | string;
 };
 
 // Only character references can reach the HTML entity decoder. Code, math and raw HTML stay literal.
@@ -48,7 +52,7 @@ class MarkdownView {
     anchor.href = url.href;
     anchor.rel = "noreferrer noopener";
 
-    if (token.title) {
+    if (token.title !== undefined && token.title !== null && token.title !== "") {
       anchor.title = decodeEntities(token.title, this.document);
     }
 
@@ -138,14 +142,19 @@ class MarkdownView {
     hr: () => this.element("hr"),
   };
 
+  private isHandled(token: Token): token is MarkedToken {
+    return Object.hasOwn(this.handlers, token.type);
+  }
+
+  private renderToken<K extends keyof TokenByType>(type: K, token: TokenByType[K]) {
+    return this.handlers[type](token);
+  }
+
   children(tokens: Token[]) {
     const fragment = this.document.createDocumentFragment();
 
     for (const token of tokens) {
-      // SAFETY: Checked own-key dispatch sends each lexer token to its corresponding handler.
-      const handlers = this.handlers as Record<string, (item: Token) => Node | string>;
-      const handler = Object.hasOwn(handlers, token.type) ? handlers[token.type] : undefined;
-      fragment.append(handler ? handler(token) : token.raw);
+      fragment.append(this.isHandled(token) ? this.renderToken(token.type, token) : token.raw);
     }
 
     return fragment;

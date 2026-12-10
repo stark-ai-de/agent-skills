@@ -1,9 +1,6 @@
-import { createHash } from "node:crypto";
+import { sameArtifactSnapshot, readDescriptorDigest } from "./artifact-digest.mjs";
 import fs from "node:fs";
 
-import { sameArtifactSnapshot } from "./render-artifact-identity.mjs";
-
-const IO_BUFFER_BYTES = 64 * 1024;
 export const MAX_RENDER_ARTIFACT_BYTES = 256 * 1024 * 1024;
 
 export const invalidArtifact = function invalidArtifact(format, reason) {
@@ -111,27 +108,9 @@ export const descriptorDigest = function descriptorDigest(handle, size, format) 
     invalidArtifact(format, "file exceeds fingerprint size limit");
   }
 
-  const digest = createHash("sha256");
-  const buffer = Buffer.allocUnsafe(Math.min(IO_BUFFER_BYTES, size));
-  let position = 0;
-
-  while (position < size) {
-    const requested = Math.min(buffer.length, size - position);
-    const bytesRead = fs.readSync(handle, buffer, 0, requested, position);
-
-    if (bytesRead <= 0 || bytesRead > requested) {
-      invalidArtifact(format, "file changed while its content was fingerprinted");
-    }
-
-    digest.update(buffer.subarray(0, bytesRead));
-    position += bytesRead;
-  }
-
-  const probe = Buffer.allocUnsafe(1);
-
-  if (fs.readSync(handle, probe, 0, 1, size) !== 0) {
-    invalidArtifact(format, "file grew while its content was fingerprinted");
-  }
-
-  return digest.digest("hex");
+  return readDescriptorDigest(handle, size, {
+    operations: fs,
+    integerReads: false,
+    fail: (change) => invalidArtifact(format, `file ${change} while its content was fingerprinted`),
+  });
 };

@@ -11,6 +11,11 @@ const codes = ajv.compile({
   items: { type: "string", pattern: "^[0-9]{3}$" },
 });
 
+/**
+ * @param {import("./jev-native-next-skill-contract.d.mts").NativeObservation} row - Recorded Native observation.
+ * @param {Map<string, string>} pairs - Expected paired task categories.
+ * @param {Set<string>} seen - Recorded observation identities.
+ */
 const validatePair = function validatePair(row, pairs, seen) {
   fail(
     isString(row.case_id) &&
@@ -22,6 +27,9 @@ const validatePair = function validatePair(row, pairs, seen) {
   seen.add(key(row));
 };
 
+/**
+ * @param {import("./jev-native-next-skill-contract.d.mts").NativeObservation} row - Recorded Native observation.
+ */
 const validateAccounting = function validateAccounting(row) {
   fail(
     isBoolean(row.correct) &&
@@ -33,9 +41,16 @@ const validateAccounting = function validateAccounting(row) {
   );
 };
 
+/**
+ * @param {number} value - Recorded duration.
+ * @param {boolean} zeroAllowed - Whether zero is permitted.
+ */
 const validDuration = (value, zeroAllowed) =>
   Number.isFinite(value) && (zeroAllowed ? value >= 0 : value > 0);
 
+/**
+ * @param {import("./jev-native-next-skill-contract.d.mts").NativeObservation} row - Recorded Native observation.
+ */
 const validateTiming = function validateTiming(row) {
   // Never turn a missing turn event or censored deadline into a fast bar.
   fail(
@@ -48,6 +63,9 @@ const validateTiming = function validateTiming(row) {
   );
 };
 
+/**
+ * @param {import("./jev-native-next-skill-contract.d.mts").NativeObservation} row - Recorded Native observation.
+ */
 const validateAnswer = function validateAnswer(row) {
   fail(
     ["next_skill", "none", "clarify", "error"].includes(row.status) &&
@@ -65,6 +83,9 @@ const validateAnswer = function validateAnswer(row) {
   );
 };
 
+/**
+ * @param {import("./jev-native-next-skill-contract.d.mts").NativeObservation} row - Recorded Native observation.
+ */
 const validateScoring = function validateScoring(row) {
   const correct =
     row.error === null &&
@@ -77,7 +98,12 @@ const validateScoring = function validateScoring(row) {
   fail(row.correct === correct, "correctness disagrees with accepted-answer scoring");
 };
 
+/**
+ * @param {import("./jev-native-next-skill-contract.d.mts").NativeObservation[]} observations - Recorded Native observations.
+ * @param {Map<string, string>} pairs - Expected paired task categories.
+ */
 export const validateNativeObservations = function validateNativeObservations(observations, pairs) {
+  /** @type {Set<string>} */
   const seen = new Set();
 
   for (const row of observations) {

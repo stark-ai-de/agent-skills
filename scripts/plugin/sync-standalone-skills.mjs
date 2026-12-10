@@ -1,3 +1,6 @@
+import { writeStderr } from "../lib/cli-output.mjs";
+import { inspectStandaloneOutput } from "../lib/standalone-artifacts.mjs";
+import { rootArgument, pathArgument } from "../lib/plugin-cli-arguments.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -6,31 +9,16 @@ import process from "node:process";
 
 import { comparePosixPaths } from "../lib/projection-tree.mjs";
 import { lstatOrNull } from "../lib/projection-paths.mjs";
-import {
-  createStandaloneArchive,
-  inspectStandaloneOutput,
-  STANDALONE_TARGET,
-} from "../lib/projection-archives.mjs";
+import { createStandaloneArchive, STANDALONE_TARGET } from "../lib/projection-archives.mjs";
 import { loadValidatedBundle } from "../lib/bundle-contract.mjs";
 
-const writeStderr = function writeStderr(lines) {
-  fs.writeSync(process.stderr.fd, `${lines.join("\n")}\n`);
-};
-
 const parseArgs = function parseArgs(argv) {
-  const rootIndex = argv.indexOf("--root");
-  const outputIndex = argv.indexOf("--output");
+  const root = rootArgument(argv);
 
   return {
+    root,
     check: argv.includes("--check"),
-    root: rootIndex === -1 ? process.cwd() : path.resolve(argv[rootIndex + 1]),
-    output:
-      outputIndex === -1
-        ? path.join(
-            rootIndex === -1 ? process.cwd() : path.resolve(argv[rootIndex + 1]),
-            STANDALONE_TARGET,
-          )
-        : path.resolve(argv[outputIndex + 1]),
+    output: pathArgument(argv, "--output", () => path.join(root, STANDALONE_TARGET)),
   };
 };
 
@@ -100,16 +88,8 @@ try {
   const drift = [];
   const checksums = [];
 
-  const expectedNames = new Set([
-    ...bundle.skills.map((entry) => `${entry.name}.zip`),
-    "SHA256SUMS",
-  ]);
-
-  const outputStat = lstatOrNull(output);
-
-  if (check) {
-    drift.push(...inspectStandaloneOutput({ root, output, outputStat, expectedNames }));
-  }
+  const outputState = inspectStandaloneOutput(root, output, bundle.skills, { check });
+  drift.push(...outputState.errors);
 
   if (!check) {
     fs.mkdirSync(path.dirname(output), { recursive: true, mode: 0o755 });

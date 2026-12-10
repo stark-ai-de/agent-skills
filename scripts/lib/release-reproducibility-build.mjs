@@ -10,7 +10,6 @@ import {
 } from "./projection-archives.mjs";
 import { PORTABLE_TARGET, syncPortableProjection } from "./plugin-projections.mjs";
 import { loadValidatedBundle } from "./bundle-contract.mjs";
-import { LISTING_PATH } from "./openai-listing.mjs";
 import { OPENAI_EPHEMERAL_PROJECTION_PATH, withOpenAiStage } from "./openai-projection.mjs";
 import { SOURCE_TREE_INPUTS } from "./release-input-digest.mjs";
 import { pluginIdentity } from "./release-descriptor.mjs";
@@ -37,7 +36,7 @@ const copyInputs = function copyInputs(targetRoot, repositoryRoot) {
     gitRoot: repositoryRoot,
     sourceRoot: repositoryRoot,
     targetRoot,
-    prefixes: [...SOURCE_TREE_INPUTS, path.posix.dirname(LISTING_PATH)],
+    prefixes: SOURCE_TREE_INPUTS,
   });
 };
 

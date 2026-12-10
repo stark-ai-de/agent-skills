@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { argument } from "../lib/cli-arguments.mjs";
+import { writeGithubOutput as appendOutput } from "../lib/cli-output.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -19,35 +21,18 @@ const REPRODUCIBILITY_SCRIPTS = [
 ];
 
 const parseArgs = function parseArgs(argv) {
-  const value = (name) => {
-    const index = argv.indexOf(name);
-    const result = index === -1 ? null : (argv[index + 1] ?? null);
-
-    return result && !result.startsWith("--") ? result : null;
-  };
-
-  const githubOutput = value("--github-output");
+  const githubOutput = argument(argv, "--github-output");
 
   if (!githubOutput) {
     throw new Error("--github-output is required");
   }
 
   return {
-    evidence: value("--evidence"),
-    subjectsDir: value("--subjects-dir"),
+    evidence: argument(argv, "--evidence"),
+    subjectsDir: argument(argv, "--subjects-dir"),
     githubOutput: path.resolve(githubOutput),
-    reportFile: value("--report-file"),
+    reportFile: argument(argv, "--report-file"),
   };
-};
-
-const appendOutput = function appendOutput(filePath, values) {
-  const lines = Object.entries(values)
-    .filter(([, value]) => value !== undefined && value !== null)
-    .map(([name, value]) => `${name}=${value}`);
-
-  if (lines.length > 0) {
-    fs.appendFileSync(filePath, `${lines.join("\n")}\n`);
-  }
 };
 
 const printChildOutput = function printChildOutput(result) {

@@ -1,26 +1,10 @@
 import { createHash } from "node:crypto";
 import { mkdir, readdir, realpath, rename } from "node:fs/promises";
 import path from "node:path";
-import { renderReport } from "../render-report.mjs";
-
-export const acquireWriterLock = async function acquireWriterLock(lock) {
-  try {
-    await mkdir(lock, { mode: 0o700 });
-  } catch (error) {
-    if (error.code === "EEXIST") {
-      throw new Error(
-        `Report store is locked: ${lock}. Inspect the owning process before manual recovery; lock is never stolen.`,
-        { cause: error },
-      );
-    }
-
-    throw error;
-  }
-};
 
 const describeRevision = (revision) => revision ?? "empty store";
 
-export const checkPublicationHead = async function checkPublicationHead(
+const checkPublicationHead = async function checkPublicationHead(
   base,
   current,
   { expected, reportId },
@@ -63,7 +47,7 @@ const prepareRevisionDirectory = async function prepareRevisionDirectory(base) {
 export const preparePublication = async function preparePublication(
   base,
   lock,
-  { expected, report, readCurrent, put },
+  { expected, report, readCurrent, put, renderReport },
 ) {
   await put(
     path.join(lock, "owner.json"),

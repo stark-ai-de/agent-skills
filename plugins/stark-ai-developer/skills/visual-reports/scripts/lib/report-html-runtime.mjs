@@ -1,26 +1,38 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { esc as escape } from "./report-html-primitives.mjs";
-import { readerStatusLines } from "./report-markdown.mjs";
+import { chartText, readerMarkdown, readerStatusLines, stateMarkdown } from "./report-markdown.mjs";
+import { editNotice, originalReport, validateRevision, workingReport } from "./report-state.mjs";
 
 const runtimeAssets = [
-  "../assets/report-runtime.css",
-  "../assets/report-runtime.js",
-  "../assets/report-topic-navigation.mjs",
-  "../assets/report-snapshot-controls.mjs",
-  "../assets/report-table-interactions.mjs",
-  "../assets/report-presentation.mjs",
-  "../assets/report-editors.mjs",
-  "../assets/report-browser-exports.mjs",
-  "../assets/report-preview-bridge.mjs",
-  "./lib/report-state-values.mjs",
-  "./lib/report-state-edits.mjs",
-  "./lib/report-state.mjs",
-  "./lib/report-markdown.mjs",
+  new URL("../../assets/report-runtime.css", import.meta.url),
+  new URL("../../assets/report-runtime.js", import.meta.url),
+  new URL("../../assets/report-topic-navigation.mjs", import.meta.url),
+  new URL("../../assets/report-snapshot-controls.mjs", import.meta.url),
+  new URL("../../assets/report-table-interactions.mjs", import.meta.url),
+  new URL("../../assets/report-presentation.mjs", import.meta.url),
+  new URL("../../assets/report-editors.mjs", import.meta.url),
+  new URL("../../assets/report-browser-exports.mjs", import.meta.url),
+  new URL("../../assets/report-preview-bridge.mjs", import.meta.url),
+  new URL("report-state-values.mjs", import.meta.url),
+  new URL("report-state-edits.mjs", import.meta.url),
+  new URL("report-state.mjs", import.meta.url),
+  new URL("report-markdown.mjs", import.meta.url),
 ];
 
-export const loadHtmlRuntime = async function loadHtmlRuntime(here) {
+const runtimeApi = [
+  originalReport,
+  workingReport,
+  validateRevision,
+  editNotice,
+  stateMarkdown,
+  readerMarkdown,
+  chartText,
+]
+  .map((method) => method.name)
+  .join(", ");
+
+export const loadHtmlRuntime = async function loadHtmlRuntime() {
   const [
     css,
     browser,
@@ -35,7 +47,7 @@ export const loadHtmlRuntime = async function loadHtmlRuntime(here) {
     stateEdits,
     stateModule,
     markdownModule,
-  ] = await Promise.all(runtimeAssets.map((asset) => readFile(path.join(here, asset), "utf-8")));
+  ] = await Promise.all(runtimeAssets.map((asset) => readFile(asset, "utf-8")));
 
   const modules = [stateValues, stateEdits, stateModule, markdownModule]
     .map((source) => source.replaceAll(/^import \{[^\n]*\} from "[^"\n]+";\n|^export /gmu, ""))
@@ -53,7 +65,7 @@ export const loadHtmlRuntime = async function loadHtmlRuntime(here) {
     .map((source) => source.replaceAll(/^export /gmu, ""))
     .join("\n");
 
-  const runtime = `const ReportState = (() => {\n${modules}\nreturn { originalReport, workingReport, validateRevision, editNotice, stateMarkdown, readerMarkdown, chartText };\n})();\n${enhancements}\n${browser}`;
+  const runtime = `const ReportState = (() => {\n${modules}\nreturn { ${runtimeApi} };\n})();\n${enhancements}\n${browser}`;
 
   if (/<\/script/iu.test(runtime)) {
     throw new TypeError("Owned runtime contains an unsafe script end tag");

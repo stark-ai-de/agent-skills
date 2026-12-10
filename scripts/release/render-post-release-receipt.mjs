@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { argument } from "../lib/cli-arguments.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -6,18 +7,11 @@ import process from "node:process";
 import { renderReceipt } from "../lib/post-release-receipt-renderer.mjs";
 
 const parseArgs = function parseArgs(argv) {
-  const argument = (name) => {
-    const index = argv.indexOf(name);
-    const value = index === -1 ? null : (argv[index + 1] ?? null);
-
-    return value && !value.startsWith("--") ? value : null;
-  };
-
-  const fileValue = argument("--file");
-  const githubOutputValue = argument("--github-output");
+  const fileValue = argument(argv, "--file");
+  const githubOutputValue = argument(argv, "--github-output");
 
   return {
-    render: argument("--render"),
+    render: argument(argv, "--render"),
     file: fileValue ? path.resolve(fileValue) : null,
     githubOutput: githubOutputValue ? path.resolve(githubOutputValue) : null,
   };

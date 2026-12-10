@@ -1,200 +1,63 @@
-import { recoverBackupFailure } from "./backup-scrub-leaf.mjs";
-import { encodeBackupManifest } from "./backup-manifest.mjs";
-import { reconcileBackupTree } from "./backup-tree-reconciliation.mjs";
-import { enterDirectory, restoreOriginalWorkingDirectory } from "./backup-directory-entry.mjs";
-import {
-  assertStorageCustody,
-  createBackupDirectory,
-  ensurePrivateBackupRoot,
-  rejectBackupRootWithinMemories,
-} from "./backup-root-boundaries.mjs";
-import {
-  requireReadableDirectory,
-  requireReadableRegularFile,
-  walkRegularFiles,
-} from "./backup-source-paths.mjs";
-import { usage, fail, output, testCheckpoint } from "./backup-cli-support.mjs";
-import { createExclusiveWriter, sameIdentity, statIdentity } from "./backup-write-verification.mjs";
+import { walkBackupFiles } from "./generated/shared/common/backup-discovery.mjs";
+import { planBackup, writeBackup } from "./generated/shared/common/backup-operation.mjs";
+import { parseBackupArguments } from "./generated/shared/common/backup-arguments.mjs";
 import fs from "node:fs";
 import path from "node:path";
+import { fail } from "./generated/shared/common/backup-cli-support.mjs";
+import { defaultBackupRoot } from "./generated/shared/common/backup-locations.mjs";
+import { isWithin } from "./generated/shared/common/containment.mjs";
+import { expandHome } from "./generated/shared/common/cli-paths.mjs";
+import { sourceAccess } from "./generated/shared/common/backup-runtime.mjs";
+import os from "node:os";
 
-import { parseArgs } from "./backup-arguments.mjs";
-import {
-  buildPlan,
-  revalidateSource,
-  sanitizeSegment,
-  sha256,
-  toManifestPath,
-} from "./backup-plan.mjs";
-import { assertPathSnapshot, secureOpenFlags } from "./backup-path-security.mjs";
-import { defaultBackupRoot, identityHash, isWithin } from "./backup-location.mjs";
-
+const { requireReadableDirectory, requireReadableRegularFile, rejectBackupRootWithinMemories } =
+  sourceAccess;
 const manifestName = "backup-manifest.json";
 
-const writeExclusiveFile = createExclusiveWriter({ secureOpenFlags, sha256, testCheckpoint });
+function usage() {
+  fs.writeSync(
+    1,
+    `Usage: backup-memories.mjs [--repo PATH] [--codex-home PATH] [--backup-root PATH --backup-root-alias NAME] [--include PATH ...]
 
-const enterTrackedDirectory = function enterTrackedDirectory(
-  name,
-  relativePath,
-  directoryObservations,
-  directoryStack,
-) {
-  const entered = enterDirectory(name, {
-    checkpoint: "after-backup-destination-chdir",
-    create: true,
-    label: "backup destination",
+Create a no-clobber backup of Codex memory files.
+
+Options:
+  --repo PATH        Identify the target repository instead of the current directory.
+  --codex-home PATH  Use PATH instead of CODEX_HOME or ~/.codex.
+  --backup-root PATH Store backups below this directory instead of the deterministic
+                     per-Codex-home user state directory. The root must be outside
+                     the Codex memories tree, the target, and every other Git
+                     worktree.
+  --backup-root-alias NAME
+                     Required with --backup-root. Use a stable, non-sensitive name
+                     for portable recovery records; path separators are rejected.
+  --include PATH     Back up one exact regular file. May be passed more than once.
+                     Globs, directories, symlinks, and symlinked parents are rejected.
+  -h, --help         Show this help.
+
+One or more --include values select exact mode: only the deduplicated explicit
+files are copied. With no --include, legacy mode discovers ~/.codex/memories.
+All selected paths must be readable. Legacy discovery rejects symlinks, symlinked
+parents, and directory traversal errors before backup-root creation. By default,
+backups use a deterministic per-Codex-home root below XDG_STATE_HOME (or the user's
+portable local-state directory). The script rejects any default or explicit backup
+root equal to or inside the resolved Codex memories tree, including through a
+symlink alias, before discovery can include it or any directory is created. It also
+rejects roots inside a Git worktree before copying. It atomically creates
+memories.backup.<timestamp>.<suffix>, never overwrites a file, and writes
+${manifestName} with size and SHA-256 evidence. It does not edit or delete memory
+files.\n`,
+  );
+}
+
+const parseArgs = function parseArgs() {
+  const options = parseBackupArguments({
+    usage,
+    defaults: { codexHome: process.env.CODEX_HOME || path.join(os.homedir(), ".codex") },
+    values: [["--codex-home", ["codexHome"]]],
   });
 
-  const identity = statIdentity(entered.stat);
-  directoryStack.push({ identity, relativePath });
-
-  const existing = directoryObservations.get(relativePath);
-
-  if (existing && existing !== identity) {
-    throw new Error(`backup directory identity changed: ${relativePath}`);
-  }
-
-  directoryObservations.set(relativePath, identity);
-};
-
-const ascendToBackupRoot = function ascendToBackupRoot(directoryStack, backup) {
-  while (directoryStack.length > 1) {
-    const currentWitness = directoryStack.at(-1);
-    const current = fs.statSync(".", { bigint: true });
-
-    if (statIdentity(current) !== currentWitness.identity) {
-      throw new Error(`backup traversal identity changed: ${currentWitness.relativePath}`);
-    }
-
-    process.chdir("..");
-    directoryStack.pop();
-    const parentWitness = directoryStack.at(-1);
-    const parent = fs.statSync(".", { bigint: true });
-
-    if (statIdentity(parent) !== parentWitness.identity) {
-      throw new Error(`backup parent identity changed: ${parentWitness.relativePath || "."}`);
-    }
-  }
-
-  if (!sameIdentity(fs.statSync(".", { bigint: true }), backup.stat)) {
-    throw new Error(`could not return to anchored backup root: ${backup.path}`);
-  }
-};
-
-const writePayload = (plan, custody) => {
-  const { storage, repo, backup, directoryObservations, directoryStack, taskOwnedFiles } = custody;
-
-  const enterPayloadDirectories = (parts) => {
-    let relativeDirectory = "";
-
-    for (const component of parts) {
-      relativeDirectory = relativeDirectory ? `${relativeDirectory}/${component}` : component;
-      enterTrackedDirectory(component, relativeDirectory, directoryObservations, directoryStack);
-    }
-  };
-
-  for (const entry of plan) {
-    assertStorageCustody(storage, repo);
-    assertPathSnapshot(backup.path, backup.pathSnapshot, "backup directory");
-    revalidateSource(entry);
-    const parts = entry.destination.split("/");
-    const name = parts.pop();
-
-    try {
-      enterPayloadDirectories(parts);
-
-      writeExclusiveFile(
-        name,
-        {
-          content: entry.content,
-          expectedHash: entry.sha256,
-          label: "backup payload",
-          relativePath: entry.destination,
-        },
-        taskOwnedFiles,
-      );
-    } finally {
-      ascendToBackupRoot(directoryStack, backup);
-    }
-
-    revalidateSource(entry);
-    assertStorageCustody(storage, repo);
-    assertPathSnapshot(backup.path, backup.pathSnapshot, "backup directory");
-  }
-};
-
-const publishBackup = ({ storageLocatorRoot, mode, plan }, custody) => {
-  const { storage, repo, backup, directoryObservations, taskOwnedFiles } = custody;
-
-  testCheckpoint("before-pre-manifest-reconciliation");
-  reconcileBackupTree(directoryObservations, taskOwnedFiles);
-  assertStorageCustody(storage, repo);
-  const storageLocator = toManifestPath(path.join(storageLocatorRoot, backup.id));
-
-  const manifestContent = encodeBackupManifest({ backupId: backup.id, mode, plan, storageLocator });
-  writeExclusiveFile(
-    manifestName,
-    {
-      content: manifestContent,
-      expectedHash: sha256(manifestContent),
-      label: "backup manifest",
-      relativePath: manifestName,
-    },
-    taskOwnedFiles,
-  );
-  testCheckpoint("after-manifest-publication");
-  reconcileBackupTree(directoryObservations, taskOwnedFiles);
-  assertStorageCustody(storage, repo);
-  assertPathSnapshot(backup.path, backup.pathSnapshot, "backup directory");
-
-  return { backupDir: backup.path, backupId: backup.id, storageLocator };
-};
-
-const createBackup = function createBackup(
-  storage,
-  { prefix, storageLocatorRoot, mode, plan, repo },
-) {
-  let backup;
-  let result;
-  let failure;
-  const directoryObservations = new Map();
-  const taskOwnedFiles = new Map();
-  const directoryStack = [];
-
-  try {
-    backup = createBackupDirectory(storage, repo, prefix);
-    directoryStack.push({ identity: statIdentity(backup.stat), relativePath: "" });
-
-    const custody = {
-      storage,
-      repo,
-      backup,
-      directoryObservations,
-      directoryStack,
-      taskOwnedFiles,
-    };
-    writePayload(plan, custody);
-
-    result = publishBackup({ storageLocatorRoot, mode, plan }, custody);
-  } catch (error) {
-    failure = recoverBackupFailure(error, {
-      backup,
-      taskOwnedFiles,
-      returnToRoot: () => ascendToBackupRoot(directoryStack, backup),
-    });
-  } finally {
-    try {
-      restoreOriginalWorkingDirectory(storage);
-    } catch (restoreError) {
-      failure ??= restoreError;
-    }
-  }
-
-  if (failure) {
-    fail(`Could not create complete backup: ${failure.message}`, 1);
-  }
-
-  return result;
+  return { ...options, codexHome: expandHome(options.codexHome) };
 };
 
 const {
@@ -203,8 +66,7 @@ const {
   codexHome,
   includePaths,
   repo,
-} = parseArgs(process.argv.slice(2), { fail, usage: () => usage(manifestName) });
-
+} = parseArgs();
 const memoriesDir = path.join(codexHome, "memories");
 const exactMode = includePaths.length > 0;
 
@@ -219,72 +81,24 @@ if (!exactMode) {
   requireReadableDirectory(memoriesDir, "legacy memories directory");
 }
 
-const backupRootCandidate = requestedBackupRoot ?? defaultBackupRoot(codexHome, fail);
-
+const backupRootCandidate = requestedBackupRoot ?? defaultBackupRoot("codex", codexHome);
 rejectBackupRootWithinMemories(backupRootCandidate, memoriesDir);
 
-const files = exactMode ? includePaths : walkRegularFiles(memoriesDir);
+const files = exactMode ? includePaths : walkBackupFiles(memoriesDir, "codex");
+if (files.length === 0) fail("No Codex memory files found to back up.", 1);
 
-if (files.length === 0) {
-  fail("No Codex memory files found to back up.", 1);
-}
-
-const plan = buildPlan(files, (file, index) => {
-  if (exactMode) {
-    return path.join(
-      "exact-includes",
-      `${String(index + 1).padStart(3, "0")}-${sanitizeSegment(path.basename(file))}`,
-    );
-  }
-
+const plan = planBackup(files, exactMode, (file) => {
   const relative = path.relative(memoriesDir, file);
-
-  if (!isWithin(memoriesDir, file)) {
-    fail(`discovered memory escaped memories root: ${file}`, 1);
-  }
-
+  if (!isWithin(memoriesDir, file)) fail(`discovered memory escaped memories root: ${file}`, 1);
   return path.join("memories", relative);
 });
-
-testCheckpoint("after-source-plan");
-
-try {
-  for (const entry of plan) {
-    revalidateSource(entry);
-  }
-} catch (error) {
-  fail(`source revalidation failed before backup-root creation: ${error.message}`, 1);
-}
-
-const backupStorage = ensurePrivateBackupRoot(backupRootCandidate, repo, memoriesDir);
-const codexHomeIdentityHash = identityHash(codexHome);
-
-const storageLocatorRoot = requestedBackupRoot
-  ? path.join("external-root", backupRootAlias)
-  : path.join("user-state", "agent-memory-curator-backups", "codex", codexHomeIdentityHash);
-
-const backup = createBackup(backupStorage, {
-  prefix: "memories.backup",
-  storageLocatorRoot,
-  mode: exactMode ? "exact" : "legacy",
-  plan,
+writeBackup(plan, {
+  runtime: "codex",
   repo,
+  identity: codexHome,
+  requestedBackupRoot,
+  backupRootAlias,
+  exactMode,
+  backupRootCandidate,
+  forbiddenPhysicalRoot: memoriesDir,
 });
-
-output(`Backup created at ${backup.backupDir}`);
-
-output(`Backup ID: ${backup.backupId}`);
-
-output(`Backup storage root: ${backupStorage.path}`);
-
-output(`Backup storage locator: ${backup.storageLocator}`);
-
-output("Backup storage policy: outside-git-worktree");
-
-output(`Backup mode: ${exactMode ? "exact" : "legacy"}`);
-
-output(`Files backed up: ${plan.length}`);
-
-output(`Exact includes backed up: ${exactMode ? plan.length : 0}`);
-
-output(`Manifest: ${path.join(backup.backupDir, manifestName)}`);

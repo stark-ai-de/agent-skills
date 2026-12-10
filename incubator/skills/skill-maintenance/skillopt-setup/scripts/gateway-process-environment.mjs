@@ -49,7 +49,9 @@ const findRuntimeRoot = function findRuntimeRoot(executable) {
 
     const parent = path.dirname(current);
 
-    if (parent === current) {break;}
+    if (parent === current) {
+      break;
+    }
   }
 
   return runtimePath;
@@ -58,7 +60,9 @@ const findRuntimeRoot = function findRuntimeRoot(executable) {
 const codexRuntimeReadPath = function codexRuntimeReadPath(command) {
   const executable = resolveExecutable(command);
 
-  if (!executable) {return null;}
+  if (!executable) {
+    return null;
+  }
 
   const runtimePath = findRuntimeRoot(executable);
 
@@ -138,4 +142,3 @@ export const buildSafeEnv = function buildSafeEnv() {
 
   return env;
 };
-

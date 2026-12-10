@@ -1,9 +1,26 @@
-import { canonicalFixturePath, isPrimitiveString, validSplitFamily } from "./readiness-fixture-paths.mjs";
+import {
+  canonicalFixturePath,
+  isPrimitiveString,
+  validSplitFamily,
+} from "./readiness-fixture-paths.mjs";
 
 const requiredFields = [
-  "id", "skill_name", "case_path", "prompt", "expected_behavior", "rubric_path", "fixtures",
-  "split_family", "split_group", "expected_artifacts", "deterministic_assertions",
-  "visual_assertions", "tags", "should_trigger", "workspace_policy", "source_hash",
+  "id",
+  "skill_name",
+  "case_path",
+  "prompt",
+  "expected_behavior",
+  "rubric_path",
+  "fixtures",
+  "split_family",
+  "split_group",
+  "expected_artifacts",
+  "deterministic_assertions",
+  "visual_assertions",
+  "tags",
+  "should_trigger",
+  "workspace_policy",
+  "source_hash",
 ];
 
 const workspacePolicies = new Set(["text-only", "isolated-artifact-write"]);
@@ -11,8 +28,10 @@ const itemName = /^[a-z0-9][a-z0-9-]{0,127}$/u;
 const splitGroup = /^sha256:[0-9a-f]{64}$/u;
 
 export const hasVisualAssertions = function hasVisualAssertions(item) {
-  return Array.isArray(item?.visual_assertions) &&
-    item.visual_assertions.some((assertion) => String(assertion || "").trim());
+  return (
+    Array.isArray(item?.visual_assertions) &&
+    item.visual_assertions.some((assertion) => String(assertion || "").trim())
+  );
 };
 
 const validIdentity = function validIdentity(item) {
@@ -28,10 +47,12 @@ const validIdentity = function validIdentity(item) {
 };
 
 const validMembership = function validMembership(item, crossing) {
-  return validSplitFamily(item.split_family) &&
+  return (
+    validSplitFamily(item.split_family) &&
     splitGroup.test(item.split_group || "") &&
     !crossing.groups.has(item.split_group) &&
-    !crossing.families.has(item.split_family);
+    !crossing.families.has(item.split_family)
+  );
 };
 
 const validFixtures = function validFixtures(item, crossing) {
@@ -47,9 +68,11 @@ const validFixtures = function validFixtures(item, crossing) {
 };
 
 const validWorkspace = function validWorkspace(item) {
-  return workspacePolicies.has(item.workspace_policy) &&
+  return (
+    workspacePolicies.has(item.workspace_policy) &&
     (!item.visual_assertions || Array.isArray(item.visual_assertions)) &&
-    (item.workspace_policy === "isolated-artifact-write") === hasVisualAssertions(item);
+    (item.workspace_policy === "isolated-artifact-write") === hasVisualAssertions(item)
+  );
 };
 
 export const validSplitItem = function validSplitItem(item, crossing) {

@@ -1,16 +1,6 @@
+import { waitForBrowserSocket } from "./browser-socket.mjs";
 // SPDX-License-Identifier: Apache-2.0
 import { setTimeout as delay } from "node:timers/promises";
-
-const openSocket = async (socket) => {
-  const ready = Promise.withResolvers();
-
-  socket.addEventListener("open", ready.resolve, { once: true });
-  socket.addEventListener("error", ready.reject, { once: true });
-  await ready.promise;
-  socket.removeEventListener("error", ready.reject);
-
-  return socket;
-};
 
 const settleCommand = (pending, message) => {
   const entry = pending.get(message.id);
@@ -30,7 +20,7 @@ const settleCommand = (pending, message) => {
 };
 
 export const connectBrowser = async (socket, timeoutMs) => {
-  await openSocket(socket);
+  await waitForBrowserSocket(socket);
   const pending = new Map();
   const requests = [];
   const errors = [];
@@ -101,4 +91,18 @@ export const runBrowserCases = async (cases, check) => {
   }
 
   await pending;
+};
+
+export const createBrowserEvaluator = (page) => async (expression) => {
+  const result = await page("Runtime.evaluate", {
+    expression,
+    returnByValue: true,
+    awaitPromise: true,
+  });
+
+  if (result.exceptionDetails) {
+    throw new Error(JSON.stringify(result.exceptionDetails));
+  }
+
+  return result.result.value;
 };

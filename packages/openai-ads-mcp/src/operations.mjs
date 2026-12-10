@@ -6,18 +6,6 @@ import { makeOperation } from "./pinned-operation.mjs";
 
 // Request shapes are pinned to a reviewed public contract, not downloaded at runtime.
 // Dedicated guides supply the explicitly listed corrections below.
-export const CONTRACT = Object.freeze({
-  source: snapshot.source,
-  retrieved: snapshot.retrieved,
-  sha256: snapshot.sourceSha256,
-  guides: [
-    "https://developers.openai.com/ads/bulk-api",
-    "https://developers.openai.com/ads/product-feeds",
-    "https://developers.openai.com/ads/delta-feeds",
-    "https://developers.openai.com/ads/api-reference/insights",
-    "https://developers.openai.com/ads/custom-audiences",
-  ],
-});
 
 const additional = [
   {

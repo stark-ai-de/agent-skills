@@ -10,7 +10,7 @@ import {
 } from "./openai-directory-skill-records.mjs";
 import { readOpenAiListing } from "./openai-listing.mjs";
 
-export const expectedSkillRecords = function expectedSkillRecords(root, listing) {
+const expectedSkillRecords = function expectedSkillRecords(root, listing) {
   const resolvedRoot = path.resolve(root);
   const bundle = loadValidatedBundle(resolvedRoot);
 

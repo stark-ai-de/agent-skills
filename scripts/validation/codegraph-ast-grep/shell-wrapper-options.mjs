@@ -1,3 +1,5 @@
+import { optionHasInlineValue, skipWrapperOptions } from "./shell-token-positions.mjs";
+
 const privilegeOptions = new Set([
   "-C",
   "--close-from",
@@ -34,24 +36,8 @@ const valueOptions = new Map([
 
 const envOptionsWithValues = new Set(["-C", "--chdir", "-u", "--unset"]);
 
-export const optionHasInlineValue = (token) => token.includes("=") || /^-[A-Za-z].+/u.test(token);
-
 export const readWrapperOptions = (tokens, start, wrapper) => {
-  const withValue = valueOptions.get(wrapper);
-  let index = start;
-
-  while (tokens[index]?.startsWith("-")) {
-    const option = tokens[index];
-    index += 1;
-
-    if (withValue.has(option) && !optionHasInlineValue(option)) {
-      index += 1;
-    }
-
-    if (option === "--") {
-      break;
-    }
-  }
+  const index = skipWrapperOptions(tokens, start, valueOptions.get(wrapper));
 
   return wrapper === "timeout" && index < tokens.length ? index + 1 : index;
 };

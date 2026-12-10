@@ -5,7 +5,9 @@ export const readJsonBody = async function readJsonBody(req, limitBytes, Gateway
   let settled = false;
 
   const failOnce = (error) => {
-    if (settled) {return;}
+    if (settled) {
+      return;
+    }
 
     settled = true;
     reject(error);
@@ -13,7 +15,9 @@ export const readJsonBody = async function readJsonBody(req, limitBytes, Gateway
 
   req.setEncoding("utf-8");
   req.on("data", (chunk) => {
-    if (settled) {return;}
+    if (settled) {
+      return;
+    }
 
     bytes += Buffer.byteLength(chunk);
 
@@ -27,7 +31,9 @@ export const readJsonBody = async function readJsonBody(req, limitBytes, Gateway
     body += chunk;
   });
   req.on("end", () => {
-    if (settled) {return;}
+    if (settled) {
+      return;
+    }
 
     settled = true;
     let parsed;
@@ -47,5 +53,5 @@ export const readJsonBody = async function readJsonBody(req, limitBytes, Gateway
   );
   req.on("error", failOnce);
 
-  return promise;
+  return await promise;
 };

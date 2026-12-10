@@ -42,7 +42,7 @@ const fakeTransport = function fakeTransport(requests, override) {
     calls += 1;
 
     if (override) {
-      return override(calls, request);
+      return await override(calls, request);
     }
 
     return Response.json(responseFor(request), { status: 200 });
@@ -143,7 +143,7 @@ const checkRequestLimits = async (check, packet) => {
           const { promise, reject } = Promise.withResolvers();
           signal.addEventListener("abort", () => reject(signal.reason), { once: true });
 
-          return promise;
+          return await promise;
         },
       });
 
@@ -161,7 +161,7 @@ const checkRequestLimits = async (check, packet) => {
       sleep: async () => {
         // Simulate retry delays without waiting.
       },
-      transport: async () => new Response("upstream", { status: 429 }),
+      transport: () => Promise.resolve(new Response("upstream", { status: 429 })),
     });
 
     assert.equal(result.usage.attempts, 2);
@@ -177,10 +177,8 @@ const checkTransportFailures = async (check, packet) => {
 
     await Promise.all(
       [
-        async () => new Response(value, { status: 503 }),
-        async () => {
-          throw new Error(value);
-        },
+        () => Promise.resolve(new Response(value, { status: 503 })),
+        () => Promise.reject(new Error(value)),
       ].map(async (transport) => {
         const result = await rank(packet, { apiKey: "fixture-only", transport });
         assert.equal(result.status, "incomplete");
@@ -192,10 +190,9 @@ const checkTransportFailures = async (check, packet) => {
   await check("long provider retry delay stops the bounded pass", async () => {
     const result = await rank(packet, {
       apiKey: "fixture-only",
-      transport: async () => new Response("", { status: 529, headers: { "retry-after": "120" } }),
-      sleep: async () => {
-        throw new Error("must not wait");
-      },
+      transport: () =>
+        Promise.resolve(new Response("", { status: 529, headers: { "retry-after": "120" } })),
+      sleep: () => Promise.reject(new Error("must not wait")),
     });
 
     assert.equal(result.usage.attempts, 1);

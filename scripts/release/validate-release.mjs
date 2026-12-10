@@ -1,10 +1,11 @@
+import { namedArguments } from "../lib/cli-arguments.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
 import { parseSkillText, uniqueSkillFiles } from "./release-skill-metadata.mjs";
-import { readGitFile, readTargetFile } from "./release-intent-input.mjs";
-import { walk } from "../catalog/catalog-content-validation.mjs";
+import { readGitFile, readTargetFile } from "./release-intent-inputs.mjs";
+import { walkFiles } from "../lib/source-walk.mjs";
 import {
   compareSemver,
   isVersionIncrease,
@@ -16,29 +17,6 @@ import {
   automatedReleaseVersionSupported,
   FIRST_AUTOMATED_RELEASE_VERSION,
 } from "../lib/release-please-version.mjs";
-
-const parseArgs = function parseArgs(argv) {
-  const args = { headRef: null };
-
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-
-    if (arg === "--version") {
-      args.version = argv[i + 1];
-      i += 1;
-    } else if (arg === "--base-ref") {
-      args.baseRef = argv[i + 1];
-      i += 1;
-    } else if (arg === "--head-ref") {
-      args.headRef = argv[i + 1];
-      i += 1;
-    } else {
-      throw new Error(`Unknown argument: ${arg}`);
-    }
-  }
-
-  return args;
-};
 
 const git = function git(args, allowFailure = false) {
   const result = spawnSync("git", args, {
@@ -77,17 +55,13 @@ const changedFiles = function changedFiles(baseRef, headRef) {
     .filter(Boolean);
 };
 
-const runSkillValidation = function runSkillValidation() {
-  const result = spawnSync("pnpm", ["run", "validate:skills"], {
-    cwd: root,
-    encoding: "utf-8",
-    stdio: "pipe",
-  });
+const runValidation = function runValidation(command, commandArgs, failureMessage) {
+  const result = spawnSync(command, commandArgs, { cwd: root, encoding: "utf-8", stdio: "pipe" });
 
   if (result.status !== 0) {
     process.stdout.write(result.stdout);
     process.stderr.write(result.stderr);
-    errors.push("pnpm run validate:skills failed");
+    errors.push(failureMessage);
   }
 };
 
@@ -102,21 +76,11 @@ const runImpactValidation = function runImpactValidation(baseRef, headRef) {
     commandArgs.push("--head-ref", headRef);
   }
 
-  const result = spawnSync(process.execPath, commandArgs, {
-    cwd: root,
-    encoding: "utf-8",
-    stdio: "pipe",
-  });
-
-  if (result.status !== 0) {
-    process.stdout.write(result.stdout);
-    process.stderr.write(result.stderr);
-    errors.push("release impact contract failed");
-  }
+  runValidation(process.execPath, commandArgs, "release impact contract failed");
 };
 
 const validateCurrentPublicSkills = function validateCurrentPublicSkills() {
-  const skillFiles = walk(
+  const skillFiles = walkFiles(
     path.join(root, "skills"),
     (file) => path.basename(file) === "SKILL.md",
   ).toSorted();
@@ -190,7 +154,11 @@ const validateReleaseDiff = function validateReleaseDiff(baseRef, headRef, relea
 const root = process.cwd();
 const errors = [];
 
-const args = parseArgs(process.argv.slice(2));
+const args = namedArguments(
+  process.argv.slice(2),
+  { "--version": "version", "--base-ref": "baseRef", "--head-ref": "headRef" },
+  { headRef: null },
+);
 
 args.version ??= releaseDocumentVersion(readCurrentFile("package.json"), "version");
 
@@ -203,7 +171,7 @@ if (!args.version || !semverPattern.test(args.version)) {
 }
 
 if (errors.length === 0) {
-  runSkillValidation();
+  runValidation("pnpm", ["run", "validate:skills"], "pnpm run validate:skills failed");
   const currentPackageVersion = releaseDocumentVersion(readCurrentFile("package.json"), "version");
 
   if (currentPackageVersion !== args.version) {

@@ -2,7 +2,6 @@ import { applyReportDirective } from "./markdown-report-directives.mjs";
 import { parseSection } from "./markdown-section-input.mjs";
 // Bounded Markdown adapter, not MDX. SPDX-License-Identifier: Apache-2.0
 import { parseMarkdownTree } from "../../assets/vendor/generator.mjs";
-import { validateReport } from "../render-report.mjs";
 import { templates } from "./templates.mjs";
 import { error, plain } from "./markdown-fields.mjs";
 
@@ -82,7 +81,7 @@ const reportContainer = function reportContainer(input) {
   return node;
 };
 
-export const parseMarkdown = function parseMarkdown(input) {
+export const parseMarkdown = function parseMarkdown(input, validateReport) {
   const node = reportContainer(input);
 
   const a = attributes(

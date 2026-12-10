@@ -1,0 +1,30 @@
+{
+  "name": "@stark-ai/focus-explorer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --import tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dschz/solid-flow": "1.0.1",
+    "@lucide/solid": "1.89.0",
+    "@solidjs/web": "2.0.5",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/solid": "0.1.0-beta.24",
+    "solid-js": "2.0.5",
+    "zod": "4.3.6"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "@types/node": "24.10.1",
+    "elkjs": "0.12.2",
+    "tsx": "4.21.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.6"
+  }
+}

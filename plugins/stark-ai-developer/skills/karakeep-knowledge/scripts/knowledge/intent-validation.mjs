@@ -62,7 +62,7 @@ export const validateCapture = function validateCapture(capture) {
   }
 };
 
-export const validateCodeTest = async function validateCodeTest(test, policy, source) {
+const validateCodeTest = async function validateCodeTest(test, policy, source) {
   object(test, ["command", "outcome", "evidenceFile", "evidenceHash"], ["command", "outcome"]);
   string(test.command);
   requireThat(

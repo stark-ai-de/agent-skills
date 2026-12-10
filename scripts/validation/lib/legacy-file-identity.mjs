@@ -1,14 +1,7 @@
+import { sameFileObservation as sameNode } from "./file-observation.mjs";
 import crypto from "node:crypto";
 
 export const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
-
-export const sameNode = (left, right) =>
-  left.dev === right.dev &&
-  left.ino === right.ino &&
-  left.mode === right.mode &&
-  left.size === right.size &&
-  left.mtimeNs === right.mtimeNs &&
-  left.ctimeNs === right.ctimeNs;
 
 export const sameIdentityChain = (left, right) =>
   left.length === right.length &&

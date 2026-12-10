@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import { argument } from "../lib/release-cli-arguments.mjs";
+import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
+
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { pathToFileURL } from "node:url";
 
 import {
   RELEASE_COMPLETION_MAX_WAIT_MS,
@@ -131,11 +132,4 @@ export const runCli = async (argv = process.argv.slice(2), dependencies = {}) =>
   }
 };
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  try {
-    await runCli();
-  } catch (error) {
-    console.error(`Release completion failed: ${error.message}`);
-    process.exitCode = 1;
-  }
-}
+await runCliWhenInvoked(import.meta.url, runCli, "Release completion failed: ");

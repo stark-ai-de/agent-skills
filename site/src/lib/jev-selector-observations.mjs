@@ -1,8 +1,19 @@
 import { validateRepairWindow } from "./jev-selector-protocol.mjs";
 
-const numeric = (value) => Number.isFinite(value) && value > 0;
+/**
+ * @param {number | null} value - Recorded selection time.
+ */
+const numeric = (value) => value !== null && Number.isFinite(value) && value > 0;
+
+/**
+ * @param {number | null} value - Recorded provider usage.
+ */
 const usage = (value) => value === null || (Number.isSafeInteger(value) && value >= 0);
 
+/**
+ * @param {import("./jev-selector-schema.mjs").Observation} row - Recorded observation.
+ * @param {import("./jev-selector-schema.mjs").Task} task - Frozen task metadata.
+ */
 const scoreSelection = (row, task) =>
   task.category === "none"
     ? row.status === "none" && row.selected_ids.length === 0
@@ -11,6 +22,10 @@ const scoreSelection = (row, task) =>
       task.allowed_ids.includes(row.selected_ids[0]) &&
       !task.forbidden_ids.includes(row.selected_ids[0]);
 
+/**
+ * @param {import("./jev-selector-schema.mjs").Observation} row - Recorded observation.
+ * @param {import("./jev-selector-contract.d.mts").AssertReport} assertReport - Evidence assertion.
+ */
 const validateSelectorTiming = (row, assertReport) => {
   const excludedIncomplete =
     row.arm === "suggester" &&
@@ -27,29 +42,43 @@ const validateSelectorTiming = (row, assertReport) => {
   return excludedIncomplete;
 };
 
-const validateSelection = (row, task, { assertReport, digest, isText }) => {
-  assertReport(digest(row.raw_sha256), "missing raw evidence");
+/**
+ * @param {import("./jev-selector-schema.mjs").Observation} row - Recorded observation.
+ * @param {import("./jev-selector-schema.mjs").Task} task - Frozen task metadata.
+ * @param {import("./jev-selector-contract.d.mts").SelectorChecks} checks - Evidence validation predicates.
+ */
+const validateSelection = (row, task, checks) => {
+  const { digest, isText } = checks;
 
-  const excludedIncomplete = validateSelectorTiming(row, assertReport);
+  checks.assertReport(digest(row.raw_sha256), "missing raw evidence");
 
-  assertReport(
+  const excludedIncomplete = validateSelectorTiming(row, checks.assertReport);
+
+  checks.assertReport(
     (excludedIncomplete || ["selected", "none", "abstained"].includes(row.status)) &&
       Array.isArray(row.selected_ids) &&
       row.selected_ids.every((id) => isText(id)) &&
       new Set(row.selected_ids).size === row.selected_ids.length,
     "selection shape",
   );
-  assertReport(
+  checks.assertReport(
     (row.status === "selected") === row.selected_ids.length > 0,
     "selection status mismatch",
   );
 
-  assertReport(row.correct === scoreSelection(row, task), "incorrect scoring");
-  validateMeasurement(row, assertReport);
+  checks.assertReport(row.correct === scoreSelection(row, task), "incorrect scoring");
+  validateMeasurement(row, checks.assertReport);
 };
 
+/**
+ * @param {import("./jev-selector-schema.mjs").Observation} row - Recorded observation.
+ * @param {import("./jev-selector-contract.d.mts").AssertReport} assertReport - Evidence assertion.
+ */
 const validateMeasurement = (row, assertReport) => {
-  for (const field of ["input_tokens", "output_tokens", "requests"]) {
+  /** @type {("input_tokens" | "output_tokens" | "requests")[]} */
+  const usageFields = ["input_tokens", "output_tokens", "requests"];
+
+  for (const field of usageFields) {
     assertReport(usage(row[field]), `invalid ${field}`);
   }
 
@@ -60,41 +89,51 @@ const validateMeasurement = (row, assertReport) => {
   );
 };
 
+/**
+ * @param {import("./jev-selector-schema.mjs").Observation} row - Recorded observation.
+ * @param {import("./jev-selector-schema.mjs").Task | undefined} task - Frozen task metadata.
+ * @param {string[]} selectorArms - Measured selector identities.
+ * @returns {task is import("./jev-selector-schema.mjs").Task} Whether the task matches the observation.
+ */
 const hasValidIdentity = (row, task, selectorArms) =>
   selectorArms.includes(row.arm) &&
-  task &&
+  task !== undefined &&
   (row.rep === 0 || row.rep === 1) &&
   row.category === task.category;
 
-export const validateSelectorObservations = (
-  report,
-  cases,
-  { assertReport, digest, isText, repaired, selectorArms },
-) => {
-  assertReport(
+/**
+ * @param {import("./jev-selector-schema.mjs").SelectorReport} report - Schema validated comparison report.
+ * @param {Map<string, import("./jev-selector-schema.mjs").Task>} cases - Frozen tasks by identity.
+ * @param {import("./jev-selector-contract.d.mts").SelectorChecks & { repaired: boolean, selectorArms: string[] }} context - Evidence checks and report scope.
+ */
+export const validateSelectorObservations = (report, cases, context) => {
+  const { digest, isText, repaired, selectorArms } = context;
+
+  context.assertReport(
     Array.isArray(report.observations) && report.observations.length === 448,
     "incomplete observations",
   );
+  /** @type {Set<string>} */
   const seen = new Set();
 
   for (const row of report.observations) {
     const key = `${row.arm}/${row.case_id}/${row.rep}`;
     const task = cases.get(row.case_id);
 
-    assertReport(
+    context.assertReport(
       hasValidIdentity(row, task, selectorArms) && !seen.has(key),
       "invalid or duplicate observation",
     );
     seen.add(key);
-    validateSelection(row, task, { assertReport, digest, isText });
+    validateSelection(row, task, { assertReport: context.assertReport, digest, isText });
 
     if (repaired) {
-      validateRepairWindow(row, report.measurement_windows, assertReport);
+      validateRepairWindow(row, report.measurement_windows, context.assertReport);
     }
   }
 
   if (repaired) {
-    assertReport(
+    context.assertReport(
       report.observations.filter((row) => row.window_id === "repair").length === 72 &&
         report.observations.filter((row) => row.arm === "native" && row.window_id === "repair")
           .length === 8,

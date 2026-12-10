@@ -3,7 +3,7 @@ import type { ReaderInput, ReaderOptions, ReaderResult } from "../reader-options
 
 import type * as Contract from "./controller-contract.js";
 
-export const invalidReaderRequest = Symbol("invalid Reader request");
+export const invalidReaderRequest = new Error("invalid Reader request");
 
 const sameOptions = (left: ReaderOptions, right: ReaderOptions) =>
   left.enabled === right.enabled &&
@@ -36,34 +36,16 @@ export class ReaderController {
   }
 
   edit(action: Contract.ReaderEdit): void {
-    switch (action.kind) {
-      case "enabled": {
-        this.setEnabled(action.enabled);
-
-        return;
-      }
-
-      case "ratio": {
-        this.setRatio(action.prefixRatio);
-
-        return;
-      }
-
-      case "minimum": {
-        this.setMinWordLength(action.minWordLength);
-
-        return;
-      }
-
-      case "source": {
-        this.applySource(action.markdown);
-
-        return;
-      }
-
-      default: {
-        this.reset();
-      }
+    if (action.kind === "enabled") {
+      this.setEnabled(action.enabled);
+    } else if (action.kind === "ratio") {
+      this.setRatio(action.prefixRatio);
+    } else if (action.kind === "minimum") {
+      this.setMinWordLength(action.minWordLength);
+    } else if (action.kind === "source") {
+      this.applySource(action.markdown);
+    } else {
+      this.reset();
     }
   }
 
@@ -211,7 +193,7 @@ export class ReaderController {
       return "Original shown because the Markdown cannot be formatted safely.";
     }
 
-    return this.result?.changed ? "Formatted" : "Unchanged";
+    return this.result?.changed === true ? "Formatted" : "Unchanged";
   }
 
   private displayMarkdown() {
@@ -227,17 +209,17 @@ export class ReaderController {
 
   private refreshContext(): { call: Contract.Caller; source: string } | undefined {
     if (this.original === undefined) {
-      return;
+      return undefined;
     }
 
     if (!this.options.enabled || this.matchesResult()) {
       this.status = this.resultStatus();
 
-      return;
+      return undefined;
     }
 
     if (!this.call) {
-      return;
+      return undefined;
     }
 
     return { call: this.call, source: this.original };

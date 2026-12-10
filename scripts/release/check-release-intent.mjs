@@ -9,7 +9,7 @@ import {
   packageVersion,
   pluginSource,
 } from "./release-intent-documents.mjs";
-import { compareSemver } from "../lib/release-profile-impact.mjs";
+import { compareReleaseVersions as compareSemver } from "../lib/release-version-policy.mjs";
 
 import {
   changelogReleaseOrder,

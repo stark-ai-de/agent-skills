@@ -112,7 +112,7 @@ export const checkArchiveReceipt = (receipt, findings) => {
   const attestation = receipt.attestation ?? {};
   const release = receipt.release ?? {};
 
-  const expectedNames = releaseAssetNamesForTag(release.tag).filter((name) =>
+  const expectedNames = releaseAssetNamesForTag(release.tag, receipt).filter((name) =>
     name.endsWith(".zip"),
   );
 

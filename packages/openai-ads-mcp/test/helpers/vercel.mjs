@@ -2,33 +2,34 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 export const streamingApplication = (observed, onClose) => ({
-  handle: async (request) => {
-    observed.push(request);
-    let sent = false;
+  handle: (request) =>
+    Promise.try(() => {
+      observed.push(request);
+      let sent = false;
 
-    return new Response(
-      new ReadableStream({
-        pull(controller) {
-          if (sent) {
-            controller.enqueue(new TextEncoder().encode("data: last\n\n"));
-            controller.close();
-          } else {
-            sent = true;
-            controller.enqueue(new TextEncoder().encode("data: first\n\n"));
-          }
+      return new Response(
+        new ReadableStream({
+          pull(controller) {
+            if (sent) {
+              controller.enqueue(new TextEncoder().encode("data: last\n\n"));
+              controller.close();
+            } else {
+              sent = true;
+              controller.enqueue(new TextEncoder().encode("data: first\n\n"));
+            }
+          },
+        }),
+        {
+          headers: [
+            ["content-type", "text/event-stream"],
+            ["cache-control", "public, max-age=3600"],
+            ["set-cookie", "first=1; Path=/; Secure; HttpOnly"],
+            ["set-cookie", "second=2; Path=/; Secure; HttpOnly"],
+          ],
         },
-      }),
-      {
-        headers: [
-          ["content-type", "text/event-stream"],
-          ["cache-control", "public, max-age=3600"],
-          ["set-cookie", "first=1; Path=/; Secure; HttpOnly"],
-          ["set-cookie", "second=2; Path=/; Secure; HttpOnly"],
-        ],
-      },
-    );
-  },
-  close: async () => onClose(),
+      );
+    }),
+  close: () => Promise.try(onClose),
 });
 
 export const assertCronRejections = async (runtime, deploymentOrigin, cronHeaders) => {

@@ -1,29 +1,7 @@
-import { spawnSync } from "node:child_process";
+import { runDrawioValidator } from "./visual-drawio-process.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-
-const DRAWIO_VALIDATION_TIMEOUT_MS = 5000;
-
-const runValidator = function runValidator(args) {
-  const result = spawnSync("python3", args, {
-    encoding: "utf-8",
-    maxBuffer: 1024 * 1024,
-    timeout: DRAWIO_VALIDATION_TIMEOUT_MS,
-  });
-
-  if (result.error?.code === "ETIMEDOUT") {
-    throw new Error(`draw.io validation exceeded ${DRAWIO_VALIDATION_TIMEOUT_MS}ms timeout`);
-  }
-
-  if (result.error) {
-    throw new Error(`python3 draw.io validator failed: ${result.error.message}`);
-  }
-
-  if (result.status !== 0) {
-    throw new Error((result.stderr || result.stdout || "invalid draw.io artifact").trim());
-  }
-};
 
 const appendOptions = function appendOptions(args, options) {
   if (options.animation_on) {
@@ -129,28 +107,18 @@ const verifyReport = function verifyReport(parsed, options) {
 };
 
 export const assertDrawioSelfContainedSvg = function assertDrawioSelfContainedSvg(file) {
-  const validator = path.join(
-    process.cwd(),
-    "skills/engineering-workflows/drawio-diagrams/scripts/validate_drawio.py",
-  );
-
-  runValidator([validator, file, "--require-self-contained-images", "--require-uncompressed"]);
+  runDrawioValidator([file, "--require-self-contained-images", "--require-uncompressed"]);
 };
 
 export const assertDrawioValid = function assertDrawioValid(file, options = {}) {
-  const validator = path.join(
-    process.cwd(),
-    "skills/engineering-workflows/drawio-diagrams/scripts/validate_drawio.py",
-  );
-
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "drawio-visual-report-"));
   const report = path.join(temp, "report.json");
-  const args = [validator, file, "--json", report];
+  const args = [file, "--json", report];
 
   appendOptions(args, options);
 
   try {
-    runValidator(args);
+    runDrawioValidator(args);
 
     let parsed;
 

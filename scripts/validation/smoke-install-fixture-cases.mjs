@@ -4,20 +4,6 @@ import fs from "node:fs";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
 
-export const runGit = function runGit(arguments_, cwd) {
-  const result = spawnSync("git", arguments_, {
-    cwd,
-    encoding: "utf-8",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-
-  assert.equal(
-    result.status,
-    0,
-    `git ${arguments_.join(" ")} failed: ${result.stderr || result.stdout}`,
-  );
-};
-
 export const gitOutput = function gitOutput(arguments_, cwd) {
   const result = spawnSync("git", arguments_, {
     cwd,

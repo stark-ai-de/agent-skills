@@ -1,11 +1,11 @@
+import outputFixture from "./output-fixture.mjs";
 import assert from "node:assert/strict";
 import path from "node:path";
 
 const createPublicPaths = ({ temp }) => {
-  const stagedStatic = path.join(temp, "late-backup-static", "new.png");
-  const stagedAnimated = path.join(temp, "late-backup-animated", "new.gif");
-  const destinationStatic = path.join(temp, "late-backup-output", "logo.png");
-  const destinationAnimated = path.join(temp, "late-backup-output", "logo.gif");
+  const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+    outputFixture.outputPaths(temp, "late-backup");
+
   const staticBackup = path.join(path.dirname(stagedStatic), "backup-logo.png");
   const animatedBackup = path.join(path.dirname(stagedAnimated), "backup-logo.gif");
 
@@ -37,25 +37,15 @@ const assertBackupReadRace = ({
   destinationStatic,
   destinationAnimated,
   operations,
-  isIncompleteRollback,
 }) => {
-  assert.throws(
-    () =>
-      replaceOutputsAtomically(
-        [
-          { staged: stagedStatic, destination: destinationStatic },
-          { staged: stagedAnimated, destination: destinationAnimated },
-        ],
-        { operations, replace: true },
-      ),
-    isIncompleteRollback,
+  outputFixture.assertIncompleteRollback(
+    replaceOutputsAtomically,
+    outputFixture.outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
+    { operations, replace: true },
   );
 };
 
 const stageBackupReadRace = ({
-  mappedRegularFileStats,
-  mappedRegularFileBytes,
-  isIncompleteRollback,
   replaceOutputsAtomically,
   stagedStatic,
   stagedAnimated,
@@ -67,32 +57,23 @@ const stageBackupReadRace = ({
 }) => {
   let animatedBackupReads = 0;
 
-  const operations = {
-    existsSync: (file) => files.has(file),
-    lstatSync: (file) => mappedRegularFileStats(files, file),
-    readFileSync(file) {
-      if (file === animatedBackup) {
-        animatedBackupReads += 1;
+  const operations = outputFixture.transactionOperations(
+    files,
+    {
+      readFileSync(file) {
+        if (file === animatedBackup) {
+          animatedBackupReads += 1;
 
-        if (animatedBackupReads === 2) {
-          files.get(destinationStatic).content = "concurrent-public-write";
+          if (animatedBackupReads === 2) {
+            files.get(destinationStatic).content = "concurrent-public-write";
+          }
         }
-      }
 
-      return mappedRegularFileBytes(files, file);
+        return outputFixture.mappedRegularFileBytes(files, file);
+      },
     },
-    renameSync(from, to) {
-      files.set(to, files.get(from));
-      files.delete(from);
-    },
-    linkSync(from, to) {
-      files.set(to, files.get(from));
-    },
-    rmSync(file) {
-      removed.push(file);
-      files.delete(file);
-    },
-  };
+    removed,
+  );
 
   assertBackupReadRace({
     replaceOutputsAtomically,
@@ -101,7 +82,6 @@ const stageBackupReadRace = ({
     destinationStatic,
     destinationAnimated,
     operations,
-    isIncompleteRollback,
   });
 
   return animatedBackupReads;
@@ -114,13 +94,7 @@ const checkBackupReadRace = ({ stagedStatic, staticBackup, animatedBackup, files
   assert.deepEqual(removed, []);
 };
 
-const rechecksEveryPublicLinkAfterAllBackupReads = ({
-  mappedRegularFileStats,
-  mappedRegularFileBytes,
-  isIncompleteRollback,
-  replaceOutputsAtomically,
-  temp,
-}) => {
+const rechecksEveryPublicLinkAfterAllBackupReads = ({ replaceOutputsAtomically, temp }) => {
   const {
     stagedStatic,
     stagedAnimated,
@@ -133,9 +107,6 @@ const rechecksEveryPublicLinkAfterAllBackupReads = ({
   } = createPublicPaths({ temp });
 
   const animatedBackupReads = stageBackupReadRace({
-    mappedRegularFileStats,
-    mappedRegularFileBytes,
-    isIncompleteRollback,
     replaceOutputsAtomically,
     stagedStatic,
     stagedAnimated,

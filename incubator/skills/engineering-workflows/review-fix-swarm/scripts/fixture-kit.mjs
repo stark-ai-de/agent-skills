@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { write } from "./lib/fixture-files.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -150,14 +151,6 @@ const fixtureCase = function fixtureCase(id) {
   }
 
   return cases[id];
-};
-
-const write = function write(dir, files) {
-  for (const [relative, source] of Object.entries(files)) {
-    const target = path.join(dir, relative);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, source);
-  }
 };
 
 const prepare = function prepare(id, output) {

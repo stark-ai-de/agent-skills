@@ -1,14 +1,8 @@
+import { PNG_BIT_DEPTHS } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/lib/shared/png-format.mjs";
+
 export const MAX_PNG_DIMENSION = 32_768;
 
 const MAX_PNG_PIXELS = 16_000_000;
-
-const depthsByColor = new Map([
-  [0, new Set([1, 2, 4, 8, 16])],
-  [2, new Set([8, 16])],
-  [3, new Set([1, 2, 4, 8])],
-  [4, new Set([8, 16])],
-  [6, new Set([8, 16])],
-]);
 
 const validateDimensions = ({ width, height }) => {
   if (!width || !height) {
@@ -36,7 +30,7 @@ export const parsePngHeader = (data) => {
 
   validateDimensions(header);
 
-  if (!depthsByColor.get(colorType)?.has(bitDepth)) {
+  if (!PNG_BIT_DEPTHS.get(colorType)?.has(bitDepth)) {
     throw new Error(`invalid PNG bit depth ${bitDepth} for color type ${colorType}`);
   }
 

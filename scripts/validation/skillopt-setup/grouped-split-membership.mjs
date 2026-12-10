@@ -1,20 +1,14 @@
+import { seedSkillFixture } from "./fixtures.mjs";
 import path from "node:path";
 
 import { withPreparedSplit } from "./prepared-split.mjs";
 
 const writeFixture = (tempRepo, skillName, writeFile) => {
-  writeFile(path.join(tempRepo, "package.json"), "{}\n");
-  writeFile(path.join(tempRepo, ".gitignore"), ".agents/\n");
-  writeFile(
-    path.join(tempRepo, "incubator/skills", skillName, "SKILL.md"),
-    `---
-name: ${skillName}
-description: Temporary skill used only by the grouped SkillOpt split validator.
----
-
-# Grouped Split Skill
-`,
-  );
+  seedSkillFixture(tempRepo, writeFile, {
+    name: skillName,
+    description: "Temporary skill used only by the grouped SkillOpt split validator.",
+    title: "Grouped Split Skill",
+  });
   const fixture = `skill-evals/${skillName}/fixtures/shared.txt`;
   writeFile(path.join(tempRepo, fixture), "shared fixture\n");
 

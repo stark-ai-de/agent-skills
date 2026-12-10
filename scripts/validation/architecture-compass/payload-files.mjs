@@ -1,3 +1,4 @@
+import { walkFiles } from "../../lib/source-walk.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { TextDecoder } from "node:util";
@@ -14,30 +15,6 @@ const readUtf8File = (file, label, fail) => {
   }
 };
 
-const gatherFiles = (dir, { onSymlink, include }) => {
-  if (!fs.existsSync(dir)) {
-    return [];
-  }
-
-  const files = [];
-
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-
-    if (entry.isSymbolicLink()) {
-      onSymlink(full);
-    } else if (entry.isDirectory()) {
-      files.push(...gatherFiles(full, { onSymlink, include }));
-    } else if (entry.isFile() && include(entry.name)) {
-      files.push(full);
-    }
-  }
-
-  return files.toSorted();
-};
-
-const ignoreSymlink = () => undefined;
-const includeAnyFilename = () => true;
 const includeMarkdown = (name) => name.endsWith(".md");
 
 export const createPayloadFileReaders = (root, fail) => {
@@ -71,8 +48,7 @@ export const createPayloadFileReaders = (root, fail) => {
     relative,
     readRegularFile,
     markdownFiles: (dir) =>
-      gatherFiles(dir, { onSymlink: rejectSymlink, include: includeMarkdown }),
-    regularFiles: (dir) =>
-      gatherFiles(dir, { onSymlink: ignoreSymlink, include: includeAnyFilename }),
+      walkFiles(dir, includeMarkdown, { onSymlink: rejectSymlink }).toSorted(),
+    regularFiles: (dir) => walkFiles(dir).toSorted(),
   };
 };

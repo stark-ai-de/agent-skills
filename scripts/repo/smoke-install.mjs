@@ -1,3 +1,4 @@
+import { walkFiles } from "../lib/source-walk.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -11,7 +12,6 @@ import { copyGitCandidateRepository } from "../validation/smoke-install-contract
 import {
   legacyEvidenceHashSet,
   repoOnlyDecisionLineageHash,
-  walk,
 } from "./smoke-architecture-evidence.mjs";
 
 const root = process.cwd();
@@ -166,7 +166,10 @@ try {
   console.log(`Smoke install copied ${copiedCandidate.fileCount} Git candidate file(s).`);
   console.log(`Git candidate fingerprint: ${copiedCandidate.algorithm}:${copiedCandidate.digest}`);
 
-  const names = walk(path.join(copyRoot, "skills"), (file) => path.basename(file) === "SKILL.md")
+  const names = walkFiles(
+    path.join(copyRoot, "skills"),
+    (file) => path.basename(file) === "SKILL.md",
+  )
     .map(parseSkillName)
     .filter(Boolean)
     .toSorted();

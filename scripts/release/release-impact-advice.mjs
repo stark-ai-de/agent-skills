@@ -1,6 +1,7 @@
+import { argument } from "../lib/cli-arguments.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { argument } from "../lib/release-cli-arguments.mjs";
+
 import { nextVersion } from "../lib/release-please-version.mjs";
 
 export const showReleaseImpact = (argv, root) => {

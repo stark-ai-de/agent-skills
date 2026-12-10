@@ -11,10 +11,8 @@ import { CHROMIUM_VERSION } from "./lib/raster-browser.mjs";
 import { drawioCapabilities } from "./lib/render-command.mjs";
 import { candidateAvailable } from "./lib/render-executable-permissions.mjs";
 import { cleanSmokeArtifacts, unavailableSmoke } from "./lib/render-discovery-diagnostics.mjs";
-import {
-  capabilityRedaction,
-  truncateDiagnostic as truncate,
-} from "./lib/render-command-diagnostics.mjs";
+import { capabilityRedaction } from "./lib/render-command-diagnostics.mjs";
+import { truncateDiagnostic as truncate } from "./lib/diagnostics.mjs";
 
 import {
   candidateCapabilities,

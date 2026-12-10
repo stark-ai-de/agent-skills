@@ -54,7 +54,7 @@ const imageBuffer = (input) => {
   return isBuffer ? input : Buffer.from(input.buffer, input.byteOffset, input.byteLength);
 };
 
-export const inspectAnimatedImage = function inspectAnimatedImage(input, options = {}) {
+const inspectAnimatedImage = function inspectAnimatedImage(input, options = {}) {
   const limits = normalizeLimits(options);
 
   const buffer = imageBuffer(input);

@@ -9,9 +9,11 @@ const azureEnv = function azureEnv(role, name) {
   const upper = role.toUpperCase();
   const alternate = role === "optimizer" ? "OPTIMIZER" : "TARGET";
 
-  return cleanEnv(`${upper}_AZURE_OPENAI_${name}`) ||
+  return (
+    cleanEnv(`${upper}_AZURE_OPENAI_${name}`) ||
     cleanEnv(`AZURE_OPENAI_${alternate}_${name}`) ||
-    cleanEnv(`AZURE_OPENAI_${name}`);
+    cleanEnv(`AZURE_OPENAI_${name}`)
+  );
 };
 
 const roleAzureConfig = function roleAzureConfig(role) {
@@ -54,7 +56,9 @@ export const openAiRole = function openAiRole(status, configInfo, commandExists)
   const azure = roleAzureConfig(role);
   const apiKeyMode = ["api_key", "key"].includes(azure.authMode);
   const compatibleMode = OPENAI_COMPATIBLE_AUTH_MODES.has(azure.authMode);
-  const supportedAuth = apiKeyMode || TOKENLESS_AZURE_AUTH_MODES.has(azure.authMode) || compatibleMode;
+
+  const supportedAuth =
+    apiKeyMode || TOKENLESS_AZURE_AUTH_MODES.has(azure.authMode) || compatibleMode;
 
   status.endpoint_present = Boolean(azure.endpoint);
   status.credential_present = Boolean(azure.apiKey);
@@ -67,7 +71,12 @@ export const openAiRole = function openAiRole(status, configInfo, commandExists)
   addAuthBlocker(status, { ...azure, apiKeyMode, supportedAuth }, commandExists);
 
   if (azure.endpoint && compatibleMode) {
-    return { role, endpoint: azure.endpoint, apiKey: azure.apiKey, model: resolvedModelPin(role, configInfo) };
+    return {
+      role,
+      endpoint: azure.endpoint,
+      apiKey: azure.apiKey,
+      model: resolvedModelPin(role, configInfo),
+    };
   }
 
   return null;

@@ -88,10 +88,7 @@ const validateProviderFailure = function validateProviderFailure(parsed, { error
   }
 };
 
-export const validateProviderRolloutResult = function validateProviderRolloutResult(
-  parsed,
-  context,
-) {
+const validateProviderRolloutResult = function validateProviderRolloutResult(parsed, context) {
   validateProviderResponse(parsed, context);
   validateProviderJudge(parsed, context);
   validateProviderFailure(parsed, context);

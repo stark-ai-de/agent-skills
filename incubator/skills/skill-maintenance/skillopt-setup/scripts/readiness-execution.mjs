@@ -1,5 +1,7 @@
 const backendName = function backendName(value) {
-  return String(value || "").trim().toLowerCase();
+  return String(value || "")
+    .trim()
+    .toLowerCase();
 };
 
 const codexRoles = function codexRoles(values) {
@@ -108,8 +110,12 @@ const rolloutResult = function rolloutResult(options, caseCounts, isolationRequi
   if (options.requireDrawioCliForVisualRollouts && !options.drawioCli.installed) {
     return {
       status: "missing_drawio_cli",
-      blockers: [`${active} active visual assertion eval case(s) require draw.io Desktop CLI on PATH`],
-      warnings: [`${active} active visual assertion eval case(s) will fast-fail until drawio or diagrams.net is on PATH, or an explicitly text-only split is used.`],
+      blockers: [
+        `${active} active visual assertion eval case(s) require draw.io Desktop CLI on PATH`,
+      ],
+      warnings: [
+        `${active} active visual assertion eval case(s) will fast-fail until drawio or diagrams.net is on PATH, or an explicitly text-only split is used.`,
+      ],
     };
   }
 
@@ -128,8 +134,12 @@ const artifactResult = function artifactResult(options, caseCounts, codexIsolati
 
     return {
       status: "unsupported_visual_target_backend",
-      blockers: [`active visual assertion cases require target_backend=codex_exec; ${backend} cannot create local artifacts`],
-      warnings: ["Provider-backed target runs must select the generated text-only split when source evals include visual assertions."],
+      blockers: [
+        `active visual assertion cases require target_backend=codex_exec; ${backend} cannot create local artifacts`,
+      ],
+      warnings: [
+        "Provider-backed target runs must select the generated text-only split when source evals include visual assertions.",
+      ],
     };
   }
 
@@ -157,7 +167,12 @@ export const visualArtifactReadiness = function visualArtifactReadiness(
   const active = split?.positive_with_visual_assertions ?? total;
   const positive = split?.positive || 0;
   const options = visualOptions(configInfo.values, split, drawioCli);
-  const { status, blockers, warnings } = artifactResult(options, { active, total, positive }, codexIsolation);
+
+  const { status, blockers, warnings } = artifactResult(
+    options,
+    { active, total, positive },
+    codexIsolation,
+  );
 
   return {
     status,

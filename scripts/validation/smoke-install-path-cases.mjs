@@ -7,19 +7,19 @@ import {
   listGitCandidatePaths,
 } from "./smoke-install-contract.mjs";
 
-export const checkParentSymlink = ({ tmpRoot, runGit, writeFixtureFile }) => {
+export const checkParentSymlink = ({ tmpRoot, gitOutput, writeFixtureFile }) => {
   const parentSymlinkRepositoryRoot = path.join(tmpRoot, "parent-symlink-source");
   const parentSymlinkDestinationRoot = path.join(tmpRoot, "parent-symlink-copy");
   const parentSymlinkOutsideRoot = path.join(tmpRoot, "parent-symlink-outside");
   fs.mkdirSync(parentSymlinkRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], parentSymlinkRepositoryRoot);
+  gitOutput(["init", "--quiet"], parentSymlinkRepositoryRoot);
   writeFixtureFile(parentSymlinkRepositoryRoot, "a-safe.txt", "safe candidate\n");
   writeFixtureFile(
     parentSymlinkRepositoryRoot,
     "tracked-parent/tracked.txt",
     "original tracked bytes\n",
   );
-  runGit(["add", "a-safe.txt", "tracked-parent/tracked.txt"], parentSymlinkRepositoryRoot);
+  gitOutput(["add", "a-safe.txt", "tracked-parent/tracked.txt"], parentSymlinkRepositoryRoot);
   writeFixtureFile(parentSymlinkRepositoryRoot, ".git/info/exclude", "tracked-parent\n");
   fs.mkdirSync(parentSymlinkOutsideRoot, { recursive: true });
   fs.writeFileSync(
@@ -55,15 +55,15 @@ export const checkParentSymlink = ({ tmpRoot, runGit, writeFixtureFile }) => {
   );
 };
 
-export const checkLeafSymlink = ({ tmpRoot, runGit, writeFixtureFile }) => {
+export const checkLeafSymlink = ({ tmpRoot, gitOutput, writeFixtureFile }) => {
   const leafSymlinkRepositoryRoot = path.join(tmpRoot, "leaf-symlink-source");
   const leafSymlinkDestinationRoot = path.join(tmpRoot, "leaf-symlink-copy");
   const leafSymlinkOutsideFile = path.join(tmpRoot, "leaf-symlink-outside.txt");
   fs.mkdirSync(leafSymlinkRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], leafSymlinkRepositoryRoot);
+  gitOutput(["init", "--quiet"], leafSymlinkRepositoryRoot);
   writeFixtureFile(leafSymlinkRepositoryRoot, "a-safe.txt", "safe candidate\n");
   writeFixtureFile(leafSymlinkRepositoryRoot, "tracked-link.txt", "original tracked bytes\n");
-  runGit(["add", "a-safe.txt", "tracked-link.txt"], leafSymlinkRepositoryRoot);
+  gitOutput(["add", "a-safe.txt", "tracked-link.txt"], leafSymlinkRepositoryRoot);
   fs.writeFileSync(leafSymlinkOutsideFile, "external leaf bytes must not be copied\n");
   fs.rmSync(path.join(leafSymlinkRepositoryRoot, "tracked-link.txt"));
   fs.symlinkSync(leafSymlinkOutsideFile, path.join(leafSymlinkRepositoryRoot, "tracked-link.txt"));
@@ -93,16 +93,16 @@ export const checkLeafSymlink = ({ tmpRoot, runGit, writeFixtureFile }) => {
 
 export const checkDanglingSymlink = ({
   tmpRoot,
-  runGit,
+  gitOutput,
   writeFixtureFile,
   assertNoCleanCopyArtifacts,
 }) => {
   const danglingSymlinkRepositoryRoot = path.join(tmpRoot, "dangling-symlink-source");
   const danglingSymlinkDestinationRoot = path.join(tmpRoot, "dangling-symlink-copy");
   fs.mkdirSync(danglingSymlinkRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], danglingSymlinkRepositoryRoot);
+  gitOutput(["init", "--quiet"], danglingSymlinkRepositoryRoot);
   writeFixtureFile(danglingSymlinkRepositoryRoot, "tracked-dangling.txt", "original bytes\n");
-  runGit(["add", "tracked-dangling.txt"], danglingSymlinkRepositoryRoot);
+  gitOutput(["add", "tracked-dangling.txt"], danglingSymlinkRepositoryRoot);
   fs.rmSync(path.join(danglingSymlinkRepositoryRoot, "tracked-dangling.txt"));
   fs.symlinkSync(
     path.join(tmpRoot, "missing-dangling-target.txt"),
@@ -133,7 +133,7 @@ const supportsInvalidUtf8Path = (invalidUtf8Path) => {
   return false;
 };
 
-export const checkInvalidUtf8 = ({ tmpRoot, runGit, assertNoCleanCopyArtifacts }) => {
+export const checkInvalidUtf8 = ({ tmpRoot, gitOutput, assertNoCleanCopyArtifacts }) => {
   let invalidUtf8FixtureStatus =
     " Invalid UTF-8 Git-path fixture skipped: required capability unavailable.";
 
@@ -141,7 +141,7 @@ export const checkInvalidUtf8 = ({ tmpRoot, runGit, assertNoCleanCopyArtifacts }
     const invalidUtf8RepositoryRoot = path.join(tmpRoot, "invalid-utf8-source");
     const invalidUtf8DestinationRoot = path.join(tmpRoot, "invalid-utf8-copy");
     fs.mkdirSync(invalidUtf8RepositoryRoot, { recursive: true });
-    runGit(["init", "--quiet"], invalidUtf8RepositoryRoot);
+    gitOutput(["init", "--quiet"], invalidUtf8RepositoryRoot);
 
     const invalidUtf8Name = Buffer.concat([
       Buffer.from("invalid-"),
@@ -156,7 +156,7 @@ export const checkInvalidUtf8 = ({ tmpRoot, runGit, assertNoCleanCopyArtifacts }
     ]);
 
     if (supportsInvalidUtf8Path(invalidUtf8Path)) {
-      runGit(["add", "-A"], invalidUtf8RepositoryRoot);
+      gitOutput(["add", "-A"], invalidUtf8RepositoryRoot);
       assert.throws(
         () => fingerprintGitCandidateRepository(invalidUtf8RepositoryRoot),
         /Git returned a candidate path that is not valid UTF-8/u,

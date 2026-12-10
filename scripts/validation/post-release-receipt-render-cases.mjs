@@ -1,5 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
+import { repositoryRoot } from "./post-release-case-process.mjs";
+import {
+  assertOptionalReceiptEnvironment,
+  assertPreReleaseReceiptMembership,
+} from "./release-workflow-fixtures.mjs";
 import assert from "node:assert/strict";
-import { lifecycleOperation, renderFixture } from "./post-release-receipt-fixtures.mjs";
+import {
+  lifecycleOperation,
+  renderFixture,
+  validateFixture,
+} from "./post-release-receipt-fixtures.mjs";
 
 const renderSourceCommit = "e".repeat(40);
 const renderOpenaiSha = "f".repeat(64);
@@ -125,3 +136,22 @@ const historicalMismatchRendered = renderFixture("post_release_archive", {
 assert.equal(historicalMismatchRendered.status, "blocked");
 
 assert.equal(historicalMismatchRendered.artifacts.length, 0);
+
+assertOptionalReceiptEnvironment({
+  workflow: fs.readFileSync(
+    path.join(repositoryRoot, ".github/workflows/post-release-evidence.yml"),
+    "utf-8",
+  ),
+  environment: renderArchiveEnvironment,
+  renderFixture,
+});
+
+assertPreReleaseReceiptMembership({
+  root: repositoryRoot,
+  workflow: fs.readFileSync(
+    path.join(repositoryRoot, ".github/workflows/publish-release.yml"),
+    "utf-8",
+  ),
+  environment: renderArchiveEnvironment,
+  validateFixture,
+});

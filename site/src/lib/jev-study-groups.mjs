@@ -1,14 +1,11 @@
+import { median } from "./jev-next-skill-evidence.mjs";
 import { requireEvidence, sum, studyIdentity } from "./jev-study-common.mjs";
 
 const { OURS } = studyIdentity;
 
-const median = (values) => {
-  const sorted = [...values].toSorted((left, right) => left - right);
-  const center = Math.floor(sorted.length / 2);
-
-  return sorted.length % 2 ? sorted[center] : (sorted[center - 1] + sorted[center]) / 2;
-};
-
+/**
+ * @param {{ usage: import("./jev-next-skill-contract.d.mts").NextSkillStudy["groups"]["all"][string]["usage_coverage"], requests: number, expected: number, label: string }} context - Observed usage and required accounting.
+ */
 const checkUsage = function checkUsage({ usage, requests, expected, label }) {
   requireEvidence(
     usage?.completed_selections === expected &&
@@ -21,6 +18,9 @@ const checkUsage = function checkUsage({ usage, requests, expected, label }) {
   );
 };
 
+/**
+ * @param {{ group: import("./jev-next-skill-contract.d.mts").NextSkillStudy["groups"]["all"][string], tokens: number[], latency: number[], expected: number, label: string }} context - Observed metrics and required accounting.
+ */
 const checkMetrics = function checkMetrics({ group, tokens, latency, expected, label }) {
   const metric = group.input_tokens_per_fully_reported_selection;
   requireEvidence(
@@ -38,12 +38,23 @@ const checkMetrics = function checkMetrics({ group, tokens, latency, expected, l
   );
 };
 
+/**
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy["observations"][number][]} rows - Observed selections.
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy["groups"]["all"][string]} group - Recorded group summary.
+ * @param {number} expected - Required observation count.
+ */
 const completeGroup = (rows, group, expected) =>
   rows.length === expected &&
   group?.n === expected &&
   group.completed === expected &&
   group.missing === 0;
 
+/**
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy} study - Selection evidence.
+ * @param {"all" | "skill" | "none"} category - Evidence category.
+ * @param {string} arm - Candidate ID.
+ * @param {number} expected - Expected observation count.
+ */
 export const checkGroup = function checkGroup(study, category, arm, expected) {
   const rows = study.observations.filter(
     (row) => row.arm === arm && (category === "all" || row.category === category),

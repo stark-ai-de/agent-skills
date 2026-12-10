@@ -18,12 +18,16 @@ const authorizedFetch =
         if (matchesGrant(current, principal, operation)) {
           response = Promise.resolve(dispatch(url, init));
           // Observe early network failures while the DB commits.
-          response.catch(() => undefined);
+          response.catch(() => {
+            // The operation promise owns the failure; this handler observes settlement.
+          });
         }
       });
     } catch (error) {
       // Preserve the operation lease until a dispatched request settles.
-      await response?.catch(() => undefined);
+      await response?.catch(() => {
+        // The operation promise owns the failure; this handler observes settlement.
+      });
       throw error;
     }
 
@@ -165,7 +169,11 @@ export const createToolExecutor = (dependencies) => ({
     const work = execute({ operation, input, options }, dependencies);
 
     activeOperations.add(work);
-    work.finally(() => activeOperations.delete(work)).catch(() => undefined);
+    work
+      .finally(() => activeOperations.delete(work))
+      .catch(() => {
+        // The operation promise owns the failure; this handler observes settlement.
+      });
 
     return work;
   },

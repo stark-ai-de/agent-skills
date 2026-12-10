@@ -1,4 +1,4 @@
-import fs from "node:fs";
+import { codexConfig } from "./fixtures.mjs";
 import path from "node:path";
 
 export const skillName = "freshness-skill";
@@ -73,11 +73,7 @@ export const seedRepository = ({
 
   prepare();
 
-  const config = fs
-    .readFileSync(path.join(assetRoot, "config.codex-cli-all.yaml"), "utf-8")
-    .replaceAll("<skill>", skillName)
-    .replaceAll("<run-name>", "run-001")
-    .replaceAll("<run-profile>", "exploratory")
+  const config = codexConfig(assetRoot, skillName)
     .replaceAll("<split-dir>", `.agents/skillopt-work/${skillName}/data`)
     .replaceAll("<visual-eval-policy>", "full");
 

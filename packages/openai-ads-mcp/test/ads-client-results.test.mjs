@@ -255,11 +255,13 @@ test("credential responses and errors never expose unknown future secret fields"
     "ads_create_conversion_key",
     { body: { name: "Server events" } },
     {
-      credentialSink: async ({ value }) => {
-        stored = value;
+      credentialSink: (input) =>
+        Promise.try(() => {
+          const { value } = input;
+          stored = value;
 
-        return { url: "https://ads.example.test/credentials/one", expiresAt: 10_000 };
-      },
+          return { url: "https://ads.example.test/credentials/one", expiresAt: 10_000 };
+        }),
     },
   );
 

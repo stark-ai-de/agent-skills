@@ -1,3 +1,4 @@
+import { sourceForReference } from "./reference-source.mjs";
 import { KnowledgeError, requireThat } from "./knowledge-input.mjs";
 
 const validateReferences = function validateReferences(item, { items, store, operations }) {
@@ -62,10 +63,7 @@ const bindDependencies = function bindDependencies({ items, store, inspection, o
     const dependencies = [...item.inputs];
 
     for (const ref of item.references.filter((reference) => reference.outcome === "verified")) {
-      const original =
-        items.find((entry) => entry.key === ref.key) ||
-        store.entries[ref.key] ||
-        inspection.source.documents.find((entry) => entry.key === ref.key);
+      const original = sourceForReference(ref.key, items, store, inspection);
 
       requireThat(
         original?.contentHash,

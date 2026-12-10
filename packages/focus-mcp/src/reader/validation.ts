@@ -9,11 +9,9 @@ export const parseBridgeInput = (
 ): ReaderInput | undefined => {
   const result = input.safeParse(payload);
 
-  if (!result.success || encoder.encode(result.data.markdown).length > MAX_MARKDOWN_BYTES) {
-    return;
-  }
-
-  return result.data;
+  return result.success && encoder.encode(result.data.markdown).length <= MAX_MARKDOWN_BYTES
+    ? result.data
+    : undefined;
 };
 
 export const parseBridgeResult = (

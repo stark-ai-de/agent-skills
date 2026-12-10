@@ -1,7 +1,5 @@
 const printClassification = function printClassification(item) {
-  console.log(
-    `- ${item.path}: ${item.exists ? item.classification : "absent"}`,
-  );
+  console.log(`- ${item.path}: ${item.exists ? item.classification : "absent"}`);
 
   if (item.move_action) {
     console.log(`  action: ${item.move_action}`);
@@ -11,8 +9,7 @@ const printClassification = function printClassification(item) {
     console.log(`  installed diff: ${item.diff.status}`);
   }
 
-  const drift =
-    item.template_checks?.filter((check) => check.status !== "matched") || [];
+  const drift = item.template_checks?.filter((check) => check.status !== "matched") || [];
 
   if (drift.length) {
     console.log(`  template drift: ${drift.length} file(s)`);
@@ -41,9 +38,7 @@ const printWorkspace = function printWorkspace(workspace) {
   }
 
   if (workspace.run_summaries.discovery.status !== "complete") {
-    console.log(
-      "  summary discovery: incomplete (bounded scan limit reached)",
-    );
+    console.log("  summary discovery: incomplete (bounded scan limit reached)");
   }
 };
 
@@ -62,9 +57,7 @@ const printWorkspaces = function printWorkspaces(report) {
 
 export const printHuman = function printHuman(report) {
   console.log("SkillOpt local artifact audit");
-  console.log(
-    `- Target skill: ${report.target_skill || "all discovered workspaces"}`,
-  );
+  console.log(`- Target skill: ${report.target_skill || "all discovered workspaces"}`);
   console.log(`- .agents present: ${report.agents_present ? "yes" : "no"}`);
   console.log("");
   printClassifications(report.classifications);

@@ -1,28 +1,9 @@
-import { canonicalEvidenceText } from "./legacy-lineage-normalization.mjs";
-import { stripRepeatedLineWrappers } from "./legacy-evidence-wrappers.mjs";
+import { addEvidenceVariants } from "./legacy-lineage-normalization.mjs";
 import { decodeReferencesOutsideCodeSpans } from "./legacy-markdown-code-references.mjs";
 
 export const visibleMarkerForms = function visibleMarkerForms(value) {
   const forms = new Set();
-  const raw = value.toString("utf-8");
-
-  for (const candidate of new Set([raw, stripRepeatedLineWrappers(raw)])) {
-    for (const representation of new Set([
-      candidate,
-      decodeReferencesOutsideCodeSpans(candidate),
-    ])) {
-      const literal = canonicalEvidenceText(representation);
-      const semantic = canonicalEvidenceText(representation, { semantic: true });
-
-      if (literal) {
-        forms.add(literal);
-      }
-
-      if (semantic) {
-        forms.add(semantic);
-      }
-    }
-  }
+  addEvidenceVariants(forms, value.toString("utf-8"), decodeReferencesOutsideCodeSpans);
 
   return [...forms].filter(Boolean);
 };

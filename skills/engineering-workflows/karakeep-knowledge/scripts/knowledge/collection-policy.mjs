@@ -1,3 +1,4 @@
+import { validateCodeGrant } from "./code-grant.mjs";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -24,8 +25,7 @@ export const loadPolicy = async function loadPolicy(file) {
   validatePolicyConstraints(p, { object, requireThat, string });
 
   if (p.codeRecords) {
-    const { validateCodeGrant } = await import("./code-records.mjs");
-    validateCodeGrant(p);
+    validateCodeGrant(p, { object, string, requireThat });
   }
 
   await noLinks(p.stateRoot);

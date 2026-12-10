@@ -1,3 +1,4 @@
+import { sourceForReference } from "./reference-source.mjs";
 import path from "node:path";
 import { requireThat } from "./knowledge-input.mjs";
 import { eligible } from "./git.mjs";
@@ -16,14 +17,6 @@ const visit = function visit(key, seen, { items, store }) {
   for (const input of next.inputs) {
     visit(input.key, more, { items, store });
   }
-};
-
-const originalFor = function originalFor(key, { items, store, inspection }) {
-  return (
-    items.find((item) => item.key === key) ||
-    store.entries[key] ||
-    inspection.source.documents.find((document) => document.key === key)
-  );
 };
 
 const validateDocumentReference = function validateDocumentReference(ref, item, original, policy) {
@@ -67,11 +60,19 @@ export const validateIntentLineage = function validateIntentLineage(context) {
     visit(item.key, new Set(), context);
 
     for (const ref of item.references.filter((reference) => reference.outcome === "verified")) {
-      validateReference(ref, item, originalFor(ref.key, context), context);
+      validateReference(
+        ref,
+        item,
+        sourceForReference(ref.key, context.items, context.store, context.inspection),
+        context,
+      );
     }
 
     for (const input of item.inputs) {
-      validateInput(input, originalFor(input.key, context));
+      validateInput(
+        input,
+        sourceForReference(input.key, context.items, context.store, context.inspection),
+      );
     }
   }
 };

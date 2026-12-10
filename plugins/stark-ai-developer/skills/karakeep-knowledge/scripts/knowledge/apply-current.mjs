@@ -31,7 +31,7 @@ const sourceReadFailure = function sourceReadFailure(item, operation, { record, 
   return { current: null, failed: true };
 };
 
-export const loadCurrent = async function loadCurrent(item, operation, record, context) {
+const loadCurrent = async function loadCurrent(item, operation, record, context) {
   try {
     const id = record?.id || operation.id;
     const current = id ? await context.api.get(id) : null;

@@ -51,11 +51,18 @@ const checkoutSkillOpt = function checkoutSkillOpt(args, skillOptPath, steps, ru
 };
 
 const useUvPip = function useUvPip(args, status) {
-  return status.selected === "uv" ||
-    (status.selected === "existing-venv" && args.pythonManager !== "local" && status.uv.installed);
+  return (
+    status.selected === "uv" ||
+    (status.selected === "existing-venv" && args.pythonManager !== "local" && status.uv.installed)
+  );
 };
 
-const packageInstall = function packageInstall(skillOptPath, args, status, { run, resolveUvCommand }) {
+const packageInstall = function packageInstall(
+  skillOptPath,
+  args,
+  status,
+  { run, resolveUvCommand },
+) {
   const py = venvPython(skillOptPath);
   const options = { cwd: skillOptPath, inherit: true, timeout: 1_200_000 };
 
@@ -71,7 +78,10 @@ const packageInstall = function packageInstall(skillOptPath, args, status, { run
     run(py, ["-m", "pip", "install", "-e", "."], options);
   }
 
-  run(py, ["-c", "import skillopt; print('SkillOpt import ok')"], { cwd: skillOptPath, inherit: true });
+  run(py, ["-c", "import skillopt; print('SkillOpt import ok')"], {
+    cwd: skillOptPath,
+    inherit: true,
+  });
 };
 
 export const setupSkillOpt = function setupSkillOpt(args, skillOptPath, steps, context) {

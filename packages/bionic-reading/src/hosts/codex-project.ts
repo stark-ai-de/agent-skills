@@ -5,7 +5,7 @@ import { z } from "zod/v4";
 import { readOptional } from "../install/edits.js";
 
 const config = z.object({
-  model_instructions_file: z.string().optional(),
+  model_instructions_file: z.string().default(""),
   project_doc_max_bytes: z.number().int().nonnegative().optional(),
   project_doc_fallback_filenames: z.array(z.string()).optional(),
 });
@@ -34,28 +34,30 @@ const projectDirectories = async (directory: string, trail: string[] = []): Prom
     return ancestors.slice(-1);
   }
 
-  return projectDirectories(parent, ancestors);
+  return await projectDirectories(parent, ancestors);
 };
 
 const projectFile = async (directory: string, names: string[]) => {
-  const candidates = names.filter((name) => name && path.basename(name) === name && name !== "..");
+  const candidates = names.filter(
+    (name) => name !== "" && path.basename(name) === name && name !== "..",
+  );
 
   const files = await Promise.all(
     candidates.map(async (name) => {
       const file = path.join(directory, name);
       const info = await statOptional(file);
 
-      return info?.isFile() ? { file, bytes: info.size } : undefined;
+      return info?.isFile() === true ? { file, bytes: info.size } : undefined;
     }),
   );
 
-  return files.find((entry) => entry && entry.bytes > 0);
+  return files.find((entry) => entry !== undefined && entry.bytes > 0);
 };
 
 const readSettings = async (file: string) => {
   const bytes = await readOptional(file);
 
-  return bytes ? config.parse(parse(bytes.toString("utf-8"))) : {};
+  return config.parse(bytes ? parse(bytes.toString("utf-8")) : {});
 };
 
 const projectConfigChecks = async (directories: string[]) => {
@@ -64,7 +66,7 @@ const projectConfigChecks = async (directories: string[]) => {
       const file = path.join(directory, ".codex", "config.toml");
       const info = await statOptional(file);
 
-      return info?.isFile()
+      return info?.isFile() === true
         ? `A project configuration exists at ${file}. Check project trust and the effective project_doc_max_bytes, fallback filenames and model_instructions_file in this session.`
         : undefined;
     }),
@@ -82,7 +84,7 @@ export const codexProjectChecks = async (
     const directories = await projectDirectories(cwd);
     const checks = await projectConfigChecks(directories);
 
-    if (settings.model_instructions_file) {
+    if (settings.model_instructions_file !== "") {
       checks.push(
         "A personal model_instructions_file is configured. Check its interaction with the personal instructions in a fresh Codex session.",
       );
@@ -94,7 +96,10 @@ export const codexProjectChecks = async (
       ...(settings.project_doc_fallback_filenames ?? []),
     ];
 
-    const files = await Promise.all(directories.map((directory) => projectFile(directory, names)));
+    const files = await Promise.all(
+      directories.map(async (directory) => await projectFile(directory, names)),
+    );
+
     const present = files.filter((entry) => entry !== undefined);
     const total = present.reduce((sum, entry) => sum + entry.bytes, 0);
     const limit = settings.project_doc_max_bytes ?? 32_768;

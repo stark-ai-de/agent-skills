@@ -1,4 +1,4 @@
-import { evaluateAssertion, parseAssertion } from "./visual-assertions.mjs";
+import { runVisualAssertionCases } from "./visual-assertion-cases.mjs";
 import { listArtifacts } from "./visual-artifact-walk.mjs";
 
 const svgCases = [
@@ -108,16 +108,5 @@ const svgCases = [
   ]),
 ];
 
-export const checkSvgImagesAndThemes = (root, expectFailure) => {
-  const artifacts = listArtifacts(root);
-
-  for (const [assertion, message, stage] of svgCases) {
-    if (stage === "parse") {
-      expectFailure(() => parseAssertion(assertion), message);
-    } else if (message) {
-      expectFailure(() => evaluateAssertion(parseAssertion(assertion), artifacts), message);
-    } else {
-      evaluateAssertion(parseAssertion(assertion), artifacts);
-    }
-  }
-};
+export const checkSvgImagesAndThemes = (root, expectFailure) =>
+  runVisualAssertionCases(svgCases, listArtifacts(root), expectFailure);

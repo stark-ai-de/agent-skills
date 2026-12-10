@@ -1,3 +1,5 @@
+import { shellEscapePair } from "./shell-token-positions.mjs";
+
 const quoteMarks = new Set(["'", '"']);
 const redirectionSuffixes = new Set(["<", ">"]);
 
@@ -12,7 +14,7 @@ const skipQuoted = (text, start) => {
       return index + 1;
     }
 
-    index += character === "\\" && quote !== "'" ? 2 : 1;
+    index += shellEscapePair(character, quote) ? 2 : 1;
   }
 
   return text.length;
@@ -25,7 +27,7 @@ const nextUnquoted = (text, index) => {
     return skipQuoted(text, index);
   }
 
-  return character === "\\" ? index + 2 : index;
+  return shellEscapePair(character, null) ? index + 2 : index;
 };
 
 const splitAtDelimiters = (text, delimiterWidth, respectQuotes) => {

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { argument } from "../lib/release-cli-arguments.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
+
 import path from "node:path";
 import process from "node:process";
 

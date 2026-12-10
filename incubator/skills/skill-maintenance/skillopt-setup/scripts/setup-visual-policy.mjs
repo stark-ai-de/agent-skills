@@ -1,7 +1,7 @@
+import { isNoneAssertion as isNoneBullet, section, shouldTrigger } from "./eval-markdown.mjs";
+import { walk } from "./file-inputs.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { isNoneBullet, section, shouldTrigger } from "./readiness-eval-markdown.mjs";
-import { walk } from "./readiness-file-inputs.mjs";
 
 const visualAssertionBullets = function visualAssertionBullets(text) {
   const bullets = [];
@@ -56,9 +56,8 @@ export const createVisualPolicy = function createVisualPolicy(root, detectDrawio
 
     const visualCases = visualEvalCaseCount(root, args.skill);
 
-    const drawioInstalled = visualCases > 0 && args.mode !== "native-provider"
-      ? detectDrawioCli().installed
-      : false;
+    const drawioInstalled =
+      visualCases > 0 && args.mode !== "native-provider" ? detectDrawioCli().installed : false;
 
     return selectVisualPolicy({
       requestedPolicy: args.visualEvalPolicy,

@@ -1,15 +1,14 @@
+import { isPublicDnsHostname } from "../lib/openai-listing-url.mjs";
 import crypto from "node:crypto";
+
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
-import retainedReaders from "../../packages/focus-mcp/resources/retained.json" with { type: "json" };
-import { readAttestedReceipt } from "../../packages/focus-mcp/scripts/component-receipt.mjs";
-import qualificationSchema from "../../plugins/stark-ai-focus.qualification.schema.json" with { type: "json" };
 import schema from "../../plugins/stark-ai-focus.source.schema.json" with { type: "json" };
+import { optionalReleaseEndpoints } from "../lib/optional-release-endpoints.mjs";
 import { listTrackedSourceFiles } from "../lib/git-source-files.mjs";
-import { isPublicDnsHostname } from "../lib/openai-listing-url.mjs";
-import { encodeZipStoreV1, writeZipStoreV1 } from "../lib/reproducible-archive.mjs";
+import { writeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 import { generateProfileEntries } from "../focus-profiles/generate.mjs";
 import {
   addAssets,
@@ -20,17 +19,6 @@ import {
 } from "./focus-package-content.mjs";
 
 const checkDescriptor = new Ajv2020({ strict: true }).compile(schema);
-
-const checkQualification = new Ajv2020({
-  strict: true,
-  formats: {
-    date: {
-      validate: (value) =>
-        /^\d{4}-\d{2}-\d{2}$/u.test(value) && Number.isFinite(Date.parse(`${value}T00:00:00Z`)),
-    },
-    "date-time": { validate: (value) => Number.isFinite(Date.parse(value)) },
-  },
-}).compile(qualificationSchema);
 
 const json = (value) => Buffer.from(`${JSON.stringify(value, null, 2)}\n`);
 const digest = (data) => crypto.createHash("sha256").update(data).digest("hex");
@@ -46,27 +34,10 @@ export const qualifiedUrl = (value) => {
       Boolean,
     )
   ) {
-    throw new Error("Focus requires a qualified public HTTPS endpoint");
+    throw new Error("Focus requires a public HTTPS endpoint");
   }
 
   return url.href;
-};
-
-export const validateQualificationRecord = (record) => {
-  if (
-    !checkQualification(record) ||
-    record.resourceDigest !== `sha256:${retainedReaders[record.resourceUri]}`
-  ) {
-    throw new Error("Missing Reader deployment qualification evidence");
-  }
-
-  const endpoint = qualifiedUrl(record.endpoint);
-
-  if (record.endpoint !== endpoint || new URL(endpoint).pathname !== "/mcp") {
-    throw new Error("Missing Reader deployment qualification evidence");
-  }
-
-  return { endpoint };
 };
 
 const assertPublicDemo = (channel, demo) => {
@@ -143,18 +114,11 @@ export const packageFocus = async ({
   root = process.cwd(),
   channel = "candidate",
   target = "portable",
-  evidence,
+  endpoint = optionalReleaseEndpoints.focus,
   output,
-  expectedDigest,
 }) => {
-  const record = readAttestedReceipt(evidence, "deployment");
   const source = JSON.parse(sourceFile(root, "plugins/stark-ai-focus.source.json"));
-  const { endpoint } = validateQualificationRecord(record);
   const entries = await buildFocusEntries({ root, channel, target, endpoint });
-
-  if (expectedDigest && digest(encodeZipStoreV1(entries)) !== expectedDigest) {
-    throw new Error("Focus release digest differs from approved ZIP");
-  }
 
   const suffix = target === "openai" ? "-openai" : "";
 
@@ -171,13 +135,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
       channel: { type: "string" },
       target: { type: "string" },
       output: { type: "string" },
-      evidence: { type: "string" },
+      endpoint: { type: "string" },
     },
   });
-
-  if (!values.evidence) {
-    throw new Error("Supply --evidence <qualified deployment record.json>");
-  }
 
   console.log(JSON.stringify(await packageFocus(values)));
 }

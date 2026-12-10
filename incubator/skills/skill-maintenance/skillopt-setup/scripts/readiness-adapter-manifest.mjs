@@ -1,3 +1,4 @@
+import { renderSourceText } from "./source-rendering.mjs";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -41,11 +42,7 @@ const installedTemplateWarning = function installedTemplateWarning(root, relativ
     return `Adapter tracked source template is missing: ${sourceRelative}`;
   }
 
-  let expectedText = fs.readFileSync(source, "utf-8");
-
-  for (const [from, to] of Object.entries(replacements)) {
-    expectedText = expectedText.replaceAll(from, String(to));
-  }
+  const expectedText = renderSourceText(fs.readFileSync(source, "utf-8"), { replacements });
 
   if (sha256(fs.readFileSync(file)) !== sha256(expectedText)) {
     return `Adapter installed file differs from the current tracked template: ${relative}`;

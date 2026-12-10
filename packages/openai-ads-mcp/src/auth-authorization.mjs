@@ -214,12 +214,12 @@ const postAuthorization = async function postAuthorization(request, context) {
 
 export const handleAuthorization = async function handleAuthorization(request, url, context) {
   if (request.method === "GET") {
-    return startAuthorization(request, url, context);
+    return await startAuthorization(request, url, context);
   }
 
   if (request.method !== "POST") {
     return methodError("GET, POST");
   }
 
-  return postAuthorization(request, context);
+  return await postAuthorization(request, context);
 };

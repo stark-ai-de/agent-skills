@@ -1,7 +1,7 @@
+import { defaultRunProfile } from "./run-metadata.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { extractYamlLeafValue, extractYamlValue, pinState } from "./readiness-config-values.mjs";
-import { defaultRunProfile } from "./skillopt-cli-options.mjs";
 
 const configFields = {
   env_out_root: "out_root",
@@ -56,9 +56,10 @@ export const configProfile = function configProfile(skillName, mode, { root, ski
     Object.entries(configFields).map(([field, key]) => [field, extractYamlValue(text, key)]),
   );
 
-  values.run_profile = configuredProfile && configuredProfile !== "<run-profile>"
-    ? configuredProfile
-    : defaultRunProfile(mode);
+  values.run_profile =
+    configuredProfile && configuredProfile !== "<run-profile>"
+      ? configuredProfile
+      : defaultRunProfile(mode);
   values.codex_exec_path = extractYamlValue(text, "codex_exec_path") || "codex";
   values.scale_down_reason =
     mode === "hybrid-codex-target"

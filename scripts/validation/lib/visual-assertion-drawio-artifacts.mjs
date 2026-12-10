@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { evaluateAssertion, parseAssertion } from "./visual-assertions.mjs";
+import { runVisualAssertionCases } from "./visual-assertion-cases.mjs";
 import { listArtifacts } from "./visual-artifact-walk.mjs";
 
 const artifactCases = [
@@ -101,25 +101,17 @@ const policyCases = [
   ],
 ];
 
-const runCases = (cases, artifacts, expectFailure) => {
-  for (const [assertion, message, stage] of cases) {
-    if (stage === "parse") {
-      expectFailure(() => parseAssertion(assertion), message);
-    } else if (message) {
-      expectFailure(() => evaluateAssertion(parseAssertion(assertion), artifacts), message);
-    } else {
-      evaluateAssertion(parseAssertion(assertion), artifacts);
-    }
-  }
-};
-
 export const checkDrawioArtifacts = (root, expectFailure) =>
-  runCases(artifactCases, listArtifacts(root), expectFailure);
+  runVisualAssertionCases(artifactCases, listArtifacts(root), expectFailure);
 
 export const checkDrawioDigestAndPolicies = (root, embeddedSvgPayload, expectFailure) => {
   const embeddedSvgSha256 = createHash("sha256")
     .update(Buffer.from(embeddedSvgPayload, "base64"))
     .digest("hex");
 
-  runCases([...digestCases(embeddedSvgSha256), ...policyCases], listArtifacts(root), expectFailure);
+  runVisualAssertionCases(
+    [...digestCases(embeddedSvgSha256), ...policyCases],
+    listArtifacts(root),
+    expectFailure,
+  );
 };

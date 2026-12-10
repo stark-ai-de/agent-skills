@@ -4,10 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
-export const verifyConfigInputCases = function verifyConfigInputCases(
-  script,
-  { fail, writeFixture },
-) {
+const verifyConfigInputCases = function verifyConfigInputCases(script, { fail, writeFixture }) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "memory-config-discovery-"));
 
   try {

@@ -168,5 +168,7 @@ const metricNames = [
 ];
 
 export const runMetrics = function runMetrics(summaryJson) {
-  return Object.fromEntries(metricNames.map((name) => [name, summaryJson?.[name] ?? "not recorded"]));
+  return Object.fromEntries(
+    metricNames.map((name) => [name, summaryJson?.[name] ?? "not recorded"]),
+  );
 };

@@ -55,7 +55,7 @@ export const parseSkillFrontmatter = function parseSkillFrontmatter(
   const metadata = isMetadataObject(data.metadata) ? parseMetadata(data.metadata) : {};
   const name = optionalText.parse(data.name);
 
-  if (!name) {
+  if (name === undefined) {
     throw new Error(`Missing frontmatter name in ${sourcePath}`);
   }
 
@@ -67,7 +67,7 @@ export const parseSkillFrontmatter = function parseSkillFrontmatter(
 
   const description = optionalText.parse(data.description);
 
-  if (!description) {
+  if (description === undefined) {
     throw new Error(`Missing frontmatter description in ${sourcePath}`);
   }
 

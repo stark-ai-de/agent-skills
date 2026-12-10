@@ -2,7 +2,8 @@
 import { svgPathEndpoint, svgPathReader, walkSvgPath } from "./lib/embedded-svg-points.mjs";
 import { checkVertexIcons } from "./lib/diagram-icon-rules.mjs";
 import fs from "node:fs";
-import path from "node:path";
+import { inputFileArgument } from "./lib/cli-input.mjs";
+import { pathToFileURL } from "node:url";
 
 import { isValidEmbeddedImage } from "./lib/embedded-image-data.mjs";
 import { extractModels } from "./lib/drawio-models.mjs";
@@ -27,6 +28,7 @@ const recordFillPoint = (state, candidate) => {
     state.fillDirection[0] - state.subpathStart[0],
     state.fillDirection[1] - state.subpathStart[1],
   ];
+
   const next = [candidate[0] - state.subpathStart[0], candidate[1] - state.subpathStart[1]];
 
   if (first[0] * next[1] !== first[1] * next[0]) {
@@ -194,14 +196,7 @@ const validatePage = function validatePage(page) {
 };
 
 const main = function main() {
-  const [input] = process.argv.slice(2);
-
-  if (!input || ["--help", "-h"].includes(input)) {
-    console.error(USAGE);
-    process.exit(input ? 0 : 2);
-  }
-
-  const inputPath = path.resolve(input);
+  const inputPath = inputFileArgument(() => USAGE);
   let pages;
 
   try {
@@ -226,4 +221,6 @@ const main = function main() {
   process.exit(errors.length ? 1 : 0);
 };
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
+}

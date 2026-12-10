@@ -21,7 +21,7 @@ const directoryChildren = function directoryChildren(root, absolute, relative, o
   return result;
 };
 
-export const directoryModes = function directoryModes(root, relative = "", options = {}) {
+const directoryModes = function directoryModes(root, relative = "", options = {}) {
   const absolute = relative ? path.join(root, fromPosix(relative)) : root;
   assertInside(root, absolute);
   const stat = assertSafeNode(absolute, relative || ".");

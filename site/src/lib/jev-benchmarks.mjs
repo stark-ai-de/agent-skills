@@ -15,6 +15,7 @@ export const getJevPromoComparison = function getJevPromoComparison() {
   const root = existsSync(nodePath.join(cwd, "skill-evals")) ? cwd : nodePath.resolve(cwd, "..");
 
   // No fallback to a partial campaign, historical timing series, or synthetic fixture.
+  /** @type {unknown} */
   const report = JSON.parse(
     readFileSync(
       nodePath.join(
@@ -26,8 +27,12 @@ export const getJevPromoComparison = function getJevPromoComparison() {
   );
 
   const comparison = selectorComparison(report);
-  const measured = report.provenance.jev_runtime_sha256;
-  const { revision } = report.selectors.find((row) => row.arm === "jev");
+  const measured = comparison.sourceReport.provenance.jev_runtime_sha256;
+  const revision = comparison.sourceReport.selectors.find((row) => row.arm === "jev")?.revision;
+
+  if (measured === undefined || revision === undefined) {
+    throw new Error("Jev runtime evidence: missing verified source metadata");
+  }
 
   return {
     ...comparison,

@@ -1,13 +1,10 @@
+import { truncateDiagnostic } from "./diagnostics.mjs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathCandidates } from "./drawio-command-paths.mjs";
 import { resolveCommandPath } from "./resolve-command-path.mjs";
 import { displayCommand } from "./render-command.mjs";
-import {
-  commandOutput,
-  truncateDiagnostic,
-  MAX_COMMAND_OUTPUT_CHARS,
-} from "./render-command-diagnostics.mjs";
+import { commandOutput, MAX_COMMAND_OUTPUT_CHARS } from "./render-command-diagnostics.mjs";
 
 const probeCandidateVersion = function probeCandidateVersion(candidate) {
   if (!candidate.executable || candidate.stale) {

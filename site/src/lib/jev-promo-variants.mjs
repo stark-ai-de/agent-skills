@@ -1,5 +1,10 @@
+/**
+ * @param {string} label - Feature label.
+ * @param {string} value - Display text.
+ */
 const feature = (label, value, status = "supported") => ({ label, value, status });
 
+/** @type {Record<string, ReturnType<typeof feature>[]>} */
 export const productFeatures = {
   jev_session: [
     feature("Skill recommendations", "Chooses from your available skills"),

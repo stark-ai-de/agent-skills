@@ -2,10 +2,9 @@
 import { readFile, rename, rm, realpath } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID, createHash } from "node:crypto";
-import { validateReport } from "../render-report.mjs";
+import { acquireStoreLock } from "./store-lock.mjs";
 
 import {
-  acquireWriterLock,
   preparePublication,
   writePendingRevision,
   publishCurrentPointer,
@@ -116,7 +115,7 @@ export const history = async function history(directory, { head } = {}) {
 export const publishRevision = async function publishRevision(
   report,
   directory,
-  { expected = null } = {},
+  { expected = null, renderReport, validateReport },
 ) {
   validateReport(report);
 
@@ -127,7 +126,7 @@ export const publishRevision = async function publishRevision(
   const base = await root(directory, true);
   const lock = path.join(base, ".writer-lock");
 
-  await acquireWriterLock(lock);
+  await acquireStoreLock(lock);
 
   let temporary;
 
@@ -136,6 +135,7 @@ export const publishRevision = async function publishRevision(
       expected,
       report,
       readCurrent: currentRevision,
+      renderReport,
       put,
     });
 

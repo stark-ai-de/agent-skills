@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { renderReport, validateReport, extractReport } from "../scripts/render-report.mjs";
 import { starter } from "../scripts/lib/templates.mjs";
-import { parseMarkdown } from "../scripts/lib/markdown-input.mjs";
+import { parseMarkdown } from "./report-actions.mjs";
 import { exampleReport } from "../assets/report-recipes.mjs";
 
 const singleTopic = (sectionIds) => [{ id: "one", title: "One", sectionIds }];

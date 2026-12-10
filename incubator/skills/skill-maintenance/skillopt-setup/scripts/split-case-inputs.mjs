@@ -1,9 +1,11 @@
+import { bullets, section, shouldTrigger } from "./eval-markdown.mjs";
+import { walk } from "./file-inputs.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fail } from "./split-arguments.mjs";
 import { sha256 } from "./readiness-adapter-manifest.mjs";
-import { walk } from "./readiness-file-inputs.mjs";
-import { bullets, section, shouldTrigger, visualAssertionBullets } from "./readiness-eval-markdown.mjs";
+
+import { visualAssertionBullets } from "./readiness-eval-markdown.mjs";
 import { disallowedPath } from "./readiness-fixture-paths.mjs";
 
 const fixturePaths = function fixturePaths(text) {

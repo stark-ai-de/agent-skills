@@ -76,14 +76,15 @@ const liveDocument = directoryDocumentFromExpected(expectedFromRepo);
 
 const result = await verifyListingAgainstDirectory({
   root: repositoryRoot,
-  fetchImpl: async (url) => {
-    assert.equal(
-      url,
-      "https://chatgpt.com/backend-api/ps/plugins/plugins_6a85d98a7bc48191879aedd91610271e",
-    );
+  fetchImpl: (url) =>
+    Promise.resolve().then(() => {
+      assert.equal(
+        url,
+        "https://chatgpt.com/backend-api/ps/plugins/plugins_6a85d98a7bc48191879aedd91610271e",
+      );
 
-    return Response.json(liveDocument, { status: 200 });
-  },
+      return Response.json(liveDocument, { status: 200 });
+    }),
 });
 
 assert.deepEqual(result.errors, []);
@@ -102,11 +103,14 @@ await assert.rejects(
   () =>
     verifyListingAgainstDirectory({
       root: repositoryRoot,
-      fetchImpl: async () =>
-        new Response("nope", {
-          status: 404,
-          headers: { "content-type": "text/plain" },
-        }),
+      fetchImpl: () =>
+        Promise.resolve().then(
+          () =>
+            new Response("nope", {
+              status: 404,
+              headers: { "content-type": "text/plain" },
+            }),
+        ),
     }),
   /HTTP 404/u,
 );
@@ -227,18 +231,19 @@ const catalogPageTwo = {
 
 const catalogResult = await verifyListingAgainstCategoryCatalog({
   root: repositoryRoot,
-  fetchImpl: async (url) => {
-    assert.match(url, /\/plugin-categories\/developer-tools\/plugins/u);
-    assert.doesNotMatch(url, /featured/u);
+  fetchImpl: (url) =>
+    Promise.resolve().then(() => {
+      assert.match(url, /\/plugin-categories\/developer-tools\/plugins/u);
+      assert.doesNotMatch(url, /featured/u);
 
-    if (url.includes("pageToken=")) {
-      assert.match(url, /pageToken=/u);
+      if (url.includes("pageToken=")) {
+        assert.match(url, /pageToken=/u);
 
-      return Response.json(catalogPageTwo, { status: 200 });
-    }
+        return Response.json(catalogPageTwo, { status: 200 });
+      }
 
-    return Response.json(catalogPageOne, { status: 200 });
-  },
+      return Response.json(catalogPageOne, { status: 200 });
+    }),
 });
 
 assert.deepEqual(catalogResult.errors, []);
@@ -259,25 +264,29 @@ await assert.rejects(
   () =>
     verifyListingAgainstCategoryCatalog({
       root: repositoryRoot,
-      fetchImpl: async () => Response.json({ message: "no_biscuit_no_service" }, { status: 451 }),
+      fetchImpl: () =>
+        Promise.resolve().then(() =>
+          Response.json({ message: "no_biscuit_no_service" }, { status: 451 }),
+        ),
     }),
   /\[DIR-002\].*HTTP 451/u,
 );
 
 const combined = await verifyOpenAiDirectory({
   root: repositoryRoot,
-  fetchImpl: async (url) => {
-    if (url.includes("/plugin-categories/")) {
-      return Response.json(catalogPageTwo, { status: 200 });
-    }
+  fetchImpl: (url) =>
+    Promise.resolve().then(() => {
+      if (url.includes("/plugin-categories/")) {
+        return Response.json(catalogPageTwo, { status: 200 });
+      }
 
-    assert.equal(
-      url,
-      "https://chatgpt.com/backend-api/ps/plugins/plugins_6a85d98a7bc48191879aedd91610271e",
-    );
+      assert.equal(
+        url,
+        "https://chatgpt.com/backend-api/ps/plugins/plugins_6a85d98a7bc48191879aedd91610271e",
+      );
 
-    return Response.json(liveDocument, { status: 200 });
-  },
+      return Response.json(liveDocument, { status: 200 });
+    }),
 });
 
 assert.deepEqual(combined.errors, []);

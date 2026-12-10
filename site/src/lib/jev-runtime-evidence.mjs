@@ -3,8 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import nodePath from "node:path";
 
 // Historical default; current presentation supplies its reviewed measurement-series revision.
-export const measuredRevision = "a4a8512dd8ebb55abb26650e08af38f301cea064";
-export const measuredSourceUrl = `https://github.com/stark-ai-de/agent-skills/tree/${measuredRevision}/skills/skill-maintenance/jev-capability-advisor/scripts`;
+const measuredRevision = "a4a8512dd8ebb55abb26650e08af38f301cea064";
 
 // Site builds run from site/; direct consistency checks run from the repository root.
 // Resolve from cwd, as the other site loaders do, because Astro bundles this module.
@@ -19,7 +18,7 @@ const currentRuntimeDirectory = function currentRuntimeDirectory() {
   return nodePath.join(root, "skills/skill-maintenance/jev-capability-advisor/scripts");
 };
 
-export const runtimeFiles = [
+const runtimeFiles = [
   "decision_cache.py",
   "https_transport.py",
   "index_cache.py",
@@ -29,6 +28,19 @@ export const runtimeFiles = [
   "routing_metadata.py",
 ];
 
+/**
+ * @param {Record<string, string> | null | undefined} sources - Source hashes from evidence.
+ */
+const completeRuntimeSources = (sources) =>
+  sources !== null &&
+  sources !== undefined &&
+  Object.keys(sources).length === runtimeFiles.length &&
+  runtimeFiles.every((file) => /^[a-f0-9]{64}$/u.test(sources[file] ?? ""));
+
+/** @param {Record<string, string>} measured - Reviewed digests.
+ * @param {Record<string, string>} current - Current digests.
+ * @param {string} revision - Measured revision.
+ */
 export const compareRuntimeSources = function compareRuntimeSources(
   measured,
   current,
@@ -39,11 +51,7 @@ export const compareRuntimeSources = function compareRuntimeSources(
   }
 
   for (const sources of [measured, current]) {
-    if (
-      !sources ||
-      Object.keys(sources).length !== runtimeFiles.length ||
-      !runtimeFiles.every((file) => /^[a-f0-9]{64}$/u.test(sources[file] ?? ""))
-    ) {
+    if (!completeRuntimeSources(sources)) {
       throw new Error("Jev runtime evidence: require all seven runtime source hashes");
     }
   }
@@ -62,6 +70,7 @@ export const compareRuntimeSources = function compareRuntimeSources(
   };
 };
 
+/** @param {Record<string, string>} measured - Reviewed source digests. */
 export const inspectRuntimeSources = function inspectRuntimeSources(
   measured,
   directory = currentRuntimeDirectory(),

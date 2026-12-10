@@ -19,6 +19,15 @@ import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 
 const serverUrl = "https://ads-fixture.stark-ai.de/mcp";
 
+const archiveFixture = (t) => {
+  const root = fixture(t);
+  const { entries } = buildAdsPluginEntries({ root, serverUrl, oauthClientId: "review-client" });
+  const files = unzipSync(encodeZipStoreV1(entries));
+  const manifest = JSON.parse(Buffer.from(files[".codex-plugin/plugin.json"]));
+
+  return { root, files, manifest };
+};
+
 test("source validation needs canonical ChatGPT metadata but no deployment URL", (t) => {
   const root = fixture(t);
   assert.deepEqual(validateAdsPluginSource(root).errors, []);
@@ -48,10 +57,7 @@ test("source validation needs canonical ChatGPT metadata but no deployment URL",
 });
 
 test("package exposes reviewed metadata and scoped public OAuth without secrets", (t) => {
-  const root = fixture(t);
-  const { entries } = buildAdsPluginEntries({ root, serverUrl, oauthClientId: "review-client" });
-  const files = unzipSync(encodeZipStoreV1(entries));
-  const manifest = JSON.parse(Buffer.from(files[".codex-plugin/plugin.json"]));
+  const { root, files, manifest } = archiveFixture(t);
   assert.deepEqual([manifest.name, manifest.version], ["stark-ai-ads", "0.1.1"]);
   const source = JSON.parse(fs.readFileSync(path.join(root, ADS_PLUGIN_SOURCE), "utf-8"));
   const submission = manifest.extensions["com.openai"];
@@ -92,10 +98,7 @@ test("package exposes reviewed metadata and scoped public OAuth without secrets"
 });
 
 test("package preserves canonical skill and theme asset bytes", (t) => {
-  const root = fixture(t);
-  const { entries } = buildAdsPluginEntries({ root, serverUrl, oauthClientId: "review-client" });
-  const files = unzipSync(encodeZipStoreV1(entries));
-  const manifest = JSON.parse(Buffer.from(files[".codex-plugin/plugin.json"]));
+  const { root, files, manifest } = archiveFixture(t);
 
   for (const relative of ["SKILL.md", "agents/openai.yaml", "references/example.md"]) {
     assert.deepEqual(

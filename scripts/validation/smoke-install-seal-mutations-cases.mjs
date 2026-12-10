@@ -3,10 +3,14 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import {
   tmpRoot,
-  runGit,
+  gitOutput,
   writeFixtureFile,
   assertNoCleanCopyArtifacts,
 } from "./smoke-install-fixture-cases.mjs";
+import {
+  appendToSameInode,
+  assertCandidateOperationFails,
+} from "./smoke-install-candidate-assertions.mjs";
 import {
   listGitCandidatePaths,
   fingerprintGitCandidateRepository,
@@ -17,11 +21,11 @@ const trackedDeletionRepositoryRoot = path.join(tmpRoot, "tracked-deletion-sourc
 
 fs.mkdirSync(trackedDeletionRepositoryRoot, { recursive: true });
 
-runGit(["init", "--quiet"], trackedDeletionRepositoryRoot);
+gitOutput(["init", "--quiet"], trackedDeletionRepositoryRoot);
 
 writeFixtureFile(trackedDeletionRepositoryRoot, "tracked-deleted.txt", "indexed bytes\n");
 
-runGit(["add", "tracked-deleted.txt"], trackedDeletionRepositoryRoot);
+gitOutput(["add", "tracked-deleted.txt"], trackedDeletionRepositoryRoot);
 
 fs.rmSync(path.join(trackedDeletionRepositoryRoot, "tracked-deleted.txt"));
 
@@ -55,17 +59,12 @@ for (const [operation, stage] of [
     },
   };
 
-  const invoke =
-    operation === "fingerprint"
-      ? () => fingerprintGitCandidateRepository(trackedDeletionRepositoryRoot, options)
-      : () =>
-          copyGitCandidateRepository(
-            trackedDeletionRepositoryRoot,
-            trackedDeletionDestinationRoot,
-            options,
-          );
-
-  assert.throws(invoke, /Git candidate set changed while capturing the repository/u);
+  assertCandidateOperationFails(
+    operation,
+    { root: trackedDeletionRepositoryRoot, destination: trackedDeletionDestinationRoot },
+    options,
+    /Git candidate set changed while capturing the repository/u,
+  );
   assert.equal(trackedDeletionHookCount, 1);
   assert.deepEqual(listGitCandidatePaths(trackedDeletionRepositoryRoot), ["tracked-deleted.txt"]);
   fs.rmSync(path.join(trackedDeletionRepositoryRoot, "tracked-deleted.txt"));
@@ -79,11 +78,11 @@ const initialSetSealRepositoryRoot = path.join(tmpRoot, "initial-set-seal-source
 
 fs.mkdirSync(initialSetSealRepositoryRoot, { recursive: true });
 
-runGit(["init", "--quiet"], initialSetSealRepositoryRoot);
+gitOutput(["init", "--quiet"], initialSetSealRepositoryRoot);
 
 writeFixtureFile(initialSetSealRepositoryRoot, "victim.txt", "set-seal victim\n");
 
-runGit(["add", "victim.txt"], initialSetSealRepositoryRoot);
+gitOutput(["add", "victim.txt"], initialSetSealRepositoryRoot);
 
 let initialSetSealHookCount = 0;
 
@@ -109,11 +108,11 @@ const finalSetSealDestinationRoot = path.join(tmpRoot, "final-set-seal-copy");
 
 fs.mkdirSync(finalSetSealRepositoryRoot, { recursive: true });
 
-runGit(["init", "--quiet"], finalSetSealRepositoryRoot);
+gitOutput(["init", "--quiet"], finalSetSealRepositoryRoot);
 
 writeFixtureFile(finalSetSealRepositoryRoot, "victim.txt", "final set-seal victim\n");
 
-runGit(["add", "victim.txt"], finalSetSealRepositoryRoot);
+gitOutput(["add", "victim.txt"], finalSetSealRepositoryRoot);
 
 let finalSetSealHookCount = 0;
 
@@ -142,11 +141,11 @@ const finalRootRepositoryRoot = path.join(finalRootContainer, "repository");
 
 fs.mkdirSync(finalRootRepositoryRoot, { recursive: true });
 
-runGit(["init", "--quiet"], finalRootRepositoryRoot);
+gitOutput(["init", "--quiet"], finalRootRepositoryRoot);
 
 writeFixtureFile(finalRootRepositoryRoot, "victim.txt", "final root victim\n");
 
-runGit(["add", "victim.txt"], finalRootRepositoryRoot);
+gitOutput(["add", "victim.txt"], finalRootRepositoryRoot);
 
 let finalRootHookCount = 0;
 let finalRootWasSwapped = false;
@@ -185,9 +184,9 @@ for (const operation of ["fingerprint", "copy"]) {
   const finalLeafRepositoryRoot = path.join(tmpRoot, `final-leaf-${operation}-source`);
   const finalLeafDestinationRoot = path.join(tmpRoot, `final-leaf-${operation}-copy`);
   fs.mkdirSync(finalLeafRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], finalLeafRepositoryRoot);
+  gitOutput(["init", "--quiet"], finalLeafRepositoryRoot);
   writeFixtureFile(finalLeafRepositoryRoot, "victim.txt", "final leaf victim\n");
-  runGit(["add", "victim.txt"], finalLeafRepositoryRoot);
+  gitOutput(["add", "victim.txt"], finalLeafRepositoryRoot);
   let finalLeafHookCount = 0;
 
   const options = {
@@ -198,22 +197,16 @@ for (const operation of ["fingerprint", "copy"]) {
 
       finalLeafHookCount += 1;
       const victim = path.join(finalLeafRepositoryRoot, "victim.txt");
-      const before = fs.lstatSync(victim, { bigint: true });
-      fs.appendFileSync(victim, "same-inode final-seal mutation\n");
-      const after = fs.lstatSync(victim, { bigint: true });
-      assert.equal(after.dev, before.dev);
-      assert.equal(after.ino, before.ino);
-      assert.notEqual(after.size, before.size);
+      appendToSameInode(victim, "same-inode final-seal mutation\n");
     },
   };
 
-  const invoke =
-    operation === "fingerprint"
-      ? () => fingerprintGitCandidateRepository(finalLeafRepositoryRoot, options)
-      : () =>
-          copyGitCandidateRepository(finalLeafRepositoryRoot, finalLeafDestinationRoot, options);
-
-  assert.throws(invoke, /changed during Git-set seal: victim\.txt/u);
+  assertCandidateOperationFails(
+    operation,
+    { root: finalLeafRepositoryRoot, destination: finalLeafDestinationRoot },
+    options,
+    /changed during Git-set seal: victim\.txt/u,
+  );
   assert.equal(finalLeafHookCount, 1);
 
   if (operation === "copy") {

@@ -1,3 +1,4 @@
+import { codexConfig, seedSkillFixture } from "./fixtures.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -13,19 +14,12 @@ const evaluator = `${agentSkills}/evaluator.py`;
 const sourceTemplate = "templates/adapter.py";
 
 const writeSkillFixture = (directory, writeFile) => {
-  writeFile(path.join(directory, "package.json"), "{}\n");
-  writeFile(path.join(directory, "AGENTS.md"), "# Agent Instructions\n");
-  writeFile(path.join(directory, ".gitignore"), ".agents/\n");
-  writeFile(
-    path.join(directory, "incubator/skills", skillName, "SKILL.md"),
-    `---
-name: ${skillName}
-description: Temporary skill used only by the SkillOpt validator.
----
-
-# Stale Skill
-`,
-  );
+  seedSkillFixture(directory, writeFile, {
+    name: skillName,
+    description: "Temporary skill used only by the SkillOpt validator.",
+    title: "Stale Skill",
+    agents: true,
+  });
   writeFile(
     path.join(directory, "skill-evals", skillName, "cases/example.md"),
     `# Example
@@ -53,11 +47,7 @@ const writeAdapterFixture = (directory, { assetRoot, writeFile }) => {
   writeFile(path.join(directory, evaluator), "# evaluator\n");
   fs.mkdirSync(path.join(directory, ".agents/tools/SkillOpt/.venv"), { recursive: true });
 
-  const config = fs
-    .readFileSync(path.join(assetRoot, "config.codex-cli-all.yaml"), "utf-8")
-    .replaceAll("<skill>", skillName)
-    .replaceAll("<run-name>", "run-001")
-    .replaceAll("<run-profile>", "exploratory");
+  const config = codexConfig(assetRoot, skillName);
 
   const work = path.join(directory, ".agents/skillopt-work", skillName);
   writeFile(path.join(work, "configs/agent-skills.codex-cli-all.yaml"), config);

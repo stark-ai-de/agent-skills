@@ -52,4 +52,3 @@ export const defaultConfig = function defaultConfig() {
     },
   };
 };
-

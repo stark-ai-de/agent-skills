@@ -1,18 +1,8 @@
+import { example, section } from "./report-example.mjs";
 // SPDX-License-Identifier: Apache-2.0
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { renderReport, validateReport } from "../scripts/render-report.mjs";
-import { parseMarkdown } from "../scripts/lib/markdown-input.mjs";
-
-const markdown = await readFile(
-  new URL("../assets/completion-example.md", import.meta.url),
-  "utf-8",
-);
-
-const example = () => parseMarkdown(markdown);
-
-const section = (model, id) => model.sections.find((s) => s.id === id);
 
 test("line gaps break paths; irregular x positions use actual numeric scale", async () => {
   const report = example();

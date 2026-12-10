@@ -17,7 +17,12 @@ import {
   readTopicReport,
 } from "./browser-topics-controls.mjs";
 import { checkTopicExports } from "./browser-topics-exports.mjs";
-import { connectBrowser, runBrowserCases, waitForBrowserCondition } from "./browser-cdp.mjs";
+import {
+  createBrowserEvaluator,
+  connectBrowser,
+  runBrowserCases,
+  waitForBrowserCondition,
+} from "./browser-cdp.mjs";
 
 const endpoint = new URL(process.argv[2] ?? "invalid:");
 
@@ -82,19 +87,7 @@ try {
   }));
   const page = (method, params = {}) => send(method, params, session);
 
-  const evaluate = async (expression) => {
-    const result = await page("Runtime.evaluate", {
-      expression,
-      returnByValue: true,
-      awaitPromise: true,
-    });
-
-    if (result.exceptionDetails) {
-      throw new Error(JSON.stringify(result.exceptionDetails));
-    }
-
-    return result.result.value;
-  };
+  const evaluate = createBrowserEvaluator(page);
 
   const navigate = async function navigate(href) {
     const result = await page("Page.navigate", { url: href });
@@ -315,7 +308,9 @@ try {
   );
 } finally {
   if (target) {
-    await send("Target.closeTarget", { targetId: target.targetId }).catch(() => undefined);
+    await send("Target.closeTarget", { targetId: target.targetId }).catch(() => {
+      // Cleanup continues if the browser has already closed the page.
+    });
   }
 
   close();

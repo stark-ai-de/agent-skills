@@ -1,11 +1,11 @@
+import outputFixture from "./output-fixture.mjs";
 import assert from "node:assert/strict";
 import path from "node:path";
 
 const prepareSwapPaths = (temp, swappedDirectory) => {
-  const stagedStatic = path.join(temp, `${swappedDirectory}-swap-static`, "new.png");
-  const stagedAnimated = path.join(temp, `${swappedDirectory}-swap-animated`, "new.gif");
-  const destinationStatic = path.join(temp, `${swappedDirectory}-swap-output`, "logo.png");
-  const destinationAnimated = path.join(temp, `${swappedDirectory}-swap-output`, "logo.gif");
+  const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+    outputFixture.outputPaths(temp, `${swappedDirectory}-swap`);
+
   const stagedStaticAnchor = path.join(temp, "anchor", `${swappedDirectory}-static.png`);
   const stagedAnimatedAnchor = path.join(temp, "anchor", `${swappedDirectory}-animated.gif`);
 
@@ -39,51 +39,36 @@ const prepareSwapPaths = (temp, swappedDirectory) => {
   };
 };
 
-const simulateDirectorySwap = (
-  { mappedRegularFileStats, mappedRegularFileBytes },
-  { files, stagedStatic, destinationStatic },
-  swappedDirectory,
-) => {
+const simulateDirectorySwap = ({ files, stagedStatic, destinationStatic }, swappedDirectory) => {
   let swapped = false;
   const removed = [];
 
-  const operations = {
-    existsSync: (file) => files.has(file),
-    lstatSync: (file) => mappedRegularFileStats(files, file),
-    readFileSync: (file) => mappedRegularFileBytes(files, file),
-    snapshotDirectoryChainSync(directory) {
-      if (
-        swapped &&
-        ((swappedDirectory === "stage" && directory === path.dirname(stagedStatic)) ||
-          (swappedDirectory === "output" && directory === path.dirname(destinationStatic)))
-      ) {
-        throw new Error("directory path was rebound through a symlink");
-      }
+  const operations = outputFixture.transactionOperations(
+    files,
+    {
+      snapshotDirectoryChainSync(directory) {
+        if (
+          swapped &&
+          ((swappedDirectory === "stage" && directory === path.dirname(stagedStatic)) ||
+            (swappedDirectory === "output" && directory === path.dirname(destinationStatic)))
+        ) {
+          throw new Error("directory path was rebound through a symlink");
+        }
 
-      return [{ path: directory, dev: 1, ino: directory }];
+        return [{ path: directory, dev: 1, ino: directory }];
+      },
+      linkSync(from, to) {
+        files.set(to, files.get(from));
+        swapped = true;
+      },
     },
-    linkSync(from, to) {
-      files.set(to, files.get(from));
-      swapped = true;
-    },
-    renameSync(from, to) {
-      files.set(to, files.get(from));
-      files.delete(from);
-    },
-    rmSync(file) {
-      removed.push(file);
-      files.delete(file);
-    },
-  };
+    removed,
+  );
 
   return { operations, removed };
 };
 
-const verifyDirectorySwap = (
-  { replaceOutputsAtomically, isIncompleteRollback },
-  paths,
-  { operations, removed },
-) => {
+const verifyDirectorySwap = ({ replaceOutputsAtomically }, paths, { operations, removed }) => {
   const {
     stagedStatic,
     stagedAnimated,
@@ -97,26 +82,23 @@ const verifyDirectorySwap = (
     files,
   } = paths;
 
-  assert.throws(
-    () =>
-      replaceOutputsAtomically(
-        [
-          {
-            staged: stagedStatic,
-            stagedMutationPath: stagedStaticAnchor,
-            destination: destinationStatic,
-            destinationMutationPath: destinationStaticAnchor,
-          },
-          {
-            staged: stagedAnimated,
-            stagedMutationPath: stagedAnimatedAnchor,
-            destination: destinationAnimated,
-            destinationMutationPath: destinationAnimatedAnchor,
-          },
-        ],
-        { operations, replace: false },
+  outputFixture.assertIncompleteRollback(
+    replaceOutputsAtomically,
+    [
+      outputFixture.anchoredOutput(
+        stagedStatic,
+        stagedStaticAnchor,
+        destinationStatic,
+        destinationStaticAnchor,
       ),
-    isIncompleteRollback,
+      outputFixture.anchoredOutput(
+        stagedAnimated,
+        stagedAnimatedAnchor,
+        destinationAnimated,
+        destinationAnimatedAnchor,
+      ),
+    ],
+    { operations, replace: false },
   );
   assert.equal(files.get(destinationStaticAnchor).content, "validated-static");
   assert.equal(files.get(stagedStaticAnchor).content, "validated-static");
@@ -128,7 +110,7 @@ const verifyDirectorySwap = (
 const bindsStageAndOutputDirectoryChainsDuringCommit = (context) => {
   for (const swappedDirectory of ["stage", "output"]) {
     const paths = prepareSwapPaths(context.temp, swappedDirectory);
-    const swap = simulateDirectorySwap(context, paths, swappedDirectory);
+    const swap = simulateDirectorySwap(paths, swappedDirectory);
     verifyDirectorySwap(context, paths, swap);
   }
 };

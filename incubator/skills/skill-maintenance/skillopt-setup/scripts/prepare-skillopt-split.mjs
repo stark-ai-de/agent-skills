@@ -1,16 +1,20 @@
 #!/usr/bin/env node
+import { resolveSkillFrom } from "./file-inputs.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fail, parseSplitArgs } from "./split-arguments.mjs";
 
-import { resolveSkillFrom } from "./readiness-file-inputs.mjs";
 import { splitFrontmatter } from "./promotion-frontmatter.mjs";
 
 import { assignSplitGroups } from "./split-group-membership.mjs";
 
 import { buildSplits, hasVisualAssertions } from "./split-allocation.mjs";
 
-import { normalizedFixtureIdentity, readSplitCases, validateSplitCases } from "./split-case-inputs.mjs";
+import {
+  normalizedFixtureIdentity,
+  readSplitCases,
+  validateSplitCases,
+} from "./split-case-inputs.mjs";
 import { sha256 } from "./readiness-adapter-manifest.mjs";
 
 const root = process.cwd();
@@ -65,8 +69,11 @@ const splitWarnings = function splitWarnings(items, splits, label) {
 };
 
 const meetsDatasetFloor = function meetsDatasetFloor(items, splits, floor) {
-  return items.length >= floor.positive && splits.val.length >= floor.val &&
-    splits.test.length >= floor.test;
+  return (
+    items.length >= floor.positive &&
+    splits.val.length >= floor.val &&
+    splits.test.length >= floor.test
+  );
 };
 
 const qualityFor = function qualityFor(items, splits, activationNegativeCases, extra = {}) {
@@ -74,13 +81,11 @@ const qualityFor = function qualityFor(items, splits, activationNegativeCases, e
 
   return {
     classification:
-      warnings.length === 0 &&
-      meetsDatasetFloor(items, splits, OFFICIAL_RECOMMENDED)
+      warnings.length === 0 && meetsDatasetFloor(items, splits, OFFICIAL_RECOMMENDED)
         ? "official-parity-candidate"
         : "exploratory",
     proofStatus:
-      warnings.length === 0 &&
-      meetsDatasetFloor(items, splits, OFFICIAL_RECOMMENDED)
+      warnings.length === 0 && meetsDatasetFloor(items, splits, OFFICIAL_RECOMMENDED)
         ? "official-parity-candidate"
         : "blocked",
     thresholds: {
@@ -131,14 +136,21 @@ fs.writeFileSync(
   "utf-8",
 );
 
-fs.writeFileSync(path.join(initialDir, "initial-skill.sha256"), `sha256:${sha256(skillText)}\n`, "utf-8");
+fs.writeFileSync(
+  path.join(initialDir, "initial-skill.sha256"),
+  `sha256:${sha256(skillText)}\n`,
+  "utf-8",
+);
 
 const rubricPath = fs.existsSync(path.join(evalDir, "rubric.md"))
   ? path.relative(root, path.join(evalDir, "rubric.md")).replaceAll("\\", "/")
   : null;
 
-const { trainingItems, activationNegativeCases, qualityCounters } =
-  readSplitCases(caseFiles, { root, skillName, rubricPath });
+const { trainingItems, activationNegativeCases, qualityCounters } = readSplitCases(caseFiles, {
+  root,
+  skillName,
+  rubricPath,
+});
 
 assignSplitGroups(trainingItems, normalizedFixtureIdentity);
 

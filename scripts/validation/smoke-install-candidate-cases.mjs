@@ -1,7 +1,7 @@
 import path from "node:path";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-import { tmpRoot, runGit, writeFixtureFile, gitOutput } from "./smoke-install-fixture-cases.mjs";
+import { tmpRoot, gitOutput, writeFixtureFile } from "./smoke-install-fixture-cases.mjs";
 import {
   listGitCandidatePaths,
   fingerprintGitCandidateRepository,
@@ -12,7 +12,7 @@ export const destinationRoot = path.join(tmpRoot, "copy");
 
 fs.mkdirSync(repositoryRoot, { recursive: true });
 
-runGit(["init", "--quiet"], repositoryRoot);
+gitOutput(["init", "--quiet"], repositoryRoot);
 
 writeFixtureFile(
   repositoryRoot,
@@ -38,7 +38,7 @@ for (const candidatePath of [".gitignore", "candidate-note.md", "skills/public-s
   fs.chmodSync(path.join(repositoryRoot, ...candidatePath.split("/")), 0o644);
 }
 
-runGit(["add", ".gitignore", "skills/public-skill/SKILL.md"], repositoryRoot);
+gitOutput(["add", ".gitignore", "skills/public-skill/SKILL.md"], repositoryRoot);
 
 const outsideSecret = path.join(tmpRoot, "outside-secret");
 
@@ -93,11 +93,11 @@ const descriptorFailureRepositoryRoot = path.join(tmpRoot, "descriptor-failure-s
 
 fs.mkdirSync(descriptorFailureRepositoryRoot, { recursive: true });
 
-runGit(["init", "--quiet"], descriptorFailureRepositoryRoot);
+gitOutput(["init", "--quiet"], descriptorFailureRepositoryRoot);
 
 writeFixtureFile(descriptorFailureRepositoryRoot, "victim.txt", "descriptor failure bytes\n");
 
-runGit(["add", "victim.txt"], descriptorFailureRepositoryRoot);
+gitOutput(["add", "victim.txt"], descriptorFailureRepositoryRoot);
 
 const originalReadFileSync = fs.readFileSync;
 const originalCloseSync = fs.closeSync;

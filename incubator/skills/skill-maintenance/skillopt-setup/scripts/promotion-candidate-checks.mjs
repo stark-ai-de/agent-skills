@@ -18,7 +18,7 @@ const containsSecretLikeString = function containsSecretLikeString(text) {
   }
 
   const genericToken = /(?<![A-Za-z0-9+/=._-])[A-Za-z0-9+/=._-]{40,}(?![A-Za-z0-9+/=._-])/gu;
-  
+
   for (const [token] of text.matchAll(genericToken)) {
     const mixedAlphaNumeric = mixedCharacters(token);
     const encodedPayload = token.length % 4 === 0 && /^[A-Za-z0-9+/]+={1,2}$/u.test(token);
@@ -39,8 +39,14 @@ const candidateBodyRejections = function candidateBodyRejections(body) {
     [containsSecretLikeString(body), "candidate contains a secret-like string"],
     [/\/home\/|\/Users\/|[A-Z]:\\/u.test(body), "candidate contains a private local path"],
     [/\.agents\//u.test(body), "candidate depends on a local optimizer workspace path"],
-    [FORBIDDEN_OPTIMIZER_PATTERN.test(body), "candidate references an unsupported optimizer source"],
-    [/^##\s+Rubric\b/imu.test(body) || /^#\s+.*Eval Proof\b/imu.test(body), "candidate appears to copy eval or rubric material into SKILL.md"],
+    [
+      FORBIDDEN_OPTIMIZER_PATTERN.test(body),
+      "candidate references an unsupported optimizer source",
+    ],
+    [
+      /^##\s+Rubric\b/imu.test(body) || /^#\s+.*Eval Proof\b/imu.test(body),
+      "candidate appears to copy eval or rubric material into SKILL.md",
+    ],
   ]) {
     if (failed) {
       reasons.push(reason);
@@ -70,7 +76,12 @@ const removedGuidance = function removedGuidance(original, candidate) {
   return reasons;
 };
 
-export const rejectReasons = function rejectReasons(original, candidate, candidateFrontmatter, originalFrontmatter) {
+export const rejectReasons = function rejectReasons(
+  original,
+  candidate,
+  candidateFrontmatter,
+  originalFrontmatter,
+) {
   return [
     ...frontmatterRejections(candidateFrontmatter, originalFrontmatter),
     ...candidateBodyRejections(candidate),

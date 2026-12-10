@@ -10,7 +10,7 @@ import {
   readRepoPackage,
 } from "./release-package-metadata.mjs";
 
-export const PORTABLE_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
+const PORTABLE_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
 
 export const packageTreeHash = function packageTreeHash(files) {
   const ordered = files.toSorted((left, right) => comparePosixPaths(left.path, right.path));

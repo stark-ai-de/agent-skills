@@ -31,7 +31,7 @@ const retirementStatus = function retirementStatus(record, inspection) {
   return record.meta.lifecycle === status ? null : status;
 };
 
-export const retirementItem = function retirementItem(key, record, context) {
+const retirementItem = function retirementItem(key, record, context) {
   if (!eligibleRecord(key, record, context)) {
     return null;
   }
@@ -60,7 +60,7 @@ export const retirementItem = function retirementItem(key, record, context) {
   return item;
 };
 
-export const planRetirement = async function planRetirement(item, record, api) {
+const planRetirement = async function planRetirement(item, record, api) {
   try {
     const current = await api.get(record.id);
     const change = delta(item, current, record);

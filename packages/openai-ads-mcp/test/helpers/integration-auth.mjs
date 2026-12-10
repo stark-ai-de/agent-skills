@@ -15,7 +15,7 @@ export const fields = (html) =>
   );
 
 export const postForm = async function postForm(app, path, values, cookie) {
-  return app.handle(
+  return await app.handle(
     new Request(`${origin}${path}`, {
       method: "POST",
       headers: {

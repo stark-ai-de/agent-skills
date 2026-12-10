@@ -1,15 +1,19 @@
 #!/usr/bin/env node
-import path from "node:path";
+import { optionalProducts } from "../lib/optional-release-products.mjs";
+import {
+  parseArgs,
+  readJsonAtCommit,
+  readJsonFile,
+  readTagCommit,
+} from "../lib/openai-handoff-source.mjs";
+import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
 import process from "node:process";
-import { pathToFileURL } from "node:url";
-
-import valid from "semver/functions/valid.js";
 
 import { pluginArtifactPaths } from "../lib/release-plugin-artifacts.mjs";
 import { PLUGIN_SOURCE_PATH } from "../lib/release-descriptor-paths.mjs";
 import { openAiIdentityFromSource } from "../lib/openai-listing-identity.mjs";
 import { listingForOpenAiIdentity } from "../lib/openai-profiles.mjs";
-import { appendGithubOutput, parseArgs } from "./openai-issue-cli-io.mjs";
+import { appendGithubOutput } from "./openai-issue-cli-io.mjs";
 import {
   assertPublicListing,
   createIssuePlan,
@@ -23,34 +27,17 @@ import {
 import { selectHandoffVersions } from "./openai-issue-handoff-versions.mjs";
 import {
   ghJson,
-  readJsonAtCommit,
-  readJsonFile,
-  readTagCommit,
   subjectFromRelease,
+  releaseAsset,
+  validateCurrentSubject,
 } from "./openai-issue-release-inputs.mjs";
 import { previousReleaseForIdentity } from "./openai-issue-release-history.mjs";
-import { openAiIssueMarker } from "../lib/openai-worksheet.mjs";
-import { validateReleaseSubjectDocument } from "../lib/release-subject-validation.mjs";
-import { RELEASE_SUBJECT_SCHEMA_PATH } from "../lib/release-subject-files.mjs";
-
-const repositoryRoot = path.resolve(import.meta.dirname, "../..");
+import { openAiIssueMarker } from "../lib/openai-worksheet-release.mjs";
 
 const ISSUE_TITLE = "Release OpenAI Plugin";
 
 const ISSUE_MARKER_PATTERN =
   /^<!-- openai-plugin-release:(?<pluginId>[A-Za-z0-9_.-]+)@(?<version>[0-9]+\.[0-9]+\.[0-9]+) -->$/u;
-
-const releaseAsset = function releaseAsset(release, name) {
-  const matches = Array.isArray(release?.assets)
-    ? release.assets.filter((asset) => asset?.name === name)
-    : [];
-
-  if (matches.length !== 1) {
-    throw new Error(`Release ${release?.tag_name ?? "(unknown)"} must contain exactly one ${name}`);
-  }
-
-  return matches[0];
-};
 
 export const applyOpenAiReleasePlan = function applyOpenAiReleasePlan(
   context,
@@ -66,29 +53,6 @@ export const applyOpenAiReleasePlan = function applyOpenAiReleasePlan(
   assertNoConcurrentPublication(context.repository, jsonRequest, currentRunId);
 
   return postReleaseIssue(context.repository, currentPlan, jsonRequest);
-};
-
-const validateCurrentSubject = function validateCurrentSubject(subject, options) {
-  const errors = validateReleaseSubjectDocument(subject, {
-    schemaPath: path.join(repositoryRoot, RELEASE_SUBJECT_SCHEMA_PATH),
-    expected: {
-      sourceRevision: options.releaseSha,
-      sourceState: "clean",
-      releaseVersion: options.releaseVersion,
-      status: "pass",
-    },
-    validateSubjectFiles: false,
-  });
-
-  if (errors.length > 0) {
-    throw new Error(`Release subject is invalid: ${errors.join("; ")}`);
-  }
-
-  if (!valid(subject.pluginVersion)) {
-    throw new Error("Release subject pluginVersion is invalid");
-  }
-
-  return subject;
 };
 
 export const buildOpenAiReleasePlan = function buildOpenAiReleasePlan({
@@ -127,6 +91,7 @@ export const buildOpenAiReleasePlan = function buildOpenAiReleasePlan({
   }
 
   return createIssuePlan({
+    focus: Object.hasOwn(optionalProducts, profileId),
     repository,
     tag,
     releaseSha,
@@ -166,14 +131,6 @@ const readPublishedRelease = (options) => {
 };
 
 const readCurrentContext = function readCurrentContext(options) {
-  const listingPath = pluginArtifactPaths(process.cwd()).listing;
-  const releaseSource = readJsonAtCommit(options.releaseSha, PLUGIN_SOURCE_PATH);
-
-  const listing = listingForOpenAiIdentity(
-    readJsonAtCommit(options.releaseSha, listingPath),
-    openAiIdentityFromSource(releaseSource, options.profileId),
-  );
-
   const tagCommit = readTagCommit(options.repository, options.tag);
 
   if (tagCommit !== options.releaseSha) {
@@ -189,34 +146,16 @@ const readCurrentContext = function readCurrentContext(options) {
     options,
   );
 
-  const { previousRelease, previousSubject } = previousReleaseForIdentity({
-    releases,
-    currentReleaseVersion: options.releaseVersion,
-    pluginId: listing.plugin.name,
-    legacyPluginId: releaseSource.pluginId,
-    readValidatedSubject: (historicalRelease) => {
-      const historicalSha = readTagCommit(options.repository, historicalRelease.tag_name);
-
-      return validateCurrentSubject(
-        subjectFromRelease(options.repository, historicalRelease, releaseAsset),
-        {
-          releaseSha: historicalSha,
-          releaseVersion: historicalRelease.tag_name.slice(1),
-        },
-      );
-    },
-  });
+  const handoff = readHandoffListing(options, releases);
 
   return {
     repository: options.repository,
     tag: options.tag,
     releaseSha: options.releaseSha,
     release,
-    listing,
+    ...handoff,
     subject,
     profileId: options.profileId,
-    previousRelease,
-    previousSubject,
     issues: listAllIssues(options.repository),
   };
 };
@@ -240,15 +179,54 @@ export const runCli = function runCli(argv = process.argv.slice(2)) {
   return result;
 };
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  try {
-    runCli();
-  } catch (error) {
-    console.error(`OpenAI plugin issue reconciliation failed: ${error.message}`);
-    process.exitCode = 1;
-  }
-}
-
 export { ISSUE_TITLE };
 
 export { ISSUE_MARKER_PATTERN };
+
+const optionalHandoffListing = function optionalHandoffListing(releaseSha, product) {
+  const descriptor = readJsonAtCommit(releaseSha, product.descriptor);
+  const { name, version, displayName } = descriptor;
+
+  return {
+    plugin: { name, version, displayName },
+    publisher: { legalName: descriptor[product.publisherField] },
+  };
+};
+
+const readHandoffListing = function readHandoffListing(options, releases) {
+  if (Object.hasOwn(optionalProducts, options.profileId)) {
+    return {
+      listing: optionalHandoffListing(options.releaseSha, optionalProducts[options.profileId]),
+    };
+  }
+
+  const listingPath = pluginArtifactPaths(process.cwd()).listing;
+  const releaseSource = readJsonAtCommit(options.releaseSha, PLUGIN_SOURCE_PATH);
+
+  const listing = listingForOpenAiIdentity(
+    readJsonAtCommit(options.releaseSha, listingPath),
+    openAiIdentityFromSource(releaseSource, options.profileId),
+  );
+
+  const previous = previousReleaseForIdentity({
+    releases,
+    currentReleaseVersion: options.releaseVersion,
+    pluginId: listing.plugin.name,
+    legacyPluginId: releaseSource.pluginId,
+    readValidatedSubject: (historicalRelease) => {
+      const historicalSha = readTagCommit(options.repository, historicalRelease.tag_name);
+
+      return validateCurrentSubject(
+        subjectFromRelease(options.repository, historicalRelease, releaseAsset),
+        {
+          releaseSha: historicalSha,
+          releaseVersion: historicalRelease.tag_name.slice(1),
+        },
+      );
+    },
+  });
+
+  return { listing, ...previous };
+};
+
+await runCliWhenInvoked(import.meta.url, runCli, "OpenAI plugin issue reconciliation failed: ");

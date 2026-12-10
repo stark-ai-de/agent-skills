@@ -1,18 +1,9 @@
+import { ADAM7_PASSES } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/lib/png-layout.mjs";
 import { inflateSync } from "node:zlib";
 
 import { pngChannels } from "./visual-png-color.mjs";
 
 const MAX_PNG_DECODED_BYTES = 256 * 1024 * 1024;
-
-const ADAM7_PASSES = [
-  [0, 0, 8, 8],
-  [4, 0, 8, 8],
-  [0, 4, 4, 8],
-  [2, 0, 4, 4],
-  [0, 2, 2, 4],
-  [1, 0, 2, 2],
-  [0, 1, 1, 2],
-];
 
 const passSize = (canvasSize, start, step) => Math.max(0, Math.ceil((canvasSize - start) / step));
 

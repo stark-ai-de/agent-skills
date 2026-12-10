@@ -1,3 +1,4 @@
+import { seedSkillFixture } from "./fixtures.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -46,19 +47,12 @@ export const makeItem = (index, visual = false) => ({
 });
 
 const writeCases = (directory, writeFile) => {
-  writeFile(path.join(directory, "package.json"), "{}\n");
-  writeFile(path.join(directory, "AGENTS.md"), "# Agent Instructions\n");
-  writeFile(path.join(directory, ".gitignore"), ".agents/\n");
-  writeFile(
-    path.join(directory, "incubator/skills", skillName, "SKILL.md"),
-    `---
-name: ${skillName}
-description: Temporary skill used only by the SkillOpt validator.
----
-
-# Active Split Skill
-`,
-  );
+  seedSkillFixture(directory, writeFile, {
+    name: skillName,
+    description: "Temporary skill used only by the SkillOpt validator.",
+    title: "Active Split Skill",
+    agents: true,
+  });
 
   for (let index = 0; index < 25; index += 1) {
     writeFile(

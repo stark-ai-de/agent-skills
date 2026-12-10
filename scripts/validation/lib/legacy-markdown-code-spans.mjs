@@ -69,3 +69,24 @@ export const hasClosingBacktickRun = (lines, lineIndex, offset, length) => {
 
   return false;
 };
+
+export const inlineTokenAt = (lines, lineIndex, cursor) => {
+  const line = lines[lineIndex];
+
+  if (isEscapedPunctuation(line, cursor)) {
+    return { kind: "escape", text: line.slice(cursor, cursor + 2), length: 2 };
+  }
+
+  if (line[cursor] !== "`") {
+    return;
+  }
+
+  const length = backtickRunLength(line, cursor);
+
+  return {
+    kind: "backtick",
+    text: line.slice(cursor, cursor + length),
+    length,
+    closed: hasClosingBacktickRun(lines, lineIndex, cursor + length, length),
+  };
+};

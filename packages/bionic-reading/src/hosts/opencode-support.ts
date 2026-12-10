@@ -28,14 +28,14 @@ const selectConfigPath = (input: {
   jsonc: string;
   commented: Buffer | null;
 }) => {
-  if (input.workflow === "uninstall" && input.recorded) {
+  if (input.workflow === "uninstall" && input.recorded !== undefined && input.recorded !== "") {
     return input.recorded;
   }
 
   return input.commented ? input.jsonc : input.json;
 };
 
-const selectConfigBytes = (input: {
+const selectConfigBytes = async (input: {
   configPath: string;
   json: string;
   jsonc: string;
@@ -43,14 +43,14 @@ const selectConfigBytes = (input: {
   commented: Buffer | null;
 }) => {
   if (input.configPath === input.jsonc) {
-    return Promise.resolve(input.commented);
+    return input.commented;
   }
 
   if (input.configPath === input.json) {
-    return Promise.resolve(input.strict);
+    return input.strict;
   }
 
-  return readOptional(input.configPath);
+  return await readOptional(input.configPath);
 };
 
 export const resolveOpenCodeContext = async (input: {
@@ -77,7 +77,9 @@ export const resolveOpenCodeContext = async (input: {
   const defaultPrompt = path.resolve(input.request.target.configRoot, "stark-bionic-reading.md");
 
   const promptPath =
-    input.request.workflow === "uninstall" && recordedPrompt ? recordedPrompt : defaultPrompt;
+    input.request.workflow === "uninstall" && recordedPrompt !== undefined && recordedPrompt !== ""
+      ? recordedPrompt
+      : defaultPrompt;
 
   const promptBefore = await readOptional(promptPath);
 

@@ -1,20 +1,8 @@
+import { truncateDiagnostic } from "./diagnostics.mjs";
 import os from "node:os";
 import path from "node:path";
 
-const MAX_DIAGNOSTIC_CHARS = 512;
 export const MAX_COMMAND_OUTPUT_CHARS = 4 * 1024;
-
-export const truncateDiagnostic = (value, limit = MAX_DIAGNOSTIC_CHARS) => {
-  const text = [...String(value ?? "")]
-    .map((character) => {
-      const codePoint = character.codePointAt(0);
-
-      return codePoint < 0x20 && ![0x09, 0x0a, 0x0d].includes(codePoint) ? "?" : character;
-    })
-    .join("");
-
-  return text.length <= limit ? text : `${text.slice(0, Math.max(0, limit - 1))}…`;
-};
 
 export const commandOutput = (
   result,

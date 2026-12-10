@@ -1,7 +1,8 @@
+import { isSha256 } from "./release-subject-files.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { isSha256, normalizeReleaseSubject } from "./release-subject.mjs";
+import { normalizeReleaseSubject } from "./release-subject.mjs";
 
 // Seed path only. This file is captured without release-descriptor.mjs.
 const PLUGIN_SOURCE_PATH = "plugins/stark-ai-developer.source.json";
@@ -25,7 +26,7 @@ export const normalizeReport = function normalizeReport(report) {
 
 const hasSubjectDigests = (normalized) =>
   isSha256(normalized.subjects.openai.sha256) &&
-  (normalized.schemaVersion !== 2 || isSha256(normalized.subjects.openaiSkillsOnly?.sha256)) &&
+  (normalized.schemaVersion < 2 || isSha256(normalized.subjects.openaiSkillsOnly?.sha256)) &&
   isSha256(normalized.subjects.portable.sha256);
 
 export const hasCurrentReport = function hasCurrentReport(report) {

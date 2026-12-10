@@ -58,7 +58,7 @@ export const fileDestination = async (candidate: string): Promise<string> => {
     }
   }
 
-  return canonicalRoot(destination);
+  return await canonicalRoot(destination);
 };
 
 export const insideProfile = async (candidate: string, root: string): Promise<boolean> => {

@@ -1,17 +1,6 @@
+import { readJson } from "./file-inputs.mjs";
 import fs from "node:fs";
 import path from "node:path";
-
-const readJson = function readJson(file, fallback = null) {
-  if (!fs.existsSync(file)) {
-    return fallback;
-  }
-
-  try {
-    return JSON.parse(fs.readFileSync(file, "utf-8"));
-  } catch {
-    return fallback;
-  }
-};
 
 const readText = function readText(file, fallback = "") {
   return fs.existsSync(file) ? fs.readFileSync(file, "utf-8") : fallback;
@@ -22,13 +11,26 @@ export const relative = function relative(root, file) {
 };
 
 const extractConfigValue = function extractConfigValue(text, key) {
-  const matches = [...String(text || "").matchAll(new RegExp(`^[ \\t]*${key}:[ \\t]*(?<value>.*?)[ \\t]*$`, "gmu"))];
+  const matches = [
+    ...String(text || "").matchAll(
+      new RegExp(`^[ \\t]*${key}:[ \\t]*(?<value>.*?)[ \\t]*$`, "gmu"),
+    ),
+  ];
 
-  return matches.at(-1)?.groups?.value?.trim().replaceAll(/^["']|["']$/gu, "") || "";
+  return (
+    matches
+      .at(-1)
+      ?.groups?.value?.trim()
+      .replaceAll(/^["']|["']$/gu, "") || ""
+  );
 };
 
 const boolConfig = function boolConfig(value) {
-  return String(value || "").trim().toLowerCase() === "true";
+  return (
+    String(value || "")
+      .trim()
+      .toLowerCase() === "true"
+  );
 };
 
 const configYamlPath = function configYamlPath(root, skill, configJson) {
@@ -58,7 +60,11 @@ export const runConfiguration = function runConfiguration(root, skill, runDir) {
 
   return {
     configPath,
-    useSlowUpdate: boolConfig(configJson?.use_slow_update ?? extractConfigValue(configYaml, "use_slow_update")),
-    useMetaSkill: boolConfig(configJson?.use_meta_skill ?? extractConfigValue(configYaml, "use_meta_skill")),
+    useSlowUpdate: boolConfig(
+      configJson?.use_slow_update ?? extractConfigValue(configYaml, "use_slow_update"),
+    ),
+    useMetaSkill: boolConfig(
+      configJson?.use_meta_skill ?? extractConfigValue(configYaml, "use_meta_skill"),
+    ),
   };
 };

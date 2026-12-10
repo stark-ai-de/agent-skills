@@ -1,15 +1,17 @@
 #!/usr/bin/env node
+import { skillOptCommit as recordedSkillOptCommit, defaultRunName } from "./run-metadata.mjs";
+import { walk } from "./file-inputs.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { readOptions, resolveRunProfile, validateOption } from "./skillopt-cli-options.mjs";
 import { SAFE_MODEL_ENV_PLACEHOLDERS } from "./readiness-python-patch-probe.mjs";
-import { findCodexExec, walk } from "./readiness-file-inputs.mjs";
+import { findCodexExec } from "./readiness-file-inputs.mjs";
 import { generatedSplitStats } from "./readiness-split-counts.mjs";
-import { createReadinessPlatform, recordedSkillOptCommit } from "./readiness-platform.mjs";
+import { createReadinessPlatform } from "./readiness-platform.mjs";
 import { sha256 } from "./readiness-adapter-manifest.mjs";
 import { extractYamlLeafValue } from "./readiness-config-values.mjs";
 import { selectVisualPolicy } from "./setup-visual-policy.mjs";
-import { defaultRunName } from "./setup-arguments.mjs";
+
 import { CODEX_CLI_BYPASSES } from "./readiness-official-parity.mjs";
 
 const root = process.cwd();
@@ -88,13 +90,23 @@ const relativeRoot = function relativeRoot(file) {
   return path.relative(root, file).replaceAll("\\", "/");
 };
 
-const patchRegistryFile = function patchRegistryFile(skillOptPath, relativeFile) {
+const readPatchFile = (skillOptPath, relativeFile) => {
   const file = path.join(skillOptPath, relativeFile);
   const display = relativeFile.replaceAll("\\", "/");
 
-  if (!fs.existsSync(file)) {return { file: display, status: "not_found" };}
+  return fs.existsSync(file)
+    ? { file, display, text: fs.readFileSync(file, "utf-8") }
+    : { file: display, status: "not_found" };
+};
 
-  const text = fs.readFileSync(file, "utf-8");
+const patchRegistryFile = function patchRegistryFile(skillOptPath, relativeFile) {
+  const loaded = readPatchFile(skillOptPath, relativeFile);
+
+  if (loaded.status === "not_found") {
+    return loaded;
+  }
+
+  const { file, display, text } = loaded;
 
   if (/_ENV_REGISTRY\[['"]agent_skills['"]\]/u.test(text)) {
     return { file: display, status: "already_patched" };
@@ -154,9 +166,15 @@ const patchConfigEnvExpansion = function patchConfigEnvExpansion(skillOptPath) {
   const relativeFile = "skillopt/config.py";
   const file = path.join(skillOptPath, relativeFile);
   const display = relativeFile.replaceAll("\\", "/");
-  const manualReview = { file: display, status: "unknown_shape", action: "manual_config_review_required" };
+  const manualReview = {
+    file: display,
+    status: "unknown_shape",
+    action: "manual_config_review_required",
+  };
 
-  if (!fs.existsSync(file)) {return { file: display, status: "not_found" };}
+  if (!fs.existsSync(file)) {
+    return { file: display, status: "not_found" };
+  }
 
   const text = fs.readFileSync(file, "utf-8");
 
@@ -164,7 +182,11 @@ const patchConfigEnvExpansion = function patchConfigEnvExpansion(skillOptPath) {
     return { file: display, status: "already_patched" };
   }
 
-  if (!["_STRUCTURED_SECTIONS = frozenset({", "cfg = yaml.safe_load(f) or {}"].every((marker) => text.includes(marker))) {
+  if (
+    !["_STRUCTURED_SECTIONS = frozenset({", "cfg = yaml.safe_load(f) or {}"].every((marker) =>
+      text.includes(marker),
+    )
+  ) {
     return manualReview;
   }
 
@@ -195,12 +217,13 @@ const patchConfigEnvExpansion = function patchConfigEnvExpansion(skillOptPath) {
 
 const patchTrainerStepOverride = function patchTrainerStepOverride(skillOptPath) {
   const relativeFile = "skillopt/engine/trainer.py";
-  const file = path.join(skillOptPath, relativeFile);
-  const display = relativeFile.replaceAll("\\", "/");
+  const loaded = readPatchFile(skillOptPath, relativeFile);
 
-  if (!fs.existsSync(file)) {return { file: display, status: "not_found" };}
+  if (loaded.status === "not_found") {
+    return loaded;
+  }
 
-  const text = fs.readFileSync(file, "utf-8");
+  const { file, display, text } = loaded;
 
   if (text.includes('requested_steps_per_epoch = int(cfg.get("steps_per_epoch", 0) or 0)')) {
     return { file: display, status: "already_patched" };
@@ -317,7 +340,12 @@ let workBaseConfig = null;
 let visualSplit = null;
 
 if (args.skill) {
-  const baseDestination = path.join(root, ".agents/skillopt-work", args.skill, "_base_/default.yaml");
+  const baseDestination = path.join(
+    root,
+    ".agents/skillopt-work",
+    args.skill,
+    "_base_/default.yaml",
+  );
   const baseSource = path.join(skillOptPath, "configs/_base_/default.yaml");
   const baseSourceExists = fs.existsSync(baseSource);
   fs.mkdirSync(path.dirname(baseDestination), { recursive: true });
@@ -354,9 +382,10 @@ if (args.skill) {
   if (args.visualEvalPolicy === "text-only") {
     reason = "text-only split requested";
   } else if (args.visualEvalPolicy === "auto" && effectivePolicy === "text-only") {
-    reason = args.mode === "native-provider"
-      ? "provider chat targets cannot create artifacts; using generated text-only split"
-      : "draw.io Desktop CLI missing; using generated text-only split";
+    reason =
+      args.mode === "native-provider"
+        ? "provider chat targets cannot create artifacts; using generated text-only split"
+        : "draw.io Desktop CLI missing; using generated text-only split";
   } else if (args.visualEvalPolicy === "auto") {
     reason = drawioCli.installed
       ? "draw.io Desktop CLI available; using full split"
@@ -411,16 +440,22 @@ const registryPatch = {
   files: patchFiles,
 };
 
-const commit = recordedSkillOptCommit(skillOptPath, path.join(root, ".agents/tools/SkillOpt.commit"));
+const commit = recordedSkillOptCommit(
+  skillOptPath,
+  path.join(root, ".agents/tools/SkillOpt.commit"),
+);
 
-const parityStatus = args.mode === "codex-cli-all" || args.runProfile !== "official-parity"
-  ? "exploratory"
-  : "setup_generated";
+const parityStatus =
+  args.mode === "codex-cli-all" || args.runProfile !== "official-parity"
+    ? "exploratory"
+    : "setup_generated";
 
 const parityGaps = [];
 
 if (args.mode === "codex-cli-all") {
-  parityGaps.push("codex-cli-all is provider-free exploratory mode, not upstream-native optimizer parity");
+  parityGaps.push(
+    "codex-cli-all is provider-free exploratory mode, not upstream-native optimizer parity",
+  );
 }
 
 if (args.runProfile !== "official-parity") {
@@ -428,7 +463,10 @@ if (args.runProfile !== "official-parity") {
 }
 
 if (args.mode === "hybrid-codex-target") {
-  parityGaps.push("target rollouts use Codex CLI instead of provider-backed direct chat", "hybrid profile scales batch size/workers down for local Codex execution");
+  parityGaps.push(
+    "target rollouts use Codex CLI instead of provider-backed direct chat",
+    "hybrid profile scales batch size/workers down for local Codex execution",
+  );
 }
 
 const bypassed = args.mode === "codex-cli-all" ? [...CODEX_CLI_BYPASSES] : [];

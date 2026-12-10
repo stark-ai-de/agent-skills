@@ -92,7 +92,8 @@ const walk = function walk(dir, options = {}) {
   const files = [];
   let entries = 0;
 
-  const canVisit = (depth) => files.length < maxFiles && entries < maxEntries && !(depth > maxDepth);
+  const canVisit = (depth) =>
+    files.length < maxFiles && entries < maxEntries && !(depth > maxDepth);
 
   const fileLimitReached = (entry, full) => entry.isFile() && files.push(full) >= maxFiles;
 

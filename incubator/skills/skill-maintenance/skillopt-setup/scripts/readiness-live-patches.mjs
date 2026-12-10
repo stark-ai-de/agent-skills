@@ -1,7 +1,11 @@
+import { probeEnvironment } from "./probe-environment.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { PYTHON_PATCH_AST_PROBE, SAFE_MODEL_ENV_PLACEHOLDERS } from "./readiness-python-patch-probe.mjs";
+import {
+  PYTHON_PATCH_AST_PROBE,
+  SAFE_MODEL_ENV_PLACEHOLDERS,
+} from "./readiness-python-patch-probe.mjs";
 
 const patchFiles = [
   {
@@ -12,17 +16,20 @@ const patchFiles = [
   {
     file: "scripts/eval_only.py",
     proofKey: "registry_eval",
-    missingMessage: "scripts/eval_only.py is missing the structural live agent_skills registry patch",
+    missingMessage:
+      "scripts/eval_only.py is missing the structural live agent_skills registry patch",
   },
   {
     file: "skillopt/config.py",
     proofKey: "safe_env",
-    missingMessage: "skillopt/config.py is missing the structural safe model environment expansion patch",
+    missingMessage:
+      "skillopt/config.py is missing the structural safe model environment expansion patch",
   },
   {
     file: "skillopt/engine/trainer.py",
     proofKey: "trainer_steps",
-    missingMessage: "skillopt/engine/trainer.py is missing the structural configured steps-per-epoch patch",
+    missingMessage:
+      "skillopt/engine/trainer.py is missing the structural configured steps-per-epoch patch",
   },
 ];
 
@@ -81,20 +88,11 @@ const pythonAstPatchProof = function pythonAstPatchProof(skillOptPath, pythonCom
     };
   }
 
-  const env = Object.fromEntries(
-    ["PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "LC_CTYPE"].flatMap((name) =>
-      process.env[name] ? [[name, process.env[name]]] : [],
-    ),
-  );
+  const env = probeEnvironment();
 
   const result = spawnSync(
     pythonCommand,
-    [
-      "-c",
-      PYTHON_PATCH_AST_PROBE,
-      JSON.stringify(SAFE_MODEL_ENV_PLACEHOLDERS),
-      ...files,
-    ],
+    ["-c", PYTHON_PATCH_AST_PROBE, JSON.stringify(SAFE_MODEL_ENV_PLACEHOLDERS), ...files],
     {
       cwd: skillOptPath,
       encoding: "utf-8",

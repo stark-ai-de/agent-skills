@@ -1,6 +1,7 @@
 #!/usr/bin/env node
+import { parseGitHubJson } from "../lib/github-cli.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
 import {
-  argument,
   recoveryReleaseSha,
   requireConfirmation,
   validateTag,
@@ -45,15 +46,8 @@ const commandResult = function commandResult(command, args, { input, allowFailur
   return result;
 };
 
-const ghJson = function ghJson(args) {
-  const result = commandResult("gh", args);
-
-  try {
-    return JSON.parse(result.stdout);
-  } catch (error) {
-    throw new Error(`GitHub returned invalid JSON: ${error.message}`, { cause: error });
-  }
-};
+const ghJson = (args) =>
+  parseGitHubJson(commandResult("gh", args).stdout, "GitHub API returned invalid JSON");
 
 const repositorySlug = function repositorySlug() {
   const slug = githubRepositorySlug(readRepoPackage(root));
@@ -154,14 +148,15 @@ const openAiHandoff = function openAiHandoff(repository, tag) {
     .filter(Boolean)
     .toSorted();
 
-  const required = releaseAssetNamesForTag(tag).toSorted();
-  const stateChangedAt = releaseStateChangedAt({ ...release, assets: releaseAssets }, required);
   const tagIdentity = remoteTagIdentity(repository, tag);
   const subjectAsset = releaseAssets.find((asset) => asset?.name === "release-subject.json");
 
   const subject = subjectAsset
     ? releaseSubjectAsset(repository, subjectAsset, commandResult)
     : null;
+
+  const required = releaseAssetNamesForTag(tag, subject).toSorted();
+  const stateChangedAt = releaseStateChangedAt({ ...release, assets: releaseAssets }, required);
 
   verifyHandoffRelease({
     release,

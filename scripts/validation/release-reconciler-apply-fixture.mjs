@@ -4,7 +4,13 @@ import { expectedRelease, releaseSha, tag } from "./release-reconciler-fixtures.
 
 export const applySequence = function applySequence(
   observations,
-  { failOperations = [], maxObservationRetries = 5, waitBeforeObserve = () => undefined } = {},
+  {
+    failOperations = [],
+    maxObservationRetries = 5,
+    waitBeforeObserve = () => {
+      // Fixture observations advance immediately without a production retry delay.
+    },
+  } = {},
 ) {
   const remaining = [...observations];
   const executed = [];

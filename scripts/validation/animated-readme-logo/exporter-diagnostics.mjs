@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const classifiesRecipeModuleFailuresAsValidation = ({ run, exporterCli, exportRoot }) => {
+const classifiesRecipeModuleFailuresAsValidation = ({
+  expectExporterValidationFailure,
+  run,
+  exporterCli,
+  exportRoot,
+}) => {
   const privateMarker = "private-module-evaluation-marker";
   writeFileSync(path.join(exportRoot, "syntax-error-recipe.mjs"), "export default {");
   writeFileSync(
@@ -11,17 +16,7 @@ const classifiesRecipeModuleFailuresAsValidation = ({ run, exporterCli, exportRo
   );
 
   for (const recipe of ["syntax-error-recipe.mjs", "evaluation-error-recipe.mjs"]) {
-    const result = run(process.execPath, [
-      exporterCli,
-      "--root",
-      exportRoot,
-      "--recipe",
-      recipe,
-      "--check",
-      "--json",
-    ]);
-
-    assert.equal(result.status, 1, result.output);
+    const result = expectExporterValidationFailure(exportRoot, recipe);
     assert.match(result.stdout, /"code":"RECIPE_LOAD_FAILED"/u);
     assert.doesNotMatch(result.output, new RegExp(privateMarker, "u"));
   }
@@ -61,7 +56,7 @@ const redactsUnknownArgumentValues = ({ run, exporterCli, temp }) => {
   }
 };
 
-const redactsUnsupportedRecipeFieldNames = ({ run, exporterCli, exportRoot }) => {
+const redactsUnsupportedRecipeFieldNames = ({ expectExporterValidationFailure, exportRoot }) => {
   const privateMarker = "private-secret-bearing-recipe-field";
   writeFileSync(
     path.join(exportRoot, "unknown-field-recipe.mjs"),
@@ -71,17 +66,7 @@ const redactsUnsupportedRecipeFieldNames = ({ run, exporterCli, exportRoot }) =>
     ),
   );
 
-  const result = run(process.execPath, [
-    exporterCli,
-    "--root",
-    exportRoot,
-    "--recipe",
-    "unknown-field-recipe.mjs",
-    "--check",
-    "--json",
-  ]);
-
-  assert.equal(result.status, 1, result.output);
+  const result = expectExporterValidationFailure(exportRoot, "unknown-field-recipe.mjs");
   assert.match(result.stdout, /"code":"INVALID_RECIPE"/u);
   assert.doesNotMatch(result.output, new RegExp(privateMarker, "u"));
 };

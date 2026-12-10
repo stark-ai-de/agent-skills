@@ -157,6 +157,7 @@
       "additionalProperties": false,
       "required": ["test_cases", "commerce", "commerce_description"],
       "properties": {
+        "demo_recording_url": { "type": "string", "pattern": "^https://" },
         "test_cases": {
           "type": "object",
           "additionalProperties": false,

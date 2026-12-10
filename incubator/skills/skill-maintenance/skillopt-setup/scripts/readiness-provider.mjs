@@ -1,7 +1,10 @@
 import path from "node:path";
 import { providerRoleConfig } from "./readiness-provider-role.mjs";
 
-const runOpenAiCompatibleEndpointProbe = function runOpenAiCompatibleEndpointProbe(spec, { skillRoot, commandResult }) {
+const runOpenAiCompatibleEndpointProbe = function runOpenAiCompatibleEndpointProbe(
+  spec,
+  { skillRoot, commandResult },
+) {
   if (!spec.model) {
     return {
       ok: false,
@@ -143,4 +146,3 @@ export const providerPresence = function providerPresence() {
 
   return Object.fromEntries(names.map((name) => [name, Boolean(process.env[name])]));
 };
-

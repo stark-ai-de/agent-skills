@@ -1,23 +1,4 @@
-const sectionText = function sectionText(text, heading) {
-  const lines = text.split("\n");
-  const start = lines.indexOf(`## ${heading}`);
-
-  if (start === -1) {
-    return "";
-  }
-
-  const collected = [];
-
-  for (const line of lines.slice(start + 1)) {
-    if (line.startsWith("## ")) {
-      break;
-    }
-
-    collected.push(line);
-  }
-
-  return collected.join("\n").trim();
-};
+import { sectionText } from "../lib/markdown-contract.mjs";
 
 const requiredSections = {
   Short: ["Decision", "Context", "Consequences"],

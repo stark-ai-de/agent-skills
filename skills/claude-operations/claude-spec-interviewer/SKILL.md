@@ -6,7 +6,7 @@ compatibility: Targets Claude Code evidence and execution prompts across Agent S
 metadata:
   author: stark-ai-de
   category: claude-operations
-  version: "0.3.3"
+  version: "0.3.4"
 ---
 
 # Claude Spec Interviewer

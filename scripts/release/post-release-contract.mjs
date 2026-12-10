@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import { argument } from "../lib/release-cli-arguments.mjs";
+import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
+
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { pathToFileURL } from "node:url";
 
 // Closed capture set: restored trees do not include release-descriptor.mjs, so
 // this path stays literal here instead of being derived at restore time.
@@ -15,15 +16,22 @@ export const POST_RELEASE_CONTRACT_FILES = Object.freeze([
   "scripts/release/resolve-release-tag.mjs",
   "scripts/release/prepare-release-subjects.mjs",
   "scripts/release/compare-release-subjects.mjs",
-  "scripts/release/release-intent-versions.mjs",
   "scripts/release/validate-post-release-receipt.mjs",
   "scripts/release/post-release-receipt-invariants.mjs",
   "scripts/release/post-release-archive-invariants.mjs",
   "scripts/release/render-post-release-receipt.mjs",
-  "scripts/lib/release-cli-arguments.mjs",
+  "scripts/lib/cli-arguments.mjs",
+  "scripts/lib/cli-entry.mjs",
+  "scripts/lib/cli-output.mjs",
+  "scripts/lib/ajv-errors.mjs",
+  "scripts/lib/json-file.mjs",
+  "scripts/lib/release-profile-impact.mjs",
+  "scripts/lib/release-subject-attestation.mjs",
+  "scripts/release/verify-release-subject-attestation.mjs",
   "scripts/lib/release-subject.mjs",
   "scripts/lib/release-validation-runs.mjs",
   "scripts/lib/release-subject-files.mjs",
+  "scripts/lib/release-subject-archives.mjs",
   "scripts/lib/release-subject-preparation.mjs",
   "scripts/lib/release-subject-validation.mjs",
   "scripts/lib/release-assets.mjs",
@@ -75,6 +83,4 @@ const runCli = function runCli() {
   }
 };
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  runCli();
-}
+await runCliWhenInvoked(import.meta.url, runCli);

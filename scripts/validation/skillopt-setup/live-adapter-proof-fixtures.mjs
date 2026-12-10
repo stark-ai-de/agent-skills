@@ -1,4 +1,4 @@
-import fs from "node:fs";
+import { codexConfig, seedSkillFixture } from "./fixtures.mjs";
 import path from "node:path";
 
 const skillName = "live-patch-skill";
@@ -32,18 +32,11 @@ steps_source = "configured" if requested_steps_per_epoch > 0 else "auto"
 `;
 
 export const writeClone = (tempRepo, clone, writeFile) => {
-  writeFile(path.join(tempRepo, "package.json"), "{}\n");
-  writeFile(path.join(tempRepo, ".gitignore"), ".agents/\n");
-  writeFile(
-    path.join(tempRepo, "incubator/skills", skillName, "SKILL.md"),
-    `---
-name: ${skillName}
-description: Temporary live-patch skill used only by the SkillOpt validator.
----
-
-# Live Patch Skill
-`,
-  );
+  seedSkillFixture(tempRepo, writeFile, {
+    name: skillName,
+    description: "Temporary live-patch skill used only by the SkillOpt validator.",
+    title: "Live Patch Skill",
+  });
   writeFile(path.join(tempRepo, "skill-evals", skillName, "README.md"), "# Eval proof\n");
   writeFile(path.join(clone, "scripts/train.py"), trainPatch);
   writeFile(path.join(clone, "scripts/eval_only.py"), trainPatch);
@@ -52,11 +45,7 @@ description: Temporary live-patch skill used only by the SkillOpt validator.
 };
 
 export const writeManifest = ({ tempRepo, commit, assetRoot, writeFile }) => {
-  const config = fs
-    .readFileSync(path.join(assetRoot, "config.codex-cli-all.yaml"), "utf-8")
-    .replaceAll("<skill>", skillName)
-    .replaceAll("<run-name>", "run-001")
-    .replaceAll("<run-profile>", "exploratory")
+  const config = codexConfig(assetRoot, skillName)
     .replaceAll("<split-dir>", `.agents/skillopt-work/${skillName}/data`)
     .replaceAll("<visual-eval-policy>", "text-only");
 

@@ -1,14 +1,15 @@
 #!/usr/bin/env node
+import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { pathToFileURL } from "node:url";
+
 import {
   applyReleaseReconciliation,
   planReleaseReconciliation,
   releaseMutationAllowed,
 } from "../lib/github-release-reconciliation.mjs";
-import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
+
 import {
   evidenceRunCoversRelease,
   POST_RELEASE_EVIDENCE_WORKFLOW,
@@ -21,7 +22,7 @@ import {
   readMatchingRelease,
   readTagIdentity,
 } from "./github-release-remote-reads.mjs";
-import { verifyPublishAttestations } from "./github-release-attestations.mjs";
+import { verifyPublishAttestations } from "../lib/release-subject-attestation.mjs";
 import { executeOperation } from "./github-release-operations.mjs";
 import { normalizeObservedRelease } from "./github-release-observation.mjs";
 import { parseArgs } from "./github-release-arguments.mjs";
@@ -59,7 +60,7 @@ const readPostReleaseEvidence = function readPostReleaseEvidence(
 };
 
 const observe = function observe(options, localSubjects) {
-  const requiredAssetNames = releaseAssetNamesForTag(options.tag);
+  const requiredAssetNames = Object.keys(localSubjects.subjectPaths);
   const tagIdentity = readTagIdentity(options);
   const releaseResult = readMatchingRelease(options);
   let release = null;
@@ -91,11 +92,10 @@ const observe = function observe(options, localSubjects) {
       release && !release.draft
         ? readPostReleaseEvidence(options.repository, options.tag, release.stateChangedAt)
         : false,
-    attestationStatus: verifyPublishAttestations({
-      repository: options.repository,
-      releaseSha: options.releaseSha,
-      subjectPaths: localSubjects.subjectPaths,
-    }),
+    attestationStatus: verifyPublishAttestations(
+      { ...options, subjectPaths: localSubjects.subjectPaths },
+      commandResult,
+    ),
   };
 };
 
@@ -188,11 +188,4 @@ export const runCli = function runCli(argv = process.argv.slice(2)) {
   }
 };
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  try {
-    runCli();
-  } catch (error) {
-    console.error(`GitHub release reconciliation failed: ${error.message}`);
-    process.exitCode = 1;
-  }
-}
+await runCliWhenInvoked(import.meta.url, runCli, "GitHub release reconciliation failed: ");

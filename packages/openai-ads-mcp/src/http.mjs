@@ -50,7 +50,7 @@ const createHttpHandler =
   ({ requests, route, config, requestTimeoutMs }) =>
   async (request) => {
     const budget = deadline(requestTimeoutMs, request.signal);
-    const context = { budget, release: async () => undefined };
+    const context = { budget, release: () => Promise.resolve() };
     let response;
 
     try {

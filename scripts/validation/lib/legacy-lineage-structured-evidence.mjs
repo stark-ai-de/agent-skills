@@ -1,34 +1,11 @@
 import { visitJsonEvidence, visitRecordStreams } from "./legacy-evidence-records.mjs";
 import { jsonValueStringTokens } from "./legacy-evidence-tokens.mjs";
-import { stripRepeatedLineWrappers } from "./legacy-evidence-wrappers.mjs";
-import { canonicalEvidenceText } from "./legacy-lineage-normalization.mjs";
+import { canonicalEvidenceText, addEvidenceVariants } from "./legacy-lineage-normalization.mjs";
 import { fingerprintOccurrenceCountInForms } from "./legacy-lineage-visible-evidence.mjs";
 import {
   decodeCommonMarkCharacterReferences,
   unrecognizedNamedReferences,
 } from "./legacy-markdown-entities.mjs";
-
-const addEvidenceVariants = function addEvidenceVariants(forms, value) {
-  const raw = String(value);
-
-  for (const candidate of new Set([raw, stripRepeatedLineWrappers(raw)])) {
-    for (const representation of new Set([
-      candidate,
-      decodeCommonMarkCharacterReferences(candidate),
-    ])) {
-      const literal = canonicalEvidenceText(representation);
-      const semantic = canonicalEvidenceText(representation, { semantic: true });
-
-      if (literal) {
-        forms.add(literal);
-      }
-
-      if (semantic) {
-        forms.add(semantic);
-      }
-    }
-  }
-};
 
 export const normalizeStructuredEvidencePart = (value, { decodeReferences, semantic }) =>
   canonicalEvidenceText(decodeReferences ? decodeCommonMarkCharacterReferences(value) : value, {

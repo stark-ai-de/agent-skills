@@ -1,9 +1,6 @@
+import { validateReleaseAssetHashes } from "./release-completion-assets.mjs";
 import { releaseStateChangedAt } from "./post-release-evidence.mjs";
-import {
-  checkAssetSet,
-  validateProfileSubjects,
-  verifySubjectAssets,
-} from "./release-completion-subjects.mjs";
+import { checkAssetSet, validateProfileSubjects } from "./release-completion-subjects.mjs";
 import { validateEvidence } from "./release-completion-evidence.mjs";
 import { validateHandoff } from "./release-completion-handoff.mjs";
 import { RELEASE_ZIP_ASSET_NAMES, releaseAssetNamesForTag } from "./release-assets.mjs";
@@ -89,7 +86,7 @@ const validateReleaseIdentity = function validateReleaseIdentity(
     return tagError;
   }
 
-  const required = releaseAssetNamesForTag(expected.tag).toSorted();
+  const required = releaseAssetNamesForTag(expected.tag, subject).toSorted();
   const assetSetError = checkAssetSet(release, expected.tag, required, failure);
 
   if (assetSetError) {
@@ -109,15 +106,10 @@ const validateReleaseIdentity = function validateReleaseIdentity(
     return profileError;
   }
 
-  const { hashes, error: assetError } = verifySubjectAssets(
-    release,
-    subject,
-    expected.tag,
-    failure,
-  );
+  const hashes = validateReleaseAssetHashes(release, subject, required);
 
-  if (assetError) {
-    return assetError;
+  if ("status" in hashes) {
+    return hashes;
   }
 
   const stateChangedAt = releaseStateChangedAt(release, required);

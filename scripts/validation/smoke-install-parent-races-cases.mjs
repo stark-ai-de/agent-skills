@@ -3,10 +3,14 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import {
   tmpRoot,
-  runGit,
+  gitOutput,
   writeFixtureFile,
   assertNoCleanCopyArtifacts,
 } from "./smoke-install-fixture-cases.mjs";
+import {
+  appendToSameInode,
+  assertCandidateOperationFails,
+} from "./smoke-install-candidate-assertions.mjs";
 import {
   fingerprintGitCandidateRepository,
   copyGitCandidateRepository,
@@ -18,9 +22,9 @@ for (const operation of ["fingerprint", "copy"]) {
   const parentSwapDestinationRoot = path.join(tmpRoot, `parent-swap-${operation}-copy`);
   const parkedParent = path.join(tmpRoot, `parent-swap-${operation}-parked`);
   fs.mkdirSync(parentSwapRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], parentSwapRepositoryRoot);
+  gitOutput(["init", "--quiet"], parentSwapRepositoryRoot);
   writeFixtureFile(parentSwapRepositoryRoot, "nested/victim.txt", "stable victim bytes\n");
-  runGit(["add", "nested/victim.txt"], parentSwapRepositoryRoot);
+  gitOutput(["add", "nested/victim.txt"], parentSwapRepositoryRoot);
 
   let parentSwapHookCount = 0;
   let parentWasSwapped = false;
@@ -72,9 +76,9 @@ for (const operation of ["fingerprint", "copy"]) {
   const rootChainRepositoryRoot = path.join(rootChainContainer, "repository");
   const rootChainDestinationRoot = path.join(tmpRoot, `root-chain-${operation}-copy`);
   fs.mkdirSync(rootChainRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], rootChainRepositoryRoot);
+  gitOutput(["init", "--quiet"], rootChainRepositoryRoot);
   writeFixtureFile(rootChainRepositoryRoot, "victim.txt", "root-chain victim\n");
-  runGit(["add", "victim.txt"], rootChainRepositoryRoot);
+  gitOutput(["add", "victim.txt"], rootChainRepositoryRoot);
 
   let rootChainHookCount = 0;
   let rootChainWasSwapped = false;
@@ -130,10 +134,10 @@ for (const operation of ["fingerprint", "copy"]) {
   const crossCandidateRepositoryRoot = path.join(tmpRoot, `cross-candidate-${operation}-source`);
   const crossCandidateDestinationRoot = path.join(tmpRoot, `cross-candidate-${operation}-copy`);
   fs.mkdirSync(crossCandidateRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], crossCandidateRepositoryRoot);
+  gitOutput(["init", "--quiet"], crossCandidateRepositoryRoot);
   writeFixtureFile(crossCandidateRepositoryRoot, "a-victim.txt", "candidate A\n");
   writeFixtureFile(crossCandidateRepositoryRoot, "z-trigger.txt", "candidate B\n");
-  runGit(["add", "a-victim.txt", "z-trigger.txt"], crossCandidateRepositoryRoot);
+  gitOutput(["add", "a-victim.txt", "z-trigger.txt"], crossCandidateRepositoryRoot);
 
   let crossCandidateHookCount = 0;
 
@@ -150,26 +154,16 @@ for (const operation of ["fingerprint", "copy"]) {
 
       crossCandidateHookCount += 1;
       const victim = path.join(crossCandidateRepositoryRoot, "a-victim.txt");
-      const before = fs.lstatSync(victim, { bigint: true });
-      fs.appendFileSync(victim, "mutated while candidate B was read\n");
-      const after = fs.lstatSync(victim, { bigint: true });
-      assert.equal(after.dev, before.dev);
-      assert.equal(after.ino, before.ino);
-      assert.notEqual(after.size, before.size);
+      appendToSameInode(victim, "mutated while candidate B was read\n");
     },
   };
 
-  const invoke =
-    operation === "fingerprint"
-      ? () => fingerprintGitCandidateRepository(crossCandidateRepositoryRoot, options)
-      : () =>
-          copyGitCandidateRepository(
-            crossCandidateRepositoryRoot,
-            crossCandidateDestinationRoot,
-            options,
-          );
-
-  assert.throws(invoke, /changed.*a-victim\.txt/iu);
+  assertCandidateOperationFails(
+    operation,
+    { root: crossCandidateRepositoryRoot, destination: crossCandidateDestinationRoot },
+    options,
+    /changed.*a-victim\.txt/iu,
+  );
   assert.equal(crossCandidateHookCount, 1);
 
   if (operation === "copy") {

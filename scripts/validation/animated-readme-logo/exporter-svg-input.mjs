@@ -84,7 +84,7 @@ const enforcesTheCumulativeUtf8FrameByteBudget = ({
   checkFrameBudgets({ run, exporterCli, exportRoot, exportAssets, frame, exactBudget });
 };
 
-const parsesCanonicalAndRenderedSvgXml = ({ run, exporterCli, exportRoot }) => {
+const parsesCanonicalAndRenderedSvgXml = ({ expectExporterValidationFailure, exportRoot }) => {
   writeFileSync(
     path.join(exportRoot, "malformed-source.svg"),
     '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"><g></svg>',
@@ -117,22 +117,15 @@ const parsesCanonicalAndRenderedSvgXml = ({ run, exporterCli, exportRoot }) => {
     ["malformed-source-recipe.mjs", "INVALID_SOURCE"],
     ["malformed-frame-recipe.mjs", "INVALID_FRAME"],
   ]) {
-    const result = run(process.execPath, [
-      exporterCli,
-      "--root",
-      exportRoot,
-      "--recipe",
-      recipe,
-      "--check",
-      "--json",
-    ]);
-
-    assert.equal(result.status, 1, result.output);
+    const result = expectExporterValidationFailure(exportRoot, recipe);
     assert.match(result.stdout, new RegExp(`"code":"${code}"`, "u"));
   }
 };
 
-const rejectsDeclarativeSvgAnimationInRenderedFrames = ({ run, exporterCli, exportRoot }) => {
+const rejectsDeclarativeSvgAnimationInRenderedFrames = ({
+  expectExporterValidationFailure,
+  exportRoot,
+}) => {
   const svgPrefix =
     '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"><defs><rect id="mark" width="1" height="1"/><path id="motion" d="M0 0h1"/></defs>';
 
@@ -171,17 +164,7 @@ const rejectsDeclarativeSvgAnimationInRenderedFrames = ({ run, exporterCli, expo
 };\n`,
     );
 
-    const result = run(process.execPath, [
-      exporterCli,
-      "--root",
-      exportRoot,
-      "--recipe",
-      `${name}-frame-recipe.mjs`,
-      "--check",
-      "--json",
-    ]);
-
-    assert.equal(result.status, 1, result.output);
+    const result = expectExporterValidationFailure(exportRoot, `${name}-frame-recipe.mjs`);
     assert.match(result.stdout, /"code":"INVALID_FRAME"/u);
   }
 };

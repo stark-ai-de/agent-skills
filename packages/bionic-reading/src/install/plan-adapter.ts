@@ -15,23 +15,23 @@ export const normalizeTarget = async (target: Target): Promise<Target> => ({
   configRoot: await canonicalRoot(target.configRoot),
 });
 
-export const adapter = (
+export const adapter = async (
   request: PlanRequest,
   state: InstallationState | null,
 ): Promise<PreparedInstallation> => {
   if (request.target.agent === "codex") {
-    return planCodex(request, state);
+    return await planCodex(request, state);
   }
 
   if (request.target.agent === "claude-code") {
-    return planClaudeCode(request, state);
+    return await planClaudeCode(request, state);
   }
 
   if (request.target.agent === "opencode") {
-    return planOpenCode(request, state);
+    return await planOpenCode(request, state);
   }
 
-  return planPi(request, state);
+  return await planPi(request, state);
 };
 
 interface StateConflict {
@@ -44,7 +44,7 @@ interface OwnershipRead {
   error: StateConflict | null;
 }
 
-export const stateConflict = (error: Error): StateConflict => ({
+const stateConflict = (error: Error): StateConflict => ({
   code: error instanceof UnsupportedStateSchemaError ? "unsupported-state-schema" : "corrupt-state",
   message: error.message,
 });

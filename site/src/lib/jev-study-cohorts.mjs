@@ -1,8 +1,17 @@
 import { studyIdentity } from "./jev-study-common.mjs";
 
 const { OURS, HUSSI } = studyIdentity;
+
+/**
+ * @param {number} ours - Candidate tokens.
+ * @param {number} theirs - Reference tokens.
+ */
 const percentage = (ours, theirs) => (1 - ours / theirs) * 100;
 
+/**
+ * @param {{ spec: (typeof import("./jev-study-common.mjs").studyIdentity.SPECS)[number], study: import("./jev-next-skill-contract.d.mts").NextSkillStudy }[]} studies - Validated study cohorts.
+ * @param {ReturnType<typeof import("./jev-measurement-series.mjs").measurementSeries>} series - Reviewed measurement identity.
+ */
 export const buildCohorts = function buildCohorts(studies, series) {
   return studies.slice(0, 2).map(({ spec, study }) => {
     const rows = [

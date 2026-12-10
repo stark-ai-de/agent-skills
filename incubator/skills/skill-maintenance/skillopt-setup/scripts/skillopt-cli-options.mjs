@@ -1,52 +1,13 @@
+import { fail, parseOptions } from "./cli-options.mjs";
+import { defaultRunProfile } from "./run-metadata.mjs";
+
 const modes = new Set(["native-provider", "hybrid-codex-target", "codex-cli-all"]);
 const runProfiles = new Set(["official-parity", "exploratory"]);
 const pythonManagers = new Set(["auto", "uv", "local"]);
 
-const fail = function fail(message) {
-  console.error(message);
-  process.exit(2);
-};
-
-export const defaultRunProfile = function defaultRunProfile(mode) {
-  return mode === "codex-cli-all" ? "exploratory" : "official-parity";
-};
-
-const readOption = function readOption(args, option, argv, { flags, values, usage }) {
-  if (option === "--help" || option === "-h") {
-    console.log(usage);
-    process.exit(0);
-  }
-
-  const flag = flags.get(option);
-
-  if (flag) {
-    const [key, value] = flag;
-
-    args[key] = value;
-
-    return;
-  }
-
-  const key = values.get(option);
-
-  if (!key) {
-    fail(`Unknown argument: ${option}`);
-  }
-
-  args[key] = argv.next().value;
-};
-
 export const validateOption = function validateOption(allowed, value, label) {
   if (!allowed.has(value)) {
     fail(`Unsupported ${label}: ${value}`);
-  }
-};
-
-export const readOptions = function readOptions(args, argv, options) {
-  const tokens = argv.values();
-
-  for (const token of tokens) {
-    readOption(args, token, tokens, options);
   }
 };
 
@@ -61,4 +22,16 @@ export const resolveRunProfile = function resolveRunProfile(args) {
   validateOption(runProfiles, profile, "run profile");
 
   return profile;
+};
+
+export const readOptions = (args, argv, { flags, values, usage }) => {
+  const options = Object.fromEntries([
+    ...[...flags].map(([option, [name, value]]) => [option, { [name]: value }]),
+    ...[...values].map(([option, name]) => [option, { read: (value) => ({ [name]: value }) }]),
+  ]);
+
+  Object.assign(
+    args,
+    parseOptions(argv, args, options, () => console.log(usage)),
+  );
 };

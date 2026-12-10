@@ -14,7 +14,7 @@ const issuer =
     scopes,
     browserSession,
   }) =>
-    transaction(async (client) => {
+    await transaction(async (client) => {
       const id = randomToken();
       const timestamp = await clock(client);
       const expiresAt = timestamp + (scopes.includes("offline_access") ? ttl.grant : ttl.access);
@@ -57,7 +57,7 @@ const exchanger =
       return null;
     }
 
-    return transaction(async (client) => {
+    return await transaction(async (client) => {
       const hash = tokenDigest(code);
 
       const {

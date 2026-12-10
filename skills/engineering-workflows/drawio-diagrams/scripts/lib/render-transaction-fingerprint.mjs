@@ -1,11 +1,8 @@
+import { sameArtifactSnapshot } from "./artifact-digest.mjs";
 import { descriptorDigest } from "./render-descriptor-digest.mjs";
 import { constants } from "node:fs";
 
-import {
-  isRegularArtifact,
-  sameArtifactSnapshot,
-  sameInstalledArtifact,
-} from "./render-artifact-identity.mjs";
+import { isRegularArtifact, sameInstalledArtifact } from "./render-artifact-identity.mjs";
 
 const openFingerprint = function openFingerprint(file, operations, description) {
   try {

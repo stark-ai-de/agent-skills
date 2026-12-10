@@ -1,7 +1,9 @@
 export const splitFrontmatter = function splitFrontmatter(text) {
   const match = text.match(/^---\n(?<fields>[\s\S]*?)\n---\n?/u);
 
-  return (match) ? ({ frontmatter: match.groups.fields, body: text.slice(match[0].length) }) : ({ frontmatter: null, body: text });
+  return match
+    ? { frontmatter: match.groups.fields, body: text.slice(match[0].length) }
+    : { frontmatter: null, body: text };
 };
 
 const parseTopLevelFrontmatter = function parseTopLevelFrontmatter(frontmatter) {
@@ -44,7 +46,10 @@ export const updateVersion = function updateVersion(frontmatter, version) {
     throw new Error("Cannot update promoted skill version because metadata.version was not found");
   }
 
-  return frontmatter.replace(/^(?<prefix>\s+version:\s*)["']?[^"'\n]+["']?\s*$/mu, `$<prefix>"${version}"`);
+  return frontmatter.replace(
+    /^(?<prefix>\s+version:\s*)["']?[^"'\n]+["']?\s*$/mu,
+    `$<prefix>"${version}"`,
+  );
 };
 
 export const frontmatterRejections = function frontmatterRejections(candidate, original) {

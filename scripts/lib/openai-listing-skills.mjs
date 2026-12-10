@@ -1,7 +1,7 @@
+import { portalGlyphErrors } from "./openai-portal-glyph.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { load as parseYaml } from "js-yaml";
-import { PORTAL_GLYPHS } from "./openai-directory-policy.mjs";
 
 const checkMetadataRouting = (root, entry, listed, errors) => {
   try {
@@ -29,13 +29,10 @@ const checkSkill = ({ root, entry, listed, pluginName, validateOpenAiYaml }, err
     errors.push(`listing.skills.${entry.name} has invalid routing`);
   }
 
-  if (!PORTAL_GLYPHS.includes(listed.portalGlyph) || listed.portalGlyph === "cursor") {
-    errors.push(
-      `listing.skills.${entry.name} portalGlyph must be a reviewed Apps Management glyph other than cursor`,
-    );
-  }
-
-  errors.push(...validateOpenAiYaml(root, entry));
+  errors.push(
+    ...portalGlyphErrors(entry.name, listed.portalGlyph),
+    ...validateOpenAiYaml(root, entry),
+  );
 
   checkMetadataRouting(root, entry, listed, errors);
 

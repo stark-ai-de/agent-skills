@@ -1,9 +1,9 @@
+import { truncateDiagnostic } from "./diagnostics.mjs";
 import { drawioCapabilities } from "./render-command.mjs";
 import {
   capabilityRedaction,
   commandOutput,
   MAX_COMMAND_OUTPUT_CHARS,
-  truncateDiagnostic,
 } from "./render-command-diagnostics.mjs";
 
 const { formats: DRAWIO_FORMATS } = drawioCapabilities;

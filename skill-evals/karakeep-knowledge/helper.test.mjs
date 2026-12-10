@@ -1,3 +1,5 @@
+import { seedProjectRepository } from "./helper-project-fixture.mjs";
+import { interruptedCreate, resumeWithoutWrites } from "./recovery-fixtures.mjs";
 import { writeAssessorRunner } from "./greppy-assessor-fixture.mjs";
 import {
   assertDependentWritesBlocked,
@@ -53,6 +55,15 @@ import {
   snapshot,
   git,
 } from "../../skills/engineering-workflows/karakeep-knowledge/scripts/knowledge/git.mjs";
+
+const assertReadOnlyReady = async (subject, config) => {
+  const result = await check({ repo: subject.root, config });
+
+  assert.equal(result.status, "ready");
+  assert.equal(result.connection, "ready");
+  assert.equal(result.sync, "not_enabled");
+  assert.equal(subject.writes.length, 0);
+};
 
 const exec = promisify(execFile);
 const recordsAdapter = process.env.GREPPY_TEST_RECORDS_ADAPTER;
@@ -164,12 +175,7 @@ test("changed input, tampered plan, wrong account and read-only key never silent
 
 test("uncertain create resumes by its persisted identity without a duplicate", async (t) => {
   const f = await fixture(t);
-  const file = await f.text();
-  const r = await f.prepare([report(file)]);
-
-  f.lose();
-  await assert.rejects(r.apply(), (e) => e.code === "unreachable");
-  assert.equal(f.objects.size, 1);
+  const { file, r } = await interruptedCreate(f, report);
   const result = await resume({ operation: r.planned.operation, policy: f.policyFile });
   assert.equal(result.status, "complete");
   assert.equal(f.objects.size, 1);
@@ -285,16 +291,12 @@ test("exclusive writer lock does not get stolen and disabled policy prevents mem
 
 test("canonical and branch drafts stay separate; stale snapshots are rejected", async (t) => {
   const f = await fixture(t);
-  const repo = path.join(f.root, "repo");
-  const remote = path.join(f.root, "remote.git");
 
-  const g = await seedGitRemote(exec, remote, repo, {
+  const { repo, g } = await seedProjectRepository(f, exec, {
     "README.md": "Canonical knowledge.",
     "secret.txt": "Excluded.",
   });
 
-  f.p.scope = "project";
-  f.p.repo = { id: "example/repo", remote, branch: "main", include: ["README.md"], exclude: [] };
   f.p.revision = "2";
   await f.savePolicy();
   const { inspection, second } = await inspectBranchDrafts(f, repo, g);
@@ -357,11 +359,7 @@ test("unadopted startup reports available reads and disabled sync without enroll
   await exec("git", ["init", f.root]);
   const descriptor = path.join(f.root, "config.json");
   await writeJson(descriptor, { schemaVersion: 1, projects: [], collectionPolicy: f.policyFile });
-  const result = await check({ repo: f.root, config: descriptor });
-  assert.equal(result.status, "ready");
-  assert.equal(result.connection, "ready");
-  assert.equal(result.sync, "not_enabled");
-  assert.equal(f.writes.length, 0);
+  await assertReadOnlyReady(f, descriptor);
 });
 
 test("a missing project remote still allows the configured collection read check", async (t) => {
@@ -386,11 +384,7 @@ test("a missing project remote still allows the configured collection read check
     projects: [{ remote: "https://example.test/project.git", policy: projectFile }],
     collectionPolicy: f.policyFile,
   });
-  const result = await check({ repo: f.root, config });
-  assert.equal(result.status, "ready");
-  assert.equal(result.connection, "ready");
-  assert.equal(result.sync, "not_enabled");
-  assert.equal(f.writes.length, 0);
+  await assertReadOnlyReady(f, config);
 });
 
 test("an unconfigured or unreachable collection is not reported as read ready", async (t) => {
@@ -459,19 +453,9 @@ test("a saved URL alone cannot be claimed as a verified source reference", async
 
 test("uncertain creation can be reconciled after semantic input changes without replaying old content", async (t) => {
   const f = await fixture(t);
-  const file = await f.text();
-  const r = await f.prepare([report(file)]);
-
-  f.lose();
-  await assert.rejects(r.apply(), (e) => e.code === "unreachable");
-  assert.equal(f.objects.size, 1);
+  const { file, r } = await interruptedCreate(f, report);
   await f.text(file, "Updated factual work after the interruption.");
-
-  const before = f.writes.length;
-  const result = await resume({ policy: f.policyFile, operation: r.planned.operation });
-
-  assert.equal(result.status, "pending");
-  assert.equal(f.writes.length, before);
+  const result = await resumeWithoutWrites(f, r.planned.operation);
   assert.equal(Object.values(result.results)[0].status, "reconciled");
   const current = await f.prepare([report(file)]);
   assert.equal(current.planned.operations[0].status, "update");
@@ -511,10 +495,7 @@ test("recovery never adopts a known reused bookmark from an operation marker", a
     changed.items[0].title = "Changed after interruption";
     await writeJson(r.intentFile, changed);
 
-    const before = f.writes.length;
-    const result = await resume({ policy: f.policyFile, operation: r.planned.operation });
-
-    assert.deepEqual([result.status, f.writes.length], ["pending", before]);
+    await resumeWithoutWrites(f, r.planned.operation);
     const store = await loadStore(f.p);
     assert.equal(store.entries[identity("source", url)].owned, false);
     assert.equal(b.title, "Human title");
@@ -960,24 +941,16 @@ test("overall Node deadline reports only the timeout category", async (t) => {
 for (const remoteName of ["origin", "upstream"]) {
   test(`failed creates remain pending using the adopted ${remoteName} remote`, async (t) => {
     const f = await fixture(t);
-    const repo = path.join(f.root, "repo");
-    const remote = path.join(f.root, "remote.git");
 
-    const g = await seedGitRemote(exec, remote, repo, { "README.md": "Project knowledge." });
+    const { repo, remote, g } = await seedProjectRepository(f, exec, {
+      "README.md": "Project knowledge.",
+    });
 
     if (remoteName !== "origin") {
       await g("remote", "rename", "origin", remoteName);
     }
 
-    f.p.scope = "project";
-    f.p.repo = {
-      id: "example/repo",
-      remote,
-      remoteName,
-      branch: "main",
-      include: ["README.md"],
-      exclude: [],
-    };
+    f.p.repo.remoteName = remoteName;
     await f.savePolicy();
 
     const config = path.join(f.root, "config.json");

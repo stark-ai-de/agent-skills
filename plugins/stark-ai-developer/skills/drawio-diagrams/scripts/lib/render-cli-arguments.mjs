@@ -1,3 +1,5 @@
+import { parseToolArguments } from "./cli-input.mjs";
+
 export const renderUsage = function renderUsage() {
   return [
     "Usage: node scripts/render-drawio.mjs path/to/file.drawio [--page-index <1-based-index>]",
@@ -15,33 +17,14 @@ const parsePageIndex = function parsePageIndex(value) {
 };
 
 export const parseRenderArgs = function parseRenderArgs(argv) {
-  let input = null;
-  let pageIndex = null;
+  const pageIndex = { key: "pageIndex", parse: parsePageIndex };
 
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-
-    if (["--help", "-h"].includes(arg)) {
-      return { help: true, input, pageIndex };
-    }
-
-    if (["--page-index", "-p"].includes(arg)) {
-      index += 1;
-      pageIndex = parsePageIndex(argv[index]);
-
-      continue;
-    }
-
-    if (arg.startsWith("-")) {
-      throw new Error(`Unknown argument: ${arg}`);
-    }
-
-    if (input) {
-      throw new Error(`Unexpected extra input: ${arg}`);
-    }
-
-    input = arg;
-  }
-
-  return { help: false, input, pageIndex };
+  return parseToolArguments(argv, {
+    initial: { input: null, pageIndex: null },
+    options: { "--page-index": pageIndex, "-p": pageIndex },
+    inputs: ["input"],
+    fail: (message) => {
+      throw new Error(message);
+    },
+  });
 };

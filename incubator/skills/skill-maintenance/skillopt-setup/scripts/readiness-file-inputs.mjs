@@ -1,3 +1,4 @@
+import { walk } from "./file-inputs.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { sha256 } from "./readiness-adapter-manifest.mjs";
@@ -26,59 +27,6 @@ export const parseFrontmatter = (text) => {
   }
 
   return fields;
-};
-
-export const walk = (dir, predicate, excludedNames = []) => {
-  if (!fs.existsSync(dir)) {
-    return [];
-  }
-
-  const found = [];
-
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (excludedNames.includes(entry.name)) {
-      continue;
-    }
-
-    const full = path.join(dir, entry.name);
-
-    if (entry.isDirectory()) {
-      found.push(...walk(full, predicate, excludedNames));
-    } else if (predicate(full)) {
-      found.push(full);
-    }
-  }
-
-  return found;
-};
-
-const matchesSkill = (root, file, skill) => {
-  const relative = path.relative(root, file).replaceAll("\\", "/");
-  const inCatalog = relative.startsWith("skills/") || relative.startsWith("incubator/skills/");
-
-  return inCatalog && path.basename(path.dirname(file)) === skill;
-};
-
-export const resolveSkillFrom = (root, skill) => {
-  if (!skill) {
-    return null;
-  }
-
-  const direct = path.resolve(root, skill);
-
-  if (fs.existsSync(direct) && path.basename(direct) === "SKILL.md") {
-    return direct;
-  }
-
-  const child = path.join(direct, "SKILL.md");
-
-  if (fs.existsSync(child)) {
-    return child;
-  }
-
-  const files = walk(root, (file) => path.basename(file) === "SKILL.md");
-
-  return files.find((file) => matchesSkill(root, file, skill)) || null;
 };
 
 export const findCodexExec = function findCodexExec(skillOptPath, excludedNames) {

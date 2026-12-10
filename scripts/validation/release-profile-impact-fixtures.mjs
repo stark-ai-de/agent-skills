@@ -10,15 +10,6 @@ const readDescriptor = (root) =>
 const writeDescriptor = (root, value) =>
   fs.writeFileSync(path.join(root, descriptorFile), `${JSON.stringify(value, null, 2)}\n`);
 
-const addUnselectedProfile = (root, plugin, git) => {
-  plugin.openai.profiles["desktop-local"] = { version: "1.0.0", transport: "stdio" };
-  writeDescriptor(root, plugin);
-  git(root, ["add", descriptorFile]);
-  git(root, ["commit", "--quiet", "-m", "Add an unselected profile"]);
-
-  return git(root, ["rev-parse", "HEAD"]);
-};
-
 const bumpSkillAndBundle = (root) => {
   const skillPath = path.join(root, "skills/test/demo/SKILL.md");
   fs.writeFileSync(
@@ -32,21 +23,32 @@ const bumpSkillAndBundle = (root) => {
   return plugin;
 };
 
+const checkSelectedProfileBump = ({ root, base, runImpact }, plugin) => {
+  const staleProfile = runImpact(root, base);
+  assert.notEqual(staleProfile.status, 0, "shared payload changes affect every selected profile");
+  assert.match(staleProfile.stderr, /OpenAI profile new-remote version must increase/u);
+
+  plugin.openai.profiles["new-remote"].version = "1.0.1";
+  plugin.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
+  writeDescriptor(root, plugin);
+  const result = runImpact(root, base);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+
+  return result;
+};
+
 const checkSharedSkillChange = ({ createReleaseFixture, runImpact, git }) => {
   const { root } = createReleaseFixture();
 
   try {
-    const base = addUnselectedProfile(root, readDescriptor(root), git);
+    const original = readDescriptor(root);
+    original.openai.profiles["desktop-local"] = { version: "1.0.0", transport: "stdio" };
+    writeDescriptor(root, original);
+    git(root, ["add", descriptorFile]);
+    git(root, ["commit", "--quiet", "-m", "Add an unselected profile"]);
+    const base = git(root, ["rev-parse", "HEAD"]);
     const plugin = bumpSkillAndBundle(root);
-    const staleProfile = runImpact(root, base);
-    assert.notEqual(staleProfile.status, 0, "shared skills must bump every selected profile");
-    assert.match(staleProfile.stderr, /OpenAI profile new-remote version must increase/u);
-
-    plugin.openai.profiles["new-remote"].version = "1.0.1";
-    plugin.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
-    writeDescriptor(root, plugin);
-    const result = runImpact(root, base);
-    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const result = checkSelectedProfileBump({ root, base, runImpact }, plugin);
     assert.equal(result.githubOutput.contract_kind, "feature");
     assert.equal(plugin.openai.profiles["desktop-local"].version, "1.0.0");
     assert.equal(JSON.parse(fs.readFileSync(path.join(root, "package.json"))).version, "0.20.1");
@@ -85,15 +87,7 @@ const checkMovedBundledAsset = ({ createReleaseFixture, runImpact, git }) => {
     assert.match(missingVersions.stderr, /plugin.*must increase its version/iu);
 
     const plugin = bumpSkillAndBundle(root);
-    const staleProfile = runImpact(root, base);
-    assert.notEqual(staleProfile.status, 0, "moved assets affect every selected profile");
-    assert.match(staleProfile.stderr, /OpenAI profile new-remote version must increase/u);
-
-    plugin.openai.profiles["new-remote"].version = "1.0.1";
-    plugin.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
-    writeDescriptor(root, plugin);
-    const result = runImpact(root, base);
-    assert.equal(result.status, 0, result.stderr || result.stdout);
+    checkSelectedProfileBump({ root, base, runImpact }, plugin);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

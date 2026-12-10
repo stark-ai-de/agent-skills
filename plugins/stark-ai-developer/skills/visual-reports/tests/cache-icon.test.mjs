@@ -124,3 +124,137 @@ test("asset fetch pins globally routed DNS answers, verifies hostname TLS, rejec
 
   assert.equal(result, "");
 });
+
+test(
+  "cache traversal rejects linked directory components",
+  { skip: process.platform === "win32" },
+  () => {
+    const result = python(`
+import os, tempfile
+from pathlib import Path
+for linked_index in range(len(m.CACHE_COMPONENTS)):
+ with tempfile.TemporaryDirectory(prefix="cache-icon-components-") as temporary:
+  root=Path(temporary)
+  repo=root / "repo"
+  repo.mkdir()
+  outside=root / "outside"
+  outside.mkdir()
+  victim=outside / "victim.txt"
+  victim.write_text("unchanged")
+  parent=repo
+  for component in m.CACHE_COMPONENTS[:linked_index]:
+   parent=parent / component
+   parent.mkdir()
+  (parent / m.CACHE_COMPONENTS[linked_index]).symlink_to(outside, target_is_directory=True)
+  try: descriptor=m.open_cache_directory(repo)
+  except OSError: pass
+  else:
+   os.close(descriptor)
+   raise AssertionError("linked cache component accepted")
+  assert victim.read_text() == "unchanged"
+`);
+
+    assert.equal(result, "");
+  },
+);
+
+const cacheEntryOperations = `
+import os, tempfile
+from pathlib import Path
+with tempfile.TemporaryDirectory(prefix="cache-icon-entries-") as temporary:
+ root=Path(temporary)
+ repo=root / "repo"
+ repo.mkdir()
+ descriptor=m.open_cache_directory(repo)
+ cache=repo.joinpath(*m.CACHE_COMPONENTS)
+ payload_name="a" * 64 + ".asset"
+ metadata_name="a" * 64 + ".json"
+ payload=b"ordinary image bytes"
+ metadata=b'{"sha256":"ordinary"}\\n'
+ try:
+  m.install_cache_entries(descriptor, {payload_name: payload, metadata_name: metadata})
+  assert m.read_cache_entry(descriptor, payload_name) == payload
+  assert m.read_cache_entry(descriptor, metadata_name) == metadata
+  victim=root / "victim.txt"
+  victim.write_bytes(b"unchanged")
+  for name in (payload_name, metadata_name):
+   target=cache / name
+   target.unlink()
+   target.symlink_to(victim)
+   for operation in (
+       lambda: m.cache_entry_exists(descriptor, name),
+       lambda: m.read_cache_entry(descriptor, name),
+       lambda: m.install_cache_entries(descriptor, {name: b"replacement"}),
+   ):
+    try: operation()
+    except ValueError: pass
+    else: raise AssertionError("linked cache entry accepted")
+   assert victim.read_bytes() == b"unchanged"
+   target.unlink()
+   m.install_cache_entries(descriptor, {name: b"restored"})
+  oversized=cache / payload_name
+  with oversized.open("r+b") as stream: stream.truncate(m.MAX_CACHE_ENTRY_BYTES + 1)
+  try: m.read_cache_entry(descriptor, payload_name)
+  except ValueError: pass
+  else: raise AssertionError("oversized cache entry accepted")
+  oversized.unlink()
+  oversized.mkdir()
+  for operation in (
+      lambda: m.cache_entry_exists(descriptor, payload_name),
+      lambda: m.install_cache_entries(descriptor, {payload_name: b"replacement"}),
+  ):
+   try: operation()
+   except ValueError: pass
+   else: raise AssertionError("nonregular cache entry accepted")
+  assert oversized.is_dir()
+ finally:
+  os.close(descriptor)
+`;
+
+test(
+  "cache entries use bounded no-follow reads and atomic writes",
+  { skip: process.platform === "win32" },
+  () => {
+    const result = python(cacheEntryOperations);
+
+    assert.equal(result, "");
+  },
+);
+
+test(
+  "atomic replacement cannot follow a concurrent destination link",
+  { skip: process.platform === "win32" },
+  () => {
+    const result = python(`
+import os, tempfile
+from pathlib import Path
+with tempfile.TemporaryDirectory(prefix="cache-icon-race-") as temporary:
+ root=Path(temporary)
+ repo=root / "repo"
+ repo.mkdir()
+ descriptor=m.open_cache_directory(repo)
+ name="b" * 64 + ".asset"
+ victim=root / "victim.txt"
+ victim.write_bytes(b"unchanged")
+ original_replace=m.os.replace
+ replaced=[False]
+ def race(source, target, *, src_dir_fd, dst_dir_fd):
+  if target == name and not replaced[0]:
+   replaced[0]=True
+   try: os.unlink(target, dir_fd=dst_dir_fd)
+   except FileNotFoundError: pass
+   os.symlink(victim, target, dir_fd=dst_dir_fd)
+  return original_replace(source, target, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
+ try:
+  m.os.replace=race
+  m.install_cache_entries(descriptor, {name: b"replacement"})
+  assert victim.read_bytes() == b"unchanged"
+  assert m.read_cache_entry(descriptor, name) == b"replacement"
+ finally:
+  m.os.replace=original_replace
+  os.close(descriptor)
+`);
+
+    assert.equal(result, "");
+  },
+);

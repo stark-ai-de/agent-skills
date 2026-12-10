@@ -43,20 +43,21 @@ export const fixture = async function fixture(t, options = {}) {
   const auth = createAuth({
     config,
     store,
-    verifyAdsKey: async (candidate) => {
-      calls += 1;
+    verifyAdsKey: (candidate) =>
+      Promise.try(() => {
+        calls += 1;
 
-      if (candidate !== key) {
-        throw new Error(`sensitive upstream response ${candidate}`);
-      }
+        if (candidate !== key) {
+          throw new Error(`sensitive upstream response ${candidate}`);
+        }
 
-      return {
-        id: "adacct_test",
-        name: '<img src=x onerror="steal()">',
-        currency_code: "EUR",
-        timezone: "Europe/Berlin",
-      };
-    },
+        return {
+          id: "adacct_test",
+          name: '<img src=x onerror="steal()">',
+          currency_code: "EUR",
+          timezone: "Europe/Berlin",
+        };
+      }),
     ...authOptions,
   });
 

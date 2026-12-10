@@ -1,3 +1,5 @@
+import "./canonical-json-contract-cases.mjs";
+import { copyReleaseDescriptorFixture } from "./lib/release-fixture-files.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -16,7 +18,7 @@ import {
 } from "../lib/release-input-digest.mjs";
 import { loadReleaseDescriptorFile, pluginIdentity } from "../lib/release-descriptor.mjs";
 import { pluginArtifactPaths } from "../lib/release-plugin-artifacts.mjs";
-import { PLUGIN_SOURCE_PATH, PLUGIN_SOURCE_SCHEMA_PATH } from "../lib/release-descriptor-paths.mjs";
+import { PLUGIN_SOURCE_PATH } from "../lib/release-descriptor-paths.mjs";
 import { validateToolchainPins } from "../lib/release-toolchain-pins.mjs";
 import { engineRangeAdmits } from "../lib/release-package-metadata.mjs";
 import { POST_RELEASE_RECEIPT_SCHEMA_PATH } from "../release/post-release-contract.mjs";
@@ -25,15 +27,7 @@ const toolchainFixtureErrors = function toolchainFixtureErrors({ nodeRange, bunR
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), "release-toolchain-"));
 
   try {
-    fs.mkdirSync(path.join(fixture, "plugins"), { recursive: true, mode: 0o755 });
-    fs.copyFileSync(
-      path.join(repositoryRoot, PLUGIN_SOURCE_PATH),
-      path.join(fixture, PLUGIN_SOURCE_PATH),
-    );
-    fs.copyFileSync(
-      path.join(repositoryRoot, PLUGIN_SOURCE_SCHEMA_PATH),
-      path.join(fixture, PLUGIN_SOURCE_SCHEMA_PATH),
-    );
+    copyReleaseDescriptorFixture(repositoryRoot, fixture);
     fs.writeFileSync(
       path.join(fixture, "package.json"),
       `${JSON.stringify(
@@ -217,13 +211,7 @@ assert.equal(Buffer.from(extracted["readme.txt"]).toString("utf-8"), "hello\n");
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), "release-descriptor-"));
 
 try {
-  fs.mkdirSync(path.join(fixture, "plugins"), { recursive: true, mode: 0o755 });
-  const descriptorPath = path.join(fixture, PLUGIN_SOURCE_PATH);
-  fs.copyFileSync(path.join(repositoryRoot, PLUGIN_SOURCE_PATH), descriptorPath);
-  fs.copyFileSync(
-    path.join(repositoryRoot, PLUGIN_SOURCE_SCHEMA_PATH),
-    path.join(fixture, PLUGIN_SOURCE_SCHEMA_PATH),
-  );
+  const descriptorPath = copyReleaseDescriptorFixture(repositoryRoot, fixture);
   const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
   const activeProfile = descriptor.openai?.profiles?.[descriptor.openai.activeProfile];
 

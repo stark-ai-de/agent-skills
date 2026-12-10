@@ -1,3 +1,4 @@
+import { formatAjvErrors } from "./ajv-errors.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -16,17 +17,13 @@ const ajv = new Ajv2020();
 const hasFacts = ajv.compile({ anyOf: [{ type: "object" }, { type: "array" }] });
 const hasContractId = ajv.compile({ type: "string", minLength: 1 });
 
-const formatAjvErrors = function formatAjvErrors(errors = []) {
-  return errors.map((error) => `${error.instancePath || "/"} ${error.message}`);
-};
-
 const factsChecksum = function factsChecksum(facts) {
   return crypto.createHash("sha256").update(JSON.stringify(facts)).digest("hex");
 };
 
 const snapshotPath = (contractId) => `${SNAPSHOT_DIR}/${contractId}.json`;
 
-export const loadSnapshotFacts = function loadSnapshotFacts(root, contractId) {
+const loadSnapshotFacts = function loadSnapshotFacts(root, contractId) {
   const relative = snapshotPath(contractId);
   const absolute = path.join(path.resolve(root ?? moduleRoot), relative);
   const snapshot = JSON.parse(fs.readFileSync(absolute, "utf-8"));

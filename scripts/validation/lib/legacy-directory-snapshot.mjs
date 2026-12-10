@@ -1,6 +1,7 @@
 import fs from "node:fs";
 
-import { compareNames, sameIdentityChain, sameNode } from "./legacy-file-identity.mjs";
+import { compareNames, sameIdentityChain } from "./legacy-file-identity.mjs";
+import { sameFileObservation as sameNode } from "./file-observation.mjs";
 import { inspectSymlinkFree } from "./legacy-path-inspection.mjs";
 
 export const inspectDirectoryNames = (file) => fs.readdirSync(file).toSorted(compareNames);

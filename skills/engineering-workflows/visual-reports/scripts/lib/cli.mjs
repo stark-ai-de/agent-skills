@@ -3,15 +3,14 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseMarkdown } from "./markdown-input.mjs";
 import { starter, templates, profiles } from "./templates.mjs";
-import { validateReport, writeReport } from "../render-report.mjs";
 import { currentRevision, publishRevision, history } from "./report-store.mjs";
 import { serveReport } from "./preview.mjs";
 
-export const readInput = async function readInput(filename) {
+const readInput = async function readInput(filename, validateReport) {
   const input = await readFile(path.resolve(filename), "utf-8");
 
   if (/\.md$/iu.test(filename)) {
-    return parseMarkdown(input);
+    return parseMarkdown(input, validateReport);
   }
 
   if (!/\.json$/iu.test(filename)) {
@@ -63,7 +62,7 @@ const requireFlags = (flags, allowed, required = []) => {
   }
 };
 
-const runStarter = async (flags) => {
+const runStarter = async (flags, validateReport) => {
   requireFlags(flags, ["--starter", "--profile", "--id", "--output"]);
 
   const report = validateReport(
@@ -101,7 +100,7 @@ const runPreview = async (flags) => {
   process.once("SIGTERM", closePreview);
 };
 
-const runPublication = async (flags) => {
+const runPublication = async (flags, { renderReport, validateReport }) => {
   if (flags["--create"]) {
     requireFlags(flags, ["--create", "--input"], ["--input"]);
   } else {
@@ -109,17 +108,17 @@ const runPublication = async (flags) => {
   }
 
   const result = await publishRevision(
-    await readInput(flags["--input"]),
+    await readInput(flags["--input"], validateReport),
     path.resolve(flags["--create"] ?? flags["--update"]),
-    { expected: flags["--base"] ?? null },
+    { expected: flags["--base"] ?? null, renderReport, validateReport },
   );
 
   console.log(JSON.stringify(result, null, 2));
 };
 
-const runFlagCommand = async (flags) => {
+const runFlagCommand = async (flags, { renderReport, validateReport, writeReport }) => {
   if (flags["--starter"]) {
-    return runStarter(flags);
+    return runStarter(flags, validateReport);
   }
 
   if (flags["--preview"]) {
@@ -127,15 +126,18 @@ const runFlagCommand = async (flags) => {
   }
 
   if (flags["--create"] || flags["--update"]) {
-    return runPublication(flags);
+    return runPublication(flags, { renderReport, validateReport });
   }
 
   requireFlags(flags, ["--input", "--output"], ["--input", "--output"]);
-  await writeReport(await readInput(flags["--input"]), path.resolve(flags["--output"]));
+  await writeReport(
+    await readInput(flags["--input"], validateReport),
+    path.resolve(flags["--output"]),
+  );
   console.log(`Report written: ${flags["--output"]}`);
 };
 
-export const runCli = async function runCli(args) {
+export const runCli = async function runCli(args, services) {
   if (args.length === 1 && args[0] === "--help") {
     console.log(usage);
 
@@ -156,5 +158,5 @@ export const runCli = async function runCli(args) {
     return;
   }
 
-  await runFlagCommand(parseFlags(args));
+  await runFlagCommand(parseFlags(args), services);
 };

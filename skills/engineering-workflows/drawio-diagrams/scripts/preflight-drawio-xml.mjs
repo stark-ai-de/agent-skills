@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import fs from "node:fs";
-import path from "node:path";
+import { inputFileArgument } from "./lib/cli-input.mjs";
 import zlib from "node:zlib";
 
 class ForbiddenXmlError extends Error {
@@ -58,14 +58,7 @@ const scanCompressedDiagramPayloads = function scanCompressedDiagramPayloads(tex
 };
 
 const main = function main() {
-  const [input] = process.argv.slice(2);
-
-  if (!input || input === "--help" || input === "-h") {
-    console.error(usage());
-    process.exit(input ? 0 : 2);
-  }
-
-  const inputPath = path.resolve(input);
+  const inputPath = inputFileArgument(usage);
 
   try {
     const text = fs.readFileSync(inputPath, "utf-8");

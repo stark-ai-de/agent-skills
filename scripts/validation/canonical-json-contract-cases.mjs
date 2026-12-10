@@ -1,3 +1,4 @@
+import { callablesWithRecordPrototypes } from "../../skills/engineering-workflows/visual-reports/tests/json-fixtures.mjs";
 import assert from "node:assert/strict";
 import { canonicalJson, hashJson } from "../lib/canonical-json.mjs";
 
@@ -8,20 +9,9 @@ assert.equal(canonicalJson(record), expected);
 
 assert.equal(hashJson(record), hashJson({ a: null, z: [{ a: 1, b: 2 }] }));
 
-for (const prototype of [null, Object.prototype, Array.prototype]) {
-  const values = [
-    () => prototype,
-    async () => prototype,
-    function* values() {
-      yield prototype;
-    },
-  ];
-
-  for (const value of values) {
-    Object.setPrototypeOf(value, prototype);
-    assert.equal(canonicalJson({ value }), "{}\n");
-    assert.equal(canonicalJson([value]), "[\n  null\n]\n");
-  }
+for (const value of callablesWithRecordPrototypes()) {
+  assert.equal(canonicalJson({ value }), "{}\n");
+  assert.equal(canonicalJson([value]), "[\n  null\n]\n");
 }
 
 let tagReads = 0;

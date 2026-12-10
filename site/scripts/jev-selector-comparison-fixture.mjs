@@ -1,10 +1,7 @@
 // Synthetic in-memory fixtures only. These numbers are never public measurements.
 import assert from "node:assert/strict";
-import {
-  selectorComparison,
-  selectorArms,
-  SELECTOR_SCHEMA,
-} from "../src/lib/jev-selector-comparison.mjs";
+import { selectorComparison, selectorArms } from "../src/lib/jev-selector-comparison.mjs";
+import { SELECTOR_SCHEMA } from "../src/lib/jev-selector-schema.mjs";
 
 export const hash = "a".repeat(64);
 

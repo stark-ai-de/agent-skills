@@ -1,3 +1,5 @@
+import { argument } from "../lib/cli-arguments.mjs";
+import { writeStderr } from "../lib/cli-output.mjs";
 import { buildIsolated, compareArchiveBuilds } from "../lib/release-reproducibility-build.mjs";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -21,20 +23,9 @@ import {
 import { pluginIdentity } from "../lib/release-descriptor.mjs";
 import { buildEvidence } from "../lib/release-reproducibility-evidence.mjs";
 
-const writeStderr = function writeStderr(lines) {
-  fs.writeSync(process.stderr.fd, `${lines.join("\n")}\n`);
-};
-
 const parseArgs = function parseArgs(argv) {
-  const value = (name) => {
-    const index = argv.indexOf(name);
-    const result = index === -1 ? null : (argv[index + 1] ?? null);
-
-    return result && !result.startsWith("--") ? result : null;
-  };
-
   const resolved = (name, fallback = null) => {
-    const result = value(name) ?? fallback;
+    const result = argument(argv, name) ?? fallback;
 
     return result ? path.resolve(result) : null;
   };

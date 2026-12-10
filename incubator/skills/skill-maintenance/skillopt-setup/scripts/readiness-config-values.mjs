@@ -59,4 +59,9 @@ export const parseYamlKeys = (text) => {
 };
 
 export const parseCliOptions = (helpText) =>
-  new Set(Array.from(String(helpText || "").matchAll(/--(?<name>[a-z0-9_]+)/gu), ({ groups }) => groups.name));
+  new Set(
+    Array.from(
+      String(helpText || "").matchAll(/--(?<name>[a-z0-9_]+)/gu),
+      ({ groups }) => groups.name,
+    ),
+  );

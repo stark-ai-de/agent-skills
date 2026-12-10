@@ -35,7 +35,7 @@ export const noLinks = async function noLinks(file) {
     return inspect(current, index + 1);
   };
 
-  return inspect(root, 0);
+  return await inspect(root, 0);
 };
 
 export const readPrivate = async function readPrivate(file, max = 128 * 1024 * 1024) {

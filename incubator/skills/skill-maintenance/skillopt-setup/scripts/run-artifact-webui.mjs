@@ -9,9 +9,10 @@ export const webuiStatus = function webuiStatus(root, shouldCheck) {
 
   const skillOptPath = path.join(root, ".agents/tools/SkillOpt");
 
-  const python = process.platform === "win32"
-    ? path.join(skillOptPath, ".venv", "Scripts", "python.exe")
-    : path.join(skillOptPath, ".venv", "bin", "python");
+  const python =
+    process.platform === "win32"
+      ? path.join(skillOptPath, ".venv", "Scripts", "python.exe")
+      : path.join(skillOptPath, ".venv", "bin", "python");
 
   if (!fs.existsSync(python)) {
     return { status: "blocked", detail: "SkillOpt virtualenv is missing" };

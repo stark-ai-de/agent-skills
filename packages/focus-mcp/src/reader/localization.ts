@@ -63,15 +63,14 @@ let language: "de" | "en" = "en";
 
 export const readerLanguage = (): "de" | "en" => language;
 
+const isLabelKey = (key: string): key is keyof typeof labels.en => Object.hasOwn(labels.en, key);
+
 export const localized = (key: string | undefined): string => {
-  if (!key || !(key in labels.en)) {
+  if (key === undefined || !isLabelKey(key)) {
     return labels[language].invalidData;
   }
 
-  // SAFETY: The own-key check above proves this runtime dataset value is a label key.
-  const known = key as keyof typeof labels.en;
-
-  return labels[language][known];
+  return labels[language][key];
 };
 
 export const setLanguage = (locale: string): void => {

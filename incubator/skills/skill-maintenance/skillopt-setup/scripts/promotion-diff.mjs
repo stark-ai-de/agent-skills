@@ -12,9 +12,10 @@ const commonLineCounts = function commonLineCounts(before, after) {
 
   for (let i = before.length - 1; i >= 0; i -= 1) {
     for (let j = after.length - 1; j >= 0; j -= 1) {
-      counts[i][j] = before[i] === after[j]
-        ? counts[i + 1][j + 1] + 1
-        : Math.max(counts[i + 1][j], counts[i][j + 1]);
+      counts[i][j] =
+        before[i] === after[j]
+          ? counts[i + 1][j + 1] + 1
+          : Math.max(counts[i + 1][j], counts[i][j + 1]);
     }
   }
 

@@ -1,7 +1,8 @@
+import { readJsonFile as readJson } from "./json-file.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
-import { checkBundleSchema, readJson } from "./bundle-contract-schema.mjs";
+import { checkBundleSchema } from "./bundle-contract-schema.mjs";
 import { relativePosix } from "./bundle-skill-paths.mjs";
 import { validateBundleSemantics } from "./bundle-contract-semantics.mjs";
 
@@ -16,6 +17,7 @@ export const EXPECTED_CODEX_SKILL_SOURCES = [
   "skills/engineering-workflows/animated-readme-logo",
   "skills/engineering-workflows/architecture-compass",
   "skills/engineering-workflows/architecture-zoom",
+  "skills/engineering-workflows/code-quality",
   "skills/engineering-workflows/codegraph-ast-grep",
   "skills/engineering-workflows/drawio-diagrams",
   "skills/engineering-workflows/telegram-serverless",

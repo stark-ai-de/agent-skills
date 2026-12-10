@@ -1,6 +1,6 @@
 import path from "node:path";
 import { ensurePythonReady } from "./setup-python-provision.mjs";
-import { resolveUvCommand, supportsPython } from "./readiness-platform.mjs";
+import { supportsPython } from "./readiness-platform.mjs";
 
 export const venvPython = function venvPython(skillOptPath) {
   return process.platform === "win32"
@@ -25,7 +25,10 @@ const selectPython = function selectPython(args, uvVersion, compatible) {
     return { selected: null, action_required: "install_uv_or_install_manually" };
   }
 
-  return { selected: null, action_required: compatible ? "choose_install_uv_or_local_python" : "install_uv" };
+  return {
+    selected: null,
+    action_required: compatible ? "choose_install_uv_or_local_python" : "install_uv",
+  };
 };
 
 const detectPython = function detectPython(args, { resolveUvCommand: resolveUv, commandResult }) {
@@ -52,8 +55,12 @@ const detectPython = function detectPython(args, { resolveUvCommand: resolveUv, 
   };
 };
 
-export const createPythonSetup = function createPythonSetup({ root, commandExists, commandResult, run }) {
-  const resolveUv = () => resolveUvCommand(commandExists);
+export const createPythonSetup = function createPythonSetup({
+  root,
+  resolveUvCommand: resolveUv,
+  commandResult,
+  run,
+}) {
   const detect = (args) => detectPython(args, { resolveUvCommand: resolveUv, commandResult });
 
   return {
@@ -61,7 +68,11 @@ export const createPythonSetup = function createPythonSetup({ root, commandExist
     detectPython: detect,
     ensurePythonReady: (args, skillOptPath, steps) =>
       ensurePythonReady(args, skillOptPath, steps, {
-        root, run, venvPython, resolveUvCommand: resolveUv, detectPython: detect,
+        root,
+        run,
+        venvPython,
+        resolveUvCommand: resolveUv,
+        detectPython: detect,
       }),
   };
 };

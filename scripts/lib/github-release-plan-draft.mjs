@@ -1,10 +1,10 @@
-import { RELEASE_ASSET_NAMES, releaseAssetNamesForTag } from "./release-assets.mjs";
+import { releaseAssetNamesForTag } from "./release-assets.mjs";
 import { assetState, blocked } from "./github-release-plan-state.mjs";
 
 const validAssetNames = (names, tag) =>
   Array.isArray(names) &&
-  names.every((name) => RELEASE_ASSET_NAMES.includes(name)) &&
-  JSON.stringify(names.toSorted()) === JSON.stringify(releaseAssetNamesForTag(tag).toSorted());
+  releaseAssetNamesForTag(tag).every((name) => names.includes(name)) &&
+  new Set(names).size === names.length;
 
 const unexpectedAssets = (release) => {
   if (!release) {

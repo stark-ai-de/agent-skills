@@ -24,6 +24,17 @@ const validObservation = (overrides = {}) => {
   return observation;
 };
 
+const publishedSubjectObservation = (releaseOverrides) =>
+  validObservation({
+    tagCommit: releaseSha,
+    release: release({
+      draft: false,
+      zipAssetsCreatedBeforePublication: true,
+      ...releaseOverrides,
+    }),
+    attestationStatus: "missing",
+  });
+
 const freshApply = applySequence([
   validObservation(),
   validObservation({ tagCommit: releaseSha }),
@@ -88,24 +99,8 @@ assert.deepEqual(observationRetryWaits, [{ retry: 1, operation: "create_draft" }
 assert.equal(eventuallyVisibleDraft.result.status, "satisfied");
 
 const jsonRepairWithoutAttestationApply = applySequence([
-  validObservation({
-    tagCommit: releaseSha,
-    release: release({
-      draft: false,
-      subject: "missing",
-      zipAssetsCreatedBeforePublication: true,
-    }),
-    attestationStatus: "missing",
-  }),
-  validObservation({
-    tagCommit: releaseSha,
-    release: release({
-      draft: false,
-      metadataAssetAddedAfterPublication: true,
-      zipAssetsCreatedBeforePublication: true,
-    }),
-    attestationStatus: "missing",
-  }),
+  publishedSubjectObservation({ subject: "missing" }),
+  publishedSubjectObservation({ metadataAssetAddedAfterPublication: true }),
 ]);
 
 assert.deepEqual(jsonRepairWithoutAttestationApply.executed, [
@@ -196,24 +191,8 @@ let repairConflict;
 try {
   applySequence(
     [
-      validObservation({
-        tagCommit: releaseSha,
-        release: release({
-          draft: false,
-          subject: "missing",
-          zipAssetsCreatedBeforePublication: true,
-        }),
-        attestationStatus: "missing",
-      }),
-      validObservation({
-        tagCommit: releaseSha,
-        release: release({
-          draft: false,
-          subject: "conflict",
-          zipAssetsCreatedBeforePublication: true,
-        }),
-        attestationStatus: "missing",
-      }),
+      publishedSubjectObservation({ subject: "missing" }),
+      publishedSubjectObservation({ subject: "conflict" }),
     ],
     { failOperations: [0] },
   );
@@ -231,6 +210,7 @@ assert.equal(
 
 let observationFailure;
 let observationCount = 0;
+const completedMutations = [];
 
 try {
   applyReleaseReconciliation({
@@ -249,13 +229,15 @@ try {
 
       throw new Error("simulated observation failure");
     },
-    execute: () => undefined,
+    execute: (operation) => completedMutations.push(operation),
   });
 } catch (error) {
   observationFailure = error;
 }
 
 assert.match(observationFailure?.message ?? "", /simulated observation failure/u);
+
+assert.equal(completedMutations.length, 1);
 
 assert.equal(
   observationFailure?.postReleaseDispatchRequired,

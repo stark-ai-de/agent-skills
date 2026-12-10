@@ -20,11 +20,13 @@ const deadlinePrincipal = {
 };
 
 const deadlineAuth = {
-  handle: async () => null,
-  async authenticate(_request, beforeUnlock) {
-    beforeUnlock?.(deadlinePrincipal);
+  handle: () => Promise.resolve(null),
+  authenticate(_request, beforeUnlock) {
+    return Promise.try(() => {
+      beforeUnlock?.(deadlinePrincipal);
 
-    return deadlinePrincipal;
+      return deadlinePrincipal;
+    });
   },
 };
 
@@ -113,9 +115,10 @@ test(
       auth: deadlineAuth,
       requestTimeoutMs: 150,
       operationTimeoutMs: 100,
-      fetchImpl: async () => {
+      fetchImpl: () => {
         upstream += 1;
-        throw new Error("Must not start after deadline.");
+
+        return Promise.reject(new Error("Must not start after deadline."));
       },
     });
 
@@ -155,20 +158,23 @@ test(
       requestTimeoutMs: 200,
       operationTimeoutMs: 100,
       auth: {
-        handle: async (request) =>
-          new Response(
-            new ReadableStream({
-              start(controller) {
-                if (new URL(request.url).pathname === "/oversize") {
-                  controller.enqueue(new Uint8Array(MCP_RESPONSE_BYTES + 1));
-                }
-              },
-              cancel() {
-                cancellations += 1;
+        handle: (request) =>
+          Promise.try(
+            () =>
+              new Response(
+                new ReadableStream({
+                  start(controller) {
+                    if (new URL(request.url).pathname === "/oversize") {
+                      controller.enqueue(new Uint8Array(MCP_RESPONSE_BYTES + 1));
+                    }
+                  },
+                  cancel() {
+                    cancellations += 1;
 
-                return Promise.withResolvers().promise;
-              },
-            }),
+                    return Promise.withResolvers().promise;
+                  },
+                }),
+              ),
           ),
       },
     });
@@ -195,16 +201,17 @@ test("native HTTP adapter rejects host spoofing and replaces caller-supplied pro
   const server = createNodeServer({
     config,
     application: {
-      handle: async (request) => {
-        observed = request;
+      handle: (request) =>
+        Promise.try(() => {
+          observed = request;
 
-        return new Response("ok", {
-          headers: [
-            ["set-cookie", "first=1; Path=/"],
-            ["set-cookie", "second=2; Path=/"],
-          ],
-        });
-      },
+          return new Response("ok", {
+            headers: [
+              ["set-cookie", "first=1; Path=/"],
+              ["set-cookie", "second=2; Path=/"],
+            ],
+          });
+        }),
     },
   });
 
@@ -230,7 +237,7 @@ test("native HTTP adapter rejects host spoofing and replaces caller-supplied pro
     req.on("error", reject);
     req.end();
 
-    return promise;
+    return await promise;
   };
 
   const { statusCode } = await send("evil.example");

@@ -1,3 +1,4 @@
+import { PNG_CHANNELS } from "./png-layout.mjs";
 import fs from "node:fs";
 import zlib from "node:zlib";
 import {
@@ -15,14 +16,6 @@ const IO_BUFFER_BYTES = 64 * 1024;
 const MAX_PNG_DECODED_BYTES = 256 * 1024 * 1024;
 
 const MAX_PNG_CHUNKS = 100_000;
-
-const PNG_CHANNELS = new Map([
-  [0, 1],
-  [2, 3],
-  [3, 1],
-  [4, 2],
-  [6, 4],
-]);
 
 const readExact = function readExact(handle, position, length) {
   if (Buffer.isBuffer(handle)) {
@@ -74,7 +67,7 @@ const pngChunkCrc = function pngChunkCrc(handle, type, { dataPosition, length },
   return crc;
 };
 
-export const validatePngPixels = function validatePngPixels(
+const validatePngPixels = function validatePngPixels(
   { width, height, bitDepth, colorType, idatChunks },
   maxDecodedBytes,
 ) {

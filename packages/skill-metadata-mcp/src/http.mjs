@@ -126,7 +126,7 @@ export const handler = async function handler(request) {
     }
 
     case "/mcp": {
-      return request.method === "POST" ? handlePost(request) : dispatchMcp(request);
+      return await (request.method === "POST" ? handlePost(request) : dispatchMcp(request));
     }
 
     default: {

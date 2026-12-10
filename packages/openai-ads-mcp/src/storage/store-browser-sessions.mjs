@@ -24,7 +24,7 @@ const bindByKey =
       return 0;
     }
 
-    return transaction(async (client) => {
+    return await transaction(async (client) => {
       const { rows } = await client.query(
         "SELECT * FROM ads_grants WHERE credential_fingerprint = $1 AND revoked_at IS NULL AND credential IS NOT NULL AND expires_at > $2 ORDER BY id FOR UPDATE",
         [fingerprint(candidate), await clock(client)],
@@ -53,7 +53,7 @@ const bindByKey =
 const revokeSessionGrant =
   ({ transaction, grantForUpdate, clock, validAt, tokenDigest, revokeGrant }) =>
   async (session, grantId) =>
-    transaction(async (client) => {
+    await transaction(async (client) => {
       const grant = await grantForUpdate(client, grantId);
       const timestamp = await clock(client);
 
@@ -82,7 +82,7 @@ export const createBrowserSessionStore = (context) => {
 
   return {
     async bindBrowserSession(session, grantId) {
-      return transaction(async (client) => {
+      return await transaction(async (client) => {
         const grant = await grantForUpdate(client, grantId);
         const timestamp = await clock(client);
 

@@ -1,34 +1,13 @@
+import { readQuotedWord } from "./quoted-text.mjs";
+import { findHeredocEnd, shellEscapePair } from "./shell-token-positions.mjs";
 import { stripShellComment } from "./command-comments.mjs";
 
 const quotes = new Set(["'", '"']);
 const boundary = /[\s|;&<>]/u;
 
-const readQuotedDelimiter = (text, start) => {
-  const quote = text[start];
-  let word = "";
-  let index = start + 1;
-
-  while (index < text.length) {
-    const character = text[index];
-
-    if (character === quote) {
-      return { word, next: index + 1 };
-    }
-
-    if (character === "\\" && quote !== "'") {
-      index += 1;
-    }
-
-    word += text[index] ?? "";
-    index += 1;
-  }
-
-  return null;
-};
-
 const readDelimiterFragment = (text, index) => {
   if (quotes.has(text[index])) {
-    const quoted = readQuotedDelimiter(text, index);
+    const quoted = readQuotedWord(text, index, { escapePair: shellEscapePair });
 
     return quoted && { ...quoted, quoted: true };
   }
@@ -76,17 +55,6 @@ const parseHeredocStart = (line) => {
   return parsed && { ...parsed, stripTabs: Boolean(match.groups.stripTabs) };
 };
 
-const findClosingLine = (lines, start, { stripTabs, delimiter }) =>
-  lines.findIndex((candidate, index) => {
-    if (index <= start) {
-      return false;
-    }
-
-    const normalized = stripTabs ? candidate.replace(/^\t+/u, "") : candidate;
-
-    return normalized === delimiter;
-  });
-
 export const heredocExpansionBodies = (text) => {
   const bodies = [];
   const lines = text.split(/\r?\n/u);
@@ -98,7 +66,7 @@ export const heredocExpansionBodies = (text) => {
       continue;
     }
 
-    const closing = findClosingLine(lines, index, heredoc);
+    const closing = findHeredocEnd(lines, index, heredoc);
 
     if (closing === -1) {
       continue;
@@ -128,7 +96,7 @@ export const stripShellHeredocs = (text, pipelineRunsShell) => {
       continue;
     }
 
-    const closing = findClosingLine(lines, index, heredoc);
+    const closing = findHeredocEnd(lines, index, heredoc);
 
     // Unterminated delimiters leave the following lines available for command scanning.
     if (closing !== -1) {

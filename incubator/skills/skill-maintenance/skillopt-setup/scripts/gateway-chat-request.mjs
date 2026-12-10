@@ -5,9 +5,45 @@ import { resolveInvocation } from "./gateway-invocation.mjs";
 import { readJsonBody } from "./gateway-json-body.mjs";
 import { compilePrompt } from "./gateway-prompt.mjs";
 
+const deliverChat = async (config, req, res, execution) => {
+  const { payload, invocation, prompt, requestId, signal, GatewayError } = execution;
+
+  if (payload.stream === true) {
+    await handleStream({
+      config,
+      req,
+      res,
+      requestId,
+      payload,
+      invocation,
+      prompt,
+      signal,
+      runCodex,
+      GatewayError,
+    });
+  } else {
+    const result = await runCodex(config, invocation, payload, {
+      prompt,
+      signal,
+      GatewayError,
+    });
+
+    sendJson(res, 200, completionResponse(config, requestId, payload.model, result));
+  }
+};
+
 export const handleChatRequest = async function handleChatRequest(config, req, res, context) {
-  const { GatewayError, safeSandboxes, contentToText, validateChatPayload, limiter,
-    requestId, signal, started, logRequest } = context;
+  const {
+    GatewayError,
+    safeSandboxes,
+    contentToText,
+    validateChatPayload,
+    limiter,
+    requestId,
+    signal,
+    started,
+    logRequest,
+  } = context;
 
   requireAuth(config, req, GatewayError);
   const payload = await readJsonBody(req, config.server.request_body_limit_bytes, GatewayError);
@@ -17,18 +53,14 @@ export const handleChatRequest = async function handleChatRequest(config, req, r
   const release = await limiter.acquire(signal);
 
   try {
-    if (payload.stream === true) {
-      await handleStream({
-        config, req, res, requestId, payload, invocation, prompt,
-        signal, runCodex, GatewayError,
-      });
-    } else {
-      const result = await runCodex(config, invocation, payload, {
-        prompt, signal, GatewayError,
-      });
-
-      sendJson(res, 200, completionResponse(config, requestId, payload.model, result));
-    }
+    await deliverChat(config, req, res, {
+      payload,
+      invocation,
+      prompt,
+      requestId,
+      signal,
+      GatewayError,
+    });
   } finally {
     release();
     logRequest(config, {

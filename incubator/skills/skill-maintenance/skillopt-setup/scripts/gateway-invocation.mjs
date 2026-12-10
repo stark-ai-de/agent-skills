@@ -3,7 +3,11 @@ import path from "node:path";
 
 import { isJsonObject } from "./gateway-config-values.mjs";
 
-const resolveWorkspaceName = function resolveWorkspaceName(model, requestedWorkspace, GatewayError) {
+const resolveWorkspaceName = function resolveWorkspaceName(
+  model,
+  requestedWorkspace,
+  GatewayError,
+) {
   if (!requestedWorkspace) {
     return model.workspace;
   }
@@ -52,7 +56,9 @@ const resolveSandbox = function resolveSandbox(modelSandbox, requestedSandbox, w
 };
 
 const resolveWorkspaceCwd = function resolveWorkspaceCwd(workspacePath, cwdSubdir, GatewayError) {
-  if (!cwdSubdir) {return workspacePath;}
+  if (!cwdSubdir) {
+    return workspacePath;
+  }
 
   if (path.isAbsolute(cwdSubdir)) {
     throw new GatewayError(
@@ -127,7 +133,6 @@ const validateInvocationMetadata = function validateInvocationMetadata(metadata,
       );
     }
   }
-
 };
 
 export const resolveInvocation = function resolveInvocation(config, payload, context) {
@@ -140,13 +145,14 @@ export const resolveInvocation = function resolveInvocation(config, payload, con
   const workspaceName = resolveWorkspaceName(model, metadata.workspace, GatewayError);
   const workspace = config.workspaces[workspaceName];
 
-  if (!workspace)
-    {throw new GatewayError(
+  if (!workspace) {
+    throw new GatewayError(
       400,
       `Unknown workspace: ${workspaceName}`,
       "invalid_workspace",
       "metadata",
-    );}
+    );
+  }
 
   const sandbox = resolveSandbox(model.sandbox, metadata.sandbox, workspace, context);
   const cwd = resolveWorkspaceCwd(workspace.path, metadata.cwd_subdir, GatewayError);
@@ -162,4 +168,3 @@ export const resolveInvocation = function resolveInvocation(config, payload, con
     workspaceName,
   };
 };
-

@@ -9,6 +9,15 @@ import {
   parseTree,
 } from "jsonc-parser";
 import type { Edit, Node, ParseError } from "jsonc-parser";
+import { z } from "zod/v4";
+
+const jsonValue = z.json();
+const jsonObject = z.record(z.string(), jsonValue);
+
+export type JsonValue = z.infer<typeof jsonValue>;
+
+const isJsonObject = (value: unknown): value is Record<string, JsonValue> =>
+  jsonObject.safeParse(value).success;
 
 const children = (node: Node) => node.children ?? [];
 
@@ -44,10 +53,7 @@ const checkDuplicates = (node: Node, prefix: string[]) => {
   }
 };
 
-export const parseObject = (
-  source: string,
-  allowComments: boolean,
-): ReturnType<typeof getNodeValue> => {
+export const parseObject = (source: string, allowComments: boolean): Record<string, JsonValue> => {
   const errors: ParseError[] = [];
   const options = { allowTrailingComma: allowComments, disallowComments: !allowComments };
   const tree = parseTree(source, errors, options);
@@ -58,7 +64,13 @@ export const parseObject = (
 
   checkDuplicates(tree, []);
 
-  return getNodeValue(tree);
+  const value: unknown = getNodeValue(tree);
+
+  if (!isJsonObject(value)) {
+    throw new TypeError("invalid-json");
+  }
+
+  return value;
 };
 
 export const commaBetween = (source: string, start: number, end: number): Edit[] => {
@@ -91,7 +103,7 @@ const removeProperty = (source: string, key: string): Edit[] => {
 export const setJsonProperty = (
   source: string,
   key: string,
-  value: Parameters<typeof modify>[2],
+  value: JsonValue | undefined,
 ): string => {
   const edits =
     value === undefined ? removeProperty(source, key) : modify(source, [key], value, {});

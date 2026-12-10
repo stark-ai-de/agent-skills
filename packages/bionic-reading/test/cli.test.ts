@@ -1,14 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { access, mkdtemp, writeFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { applyInstallation } from "../src/install/apply.js";
+import type { JsonValue } from "../src/install/json.js";
+import { statePath } from "../src/install/state-paths.js";
+import { readState } from "../src/install/state.js";
+import type { Target } from "../src/install/target-types.js";
+import { planInstallation } from "./fixtures/qualified-planner.js";
 
-const run = (argv: string[]) => {
+const run = (argv: string[], env = process.env) => {
   const entrypoint = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
-  const result = spawnSync(process.execPath, [entrypoint, ...argv], { encoding: "utf-8" });
+  const result = spawnSync(process.execPath, [entrypoint, ...argv], { encoding: "utf-8", env });
   assert.ifError(result.error);
 
   return result;
@@ -19,6 +26,12 @@ const capture = (argv: string[]) => {
 
   return { code: result.status, value: JSON.parse(result.stdout) };
 };
+
+const probeVersion = (root: string) =>
+  run(["doctor", "--agent", "codex", "--config-root", path.join(root, "profile"), "--json"], {
+    ...process.env,
+    PATH: root,
+  });
 
 test("prompt JSON is one structured document", () => {
   const result = capture(["prompt", "--prefix-ratio", "0.6", "--min-word-length", "4", "--json"]);
@@ -123,6 +136,129 @@ for (const flags of [["--json"], ["--agent", "pi"], ["--prefix-ratio", "0.7"], [
 
     if (flags.includes("--json")) {
       assert.equal(JSON.parse(result.stdout).status, "invalid-input");
+    }
+  });
+}
+
+for (const [label, script, version] of [
+  ["stdout", 'process.stdout.write("codex 0.172.0\\n");', "0.172.0"],
+  ["stderr", 'process.stderr.write("codex 0.172.0\\n");', "0.172.0"],
+  ["nonzero exit", 'process.stdout.write("codex 0.172.0\\n"); process.exit(1);', null],
+  ["missing executable", null, null],
+  [
+    "excess output",
+    'process.stdout.write("x".repeat(1024 * 1024 + 1)); process.stderr.write("codex 0.172.0\\n");',
+    null,
+  ],
+] as const) {
+  test(
+    `host version probing handles ${label}`,
+    { skip: process.platform === "win32" },
+    async () => {
+      const root = await mkdtemp(path.join(tmpdir(), "bionic-version-"));
+
+      try {
+        if (script !== null) {
+          await writeFile(path.join(root, "codex"), `#!${process.execPath}\n${script}\n`, {
+            mode: 0o700,
+          });
+        }
+
+        const result = probeVersion(root);
+
+        assert.equal(JSON.parse(result.stdout).target.version, version, result.stderr);
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    },
+  );
+}
+
+test(
+  "host version probing terminates a timed-out child",
+  { skip: process.platform === "win32", timeout: 15_000 },
+  async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "bionic-version-timeout-"));
+    const stopped = path.join(root, "stopped");
+
+    try {
+      await writeFile(
+        path.join(root, "codex"),
+        [
+          `#!${process.execPath}`,
+          'const fs = require("node:fs");',
+          `process.on("SIGTERM", () => { fs.writeFileSync(${JSON.stringify(stopped)}, String(process.pid)); process.exit(0); });`,
+          "setInterval(() => {}, 100);",
+        ].join("\n"),
+        { mode: 0o700 },
+      );
+
+      const result = probeVersion(root);
+
+      assert.equal(JSON.parse(result.stdout).target.version, null, result.stderr);
+      const pid = Number(await readFile(stopped, "utf-8"));
+      assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
+
+const corruptClaudeState = async (root: string, prior: JsonValue | undefined) => {
+  const target: Target = {
+    agent: "claude-code",
+    version: "2.1.334",
+    configRoot: root,
+    scope: "user",
+    evidence: ["explicit"],
+  };
+
+  await writeFile(path.join(root, "settings.json"), '{"outputStyle":"default","other":true}\n');
+  const setup = await applyInstallation(await planInstallation({ workflow: "setup", target }));
+  assert.equal(setup.status, "configured");
+  const file = statePath(target);
+  const state = await readState(target);
+  assert.ok(state);
+  const setting = state.effects.find((effect) => effect.kind === "json-value");
+  assert.ok(setting);
+  setting.beforeValue = prior;
+  await writeFile(file, `${JSON.stringify(state)}\n`);
+
+  return { file, paths: setup.changedPaths };
+};
+
+for (const [label, prior] of [
+  ["invalid presence type", { present: "yes", value: "default" }],
+  ["missing presence", { value: "default" }],
+  ["missing prior value", { present: true }],
+  ["missing restoration record", undefined],
+] as const) {
+  test(`Claude doctor and uninstall report ${label} as a state conflict`, async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "bionic-cli-claude-state-"));
+
+    try {
+      const { file, paths } = await corruptClaudeState(root, prior);
+      const before = paths.map((changed) => readFileSync(changed));
+
+      for (const command of ["doctor", "uninstall"]) {
+        const result = run([command, "--agent", "claude-code", "--config-root", root, "--json"], {
+          ...process.env,
+          PATH: root,
+        });
+
+        const receipt = JSON.parse(result.stdout);
+        assert.equal(result.status, 4, result.stdout);
+        assert.equal(receipt.status, "conflict");
+        assert.equal(receipt.conflicts[0]?.code, "corrupt-state");
+        assert.equal(receipt.conflicts[0]?.target, file);
+        assert.deepEqual(receipt.changedPaths, []);
+        assert.deepEqual(
+          paths.map((changed) => readFileSync(changed)),
+          before,
+        );
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true });
     }
   });
 }

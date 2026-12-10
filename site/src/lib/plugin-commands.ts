@@ -1,7 +1,7 @@
 import { pluginMarketplaceSource } from "./plugin-listing";
 import type { StarkAiDeveloperListing } from "./plugin-listing";
 
-export const PLUGIN_MARKETPLACE_SOURCE = pluginMarketplaceSource();
+const PLUGIN_MARKETPLACE_SOURCE = pluginMarketplaceSource();
 
 export const pluginMarketplaceAddCommand = function pluginMarketplaceAddCommand(): string {
   return `codex plugin marketplace add ${PLUGIN_MARKETPLACE_SOURCE}`;

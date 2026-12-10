@@ -1,31 +1,16 @@
 #!/usr/bin/env node
-import { argument } from "../lib/release-cli-arguments.mjs";
-import { spawnSync } from "node:child_process";
+import { githubApiJson } from "../lib/github-cli.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
+
 import process from "node:process";
 
 import { mainCandidateContainmentErrors } from "../lib/release-approval.mjs";
 
 const ghJson = function ghJson(endpoint) {
-  const result = spawnSync("gh", ["api", endpoint], {
-    encoding: "utf-8",
-    stdio: ["ignore", "pipe", "pipe"],
+  return githubApiJson(endpoint, {
+    failurePrefix: `gh api ${endpoint} failed`,
+    invalidJsonPrefix: `GitHub returned invalid JSON for ${endpoint}`,
   });
-
-  if (result.error) {
-    throw result.error;
-  }
-
-  if (result.status !== 0) {
-    throw new Error(`gh api ${endpoint} failed: ${result.stderr.trim()}`);
-  }
-
-  try {
-    return JSON.parse(result.stdout);
-  } catch (error) {
-    throw new Error(`GitHub returned invalid JSON for ${endpoint}: ${error.message}`, {
-      cause: error,
-    });
-  }
 };
 
 const main = function main() {

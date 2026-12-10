@@ -30,7 +30,7 @@ const writeGallery = async function writeGallery(output, writeReport) {
 
 export const runRendererCommand = async function runRendererCommand(
   args,
-  { writeReport, extractReport, assert, json },
+  { writeReport, extractReport, assert, json, renderReport, validateReport },
 ) {
   if (args[0] === "--gallery" && args.length === 2) {
     await writeGallery(args[1], writeReport);
@@ -48,5 +48,5 @@ export const runRendererCommand = async function runRendererCommand(
   }
 
   const { runCli } = await import("./cli.mjs");
-  await runCli(args);
+  await runCli(args, { renderReport, validateReport, writeReport });
 };

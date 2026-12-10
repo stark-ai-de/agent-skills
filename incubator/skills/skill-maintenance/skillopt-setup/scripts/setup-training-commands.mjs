@@ -18,7 +18,10 @@ const trainingDefaults = function trainingDefaults(args) {
 
 const continueLine = (line) => `${line} \\`;
 
-const trainingOutcome = function trainingOutcome(args, { repoRun, verifyCommand, summarizeCommand, previewCommand }) {
+const trainingOutcome = function trainingOutcome(
+  args,
+  { repoRun, verifyCommand, summarizeCommand, previewCommand },
+) {
   return [
     "  status=$?",
     '  if [ "$status" -eq 0 ]; then',
@@ -51,7 +54,10 @@ const trainingOutcome = function trainingOutcome(args, { repoRun, verifyCommand,
   ];
 };
 
-export const trainingCommandParts = function trainingCommandParts(args, { trainingSplitDir, skillScriptCommand }) {
+export const trainingCommandParts = function trainingCommandParts(
+  args,
+  { trainingSplitDir, skillScriptCommand },
+) {
   const configFile = `agent-skills.${args.mode}.yaml`;
   const defaults = trainingDefaults(args);
 
@@ -68,7 +74,6 @@ export const trainingCommandParts = function trainingCommandParts(args, { traini
   const summarizeCommand = `node ${skillScriptCommand("summarize-skillopt-run.mjs")} --skill ${args.skill} --run ${repoRun} --terminal`;
   const verifyCommand = `node ${skillScriptCommand("verify-skillopt-run-artifacts.mjs")} --skill ${args.skill} --run ${repoRun} --terminal`;
   const previewCommand = `node ${skillScriptCommand("apply-skillopt-best.mjs")} --skill ${args.skill} --best ${repoRun}/best_skill.md --dry-run --summary`;
-
 
   return [
     "run_skillopt_training() {",

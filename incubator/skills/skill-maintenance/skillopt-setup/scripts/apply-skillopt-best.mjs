@@ -1,8 +1,8 @@
 #!/usr/bin/env node
+import { readJson, resolveSkillFrom } from "./file-inputs.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
-import { resolveSkillFrom } from "./readiness-file-inputs.mjs";
 import { changeStats, formatChangeStats, simpleDiff } from "./promotion-diff.mjs";
 
 import { fail, parseArgs } from "./promotion-arguments.mjs";
@@ -17,20 +17,11 @@ const formatMetric = function formatMetric(value) {
 };
 
 const isJsonContainer = function isJsonContainer(value) {
-  return value !== null && value !== undefined &&
-    [Object.prototype, Array.prototype].includes(Object.getPrototypeOf(value));
-};
-
-const readJson = function readJson(file, fallback = null) {
-  if (!fs.existsSync(file)) {
-    return fallback;
-  }
-
-  try {
-    return JSON.parse(fs.readFileSync(file, "utf-8"));
-  } catch {
-    return fallback;
-  }
+  return (
+    value !== null &&
+    value !== undefined &&
+    [Object.prototype, Array.prototype].includes(Object.getPrototypeOf(value))
+  );
 };
 
 const finiteNumber = function finiteNumber(value) {
@@ -40,7 +31,9 @@ const finiteNumber = function finiteNumber(value) {
 };
 
 const testScoreDelta = function testScoreDelta(recordedDelta, baseline, test) {
-  return finiteNumber(recordedDelta) ?? (baseline === null || test === null ? null : test - baseline);
+  return (
+    finiteNumber(recordedDelta) ?? (baseline === null || test === null ? null : test - baseline)
+  );
 };
 
 const candidateRunSummary = function candidateRunSummary(bestPath) {
@@ -69,6 +62,16 @@ const candidateRunSummary = function candidateRunSummary(bestPath) {
   };
 };
 
+const printScoreGate = (gate) => {
+  if (gate.status === "not_recorded") {
+    return;
+  }
+
+  console.log(
+    `Test hard score: ${formatMetric(gate.baseline_test_hard)} -> ${formatMetric(gate.test_hard)} (delta ${formatMetric(gate.test_delta_hard)})`,
+  );
+};
+
 const args = parseArgs(process.argv.slice(2));
 const skillPath = resolveSkillFrom(root, args.skill);
 
@@ -78,10 +81,9 @@ if (!skillPath) {
 
 const bestPath = path.resolve(root, args.best);
 
-if (!fs.existsSync(bestPath))
-  {
-    fail(`Missing best skill candidate: ${path.relative(root, bestPath)}`);
-  }
+if (!fs.existsSync(bestPath)) {
+  fail(`Missing best skill candidate: ${path.relative(root, bestPath)}`);
+}
 
 const original = fs.readFileSync(skillPath, "utf-8");
 const candidate = fs.readFileSync(bestPath, "utf-8");
@@ -168,11 +170,7 @@ if (args.json) {
   console.log(`Changed: ${report.changed ? "yes" : "no"}`);
   console.log(`Change amount: ${formatChangeStats(report.changes)}`);
 
-  if (report.score_gate.status !== "not_recorded") {
-    console.log(
-      `Test hard score: ${formatMetric(report.score_gate.baseline_test_hard)} -> ${formatMetric(report.score_gate.test_hard)} (delta ${formatMetric(report.score_gate.test_delta_hard)})`,
-    );
-  }
+  printScoreGate(report.score_gate);
 
   console.log(`Safety checks: ${report.ok ? "pass" : "review blockers"}`);
 
@@ -198,11 +196,7 @@ if (args.json) {
   console.log(`Accepted by safety checks: ${report.ok ? "yes" : "no"}`);
   console.log(`Change amount: ${formatChangeStats(report.changes)}`);
 
-  if (report.score_gate.status !== "not_recorded") {
-    console.log(
-      `Test hard score: ${formatMetric(report.score_gate.baseline_test_hard)} -> ${formatMetric(report.score_gate.test_hard)} (delta ${formatMetric(report.score_gate.test_delta_hard)})`,
-    );
-  }
+  printScoreGate(report.score_gate);
 
   if (rejections.length) {
     console.log("Rejections:");

@@ -5,6 +5,9 @@ import { buildCohorts } from "./jev-study-cohorts.mjs";
 const { MODEL } = studyIdentity;
 
 /** Fail closed: a matched-only pass never becomes a public two-cohort claim. */
+/**
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillReport} report - Evidence containing both confirmation cohorts.
+ */
 export const nextSkillComparison = function nextSkillComparison(report) {
   const { studies, source, matched, hidden, development, series, parity, revision } =
     validateNextSkillReport(report);

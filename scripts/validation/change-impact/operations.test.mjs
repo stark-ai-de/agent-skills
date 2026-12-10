@@ -1,3 +1,4 @@
+import { isMainModule } from "../../lib/cli-entry.mjs";
 import { checkQueueOperations } from "./queue-fixtures.mjs";
 import { checkOperationalCli } from "./operational-cli-fixtures.mjs";
 import assert from "node:assert/strict";
@@ -149,7 +150,7 @@ export const runOperationsChecks = async function runOperationsChecks() {
   }
 };
 
-if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
+if (isMainModule(import.meta.url)) {
   const count = await runOperationsChecks();
   console.log(`Passed ${count} operational checks.`);
 }

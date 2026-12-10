@@ -28,9 +28,14 @@ export const checkDestination = async (
       message: "The planned file or its containing directory does not permit writes.",
     };
   }
+
+  return undefined;
 };
 
-const checkFile = async (operation: PreparedOperation, root: string) => {
+const checkFile = async (
+  operation: PreparedOperation,
+  root: string,
+): Promise<Conflict | undefined> => {
   const file = operation.kind === "process" ? piSettingsPath(operation.cwd) : operation.path;
   const conflict = await checkDestination(file, root);
 
@@ -45,12 +50,14 @@ const checkFile = async (operation: PreparedOperation, root: string) => {
       message: "The target changed after planning.",
     };
   }
+
+  return undefined;
 };
 
 export const checkFiles = async (prepared: PreparedInstallation): Promise<Conflict | undefined> => {
   const results = await Promise.all(
-    prepared.execution.map((operation) =>
-      checkFile(operation, prepared.publicPlan.target.configRoot),
+    prepared.execution.map(
+      async (operation) => await checkFile(operation, prepared.publicPlan.target.configRoot),
     ),
   );
 

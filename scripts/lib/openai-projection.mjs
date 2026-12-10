@@ -83,7 +83,7 @@ const writeOpenAiPackage = function writeOpenAiPackage({
   return pluginManifest;
 };
 
-export const stageOpenAiProjection = function stageOpenAiProjection({
+const stageOpenAiProjection = function stageOpenAiProjection({
   root = process.cwd(),
   gitRoot,
   profile,

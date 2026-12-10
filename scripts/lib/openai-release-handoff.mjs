@@ -2,7 +2,7 @@ import { asString } from "./openai-directory-skill-records.mjs";
 
 const TRUSTED_ISSUE_AUTHORS = new Set(["servrox"]);
 
-export const trustedOpenAiReleaseIssue = function trustedOpenAiReleaseIssue(issue) {
+const trustedOpenAiReleaseIssue = function trustedOpenAiReleaseIssue(issue) {
   const user = issue?.user;
 
   if (user?.type === "Bot") {
@@ -18,7 +18,7 @@ export const trustedOpenAiReleaseIssue = function trustedOpenAiReleaseIssue(issu
   );
 };
 
-export const openAiReleaseIssueMatches = function openAiReleaseIssueMatches(issue, marker) {
+const openAiReleaseIssueMatches = function openAiReleaseIssueMatches(issue, marker) {
   return Boolean(
     !issue?.pull_request &&
     trustedOpenAiReleaseIssue(issue) &&

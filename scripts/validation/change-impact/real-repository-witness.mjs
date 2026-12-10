@@ -36,14 +36,16 @@ const readSnapshot = (revision) =>
 
 const workspace = mkdtempSync(path.join(tmpdir(), "change-impact-witness-"));
 const require = createRequire(path.join(workspace, "witness.mjs"));
+const beforeFile = path.join(workspace, "before.mjs");
+const afterFile = path.join(workspace, "after.mjs");
 let before;
 let after;
 
 try {
-  writeFileSync(path.join(workspace, "before.mjs"), readSnapshot(base));
-  writeFileSync(path.join(workspace, "after.mjs"), readSnapshot(head));
-  before = require("./before.mjs");
-  after = require("./after.mjs");
+  writeFileSync(beforeFile, readSnapshot(base));
+  writeFileSync(afterFile, readSnapshot(head));
+  before = require(beforeFile);
+  after = require(afterFile);
 } finally {
   rmSync(workspace, { recursive: true, force: true });
 }

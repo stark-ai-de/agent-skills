@@ -1,20 +1,15 @@
+import { checkFiles } from "./release-subject-archives.mjs";
+import { formatAjvErrors } from "./ajv-errors.mjs";
+import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 
 import Ajv2020 from "ajv/dist/2020.js";
 
-import {
-  RELEASE_SUBJECT_SCHEMA_PATH,
-  readReleaseSubject,
-  checkFiles,
-} from "./release-subject-files.mjs";
+import { RELEASE_SUBJECT_SCHEMA_PATH, readReleaseSubject } from "./release-subject-files.mjs";
 import { isMultiProfileReleaseTag } from "./release-assets.mjs";
 
 const isObject = new Ajv2020().compile({ type: "object" });
-
-const formatAjvErrors = function formatAjvErrors(errors = []) {
-  return errors.map((error) => `${error.instancePath || "/"} ${error.message}`);
-};
 
 const readSchema = function readSchema(schemaPath) {
   return JSON.parse(fs.readFileSync(schemaPath, "utf-8"));
@@ -73,8 +68,11 @@ const validateExpected = function validateExpected(document, expectedValues) {
 };
 
 const checkReleaseTag = (document, errors) => {
-  if (isMultiProfileReleaseTag(`v${document.releaseVersion}`) && document.schemaVersion !== 2) {
-    errors.push("multi-profile release tags require release subject schema version 2");
+  if (
+    isMultiProfileReleaseTag(`v${document.releaseVersion}`) &&
+    ![2, 3].includes(document.schemaVersion)
+  ) {
+    errors.push("multi-profile release tags require a multi-profile release subject schema");
   }
 
   if (!/^v\d+\.\d+\.\d+$/u.test(document.sourceRevision.tag)) {
@@ -115,9 +113,11 @@ const checkInvariants = (document, { expected, subjectDirectory, validateSubject
 
   checkReleaseTag(document, errors);
 
-  if (document.schemaVersion === 2) {
+  if (document.schemaVersion >= 2) {
     checkProfiles(document, errors);
   }
+
+  checkOptionalMembership(document, errors);
 
   if (subjectDirectory && validateSubjectFiles) {
     checkFiles(document, subjectDirectory, errors);
@@ -173,5 +173,25 @@ export const validateReleaseSubjectFile = function validateReleaseSubjectFile(
     };
   } catch (error) {
     return { document: null, errors: [error.message] };
+  }
+};
+
+export const releaseSubjectSchemaPath = fileURLToPath(
+  new URL(`../../${RELEASE_SUBJECT_SCHEMA_PATH}`, import.meta.url),
+);
+
+const checkOptionalMembership = (document, errors) => {
+  for (const key of Object.keys(document.subjects).filter(
+    (name) => !["openai", "openaiSkillsOnly", "portable"].includes(name),
+  )) {
+    if (!document.optionalPlugins?.[key] || document.subjects[key].name !== `${key}-plugin.zip`) {
+      errors.push(`Optional plugin and archive membership must match for ${key}`);
+    }
+  }
+
+  for (const key of Object.keys(document.optionalPlugins ?? {})) {
+    if (!Object.hasOwn(document.subjects, key)) {
+      errors.push(`Optional plugin and archive membership must match for ${key}`);
+    }
   }
 };

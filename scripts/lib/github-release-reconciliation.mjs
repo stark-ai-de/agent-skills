@@ -133,7 +133,7 @@ export const planReleaseReconciliation = function planReleaseReconciliation({
   });
 };
 
-export class ReleaseReconciliationError extends Error {
+class ReleaseReconciliationError extends Error {
   constructor(message, { postReleaseDispatchRequired = false, cause } = {}) {
     super(message, cause ? { cause } : undefined);
     this.name = "ReleaseReconciliationError";
@@ -162,7 +162,9 @@ export const applyReleaseReconciliation = function applyReleaseReconciliation({
   execute,
   maxTransitions = 12,
   maxObservationRetries = 5,
-  waitBeforeObserve = () => undefined,
+  waitBeforeObserve = () => {
+    // Synchronous observers retry immediately unless the caller supplies a delay.
+  },
 }) {
   const dispatch = { required: false };
 

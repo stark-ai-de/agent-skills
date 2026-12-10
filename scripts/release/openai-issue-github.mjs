@@ -11,7 +11,7 @@ export const listAllIssues = function listAllIssues(repository, jsonRequest = gh
   return pages.flatMap((page) => (Array.isArray(page) ? page : []));
 };
 
-export const listActivePublicationRuns = function listActivePublicationRuns(
+const listActivePublicationRuns = function listActivePublicationRuns(
   repository,
   jsonRequest = ghJson,
 ) {

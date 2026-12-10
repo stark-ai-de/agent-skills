@@ -113,13 +113,10 @@ export const webPageStructuredData = function webPageStructuredData({
     isPartOf: {
       "@id": WEBSITE_ID,
     },
-    ...(datePublished && { datePublished }),
-    ...(dateModified && { dateModified }),
-    ...(mainEntityId && {
-      mainEntity: {
-        "@id": mainEntityId,
-      },
-    }),
+    ...(datePublished !== undefined && datePublished !== "" && { datePublished }),
+    ...(dateModified !== undefined && dateModified !== "" && { dateModified }),
+    ...(mainEntityId !== undefined &&
+      mainEntityId !== "" && { mainEntity: { "@id": mainEntityId } }),
     publisher: {
       "@id": ORGANIZATION_ID,
     },

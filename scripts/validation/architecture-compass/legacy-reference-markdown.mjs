@@ -1,3 +1,4 @@
+import { fenceTransition } from "../lib/markdown-contract.mjs";
 import { decodeUtf8 } from "./legacy-reference-content.mjs";
 
 const headingAt = (line, number) => {
@@ -16,14 +17,6 @@ const headingAt = (line, number) => {
   };
 };
 
-const advanceFence = (fence, marker) => {
-  if (!fence) {
-    return marker;
-  }
-
-  return marker[0] === fence[0] && marker.length >= fence.length ? null : fence;
-};
-
 const scanMarkdown = (lines) => {
   const headings = [];
   const boundaryInFence = [false];
@@ -31,11 +24,11 @@ const scanMarkdown = (lines) => {
   let codeBlocks = 0;
 
   for (const [index, line] of lines.entries()) {
-    const opener = /^ {0,3}(?<marker>`{3,}|~{3,})/u.exec(line);
+    const nextFence = fenceTransition(line, fence);
 
-    if (opener) {
+    if (nextFence !== undefined) {
       codeBlocks += Number(!fence);
-      fence = advanceFence(fence, opener.groups.marker);
+      fence = nextFence;
     } else if (!fence) {
       const heading = headingAt(line, index + 1);
 

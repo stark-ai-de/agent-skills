@@ -1,7 +1,10 @@
+import { runDiscoveryContracts } from "./discovery-contract.mjs";
+import { assertCollisionPreflight } from "./backup-assertions.mjs";
+import { readLocalScriptGraph } from "./source-graph.mjs";
 import { runStandaloneCliContract } from "./standalone-cli-cases.mjs";
 import { checkBackupPathRaces } from "./backup-path-race-fixtures.mjs";
 import { createManifestValidator } from "./backup-manifest-fixtures.mjs";
-import { runMemoryScannerContract } from "./scan-contract.mjs";
+import { runScannerContracts } from "./scan-contract.mjs";
 import { runClaudeCandidateContract } from "./claude-inventory-cases.mjs";
 import { runConfigDiscoveryContract } from "./config-input-cases.mjs";
 import { verifyScannerOutput } from "./scanner-output-cases.mjs";
@@ -169,43 +172,7 @@ const backupRoots = function backupRoots(curator, fixture) {
 
 const validateManifest = createManifestValidator(fail, isWithin);
 
-const claudeMarkerFiles = {
-  "process.chdir": "backup-private-root.mjs",
-  "backup root must be outside Git worktrees": "backup-private-root.mjs",
-  "fs.fstatSync": "backup-stable-file.mjs",
-  "fs.mkdtempSync": "backup-transaction.mjs",
-  "legacy discovery could not read directory": "backup-file-discovery.mjs",
-  "destination collision": "backup-plan.mjs",
-};
-
-const cursorMarkerFiles = {
-  "fs.mkdtempSync": "backup-transaction.mjs",
-  "process.chdir": "backup-private-root.mjs",
-  "destination collision": "backup-plan.mjs",
-  "backup root must be outside Git worktrees": "backup-private-root.mjs",
-  "fs.fstatSync": "backup-stable-file.mjs",
-  "legacy discovery could not read directory": "backup-file-discovery.mjs",
-};
-
-const codexMarkerFiles = {
-  "fs.constants.O_EXCL": "backup-write-verification.mjs",
-  "fs.fstatSync": "backup-write-verification.mjs",
-  capturePathSnapshot: "backup-root-boundaries.mjs",
-  "fs.mkdtempSync": "backup-root-boundaries.mjs",
-  "backup root must be outside Git worktrees": "backup-root-boundaries.mjs",
-  inspectPath: "backup-source-paths.mjs",
-  "legacy discovery could not read directory": "backup-source-paths.mjs",
-  "fs.constants.O_NONBLOCK": "backup-path-security.mjs",
-  "destination collision": "backup-plan.mjs",
-};
-
-const markerFilesByRuntime = {
-  claude: claudeMarkerFiles,
-  codex: codexMarkerFiles,
-  cursor: cursorMarkerFiles,
-};
-
-const checkBackupMarkers = ({ script, scriptRelative, scriptSource, runtime }) => {
+const checkBackupMarkers = ({ scriptRelative, scriptSource }) => {
   for (const marker of [
     "fs.mkdtempSync",
     "fs.constants.O_EXCL",
@@ -220,13 +187,7 @@ const checkBackupMarkers = ({ script, scriptRelative, scriptSource, runtime }) =
     "backup root must be outside Git worktrees",
     "storageLocator",
   ]) {
-    const markerFile = markerFilesByRuntime[runtime]?.[marker];
-
-    const markerSource = markerFile
-      ? fs.readFileSync(path.join(path.dirname(script), markerFile), "utf-8")
-      : scriptSource;
-
-    if (!markerSource.includes(marker)) {
+    if (!scriptSource.includes(marker)) {
       fail(`${scriptRelative}: missing no-clobber backup marker ${JSON.stringify(marker)}`);
     }
   }
@@ -235,7 +196,7 @@ const checkBackupMarkers = ({ script, scriptRelative, scriptSource, runtime }) =
 const runBackupContract = async function runBackupContract(curator) {
   const script = path.join(root, curator.dir, "scripts", curator.backup);
   const scriptRelative = path.relative(root, script);
-  const scriptSource = fs.readFileSync(script, "utf-8");
+  const scriptSource = readLocalScriptGraph(script);
   const help = runBackup(script, ["--help"]);
 
   const requiredHelp = [
@@ -260,14 +221,12 @@ const runBackupContract = async function runBackupContract(curator) {
     return;
   }
 
-  checkBackupMarkers({ script, scriptRelative, scriptSource, runtime: curator.runtime });
+  checkBackupMarkers({ scriptRelative, scriptSource });
 
   if (
     curator.runtime === "codex" &&
     (!help.stdout.includes("root equal to or inside the resolved Codex memories tree") ||
-      !fs
-        .readFileSync(path.join(path.dirname(script), "backup-root-boundaries.mjs"), "utf-8")
-        .includes("backup root must be outside the resolved Codex memories tree"))
+      !scriptSource.includes("backup root must be outside the resolved Codex memories tree"))
   ) {
     fail(
       `${scriptRelative}: Codex backup contract must reject physical backup-root containment in the memories tree`,
@@ -1665,13 +1624,12 @@ const runBackupContract = async function runBackupContract(curator) {
       writeFixture(path.join(collisionFixture.runtimeHome, "CLAUDE.md"), "# User collision\n");
       const collision = runBackup(script, curator.backupArgs(collisionFixture, []));
 
-      if (collision.status === 0 || !collision.stderr.includes("destination collision")) {
-        fail(`${scriptRelative}: lossy destination collision must fail during preflight`);
-      }
-
-      if (backupRoots(curator, collisionFixture).length !== 0) {
-        fail(`${scriptRelative}: collision preflight must run before backup-root creation`);
-      }
+      assertCollisionPreflight(
+        collision,
+        backupRoots(curator, collisionFixture),
+        scriptRelative,
+        fail,
+      );
     }
 
     if (curator.runtime === "cursor") {
@@ -1722,13 +1680,12 @@ const runBackupContract = async function runBackupContract(curator) {
         collisionBank,
       ]);
 
-      if (collision.status === 0 || !collision.stderr.includes("destination collision")) {
-        fail(`${scriptRelative}: lossy destination collision must fail during preflight`);
-      }
-
-      if (backupRoots(curator, collisionFixture).length !== 0) {
-        fail(`${scriptRelative}: collision preflight must run before backup-root creation`);
-      }
+      assertCollisionPreflight(
+        collision,
+        backupRoots(curator, collisionFixture),
+        scriptRelative,
+        fail,
+      );
     }
   } finally {
     fs.rmSync(temp, { force: true, recursive: true });
@@ -2110,7 +2067,8 @@ try {
   fail(`Memory scanner output validation failed: ${error.message}`);
 }
 
-runMemoryScannerContract();
+runScannerContracts();
+runDiscoveryContracts();
 
 if (errors.length > 0) {
   console.error("Memory curator validation failed:");

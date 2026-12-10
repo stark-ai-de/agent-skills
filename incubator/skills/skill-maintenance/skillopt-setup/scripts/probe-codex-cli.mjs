@@ -1,8 +1,8 @@
 #!/usr/bin/env node
+import { redactAuthReference, redactLocalOutput as redactOutput } from "./diagnostic-redaction.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { redact as redactOutput } from "./run-summary-files.mjs";
 
 const parseArgs = function parseArgs(argv) {
   const args = { json: false, authMode: "codex-cli", timeout: 240_000 };
@@ -44,12 +44,7 @@ const fail = function fail(message) {
   process.exit(2);
 };
 
-const redact = function redact(text) {
-  return redactOutput(text).replaceAll(
-    /[A-Za-z0-9_./-]*(?:auth|token|credential)[A-Za-z0-9_./-]*/giu,
-    "[redacted-auth-reference]",
-  );
-};
+const redact = (text) => redactAuthReference(redactOutput(text));
 
 const commandExists = function commandExists(command) {
   const result =
@@ -64,7 +59,7 @@ const writeDiagnostic = function writeDiagnostic(result) {
   fs.mkdirSync(readinessDir, { recursive: true });
 
   const diagnostic = [
-    `status: ${result.status ?? `signal:${  result.signal}`}`,
+    `status: ${result.status ?? `signal:${result.signal}`}`,
     "stdout:",
     redact(result.stdout || ""),
     "stderr:",
@@ -102,20 +97,6 @@ const root = process.cwd();
 const readinessDir = path.join(root, ".agents/skillopt-work/_readiness");
 const finalPath = path.join(readinessDir, "codex-probe-final.txt");
 const outputPath = path.join(readinessDir, "codex-probe-output.txt");
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 const args = parseArgs(process.argv.slice(2));
 
@@ -171,13 +152,19 @@ if (args.json) {
 } else {
   console.log(`Codex CLI installed: ${result.codex_installed ? "yes" : "no"}`);
 
-  if (result.codex_version) {console.log(`Codex CLI version: ${result.codex_version}`);}
+  if (result.codex_version) {
+    console.log(`Codex CLI version: ${result.codex_version}`);
+  }
 
   console.log(`Probe: ${result.ok ? "pass" : "fail"}`);
 
-  if (result.error) {console.log(`Error: ${result.error}`);}
+  if (result.error) {
+    console.log(`Error: ${result.error}`);
+  }
 
-  if (warnings.length) {console.log(`Warnings: ${warnings.join("; ")}`);}
+  if (warnings.length) {
+    console.log(`Warnings: ${warnings.join("; ")}`);
+  }
 }
 
 process.exit(result.ok ? 0 : 1);

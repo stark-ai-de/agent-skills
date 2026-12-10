@@ -17,7 +17,11 @@ const flags = new Map([
   ["--compact", ["terminal", true]],
 ]);
 
-const values = new Map([["--skill", "skill"], ["--run", "run"], ["--date", "date"]]);
+const values = new Map([
+  ["--skill", "skill"],
+  ["--run", "run"],
+  ["--date", "date"],
+]);
 
 export const fail = function fail(message) {
   console.error(message);

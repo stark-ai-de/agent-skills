@@ -1,7 +1,7 @@
+import { parseMarkdown } from "./report-actions.mjs";
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { parseMarkdown } from "../scripts/lib/markdown-input.mjs";
 
 export const createClick = (page, evaluate) =>
   async function click(selector) {
@@ -58,7 +58,7 @@ export const createPress = (page) =>
 
 export const createState = (evaluate) =>
   async function state() {
-    return evaluate(
+    return await evaluate(
       `(()=>({visible:[...document.querySelectorAll('.topic-panel')].filter(x=>getComputedStyle(x).display!=='none').map(x=>x.id), checked:document.querySelector('.topic-radio:checked')?.dataset.topicId, slider:document.querySelector('.topic-slider').value,sliderHidden:document.querySelector('.topic-slider').hidden,position:[...document.querySelectorAll('.topic-position')].filter(x=>getComputedStyle(x).display!=='none').map(x=>x.textContent),hash:location.hash}))()`,
     );
   };

@@ -19,7 +19,7 @@ test("JSON traversal preserves literal keys and redacts their nested credentials
 });
 
 test("object predicates retain non-JSON object and callable traversal behavior", () => {
-  const callable = Object.assign(() => undefined, { child: { token: "fixture" } });
+  const callable = Object.assign(() => {}, { child: { token: "fixture" } });
   const values = [Object.create(null), new Date(0), new Map(), new Set(), /fixture/u];
 
   for (const value of values) {

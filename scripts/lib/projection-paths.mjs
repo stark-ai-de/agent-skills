@@ -1,3 +1,4 @@
+import { lstatIfPresent as lstatOrNull } from "./source-walk.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -9,18 +10,6 @@ export const toPosix = function toPosix(relativePath) {
 
 export const fromPosix = function fromPosix(relativePath) {
   return path.join(...relativePath.split(POSIX_SEPARATOR));
-};
-
-export const lstatOrNull = function lstatOrNull(filePath) {
-  try {
-    return fs.lstatSync(filePath);
-  } catch (error) {
-    if (error.code === "ENOENT") {
-      return null;
-    }
-
-    throw error;
-  }
 };
 
 export const assertInside = function assertInside(root, target) {
@@ -61,3 +50,5 @@ export const assertSafeNode = function assertSafeNode(filePath, relativePath) {
 
   return stat;
 };
+
+export { lstatIfPresent as lstatOrNull } from "./source-walk.mjs";

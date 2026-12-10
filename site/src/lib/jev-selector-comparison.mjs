@@ -6,7 +6,7 @@ import { groupSelectorObservations } from "./jev-selector-groups.mjs";
 import { presentSelectorRows } from "./jev-selector-presentation.mjs";
 import { validateSelectorProtocol } from "./jev-selector-protocol.mjs";
 
-export const SELECTOR_SCHEMA = "jev-selector-comparison/v1";
+import { parseSelectorReport } from "./jev-selector-schema.mjs";
 
 export const selectorArms = [
   "jev",
@@ -18,25 +18,56 @@ export const selectorArms = [
   "native",
 ];
 
-export const chartArms = selectorArms.filter((arm) => arm !== "suggester");
+const chartArms = selectorArms.filter((arm) => arm !== "suggester");
 
+/**
+ * @param {string} message - Evidence contract failure.
+ * @returns {never} Always throws the evidence error.
+ */
 const fail = (message) => {
   throw new Error(`Jev selector comparison: ${message}`);
 };
 
+/** @type {import("./jev-selector-contract.d.mts").AssertReport} */
 const assertReport = (condition, message) => {
   if (!condition) {
     fail(message);
   }
 };
 
+/**
+ * @param {unknown} value - Reported text field.
+ * @returns {value is string} Whether the value is text.
+ */
 const isText = (value) => Object(value) !== value && String(value) === value;
 
+/**
+ * @param {string | undefined} value - Evidence digest.
+ */
 const digest = (value) => /^[a-f0-9]{64}$/u.test(value ?? "");
+
+/**
+ * @param {string} left - First timestamp.
+ * @param {string} right - Second timestamp.
+ */
 const byTime = (left, right) => Date.parse(left) - Date.parse(right);
 
-export const selectorComparison = function selectorComparison(report) {
-  assertReport(report?.schema === SELECTOR_SCHEMA, "missing or unsupported report");
+/**
+ * @param {ReturnType<typeof presentSelectorRows>[number]} left - First qualified row.
+ * @param {ReturnType<typeof presentSelectorRows>[number]} right - Second qualified row.
+ */
+const byMedian = (left, right) => {
+  assertReport(
+    left.medianSeconds !== null && right.medianSeconds !== null,
+    "missing qualified timing",
+  );
+
+  return left.medianSeconds - right.medianSeconds;
+};
+
+/** @param {unknown} input - Published comparison JSON. */
+export const selectorComparison = function selectorComparison(input) {
+  const report = parseSelectorReport(input);
   const { p, repaired } = validateSelectorProtocol(report, { assertReport, isText, digest });
 
   const cases = validateSelectorCases(report, { assertReport, digest });
@@ -59,21 +90,25 @@ export const selectorComparison = function selectorComparison(report) {
     assertReport,
   });
 
-  const rows = allRows
-    .filter((row) => row.speedQualified)
-    .toSorted((left, right) => left.medianSeconds - right.medianSeconds);
+  const rows = allRows.filter((row) => row.speedQualified).toSorted(byMedian);
 
   const excludedRows = allRows.filter((row) => !row.speedQualified);
 
   return summarizeComparison(report, { rows, excludedRows, grouped, protocol: p, repaired });
 };
 
+/**
+ * @param {import("./jev-selector-schema.mjs").SelectorReport} report - Validated comparison report.
+ * @param {{ rows: ReturnType<typeof import("./jev-selector-presentation.mjs").presentSelectorRows>, excludedRows: ReturnType<typeof import("./jev-selector-presentation.mjs").presentSelectorRows>, grouped: ReturnType<typeof import("./jev-selector-groups.mjs").groupSelectorObservations>, protocol: import("./jev-selector-schema.mjs").Protocol, repaired: boolean }} context - Qualified rows and measured groups.
+ */
 const summarizeComparison = (report, { rows, excludedRows, grouped, protocol, repaired }) => {
   const ours = grouped.jev.skill;
   const hussi = grouped.hussi.skill;
 
+  assertReport(ours.medianMs !== null && hussi.medianMs !== null, "missing qualified timing");
+
   const inputSaving =
-    ours.inputTokens !== null && hussi.inputTokens > 0
+    ours.inputTokens !== null && hussi.inputTokens !== null && hussi.inputTokens > 0
       ? 100 * (1 - ours.inputTokens / hussi.inputTokens)
       : null;
 

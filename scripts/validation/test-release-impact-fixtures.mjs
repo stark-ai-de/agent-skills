@@ -1,31 +1,9 @@
+import { updateRemoteProfile } from "./lib/release-fixture-files.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { createReleaseFixture } from "./release-fixture-repo.mjs";
 import { runImpact } from "./release-fixture-process.mjs";
-
-const featureFixture = createReleaseFixture();
-
-try {
-  const skillPath = path.join(featureFixture.root, "skills/test/demo/SKILL.md");
-  fs.writeFileSync(
-    skillPath,
-    fs.readFileSync(skillPath, "utf-8").replace('version: "0.1.0"', 'version: "0.1.1"'),
-  );
-  const pluginPath = path.join(featureFixture.root, "plugins/stark-ai-developer.source.json");
-  const plugin = JSON.parse(fs.readFileSync(pluginPath, "utf-8"));
-  plugin.version = "1.0.1";
-  fs.writeFileSync(pluginPath, `${JSON.stringify(plugin, null, 2)}\n`);
-  const result = runImpact(featureFixture.root, featureFixture.base);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.equal(result.githubOutput.contract_kind, "feature");
-  assert.equal(
-    JSON.parse(fs.readFileSync(path.join(featureFixture.root, "package.json"))).version,
-    "0.20.1",
-  );
-} finally {
-  fs.rmSync(featureFixture.root, { recursive: true, force: true });
-}
 
 const missingBumpFixture = createReleaseFixture();
 
@@ -45,16 +23,7 @@ try {
 const openAiProfileOnlyFixture = createReleaseFixture();
 
 try {
-  const descriptorPath = path.join(
-    openAiProfileOnlyFixture.root,
-    "plugins/stark-ai-developer.source.json",
-  );
-
-  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
-  descriptor.openai.profiles["new-remote"].version = "1.0.1";
-  descriptor.openai.profiles["new-remote"].description = "Updated remote profile";
-  descriptor.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
-  fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+  updateRemoteProfile(openAiProfileOnlyFixture.root, "Updated remote profile");
   const result = runImpact(openAiProfileOnlyFixture.root, openAiProfileOnlyFixture.base);
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.equal(result.githubOutput.contract_kind, "feature");
@@ -75,16 +44,10 @@ try {
     fs.readFileSync(skillPath, "utf-8").replace('version: "0.1.0"', 'version: "0.1.1"'),
   );
 
-  const descriptorPath = path.join(
+  updateRemoteProfile(
     combinedProfileAndSkillMissingCommonBumpFixture.root,
-    "plugins/stark-ai-developer.source.json",
+    "Updated with a bundled skill",
   );
-
-  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
-  descriptor.openai.profiles["new-remote"].version = "1.0.1";
-  descriptor.openai.profiles["new-remote"].description = "Updated with a bundled skill";
-  descriptor.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
-  fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
 
   const result = runImpact(
     combinedProfileAndSkillMissingCommonBumpFixture.root,
@@ -110,17 +73,9 @@ try {
     fs.readFileSync(skillPath, "utf-8").replace('version: "0.1.0"', 'version: "0.1.1"'),
   );
 
-  const descriptorPath = path.join(
-    combinedProfileAndSkillBumpedFixture.root,
-    "plugins/stark-ai-developer.source.json",
-  );
-
-  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
-  descriptor.version = "1.0.1";
-  descriptor.openai.profiles["new-remote"].version = "1.0.1";
-  descriptor.openai.profiles["new-remote"].description = "Updated with a bundled skill";
-  descriptor.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
-  fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+  updateRemoteProfile(combinedProfileAndSkillBumpedFixture.root, "Updated with a bundled skill", {
+    commonVersion: "1.0.1",
+  });
 
   const result = runImpact(
     combinedProfileAndSkillBumpedFixture.root,

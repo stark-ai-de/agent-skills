@@ -1,11 +1,11 @@
+import outputFixture from "./output-fixture.mjs";
 import assert from "node:assert/strict";
 import path from "node:path";
 
 const prepareBackupRenamePaths = ({ temp }) => {
-  const stagedStatic = path.join(temp, "rename-swap-static", "new.png");
-  const stagedAnimated = path.join(temp, "rename-swap-animated", "new.gif");
-  const destinationStatic = path.join(temp, "rename-swap-output", "logo.png");
-  const destinationAnimated = path.join(temp, "rename-swap-output", "logo.gif");
+  const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+    outputFixture.outputPaths(temp, "rename-swap");
+
   const stagedStaticAnchor = path.join(temp, "anchor", "rename-static.png");
   const stagedAnimatedAnchor = path.join(temp, "anchor", "rename-animated.gif");
   const destinationStaticAnchor = path.join(temp, "anchor", "rename-destination.png");
@@ -40,18 +40,13 @@ const prepareBackupRenamePaths = ({ temp }) => {
 };
 
 const stageParentRenameRace = ({
-  mappedRegularFileStats,
-  mappedRegularFileBytes,
   destinationStatic,
   destinationStaticAnchor,
   backupStaticAnchor,
   files,
   renameState,
 }) => {
-  const operations = {
-    existsSync: (file) => files.has(file),
-    lstatSync: (file) => mappedRegularFileStats(files, file),
-    readFileSync: (file) => mappedRegularFileBytes(files, file),
+  const operations = outputFixture.transactionOperations(files, {
     snapshotDirectoryChainSync(directory) {
       if (renameState.swapped && directory === path.dirname(destinationStatic)) {
         throw new Error("output parent was rebound through a symlink");
@@ -66,19 +61,12 @@ const stageParentRenameRace = ({
       files.delete(from);
       renameState.swapped = true;
     },
-    linkSync(from, to) {
-      files.set(to, files.get(from));
-    },
-    rmSync(file) {
-      files.delete(file);
-    },
-  };
+  });
 
   return { operations };
 };
 
 const checkAnchoredBackupRename = ({
-  isIncompleteRollback,
   replaceOutputsAtomically,
   stagedStatic,
   stagedAnimated,
@@ -93,35 +81,29 @@ const checkAnchoredBackupRename = ({
   files,
   operations,
 }) => {
-  assert.throws(
-    () =>
-      replaceOutputsAtomically(
-        [
-          {
-            staged: stagedStatic,
-            stagedMutationPath: stagedStaticAnchor,
-            destination: destinationStatic,
-            destinationMutationPath: destinationStaticAnchor,
-          },
-          {
-            staged: stagedAnimated,
-            stagedMutationPath: stagedAnimatedAnchor,
-            destination: destinationAnimated,
-            destinationMutationPath: destinationAnimatedAnchor,
-          },
-        ],
-        { operations, replace: true },
+  outputFixture.assertIncompleteRollback(
+    replaceOutputsAtomically,
+    [
+      outputFixture.anchoredOutput(
+        stagedStatic,
+        stagedStaticAnchor,
+        destinationStatic,
+        destinationStaticAnchor,
       ),
-    isIncompleteRollback,
+      outputFixture.anchoredOutput(
+        stagedAnimated,
+        stagedAnimatedAnchor,
+        destinationAnimated,
+        destinationAnimatedAnchor,
+      ),
+    ],
+    { operations, replace: true },
   );
   assert.equal(files.get(backupStaticAnchor).content, "prior-static");
   assert.equal(files.get(foreignStatic).content, "foreign-output");
 };
 
 const usesAnchoredPathsWhenAParentSwapsDuringBackupRename = ({
-  mappedRegularFileStats,
-  mappedRegularFileBytes,
-  isIncompleteRollback,
   replaceOutputsAtomically,
   temp,
 }) => {
@@ -141,8 +123,6 @@ const usesAnchoredPathsWhenAParentSwapsDuringBackupRename = ({
   } = prepareBackupRenamePaths({ temp });
 
   const { operations } = stageParentRenameRace({
-    mappedRegularFileStats,
-    mappedRegularFileBytes,
     destinationStatic,
     destinationStaticAnchor,
     backupStaticAnchor,
@@ -151,7 +131,6 @@ const usesAnchoredPathsWhenAParentSwapsDuringBackupRename = ({
   });
 
   checkAnchoredBackupRename({
-    isIncompleteRollback,
     replaceOutputsAtomically,
     stagedStatic,
     stagedAnimated,

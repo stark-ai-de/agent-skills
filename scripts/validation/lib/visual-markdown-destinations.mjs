@@ -11,7 +11,7 @@ const markdownSyntaxIsEscaped = function markdownSyntaxIsEscaped(source, index) 
   return backslashes % 2 === 1;
 };
 
-export const markdownDestinations = function markdownDestinations(file) {
+const markdownDestinations = function markdownDestinations(file) {
   const visible = readVisibleMarkdown(file)
     .replaceAll(/<!--[\s\S]*?-->/gu, "")
     .replaceAll(/<(?<tag>pre|code|script|style)\b[^>]*>[\s\S]*?<\/\k<tag>\s*>/giu, "")
@@ -37,7 +37,7 @@ export const markdownDestinations = function markdownDestinations(file) {
   return { images, links };
 };
 
-export const localMarkdownArtifact = function localMarkdownArtifact(markdownRel, target) {
+const localMarkdownArtifact = function localMarkdownArtifact(markdownRel, target) {
   const value = String(target).trim();
 
   if (!value || value.startsWith("#") || /^(?:[A-Za-z][A-Za-z0-9+.-]*:|\/\/|\/)/u.test(value)) {

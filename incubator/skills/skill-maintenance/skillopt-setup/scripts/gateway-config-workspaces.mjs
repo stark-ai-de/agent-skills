@@ -3,7 +3,10 @@ import path from "node:path";
 
 import { isNonemptyString } from "./gateway-config-values.mjs";
 
-export const normalizeGatewayWorkspaces = function normalizeGatewayWorkspaces(config, ensureBoolean) {
+export const normalizeGatewayWorkspaces = function normalizeGatewayWorkspaces(
+  config,
+  ensureBoolean,
+) {
   const normalizedWorkspaces = {};
 
   for (const [name, workspace] of Object.entries(config.workspaces || {})) {
@@ -14,10 +17,17 @@ export const normalizeGatewayWorkspaces = function normalizeGatewayWorkspaces(co
     }
 
     const resolved = fs.realpathSync(path.resolve(workspacePath));
-    const allowWrite = ensureBoolean(workspace.allow_write, `workspaces.${name}.allow_write`, false);
+
+    const allowWrite = ensureBoolean(
+      workspace.allow_write,
+      `workspaces.${name}.allow_write`,
+      false,
+    );
 
     if (allowWrite) {
-      throw new Error(`workspaces.${name}.allow_write=true is unsupported without an external OS/container write boundary`);
+      throw new Error(
+        `workspaces.${name}.allow_write=true is unsupported without an external OS/container write boundary`,
+      );
     }
 
     normalizedWorkspaces[name] = { path: resolved, allow_write: false };
@@ -32,14 +42,20 @@ const validateModelWorkspaces = function validateModelWorkspaces(name, model, wo
   }
 
   if (!model.workspace || !Object.hasOwn(workspaces, model.workspace)) {
-    throw new Error(`model ${name} references unknown workspace ${JSON.stringify(model.workspace)}`);
+    throw new Error(
+      `model ${name} references unknown workspace ${JSON.stringify(model.workspace)}`,
+    );
   }
 
-  if (!Array.isArray(model.allowed_workspaces)) {model.allowed_workspaces = [];}
+  if (!Array.isArray(model.allowed_workspaces)) {
+    model.allowed_workspaces = [];
+  }
 
   for (const workspaceName of model.allowed_workspaces) {
     if (!Object.hasOwn(workspaces, workspaceName)) {
-      throw new Error(`model ${name} allowed_workspaces references unknown workspace ${JSON.stringify(workspaceName)}`);
+      throw new Error(
+        `model ${name} allowed_workspaces references unknown workspace ${JSON.stringify(workspaceName)}`,
+      );
     }
   }
 };
@@ -56,7 +72,9 @@ const validateModelSandbox = function validateModelSandbox(name, model, workspac
   }
 
   if (model.sandbox === "workspace-write" && !workspaces[model.workspace].allow_write) {
-    throw new Error(`model ${name} uses workspace-write but workspace ${model.workspace} does not allow writes`);
+    throw new Error(
+      `model ${name} uses workspace-write but workspace ${model.workspace} does not allow writes`,
+    );
   }
 
   if (model.profile) {

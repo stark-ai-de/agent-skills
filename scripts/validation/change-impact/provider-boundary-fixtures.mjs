@@ -1,32 +1,38 @@
 import assert from "node:assert/strict";
 import { rank } from "../../../incubator/skills/engineering-workflows/change-impact/scripts/rank.mjs";
 
+const countedTransport = (chunkSize, init) => {
+  const observed = { chunks: 0, cancelled: false };
+
+  const transport = () =>
+    Promise.resolve(
+      new Response(
+        new ReadableStream(
+          {
+            pull(controller) {
+              observed.chunks += 1;
+              controller.enqueue(new Uint8Array(chunkSize));
+            },
+            cancel() {
+              observed.cancelled = true;
+            },
+          },
+          { highWaterMark: 0 },
+        ),
+        init,
+      ),
+    );
+
+  return { observed, transport };
+};
+
 const checkStreamLimit = (check, packet) =>
   check("oversized streamed responses cancel before draining the source", async () => {
-    let chunks = 0;
-    let cancelled = false;
+    const { observed, transport } = countedTransport(65_536);
+    const result = await rank(packet, { apiKey: "fixture-only", transport });
 
-    const result = await rank(packet, {
-      apiKey: "fixture-only",
-      transport: async () =>
-        new Response(
-          new ReadableStream(
-            {
-              pull(controller) {
-                chunks += 1;
-                controller.enqueue(new Uint8Array(65_536));
-              },
-              cancel() {
-                cancelled = true;
-              },
-            },
-            { highWaterMark: 0 },
-          ),
-        ),
-    });
-
-    assert.equal(cancelled, true);
-    assert.equal(chunks, 17);
+    assert.equal(observed.cancelled, true);
+    assert.equal(observed.chunks, 17);
     assert.equal(result.status, "incomplete");
     assert.equal(result.usage.attempts, 1);
     assert.equal(result.usage.costComplete, false);
@@ -37,31 +43,15 @@ const checkDeclaredLimits = (check, packet) =>
   check("oversized declared responses and HTTP errors cancel without reading", async () => {
     await Promise.all(
       [200, 503].map(async (status) => {
-        let chunks = 0;
-        let cancelled = false;
-
-        const result = await rank(packet, {
-          apiKey: "fixture-only",
-          transport: async () =>
-            new Response(
-              new ReadableStream(
-                {
-                  pull(controller) {
-                    chunks += 1;
-                    controller.enqueue(new Uint8Array(16));
-                  },
-                  cancel() {
-                    cancelled = true;
-                  },
-                },
-                { highWaterMark: 0 },
-              ),
-              { status, headers: { "content-length": "1048577" } },
-            ),
+        const { observed, transport } = countedTransport(16, {
+          status,
+          headers: { "content-length": "1048577" },
         });
 
-        assert.equal(cancelled, true);
-        assert.equal(chunks, 0);
+        const result = await rank(packet, { apiKey: "fixture-only", transport });
+
+        assert.equal(observed.cancelled, true);
+        assert.equal(observed.chunks, 0);
         assert.equal(result.status, "incomplete");
       }),
     );
@@ -71,12 +61,14 @@ const checkLongRetry = (check, packet) =>
   check("Retry-After HTTP dates honor the five-second ceiling", async () => {
     const result = await rank(packet, {
       apiKey: "fixture-only",
-      transport: async () =>
-        new Response("busy", {
-          status: 429,
-          headers: { "retry-after": new Date(Date.now() + 60_000).toUTCString() },
-        }),
-      sleep: async () => assert.fail("A retry beyond the budget must not sleep"),
+      transport: () =>
+        Promise.resolve(
+          new Response("busy", {
+            status: 429,
+            headers: { "retry-after": new Date(Date.now() + 60_000).toUTCString() },
+          }),
+        ),
+      sleep: () => assert.fail("A retry beyond the budget must not sleep"),
     });
 
     assert.equal(result.usage.attempts, 1);
@@ -95,11 +87,11 @@ const checkShortRetry = (check, packet, successfulTransport) =>
     try {
       const result = await rank(packet, {
         apiKey: "fixture-only",
-        sleep: async (ms) => delays.push(ms),
+        sleep: (ms) => Promise.resolve(delays.push(ms)),
         transport: async (...args) => {
           calls += 1;
 
-          return calls === 1
+          return await (calls === 1
             ? new Response(
                 new ReadableStream({
                   cancel() {
@@ -111,7 +103,7 @@ const checkShortRetry = (check, packet, successfulTransport) =>
                   headers: { "retry-after": new Date(instant + 3000).toUTCString() },
                 },
               )
-            : successfulTransport(...args);
+            : successfulTransport(...args));
         },
       });
 

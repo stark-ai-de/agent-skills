@@ -19,7 +19,7 @@ export const consent = async function consent(auth, first, overrides = {}) {
 };
 
 export const approve = async function approve(auth, step, overrides = {}) {
-  return auth.handle(
+  return await auth.handle(
     request(
       "/oauth/authorize",
       {

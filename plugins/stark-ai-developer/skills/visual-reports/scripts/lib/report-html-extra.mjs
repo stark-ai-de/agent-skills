@@ -3,7 +3,7 @@ import { validateSvg } from "./report-svg-validation.mjs";
 import { renderChart } from "./report-html-chart.mjs";
 import { renderOfflineMermaidSvg } from "../../assets/vendor/generator.mjs";
 
-export const renderDiagram = function renderDiagram({ id, data: d }) {
+const renderDiagram = function renderDiagram({ id, data: d }) {
   const svg = renderOfflineMermaidSvg(d.source, {
     bg: "#202124",
     fg: "#e7e7e5",
@@ -16,7 +16,7 @@ export const renderDiagram = function renderDiagram({ id, data: d }) {
   return `<figure><img class="structure-diagram" src="data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}" alt="${esc(d.description)}"><figcaption>${esc(d.description)}</figcaption></figure><details id="diagram-source-${id}"><summary>Diagramm als Text</summary><pre>${esc(d.source)}</pre></details>`;
 };
 
-export const renderStatusHistory = function renderStatusHistory(d, sources) {
+const renderStatusHistory = function renderStatusHistory(d, sources) {
   const known = d.samples.filter((v) => v.status !== "unknown").length;
   const healthy = d.samples.filter((v) => v.status === "healthy").length;
 

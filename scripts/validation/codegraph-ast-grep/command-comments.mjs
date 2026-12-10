@@ -1,22 +1,12 @@
-const quoteMarks = new Set(["'", '"']);
+import { unquotedCharacters, serializedEscapePair } from "./quoted-text.mjs";
+import { shellEscapePair } from "./shell-token-positions.mjs";
+
 const ambiguousConfigLanguages = new Set(["", "text", "plaintext", "config", "conf"]);
 const hashCommentLanguages = new Set(["toml", "yaml", "yml", ...ambiguousConfigLanguages]);
 
-const trimComment = (line, escapes, startsComment) => {
-  let quote = null;
-
-  for (let index = 0; index < line.length; index += 1) {
-    const character = line[index];
-
-    if (character === "\\" && escapes(quote)) {
-      index += 1;
-    } else if (quote) {
-      if (character === quote) {
-        quote = null;
-      }
-    } else if (quoteMarks.has(character)) {
-      quote = character;
-    } else if (startsComment(line, index)) {
+const trimComment = (line, escapePair, startsComment) => {
+  for (const { index } of unquotedCharacters(line, escapePair)) {
+    if (startsComment(line, index)) {
       return line.slice(0, index);
     }
   }
@@ -27,7 +17,7 @@ const trimComment = (line, escapes, startsComment) => {
 export const stripShellComment = (line) =>
   trimComment(
     line,
-    (quote) => quote !== "'",
+    shellEscapePair,
     (value, index) =>
       value[index] === "#" && (index === 0 || /[\s|;&()<>]/u.test(value[index - 1])),
   );
@@ -56,7 +46,7 @@ export const stripSerializedConfigComments = (text, language) => {
 
   return text
     .split(/\r?\n/u)
-    .map((line) => trimComment(line, (quote) => quote === '"', startsComment))
+    .map((line) => trimComment(line, serializedEscapePair, startsComment))
     .join("\n");
 };
 

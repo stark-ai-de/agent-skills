@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { section } from "../lib/visual-assertion-markdown.mjs";
+import { section } from "../../../incubator/skills/skill-maintenance/skillopt-setup/scripts/eval-markdown.mjs";
 
 const minimumCases = 20;
 

@@ -1,3 +1,4 @@
+import { callablesWithRecordPrototypes } from "./json-fixtures.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { validateReport } from "../scripts/render-report.mjs";
@@ -19,22 +20,11 @@ test("plain and null-prototype report extensions retain all JSON values", () => 
 test("record-like prototypes and tags never make callables valid report data", () => {
   const report = exampleReport("r01");
 
-  for (const prototype of [null, Object.prototype, Array.prototype]) {
-    const values = [
-      () => prototype,
-      async () => prototype,
-      function* values() {
-        yield prototype;
-      },
-    ];
-
-    for (const value of values) {
-      Object.setPrototypeOf(value, prototype);
-      report.consumerExtension = { value };
-      assert.throws(() => validateReport(report), /value is not JSON representable/u);
-      Object.defineProperty(value, Symbol.toStringTag, { value: "Object" });
-      assert.throws(() => validateReport(report), /value is not JSON representable/u);
-    }
+  for (const value of callablesWithRecordPrototypes()) {
+    report.consumerExtension = { value };
+    assert.throws(() => validateReport(report), /value is not JSON representable/u);
+    Object.defineProperty(value, Symbol.toStringTag, { value: "Object" });
+    assert.throws(() => validateReport(report), /value is not JSON representable/u);
   }
 });
 

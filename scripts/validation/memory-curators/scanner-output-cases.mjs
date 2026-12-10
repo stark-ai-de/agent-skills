@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { categoriesFor } from "../../../skills/claude-operations/claude-memory-curator/scripts/scan-risk-lines.mjs";
+import { categoriesFor } from "../../../skills/claude-operations/claude-memory-curator/scripts/lib/shared/common/scan-risk-lines.mjs";
 
 const checkScannerOutput = function checkScannerOutput(root, temp, testCase) {
   const file = path.join(temp, testCase.file);
@@ -46,10 +46,10 @@ const checkMalformedClaudeSettings = (root, temp, claude) => {
 };
 
 export const verifyScannerOutput = function verifyScannerOutput(root) {
-  assert.deepEqual(categoriesFor("ſecret=sample"), []);
-  assert.deepEqual(categoriesFor("toKen=sample"), []);
-  assert.deepEqual(categoriesFor("KSECRETſ"), ["sensitive"]);
-  assert.deepEqual(categoriesFor("İALWAYSé"), ["absolute-language"]);
+  assert.deepEqual(categoriesFor("ſecret=sample", "claude"), []);
+  assert.deepEqual(categoriesFor("toKen=sample", "claude"), []);
+  assert.deepEqual(categoriesFor("KSECRETſ", "claude"), ["sensitive"]);
+  assert.deepEqual(categoriesFor("İALWAYSé", "claude"), ["absolute-language"]);
 
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "memory-scanner-output-"));
 

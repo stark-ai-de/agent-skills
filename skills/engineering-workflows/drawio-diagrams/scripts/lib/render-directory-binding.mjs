@@ -1,3 +1,4 @@
+import { sameFileIdentity } from "./artifact-digest.mjs";
 import {
   closeSync,
   constants,
@@ -13,8 +14,6 @@ import {
   unlinkSync,
 } from "node:fs";
 import nodePath from "node:path";
-
-import { sameFileIdentity } from "./render-artifact-identity.mjs";
 
 export const defaultOperations = Object.freeze({
   closeSync,

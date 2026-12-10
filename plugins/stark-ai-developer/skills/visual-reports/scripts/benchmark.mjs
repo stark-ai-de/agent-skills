@@ -5,7 +5,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { performance } from "node:perf_hooks";
 import { parseMarkdown } from "./lib/markdown-input.mjs";
-import { renderReport } from "./render-report.mjs";
+import { renderReport, validateReport } from "./render-report.mjs";
 import { publishRevision } from "./lib/report-store.mjs";
 
 const p95 = (values) =>
@@ -36,14 +36,14 @@ try {
   ]);
   const coldMs = performance.now() - coldStart;
 
-  const report = parseMarkdown(await readFile(example, "utf-8"));
+  const report = parseMarkdown(await readFile(example, "utf-8"), validateReport);
   const render = [];
   const update = [];
 
   await repeatSequentially(5, () => renderReport(report));
 
   const store = path.join(directory, "store");
-  let current = await publishRevision(report, store);
+  let current = await publishRevision(report, store, { renderReport, validateReport });
 
   await repeatSequentially(50, async () => {
     const renderStart = performance.now();
@@ -53,7 +53,11 @@ try {
 
     const updateStart = performance.now();
 
-    current = await publishRevision(report, store, { expected: current.revision });
+    current = await publishRevision(report, store, {
+      expected: current.revision,
+      renderReport,
+      validateReport,
+    });
     update.push(performance.now() - updateStart);
   });
 

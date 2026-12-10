@@ -45,7 +45,7 @@ const createHandler =
     }
 
     if (route) {
-      return route(request, url);
+      return await route(request, url);
     }
 
     if (request.method !== "GET") {

@@ -1,0 +1,320 @@
+---
+import BaseLayout from "../../../layouts/base-layout.astro";
+import { breadcrumbStructuredData, webPageStructuredData } from "../../../lib/seo";
+import { absoluteSiteUrl, withBase } from "../../../lib/site";
+import { siteContent } from "../../../lib/site-content";
+import { steps } from "../../../../../scripts/focus-profiles/auto-steps.ts";
+import type { StepId } from "../../../../../scripts/focus-profiles/auto-steps.ts";
+import { connections } from "../../../../../scripts/focus-profiles/auto-tree.ts";
+import logo from "../../../../../plugins/assets/stark-ai-focus/logo.png";
+
+const { FOCUS_PLUGIN_PATH } = siteContent;
+
+const title = "Focus: Modi und Profile";
+const description = "So wählt stark AI Focus den Modus für Antworten, Dokumente und Berichte. Bionic Reading, Reader und Ponytail bleiben unabhängig steuerbar.";
+const canonicalPath = `${FOCUS_PLUGIN_PATH}modi/`;
+const canonicalUrl = absoluteSiteUrl(canonicalPath);
+
+const autoSteps = Object.entries(steps).map(([id, step]) => ({
+  id,
+  label: step.label.de,
+  branches: connections.filter(({ from }) => from === id),
+}));
+
+const stepLabel = (id: StepId) => steps[id].label.de.split("\n")[0];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalPath={canonicalPath}
+  structuredData={[
+    webPageStructuredData({ canonicalUrl, description, title }),
+    breadcrumbStructuredData([
+      { name: "Catalog", url: absoluteSiteUrl("/") },
+      { name: "stark AI Focus", url: absoluteSiteUrl(FOCUS_PLUGIN_PATH) },
+      { name: "Modi und Profile", url: canonicalUrl },
+    ]),
+  ]}
+>
+  <div class="focus-guide" lang="de">
+    <p class="back-link"><a href={withBase(FOCUS_PLUGIN_PATH)}>Zurück zu stark AI Focus</a></p>
+    <header>
+      <img src={logo.src} width={logo.width} height={logo.height} alt="" />
+      <h1>Modi und Profile</h1>
+    </header>
+    <h2>Welcher Modus gilt für diese Antwort?</h2>
+    <p>
+      Eine ausdrückliche Vorgabe für diese Antwort hat Vorrang vor der Einstellung für den Chat.
+    </p>
+    <div class="routes grid">
+      <article>
+        <h3>Auto ↓</h3>
+        <p>Auto wählt bei Codeänderungen die Umsetzungsstrategie und entscheidet danach für jeden Ausgabeteil.</p>
+      </article>
+      <article>
+        <h3>Manuell → gewähltes Profil</h3>
+        <p>I Have ADHD, Caveman, Ultracave oder Megacave im gewählten Geltungsbereich anwenden.</p>
+      </article>
+      <article>
+        <h3>Aus → normale Prosa</h3>
+        <p>Ohne Focus-Darstellung antworten. Ein gefordertes Zielformat gilt in jedem Modus.</p>
+      </article>
+    </div>
+    <h2 class="root">Auto · Entscheidungsbaum</h2>
+    <div class="tree">
+      {autoSteps.map(({ id, label, branches }) => (
+        <section id={`auto-${id}`}>
+          <h3 class="auto-step-label">{label}</h3>
+          {branches.map(({ to, label: branch }) => (
+            <div class="edge">
+              <span>{branch.de || "Weiter zu"}</span>
+              <a href={`#auto-${to}`}>{stepLabel(to)}</a>
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
+    <div class="credits">
+      Profilquellen
+      <a class="brand" href="https://github.com/ayghri/i-have-adhd"
+        ><img
+          src="https://raw.githubusercontent.com/ayghri/i-have-adhd/08ef2113990e2578f5f3097763211f0d53dc0f87/logo.png"
+          alt="Logo von I Have ADHD" /></a
+      ><a class="brand" href="https://github.com/JuliusBrussee/caveman"
+        ><img
+          src="https://raw.githubusercontent.com/JuliusBrussee/caveman/41d4d9afb04a62a4ced3285326998b44895493b1/docs/assets/caveman-logo-banner.png"
+          alt="Logo des Caveman-Projekts"
+      /></a>
+    </div>
+    <h2>Unabhängig von der Darstellung</h2>
+    <div class="grid">
+      <article>
+        <a class="brand" href="https://github.com/DietrichGebert/ponytail"
+          ><img
+            src="https://raw.githubusercontent.com/DietrichGebert/ponytail/ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10/assets/logo.png"
+            alt="Logo von Ponytail"
+        /></a>
+        <h3>Ponytail</h3>
+        <p>Auto wählt bei Codeänderungen eine Stufe. Eine ausdrückliche Stufe oder „aus“ hat Vorrang.</p>
+        <p><b>lite · full · ultra</b></p>
+      </article>
+      <article>
+        <h3>Bionic Reading</h3>
+        <p>
+          Hebt Wortanfänge im Antworttext hervor. Wiederverwendbare Dokumente behalten ihre
+          gewöhnliche Markdown-Fassung.
+        </p>
+      </article>
+      <article>
+        <h3>Focus Reader</h3>
+        <p>
+          Öffnet oder formatiert eine ausgewählte Passage. Die Einstellung für spätere Antworten
+          bleibt erhalten.
+        </p>
+      </article>
+    </div>
+    <footer>
+      <b>Status</b> zeigt den wirksamen Modus. <b>Optionen</b> listet die Auswahl. <b>Reset</b> hebt
+      die lokale Überschreibung auf. Die verlinkten Logos kennzeichnen die jeweiligen
+      Ursprungsprojekte.
+    </footer>
+  </div>
+</BaseLayout>
+
+<style>
+  .auto-step-label {
+    white-space: pre-line;
+  }
+  .focus-guide,
+  .focus-guide * {
+    box-sizing: border-box;
+  }
+  .focus-guide {
+    margin: 0;
+    background: #f4f3ee;
+    color: #192e29;
+    font:
+      16px/1.45 system-ui,
+      sans-serif;
+  }
+  .focus-guide {
+    max-width: 1060px;
+    margin: auto;
+    padding: clamp(18px, 4vw, 48px);
+  }
+  header,
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  header img {
+    width: 62px;
+    height: auto;
+    flex-shrink: 0;
+  }
+  h1 {
+    font-size: clamp(30px, 5vw, 54px);
+    letter-spacing: -0.05em;
+    line-height: 1.04;
+    margin: 0;
+  }
+  h2 {
+    font-size: 23px;
+    margin: 32px 0 12px;
+  }
+  h3 {
+    font-size: 19px;
+    margin: 0;
+  }
+  p {
+    margin: 6px 0 0;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  article {
+    background: white;
+    border: 1px solid #c5cfc7;
+    border-radius: 12px;
+    padding: 17px;
+  }
+  .routes article {
+    background: #193e35;
+    color: white;
+    border: 0;
+  }
+  .brand {
+    height: 56px;
+    margin-bottom: 12px;
+  }
+  .brand img {
+    display: block;
+    max-height: 54px;
+    max-width: 160px;
+  }
+  ul {
+    padding-left: 19px;
+    margin: 8px 0 0;
+  }
+  li + li {
+    margin-top: 5px;
+  }
+  footer {
+    font-size: 13px;
+    margin-top: 22px;
+    color: #42574f;
+  }
+  a {
+    color: inherit;
+  }
+  @media (max-width: 650px) {
+    .profiles,
+    .grid {
+      grid-template-columns: 1fr;
+    }
+    .brand {
+      height: auto;
+    }
+    .brand img {
+      max-height: 42px;
+    }
+  }
+
+  .root {
+    background: #193e35;
+    color: white;
+    width: fit-content;
+    padding: 9px 16px;
+    border-radius: 8px;
+    margin-bottom: 0;
+  }
+  .tree {
+    margin: 0 0 0 22px;
+    padding: 12px 0 0 26px;
+    border-left: 2px solid #678b79;
+  }
+  .tree section {
+    position: relative;
+    background: white;
+    border: 1px solid #c5cfc7;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin: 6px 0 12px;
+  }
+  .tree section::before {
+    content: "";
+    position: absolute;
+    top: 24px;
+    left: -28px;
+    width: 27px;
+    border-top: 2px solid #678b79;
+  }
+  .edge {
+    display: grid;
+    grid-template-columns: 1fr 30px 1fr;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .edge::before {
+    content: "→";
+    grid-column: 2;
+    grid-row: 1;
+    text-align: center;
+    color: #34674e;
+  }
+  .edge span {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .edge b {
+    grid-column: 3;
+    color: #184d35;
+  }
+  .edge small {
+    display: block;
+    color: #34473f;
+    font-weight: 400;
+  }
+  .credits {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    font-size: 14px;
+  }
+  .credits .brand {
+    height: auto;
+    margin: 0;
+  }
+  .credits img {
+    height: 40px;
+  }
+  @media (max-width: 650px) {
+    .edge {
+      grid-template-columns: 1fr 16px 1fr;
+      gap: 3px;
+    }
+    .tree {
+      margin-left: 8px;
+      padding-left: 13px;
+    }
+    .tree section::before {
+      left: -15px;
+      width: 14px;
+    }
+    .tree section {
+      padding: 10px;
+    }
+    .credits {
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+  }
+  .back-link {
+    margin: 0 0 20px;
+  }
+</style>

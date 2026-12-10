@@ -14,7 +14,7 @@ const createSecret =
       throw new Error("Credential handoff lifetime must be at most ten minutes.");
     }
 
-    return transaction(async (client) => {
+    return await transaction(async (client) => {
       const grant = await grantForUpdate(client, grantId);
       const timestamp = await clock(client);
 
@@ -77,7 +77,7 @@ export const createHandoffStore = ({
   }),
   getSecretHandoff: getSecretHandoff({ clock, query }),
   async consumeSecretHandoff(id, grantId) {
-    return transaction(async (client) => {
+    return await transaction(async (client) => {
       const grant = await grantForUpdate(client, grantId);
       const timestamp = await clock(client);
 

@@ -1,11 +1,11 @@
+import outputFixture from "./output-fixture.mjs";
 import assert from "node:assert/strict";
 import path from "node:path";
 
-const stageConcurrentReplacement = ({ mappedRegularFileStats, mappedRegularFileBytes, temp }) => {
-  const stagedStatic = path.join(temp, "incomplete-static", "new.png");
-  const stagedAnimated = path.join(temp, "incomplete-animated", "new.gif");
-  const destinationStatic = path.join(temp, "incomplete-output", "logo.png");
-  const destinationAnimated = path.join(temp, "incomplete-output", "logo.gif");
+const stageConcurrentReplacement = ({ temp }) => {
+  const { stagedStatic, stagedAnimated, destinationStatic, destinationAnimated } =
+    outputFixture.outputPaths(temp, "incomplete");
+
   const retainedStaticBackup = path.join(path.dirname(stagedStatic), "backup-logo.png");
   const retainedAnimatedBackup = path.join(path.dirname(stagedAnimated), "backup-logo.gif");
 
@@ -18,30 +18,20 @@ const stageConcurrentReplacement = ({ mappedRegularFileStats, mappedRegularFileB
 
   const removed = [];
 
-  const operations = {
-    existsSync: (file) => files.has(file),
-    lstatSync: (file) => mappedRegularFileStats(files, file),
-    readFileSync: (file) => mappedRegularFileBytes(files, file),
-    renameSync(from, to) {
-      assert.equal(files.has(from), true);
-      files.set(to, files.get(from));
-      files.delete(from);
-    },
-    linkSync(from, to) {
-      if (from === stagedAnimated && to === destinationAnimated) {
-        files.set(destinationStatic, { content: "concurrent-static", inode: 35 });
-        throw new Error("injected after concurrent replacement");
-      }
+  const operations = outputFixture.transactionOperations(
+    files,
+    {
+      linkSync(from, to) {
+        if (from === stagedAnimated && to === destinationAnimated) {
+          files.set(destinationStatic, { content: "concurrent-static", inode: 35 });
+          throw new Error("injected after concurrent replacement");
+        }
 
-      assert.equal(files.has(from), true);
-      assert.equal(files.has(to), false);
-      files.set(to, files.get(from));
+        outputFixture.linkFile(files, from, to);
+      },
     },
-    rmSync(file) {
-      removed.push(file);
-      files.delete(file);
-    },
-  };
+    removed,
+  );
 
   return {
     stagedStatic,
@@ -72,10 +62,7 @@ const checkConcurrentReplacementRecovery = ({
 
   try {
     replaceOutputsAtomically(
-      [
-        { staged: stagedStatic, destination: destinationStatic },
-        { staged: stagedAnimated, destination: destinationAnimated },
-      ],
+      outputFixture.outputs(stagedStatic, destinationStatic, stagedAnimated, destinationAnimated),
       { operations },
     );
   } catch (error) {
@@ -93,12 +80,7 @@ const checkConcurrentReplacementRecovery = ({
   assert.deepEqual(removed, []);
 };
 
-const neverDeletesAConcurrentReplacementDuringRecovery = ({
-  mappedRegularFileStats,
-  mappedRegularFileBytes,
-  replaceOutputsAtomically,
-  temp,
-}) => {
+const neverDeletesAConcurrentReplacementDuringRecovery = ({ replaceOutputsAtomically, temp }) => {
   const {
     stagedStatic,
     stagedAnimated,
@@ -109,7 +91,7 @@ const neverDeletesAConcurrentReplacementDuringRecovery = ({
     files,
     removed,
     operations,
-  } = stageConcurrentReplacement({ mappedRegularFileStats, mappedRegularFileBytes, temp });
+  } = stageConcurrentReplacement({ temp });
 
   checkConcurrentReplacementRecovery({
     replaceOutputsAtomically,

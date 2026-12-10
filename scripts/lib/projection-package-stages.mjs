@@ -12,7 +12,7 @@ import { manifestEntry } from "./projection-file-metadata.mjs";
 import { copyPackageLicense, copyTree, writeGeneratedFile } from "./projection-file-writes.mjs";
 import { buildSourceManifest, generatedReadme, portableManifest } from "./projection-manifests.mjs";
 
-export const PORTABLE_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
+const PORTABLE_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
 
 export const writeSkillProjection = function writeSkillProjection({
   root,

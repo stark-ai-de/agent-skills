@@ -1,20 +1,21 @@
 import path from "node:path";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-import { tmpRoot, runGit, writeFixtureFile } from "./smoke-install-fixture-cases.mjs";
+import { tmpRoot, gitOutput, writeFixtureFile } from "./smoke-install-fixture-cases.mjs";
+import { assertPublicationBytes } from "./smoke-install-candidate-assertions.mjs";
 import { copyGitCandidateRepository } from "./smoke-install-contract.mjs";
 
 export const publicationRepositoryRoot = path.join(tmpRoot, "publication-source");
 
 fs.mkdirSync(publicationRepositoryRoot, { recursive: true });
 
-runGit(["init", "--quiet"], publicationRepositoryRoot);
+gitOutput(["init", "--quiet"], publicationRepositoryRoot);
 
 writeFixtureFile(publicationRepositoryRoot, "candidate.txt", "candidate publication bytes\n");
 
 writeFixtureFile(publicationRepositoryRoot, "nested/second.txt", "second publication bytes\n");
 
-runGit(["add", "candidate.txt", "nested/second.txt"], publicationRepositoryRoot);
+gitOutput(["add", "candidate.txt", "nested/second.txt"], publicationRepositoryRoot);
 
 const atomicDestinationRoot = path.join(tmpRoot, "atomic-copy");
 const publicationStages = [];
@@ -29,14 +30,7 @@ try {
       assert.equal(source, atomicStagingRoot);
       assert.equal(path.dirname(source), path.dirname(destination));
       assert.equal(fs.existsSync(destination), false);
-      assert.equal(
-        fs.readFileSync(path.join(source, "candidate.txt"), "utf-8"),
-        "candidate publication bytes\n",
-      );
-      assert.equal(
-        fs.readFileSync(path.join(source, "nested", "second.txt"), "utf-8"),
-        "second publication bytes\n",
-      );
+      assertPublicationBytes(source);
     }
 
     return originalRenameSync(source, destination);
@@ -49,28 +43,14 @@ try {
         atomicStagingRoot = stagingRoot;
         assert.equal(source, atomicDestinationRoot);
         assert.equal(fs.existsSync(atomicDestinationRoot), false);
-        assert.equal(
-          fs.readFileSync(path.join(stagingRoot, "candidate.txt"), "utf-8"),
-          "candidate publication bytes\n",
-        );
-        assert.equal(
-          fs.readFileSync(path.join(stagingRoot, "nested", "second.txt"), "utf-8"),
-          "second publication bytes\n",
-        );
+        assertPublicationBytes(stagingRoot);
       }
 
       if (stage === "after-destination-publication") {
         publicationStages.push(stage);
         assert.equal(source, atomicDestinationRoot);
         assert.equal(fs.existsSync(stagingRoot), false);
-        assert.equal(
-          fs.readFileSync(path.join(source, "candidate.txt"), "utf-8"),
-          "candidate publication bytes\n",
-        );
-        assert.equal(
-          fs.readFileSync(path.join(source, "nested", "second.txt"), "utf-8"),
-          "second publication bytes\n",
-        );
+        assertPublicationBytes(source);
       }
     },
   });
@@ -173,14 +153,7 @@ assert.throws(
 
         competitorHookCount += 1;
         assert.equal(fs.existsSync(competitorDestinationRoot), false);
-        assert.equal(
-          fs.readFileSync(path.join(stagingRoot, "candidate.txt"), "utf-8"),
-          "candidate publication bytes\n",
-        );
-        assert.equal(
-          fs.readFileSync(path.join(stagingRoot, "nested", "second.txt"), "utf-8"),
-          "second publication bytes\n",
-        );
+        assertPublicationBytes(stagingRoot);
         fs.mkdirSync(competitorDestinationRoot, { mode: 0o700 });
         const competitorFile = path.join(competitorDestinationRoot, "competitor.txt");
         fs.writeFileSync(competitorFile, competitorBytes);

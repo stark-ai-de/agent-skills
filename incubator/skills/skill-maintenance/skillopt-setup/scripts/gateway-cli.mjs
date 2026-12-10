@@ -72,4 +72,3 @@ export const parseArgs = function parseArgs(argv, GatewayError) {
 
   return args;
 };
-

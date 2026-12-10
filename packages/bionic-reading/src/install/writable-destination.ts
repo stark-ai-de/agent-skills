@@ -24,7 +24,7 @@ const writable = async (location: string, directory: boolean): Promise<boolean> 
     return true;
   } catch (error) {
     if (error instanceof Error && missing(error)) {
-      return !directory || writableParent(location);
+      return !directory || (await writableParent(location));
     }
 
     return false;

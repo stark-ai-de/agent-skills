@@ -1,3 +1,5 @@
+import { inspectStandaloneOutput } from "../lib/standalone-artifacts.mjs";
+import { rootArgument, pathArgument } from "../lib/plugin-cli-arguments.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,18 +12,12 @@ import { loadValidatedBundle } from "../lib/bundle-contract.mjs";
 import { comparePosixPaths } from "../lib/projection-tree.mjs";
 import { lstatOrNull } from "../lib/projection-paths.mjs";
 import { listTrackedSourceFiles } from "../lib/git-source-files.mjs";
-import { inspectStandaloneOutput, STANDALONE_TARGET } from "../lib/projection-archives.mjs";
+import { STANDALONE_TARGET } from "../lib/projection-archives.mjs";
 
 const parseArgs = function parseArgs(argv) {
-  const rootIndex = argv.indexOf("--root");
-  const outputIndex = argv.indexOf("--output");
-  const root = rootIndex === -1 ? process.cwd() : path.resolve(argv[rootIndex + 1]);
+  const root = rootArgument(argv);
 
-  return {
-    root,
-    output:
-      outputIndex === -1 ? path.join(root, STANDALONE_TARGET) : path.resolve(argv[outputIndex + 1]),
-  };
+  return { root, output: pathArgument(argv, "--output", () => path.join(root, STANDALONE_TARGET)) };
 };
 
 const validateArchive = function validateArchive(archivePath, entry, root) {
@@ -71,14 +67,13 @@ try {
   const errors = [];
   const checksums = [];
 
-  const expectedNames = new Set([
-    ...bundle.skills.map((entry) => `${entry.name}.zip`),
-    "SHA256SUMS",
-  ]);
+  const { stat: outputStat, errors: outputErrors } = inspectStandaloneOutput(
+    root,
+    output,
+    bundle.skills,
+  );
 
-  const outputStat = lstatOrNull(output);
-
-  errors.push(...inspectStandaloneOutput({ root, output, outputStat, expectedNames }));
+  errors.push(...outputErrors);
 
   const outputIsDirectory = Boolean(outputStat?.isDirectory());
 

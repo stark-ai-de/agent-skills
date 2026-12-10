@@ -1,6 +1,6 @@
 # stark AI Focus MCP
 
-Remote, anonymous, read-only MCP service for the Focus Reader. It exposes `format_text`, `open_reader`, and the immutable `ui://stark-ai-focus/reader/1.0.5.html` MCP App resource.
+Remote, anonymous, read-only MCP service for the Focus Reader. It exposes `format_text`, `open_reader`, and the immutable `ui://stark-ai-focus/reader/1.0.6.html` MCP App resource.
 
 ## Runtime
 
@@ -34,11 +34,11 @@ Run `pnpm run validate:focus-mcp` from the repository root. The behavioral UI te
 
 The protected service workflow has two stages. Run `prepare` on the service tag to produce the complete Vercel output archive and its SHA-256. An authorized `deploy` consumes those exact bytes using the preparation run ID and approved digest. The workflow qualifies both tools and each retained UI before and after promotion. Configure the canonical HTTPS origin through `FOCUS_MCP_PRODUCTION_ORIGIN`.
 
-For a plugin release, place the signed service qualification and rollback rehearsal files beside the dated Chat and Work observations. Record each host's version, observation time, negotiated protocol and exact ZIP SHA-256 together with the service endpoint, deployment ID, source revision, service digest, Reader URI and resource digest. The release workflow checks those observations against the active service and the archive from the admitted skills.
+The catalog release builds the Focus plugin ZIP from source and records its SHA-256 in the release issue. Service qualification and rollback evidence belong to the MCP deployment.
 
 ### Pending release integration
 
-PR #236 prepares service `0.1.7` and Reader `1.0.5` for the controller and import cleanup, retaining the exact resources from `1.0.0` through `1.0.4`. Merge #212 afterward: its additional runtime changes must use service `0.1.8` and Reader `1.0.6`, retaining the exact `1.0.5` resource prepared here. Do not replace this resource with #212's previously prepared `1.0.5` digest. Release preparation does not deploy the service.
+PR #236 prepares service `0.1.11` and Reader `1.0.6` for the controller and import cleanup, retaining the exact accepted resources from `1.0.0` through `1.0.5`. The service version follows PR #235's reserved `0.1.10`. Further runtime changes require a new service and Reader version; accepted resource digests remain immutable. Release preparation does not deploy the service.
 
 ### Recover an interrupted rollback rehearsal
 
@@ -47,4 +47,4 @@ A normal rollback leaves the signed target active. Use this recovery procedure o
 1. Confirm the run has stopped and check for subsequent production operations. In the Vercel team `servrox-solutions`, verify the project ID against the protected `VERCEL_FOCUS_MCP_PROJECT_ID`, and inspect the deployment currently serving `FOCUS_MCP_PRODUCTION_ORIGIN`. Reconcile any newer release or unexpected deployment with its operator before changing the alias.
 2. From the workflow's exact repository revision, set `CANDIDATE` to the tracked qualification path from that run. Confirm its `endpoint` equals the protected origin's `/mcp` URL. Run `node packages/focus-mcp/scripts/check-rollback.mjs --receipt "$CANDIDATE" --protected --endpoint "$(jq -er .deploymentUrl "$CANDIDATE")/mcp"` to verify its attestation, deployment ID and Reader on the immutable URL. Confirm that deployment ID belongs to the verified production project.
 3. If the alias still serves the rehearsal target, promote the verified candidate with `vercel promote "$(jq -er .deploymentId "$CANDIDATE")" --yes --scope servrox-solutions` under the authorized production account. If it already serves the candidate, skip promotion.
-4. Qualify the public alias with `node packages/focus-mcp/scripts/check-rollback.mjs --receipt "$CANDIDATE" --endpoint "${FOCUS_MCP_PRODUCTION_ORIGIN%/}/mcp"`. A release requiring signed rehearsal proof needs a successful protected rehearsal run.
+4. Qualify the public alias with `node packages/focus-mcp/scripts/check-rollback.mjs --receipt "$CANDIDATE" --endpoint "${FOCUS_MCP_PRODUCTION_ORIGIN%/}/mcp"`.

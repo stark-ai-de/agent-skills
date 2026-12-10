@@ -1,18 +1,9 @@
+import { workflowStepBlock } from "./release-workflow-fixtures.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../..");
-
-const workflowStepBlock = function workflowStepBlock(workflow, stepName) {
-  const nameIndex = workflow.indexOf(stepName);
-  assert.notEqual(nameIndex, -1, `workflow step is missing: ${stepName}`);
-  const start = workflow.lastIndexOf("\n      - name:", nameIndex);
-  assert.notEqual(start, -1, `workflow step boundary is missing: ${stepName}`);
-  const next = workflow.indexOf("\n      - name:", nameIndex + stepName.length);
-
-  return workflow.slice(start, next === -1 ? workflow.length : next);
-};
 
 const publishWorkflow = fs.readFileSync(
   path.join(repositoryRoot, ".github/workflows/publish-release.yml"),

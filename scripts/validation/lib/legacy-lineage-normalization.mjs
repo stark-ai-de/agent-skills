@@ -1,3 +1,5 @@
+import { stripRepeatedLineWrappers } from "./legacy-evidence-wrappers.mjs";
+import { decodeCommonMarkCharacterReferences } from "./legacy-markdown-entities.mjs";
 import { normalize } from "./legacy-lineage-values.mjs";
 import { protectMatchedCodeSpans } from "./legacy-markdown-code-protection.mjs";
 import { stripCommonMarkRawHtml } from "./legacy-markdown-inline-html.mjs";
@@ -89,4 +91,27 @@ export const canonicalEvidenceText = function canonicalEvidenceText(
   }
 
   return normalize(text);
+};
+
+export const addEvidenceVariants = function addEvidenceVariants(
+  forms,
+  value,
+  decode = decodeCommonMarkCharacterReferences,
+) {
+  const raw = String(value);
+
+  for (const candidate of new Set([raw, stripRepeatedLineWrappers(raw)])) {
+    for (const representation of new Set([candidate, decode(candidate)])) {
+      const literal = canonicalEvidenceText(representation);
+      const semantic = canonicalEvidenceText(representation, { semantic: true });
+
+      if (literal) {
+        forms.add(literal);
+      }
+
+      if (semantic) {
+        forms.add(semantic);
+      }
+    }
+  }
 };

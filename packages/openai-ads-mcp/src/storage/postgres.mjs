@@ -93,7 +93,9 @@ export const createDatabasePool = ({ databaseUrl, max = 4 }) => {
 
   // pg removes failed idle clients. Do not log errors containing connection details;
   // the next request observes its own bounded connection/query failure.
-  pool.on("error", () => undefined);
+  pool.on("error", () => {
+    // Failed idle clients are already removed by pg.
+  });
 
   return pool;
 };

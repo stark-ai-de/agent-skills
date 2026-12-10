@@ -40,7 +40,9 @@ const warmApplication = ({ poolFactory, attachPool, applicationFactory }) => {
 
           return { app, pool };
         } catch {
-          await pool.end().catch(() => undefined);
+          await pool.end().catch(() => {
+            // Initialization failure remains the public error if pool cleanup also fails.
+          });
           throw new Error("Application initialization failed.");
         }
       })();

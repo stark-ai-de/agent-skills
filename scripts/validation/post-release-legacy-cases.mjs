@@ -1,3 +1,4 @@
+import { copyFixtureFiles } from "./lib/release-fixture-files.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -10,26 +11,25 @@ try {
   const scriptsRoot = path.join(legacyFixtureRoot, "scripts");
   const libRoot = path.join(legacyFixtureRoot, "lib");
   const runnerRoot = path.join(legacyFixtureRoot, "runner");
-  fs.mkdirSync(scriptsRoot, { recursive: true });
-  fs.mkdirSync(libRoot, { recursive: true });
   fs.symlinkSync(
     path.join(repositoryRoot, "node_modules"),
     path.join(legacyFixtureRoot, "node_modules"),
     "junction",
   );
   fs.mkdirSync(runnerRoot, { recursive: true });
-  fs.copyFileSync(
-    path.join(repositoryRoot, "scripts/release/prepare-release-subjects.mjs"),
-    path.join(scriptsRoot, "prepare-release-subjects.mjs"),
-  );
-
-  for (const file of [
+  copyFixtureFiles(path.join(repositoryRoot, "scripts/release"), scriptsRoot, [
+    "prepare-release-subjects.mjs",
+  ]);
+  copyFixtureFiles(path.join(repositoryRoot, "scripts/lib"), libRoot, [
     "release-subject.mjs",
+    "release-subject-files.mjs",
+    "json-file.mjs",
     "release-subject-preparation.mjs",
     "release-validation-runs.mjs",
-  ]) {
-    fs.copyFileSync(path.join(repositoryRoot, "scripts/lib", file), path.join(libRoot, file));
-  }
+    "release-assets.mjs",
+    "cli-arguments.mjs",
+    "cli-output.mjs",
+  ]);
 
   fs.writeFileSync(
     path.join(scriptsRoot, "verify-release-reproducibility.mjs"),

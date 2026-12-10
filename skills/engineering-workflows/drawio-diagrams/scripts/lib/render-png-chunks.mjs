@@ -1,3 +1,4 @@
+import { PNG_BIT_DEPTHS } from "./shared/png-format.mjs";
 import { invalidArtifact } from "./render-artifact-file.mjs";
 
 export const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -12,14 +13,6 @@ export const createPngState = function createPngState() {
     idatChunks: [],
   };
 };
-
-const PNG_BIT_DEPTHS = new Map([
-  [0, new Set([1, 2, 4, 8, 16])],
-  [2, new Set([8, 16])],
-  [3, new Set([1, 2, 4, 8])],
-  [4, new Set([8, 16])],
-  [6, new Set([8, 16])],
-]);
 
 const readHeader = function readHeader(ihdr) {
   const width = ihdr.readUInt32BE(0);

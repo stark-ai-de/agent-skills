@@ -1,4 +1,4 @@
-import { defaultRunProfile } from "./skillopt-cli-options.mjs";
+import { defaultRunProfile } from "./run-metadata.mjs";
 
 const extractConfigValue = function extractConfigValue(text, key) {
   const match = text.match(new RegExp(`^[ \\t]*${key}:[ \\t]*['"]?([^'"\\n#]*)`, "mu"));
@@ -32,16 +32,26 @@ export const resolveExecutionMode = function resolveExecutionMode(resolvedConfig
     return "codex-cli-all";
   }
 
-  if (resolvedConfig.target_backend === "codex_exec" || configYaml.includes("target_backend: codex_exec")) {
+  if (
+    resolvedConfig.target_backend === "codex_exec" ||
+    configYaml.includes("target_backend: codex_exec")
+  ) {
     return "hybrid-codex-target";
   }
 
   return "native-provider";
 };
 
-export const summarizeBackends = function summarizeBackends(resolvedConfig, configYaml, executionMode) {
-  const targetBackend = resolvedConfig.target_backend || extractConfigValue(configYaml, "target_backend");
-  const judgeBackend = resolvedConfig.judge_backend || extractConfigValue(configYaml, "judge_backend");
+export const summarizeBackends = function summarizeBackends(
+  resolvedConfig,
+  configYaml,
+  executionMode,
+) {
+  const targetBackend =
+    resolvedConfig.target_backend || extractConfigValue(configYaml, "target_backend");
+
+  const judgeBackend =
+    resolvedConfig.judge_backend || extractConfigValue(configYaml, "judge_backend");
 
   const optimizerBackend =
     executionMode === "codex-cli-all"
@@ -51,7 +61,12 @@ export const summarizeBackends = function summarizeBackends(resolvedConfig, conf
   return { targetBackend, judgeBackend, optimizerBackend };
 };
 
-export const summarizeParity = function summarizeParity(manifest, resolvedConfig, configYaml, executionMode) {
+export const summarizeParity = function summarizeParity(
+  manifest,
+  resolvedConfig,
+  configYaml,
+  executionMode,
+) {
   const data = manifest.data ?? {};
   const fallbackProfile = defaultRunProfile(executionMode);
 
@@ -62,11 +77,19 @@ export const summarizeParity = function summarizeParity(manifest, resolvedConfig
     extractConfigValue(configYaml, "run_profile"),
   ].find(Boolean);
 
-  const runProfile = rawRunProfile === "<run-profile>" ? fallbackProfile : rawRunProfile ?? fallbackProfile;
+  const runProfile =
+    rawRunProfile === "<run-profile>" ? fallbackProfile : (rawRunProfile ?? fallbackProfile);
+
   const fallbackStatus = executionMode === "codex-cli-all" ? "exploratory" : "not recorded";
-  const officialParityStatus = [data.officialParityStatus, data.official_parity_status].find(Boolean) ?? fallbackStatus;
-  const officialParityGaps = [data.officialParityGaps, data.official_parity_gaps].find(Boolean) ?? [];
-  const upstreamBehaviorBypassed = [data.upstreamBehaviorBypassed, data.upstream_behavior_bypassed].find(Boolean) ?? [];
+
+  const officialParityStatus =
+    [data.officialParityStatus, data.official_parity_status].find(Boolean) ?? fallbackStatus;
+
+  const officialParityGaps =
+    [data.officialParityGaps, data.official_parity_gaps].find(Boolean) ?? [];
+
+  const upstreamBehaviorBypassed =
+    [data.upstreamBehaviorBypassed, data.upstream_behavior_bypassed].find(Boolean) ?? [];
 
   return { runProfile, officialParityStatus, officialParityGaps, upstreamBehaviorBypassed };
 };
@@ -74,27 +97,39 @@ export const summarizeParity = function summarizeParity(manifest, resolvedConfig
 export const summarizeModelPins = function summarizeModelPins(resolvedConfig, configYaml) {
   const keys = ["optimizer", "target", "codex_cli_judge_model", "codex_cli_reflection_model"];
 
-  return Object.fromEntries(keys.map((key) => [
-    key,
-    pinState(resolvedConfig[key] || extractConfigLeafValue(configYaml, key)),
-  ]));
+  return Object.fromEntries(
+    keys.map((key) => [
+      key,
+      pinState(resolvedConfig[key] || extractConfigLeafValue(configYaml, key)),
+    ]),
+  );
 };
 
-export const summarizeDefaults = function summarizeDefaults(resolvedConfig, configYaml, executionMode) {
+export const summarizeDefaults = function summarizeDefaults(
+  resolvedConfig,
+  configYaml,
+  executionMode,
+) {
   const keys = [
-    "num_epochs", "batch_size", "workers", "learning_rate", "min_learning_rate", "lr_scheduler",
-    "use_slow_update", "use_meta_skill",
+    "num_epochs",
+    "batch_size",
+    "workers",
+    "learning_rate",
+    "min_learning_rate",
+    "lr_scheduler",
+    "use_slow_update",
+    "use_meta_skill",
   ];
 
-  const values = Object.fromEntries(keys.map((key) => [
-    key,
-    resolvedConfig[key] || extractConfigValue(configYaml, key),
-  ]));
+  const values = Object.fromEntries(
+    keys.map((key) => [key, resolvedConfig[key] || extractConfigValue(configYaml, key)]),
+  );
 
   return {
     ...values,
-    scale_down_reason: executionMode === "hybrid-codex-target"
-      ? "Hybrid Codex CLI target rollouts use smaller batch/workers than the upstream provider-backed default."
-      : "",
+    scale_down_reason:
+      executionMode === "hybrid-codex-target"
+        ? "Hybrid Codex CLI target rollouts use smaller batch/workers than the upstream provider-backed default."
+        : "",
   };
 };

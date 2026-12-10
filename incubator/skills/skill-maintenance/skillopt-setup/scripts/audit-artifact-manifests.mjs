@@ -1,3 +1,4 @@
+import { renderSourceText } from "./source-rendering.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { isPrimitiveString } from "./readiness-fixture-paths.mjs";
@@ -75,11 +76,7 @@ const renderExpectedSource = function renderExpectedSource(root, spec) {
     return { reason: "source_file_missing" };
   }
 
-  let text = fs.readFileSync(source, "utf-8");
-
-  for (const [from, to] of Object.entries(replacements)) {
-    text = text.replaceAll(from, String(to));
-  }
+  const text = renderSourceText(fs.readFileSync(source, "utf-8"), { replacements });
 
   return { hash: sha256(text) };
 };
@@ -120,14 +117,21 @@ const templateWarnings = function templateWarnings(root, sources) {
   return warnings;
 };
 
-const identityWarnings = function identityWarnings({ target, mode, runProfile, registryStatus }, expectedSkill) {
+const identityWarnings = function identityWarnings(
+  { target, mode, runProfile, registryStatus },
+  expectedSkill,
+) {
   const warnings = [];
 
   if (expectedSkill && target !== expectedSkill) {
     warnings.push(`target identity is ${target || "missing"}, expected ${expectedSkill}`);
   }
 
-  for (const [value, label] of [[target, "target"], [mode, "mode"], [runProfile, "run profile"]]) {
+  for (const [value, label] of [
+    [target, "target"],
+    [mode, "mode"],
+    [runProfile, "run profile"],
+  ]) {
     if (!value) {
       warnings.push(`${label} identity is missing`);
     }
@@ -152,7 +156,13 @@ const readManifest = function readManifest(file) {
     const mode = [data.mode, data.selected_mode].find(Boolean) ?? null;
     const runProfile = [data.runProfile, data.run_profile].find(Boolean) ?? null;
 
-    return { target, mode, runProfile, data, sources: data.template_sources || data.templateSources };
+    return {
+      target,
+      mode,
+      runProfile,
+      data,
+      sources: data.template_sources || data.templateSources,
+    };
   } catch {
     return null;
   }
@@ -166,7 +176,12 @@ const manifestStatus = function manifestStatus(refreshWarnings, targetSpecific) 
   return targetSpecific ? "matched" : "legacy_compatibility_copy";
 };
 
-export const auditManifest = function auditManifest(root, manifestPath, expectedSkill, options = {}) {
+export const auditManifest = function auditManifest(
+  root,
+  manifestPath,
+  expectedSkill,
+  options = {},
+) {
   const data = readManifest(manifestPath);
   const targetSpecific = options.targetSpecific !== false;
   const relativePath = path.relative(root, manifestPath).replaceAll("\\", "/") || ".";
@@ -181,8 +196,9 @@ export const auditManifest = function auditManifest(root, manifestPath, expected
   }
 
   const { target, mode, runProfile, data: manifest, sources } = data;
-  const registryStatus = [manifest.registry_patch?.status, manifest.registryPatch?.status].find(Boolean) ?? null;
 
+  const registryStatus =
+    [manifest.registry_patch?.status, manifest.registryPatch?.status].find(Boolean) ?? null;
 
   const refreshWarnings = [
     ...identityWarnings({ target, mode, runProfile, registryStatus }, expectedSkill),
@@ -191,7 +207,10 @@ export const auditManifest = function auditManifest(root, manifestPath, expected
 
   const warnings = targetSpecific
     ? refreshWarnings
-    : ["manifest is legacy/global compatibility copy; target-specific manifest is authoritative", ...refreshWarnings];
+    : [
+        "manifest is legacy/global compatibility copy; target-specific manifest is authoritative",
+        ...refreshWarnings,
+      ];
 
   return {
     path: relativePath,

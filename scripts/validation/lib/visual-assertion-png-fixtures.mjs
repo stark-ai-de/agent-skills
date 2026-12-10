@@ -1,16 +1,8 @@
+import { pngFixtureHeader } from "./png-fixture-header.mjs";
+import { ADAM7_PASSES } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/lib/png-layout.mjs";
 import { crc32, deflateSync } from "node:zlib";
 
 const signature = Buffer.from("89504e470d0a1a0a", "hex");
-
-const ADAM7_PASSES = [
-  [0, 0, 8, 8],
-  [4, 0, 8, 8],
-  [0, 4, 4, 8],
-  [2, 0, 4, 4],
-  [0, 2, 2, 4],
-  [1, 0, 2, 2],
-  [0, 1, 1, 2],
-];
 
 export const pngChunk = (type, data) => {
   const header = Buffer.alloc(8);
@@ -23,17 +15,8 @@ export const pngChunk = (type, data) => {
   return Buffer.concat([header, data, checksum]);
 };
 
-const imageHeader = (width, height, colorType, interlaced = false) => {
-  const header = Buffer.alloc(13);
-
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header[8] = 8;
-  header[9] = colorType;
-  header[12] = Number(interlaced);
-
-  return pngChunk("IHDR", header);
-};
+const imageHeader = (width, height, colorType, interlaced = false) =>
+  pngChunk("IHDR", pngFixtureHeader(width, height, colorType, interlaced));
 
 const encodePng = (header, rows, { extraChunks = [], zlibSuffix = Buffer.alloc(0) } = {}) => {
   const compressed = deflateSync(Buffer.concat(rows));

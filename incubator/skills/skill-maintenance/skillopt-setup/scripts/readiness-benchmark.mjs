@@ -60,7 +60,10 @@ const meetsFloor = function meetsFloor(split, positiveCases, floor) {
   return positiveCases >= floor.positive && split.val >= floor.val && split.test >= floor.test;
 };
 
-const benchmarkClassification = function benchmarkClassification(officialFloorMet, exploratoryFloorMet) {
+const benchmarkClassification = function benchmarkClassification(
+  officialFloorMet,
+  exploratoryFloorMet,
+) {
   if (officialFloorMet) {
     return "official-parity-candidate";
   }
@@ -87,7 +90,11 @@ const benchmarkBlockers = function benchmarkBlockers(split, positiveCases) {
 export const benchmarkQuality = function benchmarkQuality(datasetCounts) {
   const split = splitCountsFor(datasetCounts);
   const splitPositive = Number(split.positive);
-  const positiveCases = Number.isFinite(splitPositive) ? splitPositive : datasetCounts.eval_positive;
+
+  const positiveCases = Number.isFinite(splitPositive)
+    ? splitPositive
+    : datasetCounts.eval_positive;
+
   const officialFloorMet = meetsFloor(split, positiveCases, OFFICIAL_RECOMMENDED);
   const exploratoryFloorMet = meetsFloor(split, positiveCases, EXPLORATORY_MIN);
 

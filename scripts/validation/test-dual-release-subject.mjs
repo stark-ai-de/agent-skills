@@ -1,3 +1,6 @@
+import { assertPublishedPackageVersions } from "./published-package-version-fixtures.mjs";
+import { assertOptionalSubjects } from "./optional-subject-fixtures.mjs";
+import { assertRegisteredPlugin } from "./registered-plugin-fixture.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -19,6 +22,8 @@ import {
   evaluateReleaseCompletion,
   RELEASE_COMPLETION_ASSETS,
 } from "../lib/release-completion.mjs";
+
+assertPublishedPackageVersions();
 
 const root = process.cwd();
 
@@ -267,6 +272,8 @@ try {
   checkRenderedReceipt(receiptFixture);
 
   checkInvalidSubjects({ doc, errors, skillsOnlyProfile, openaiProfile });
+  await assertRegisteredPlugin({ directory, doc, errors });
+  assertOptionalSubjects({ directory, doc, errors, root });
   console.log("Dual-profile release subject and legacy asset fixtures passed.");
 } finally {
   fs.rmSync(directory, { recursive: true, force: true });

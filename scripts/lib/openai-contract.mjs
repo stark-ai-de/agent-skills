@@ -138,5 +138,3 @@ export const validateOpenAiListing = function validateOpenAiListing(root) {
 
   return { bundle, listing, errors: [...new Set(errors)] };
 };
-
-export { contrastRatio };

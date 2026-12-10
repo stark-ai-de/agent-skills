@@ -19,7 +19,7 @@ const clipInterval = function clipInterval(interval, direction, distance) {
   return interval.entry <= interval.exit;
 };
 
-export const segmentIntersectsBox = function segmentIntersectsBox(a, b, box, padding = 0) {
+const segmentIntersectsBox = function segmentIntersectsBox(a, b, box, padding = 0) {
   const interval = { entry: 0, exit: 1 };
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -60,7 +60,7 @@ const isObstacle = function isObstacle(cell) {
   return cell.style.shape && cell.style.shape !== "image";
 };
 
-export const findRouteCrossing = function findRouteCrossing({ cells, byId, route, excludedIds }) {
+const findRouteCrossing = function findRouteCrossing({ cells, byId, route, excludedIds }) {
   return cells.find((obstacle) => {
     const { id } = obstacle.attrs;
 
@@ -83,7 +83,7 @@ const resolveEdgePort = function resolveEdgePort(cell, role, byId) {
   return { id, port: id ? byId.get(id) : null };
 };
 
-export const inspectEdge = function inspectEdge(cell, cells, byId) {
+const inspectEdge = function inspectEdge(cell, cells, byId) {
   const { id: sourcePortId, port: sourcePort } = resolveEdgePort(cell, "sourcePort", byId);
   const { id: targetPortId, port: targetPort } = resolveEdgePort(cell, "targetPort", byId);
 

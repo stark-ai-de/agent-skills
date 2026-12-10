@@ -1,3 +1,5 @@
+import os from "node:os";
+import { appendGithubOutput } from "../release/openai-issue-cli-io.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -15,11 +17,6 @@ const reproducibilitySource = fs.readFileSync(
   "utf-8",
 );
 
-const cliOutputSource = fs.readFileSync(
-  path.join(repositoryRoot, "scripts/release/openai-issue-cli-io.mjs"),
-  "utf-8",
-);
-
 const reproducibilityEvidenceSource = fs.readFileSync(
   path.join(repositoryRoot, "scripts/lib/release-reproducibility-evidence.mjs"),
   "utf-8",
@@ -33,17 +30,6 @@ assert.doesNotMatch(
   reproducibilitySource + reproducibilityEvidenceSource,
   /worksheetPath|worksheetSha256/u,
 );
-
-for (const output of [
-  "status",
-  "reason",
-  "plugin_version_changed",
-  "issue_url",
-  "issue_state",
-  "marker",
-]) {
-  assert.match(cliOutputSource, new RegExp(`${output}=`, "u"));
-}
 
 const { listing, releaseSha, archiveSha, subject, release, previousRelease, previousSubject } =
   releaseIssueFixtures;
@@ -63,6 +49,23 @@ const created = buildOpenAiReleasePlan({
 assert.equal(created.status, "create");
 
 assert.equal(created.pluginVersionChanged, true);
+
+const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), "openai-issue-output-"));
+
+try {
+  const outputPath = path.join(outputRoot, "github-output");
+  appendGithubOutput(outputPath, created);
+  assert.deepEqual(fs.readFileSync(outputPath, "utf-8").trimEnd().split("\n"), [
+    "status=create",
+    "reason=plugin_version_changed",
+    "plugin_version_changed=true",
+    `marker=${created.marker}`,
+    "issue_url=",
+    "issue_state=",
+  ]);
+} finally {
+  fs.rmSync(outputRoot, { recursive: true, force: true });
+}
 
 assert.equal(created.title, "Release OpenAI Plugin");
 

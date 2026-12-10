@@ -10,7 +10,7 @@ const files = [
 
 let manifestPromise;
 
-export const validateDeploymentEnvironment = (environment) => {
+const validateDeploymentEnvironment = (environment) => {
   if (!["production", "preview", "development", "test"].includes(environment)) {
     throw new Error("A valid credential database deployment environment is required.");
   }

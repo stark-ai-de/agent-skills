@@ -17,7 +17,7 @@ export const claudeArchivePath = function claudeArchivePath(root) {
   return path.join(root, "dist", "claude", `${identity.name}-${identity.version}.zip`);
 };
 
-export const stageClaudeProjection = function stageClaudeProjection({
+const stageClaudeProjection = function stageClaudeProjection({
   root: inputRoot = process.cwd(),
   gitRoot = inputRoot,
 } = {}) {

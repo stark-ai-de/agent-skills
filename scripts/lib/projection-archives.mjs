@@ -10,37 +10,6 @@ import { writeZipStoreV1 } from "./reproducible-archive.mjs";
 
 export const STANDALONE_TARGET = "dist/skills";
 
-export const inspectStandaloneOutput = function inspectStandaloneOutput({
-  root,
-  output,
-  outputStat,
-  expectedNames,
-}) {
-  if (!outputStat) {
-    return [];
-  }
-
-  if (outputStat.isSymbolicLink()) {
-    return [`standalone output is a symlink: ${path.relative(root, output)}`];
-  }
-
-  if (!outputStat.isDirectory()) {
-    return [`standalone output is not a directory: ${path.relative(root, output)}`];
-  }
-
-  const errors = [];
-
-  for (const entry of fs.readdirSync(output, { withFileTypes: true })) {
-    if (!expectedNames.has(entry.name)) {
-      errors.push(`unexpected ${path.relative(root, path.join(output, entry.name))}`);
-    } else if (!entry.isFile()) {
-      errors.push(`standalone output entry is not a regular file: ${entry.name}`);
-    }
-  }
-
-  return errors;
-};
-
 const createZipArchive = function createZipArchive(files, output) {
   const entries = Object.entries(files).map(([archivePath, value]) => {
     if (Buffer.isBuffer(value) || value instanceof Uint8Array) {

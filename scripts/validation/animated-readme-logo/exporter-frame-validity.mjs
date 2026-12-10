@@ -38,7 +38,7 @@ export default {
   );
 };
 
-const checkMultiRootFrames = ({ run, exporterCli, exportRoot }) => {
+const checkMultiRootFrames = ({ expectExporterValidationFailure, exportRoot }) => {
   writeFileSync(
     path.join(exportRoot, "interior-nondeterministic-recipe.mjs"),
     `let calls = 0;
@@ -65,24 +65,19 @@ export default {
     ["interior-nondeterministic-recipe.mjs", "NONDETERMINISTIC_RECIPE"],
     ["multi-root-recipe.mjs", "INVALID_FRAME"],
   ]) {
-    const result = run(process.execPath, [
-      exporterCli,
-      "--root",
-      exportRoot,
-      "--recipe",
-      recipe,
-      "--check",
-      "--json",
-    ]);
-
-    assert.equal(result.status, 1, result.output);
+    const result = expectExporterValidationFailure(exportRoot, recipe);
     assert.match(result.stdout, new RegExp(`"code":"${code}"`, "u"));
   }
 };
 
-const rejectsNondeterministicAndMultiRootFrames = ({ run, exporterCli, exportRoot }) => {
+const rejectsNondeterministicAndMultiRootFrames = ({
+  expectExporterValidationFailure,
+  run,
+  exporterCli,
+  exportRoot,
+}) => {
   checkNondeterministicFrames({ exportRoot });
-  checkMultiRootFrames({ run, exporterCli, exportRoot });
+  checkMultiRootFrames({ expectExporterValidationFailure, run, exporterCli, exportRoot });
 };
 
 const rejectsMissingFfmpegCapabilities = ({

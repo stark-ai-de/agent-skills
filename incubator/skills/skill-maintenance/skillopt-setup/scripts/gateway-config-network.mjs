@@ -5,7 +5,8 @@ const isLoopbackHost = function isLoopbackHost(host) {
 };
 
 export const normalizeGatewayServer = function normalizeGatewayServer(config, context) {
-  const { ensurePositiveInteger, ensureBoolean, defaultBodyLimitBytes, defaultPromptLimitChars } = context;
+  const { ensurePositiveInteger, ensureBoolean, defaultBodyLimitBytes, defaultPromptLimitChars } =
+    context;
 
   config.server.port = ensurePositiveInteger(config.server.port, "server.port");
 
@@ -28,7 +29,6 @@ export const normalizeGatewayServer = function normalizeGatewayServer(config, co
   );
   config.server.cors.enabled = ensureBoolean(config.server.cors.enabled, "server.cors.enabled");
   config.auth.enabled = ensureBoolean(config.auth.enabled, "auth.enabled");
-
 };
 
 export const normalizeGatewayAuth = function normalizeGatewayAuth(config) {
@@ -47,12 +47,11 @@ export const normalizeGatewayAuth = function normalizeGatewayAuth(config) {
     );
   }
 
-  config.auth.bearer_tokens = (config.auth.bearer_tokens || []).filter(
-    (token) => isNonemptyString(token),
+  config.auth.bearer_tokens = (config.auth.bearer_tokens || []).filter((token) =>
+    isNonemptyString(token),
   );
 
   if (config.auth.enabled && config.auth.bearer_tokens.length === 0) {
     throw new Error("Auth is enabled; bearer tokens must be non-empty strings");
   }
-
 };

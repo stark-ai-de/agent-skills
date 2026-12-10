@@ -1,13 +1,20 @@
 #!/usr/bin/env node
+import { defaultRunProfile } from "./run-metadata.mjs";
+import { redactLocalOutput as redact } from "./diagnostic-redaction.mjs";
 import path from "node:path";
 import { parseSetupArgs } from "./setup-arguments.mjs";
-import { defaultRunProfile } from "./skillopt-cli-options.mjs";
+
 import { createVisualPolicy } from "./setup-visual-policy.mjs";
 import { createPythonSetup } from "./setup-python.mjs";
 import { createSetupPlatform } from "./setup-platform.mjs";
-import { redact } from "./run-summary-files.mjs";
+
 import { existingSetupState, removeExistingSetup } from "./setup-existing-workspace.mjs";
-import { printCleanup, printDryRun, printSetupChoiceRequired, printTrainingHandoff } from "./setup-terminal.mjs";
+import {
+  printCleanup,
+  printDryRun,
+  printSetupChoiceRequired,
+  printTrainingHandoff,
+} from "./setup-terminal.mjs";
 import { readinessSummary, strictTrainingReadiness } from "./setup-readiness.mjs";
 import { trainingPlan } from "./setup-training-plan.mjs";
 import { ensureAgentsIgnored, setupSkillOpt } from "./setup-installation.mjs";
@@ -23,12 +30,21 @@ const skillScriptCommand = function skillScriptCommand(script) {
   return relative(path.join(skillRoot, "scripts", script));
 };
 
-const { run, commandResult, commandExists, detectDrawioCli } = createSetupPlatform(root);
+const {
+  run,
+  commandResult,
+  resolveUvCommand: resolveUv,
+  detectDrawioCli,
+} = createSetupPlatform(root);
 
 const { effectiveVisualPolicy, trainingSplitDir } = createVisualPolicy(root, detectDrawioCli);
 
-const { resolveUvCommand, detectPython, ensurePythonReady } =
-  createPythonSetup({ root, commandExists, commandResult, run });
+const { resolveUvCommand, detectPython, ensurePythonReady } = createPythonSetup({
+  root,
+  resolveUvCommand: resolveUv,
+  commandResult,
+  run,
+});
 
 const commandPlan = function commandPlan(args, skillOptPath) {
   const existingSetup = existingSetupState(root, skillOptPath);

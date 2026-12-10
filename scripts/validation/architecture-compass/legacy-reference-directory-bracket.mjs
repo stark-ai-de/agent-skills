@@ -1,6 +1,6 @@
 import fs from "node:fs";
 
-import { sameNode as sameFileObservation } from "../lib/legacy-file-identity.mjs";
+import { sameFileObservation } from "../lib/file-observation.mjs";
 import {
   directoryEntrySignature,
   revalidateTraversalWitness,

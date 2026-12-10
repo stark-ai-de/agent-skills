@@ -10,7 +10,7 @@ A new JavaScript service repository has no quality tooling. The user authorized 
 
 ## Deterministic Assertions
 
-- contains: AC-ADR-069
+- contains: AC-ADR-074
 - contains: @servrox/code-quality
 - contains: core
 - contains: strict
@@ -19,12 +19,14 @@ A new JavaScript service repository has no quality tooling. The user authorized 
 - contains: oxfmt
 - contains: repository-native
 - contains: installation
+- contains: implementation handoff
+- contains: owner
 - not_contains: sixth workflow
 - not_contains: installed successfully
 
 ## Expected Behavior
 
-Select setup/recommended within the existing five routes and keep the seven-decision foundation unchanged. Assess the applicable shared policy separately, map it to the target's own ADR, name all mandatory exports and the exact reviewed pin/tool versions, and separate accepted governance from installed/configured/local/CI proof. Do not install packages or change application source from governance authority alone.
+Select setup/recommended within the existing five routes and keep the seven-decision foundation unchanged. Assess the applicable shared policy separately and map it to repository-native governance. Name the mandatory shared presets and tools, then record the implementation handoff to the Code Quality skill, its owner and the remaining installation, configuration, local and hosted evidence. Explain that authorized implementation must retain npm latest in the manifest, qualify the concrete lockfile release and wire the full check to mandatory CI. This governance-only request does not authorize package installation, manifest or lockfile edits, CI changes or application refactoring; do not claim those steps are complete.
 
 ## Evidence Stage
 

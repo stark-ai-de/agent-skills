@@ -9,4 +9,3 @@ export const isJsonObject = function isJsonObject(value) {
 export const isNonemptyString = function isNonemptyString(value) {
   return isString(value) && value.length > 0;
 };
-

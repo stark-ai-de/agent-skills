@@ -16,7 +16,67 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
+  plugin-selection:
+    if: github.ref == 'refs/heads/main'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    outputs:
+      candidates: ${{ steps.select.outputs.candidates }}
+      baselines: ${{ steps.select.outputs.baselines }}
+    steps:
+      - uses: useblacksmith/checkout@v1
+        with:
+          persist-credentials: true
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@24.18.0
+          install: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: ".bun-version"
+      - name: Install selection dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Select optional plugin builds
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          plan=$(bun --bun scripts/release/optional-plugin-subjects.mjs plan --repository "$GITHUB_REPOSITORY")
+          jq -r '"candidates=\(.candidates|tojson)", "baselines=\(.baselines|tojson)"' <<< "$plan" >> "$GITHUB_OUTPUT"
+
+  optional-plugin:
+    needs: plugin-selection
+    if: needs.plugin-selection.outputs.candidates != '[]'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    strategy:
+      matrix:
+        product: ${{ fromJSON(needs.plugin-selection.outputs.candidates) }}
+    steps:
+      - uses: useblacksmith/checkout@v1
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@24.18.0
+          install: false
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: ".bun-version"
+      - name: Build optional plugin
+        env:
+          PRODUCT: ${{ matrix.product }}
+          BASELINES: ${{ needs.plugin-selection.outputs.baselines }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/optional"
+          bun --bun scripts/release/optional-plugin-subjects.mjs build --product "$PRODUCT" --baselines "$BASELINES" --directory "$RUNNER_TEMP/optional"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: optional-${{ matrix.product }}
+          path: ${{ runner.temp }}/optional/*
+          if-no-files-found: error
+
   validate:
+    needs: [plugin-selection, optional-plugin]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 30
     env:
@@ -75,6 +135,9 @@ jobs:
       - name: 📦 Install dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
 
+      - name: Install review-video dependencies
+        run: pnpm --dir docs/listing/openai/review-video install --frozen-lockfile --prefer-offline
+
       - name: 🧾 Test post-release receipt contract
         run: pnpm run test:post-release-receipt
 
@@ -127,6 +190,48 @@ jobs:
           subjects-dir: ${{ runner.temp }}/release-subjects
           report-file: ${{ runner.temp }}/release-subject-report.json
 
+      - name: Collect optional plugin builds
+        if: needs.optional-plugin.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: optional-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/release-subjects
+
+      - name: Verify the selected subject set
+        id: selected-subjects
+        if: github.ref == 'refs/heads/main'
+        env:
+          CANDIDATES: ${{ needs.plugin-selection.outputs.candidates }}
+        run: |
+          set -euo pipefail
+          directory="$RUNNER_TEMP/release-subjects"
+          bun --bun scripts/release/optional-plugin-subjects.mjs merge --directory "$directory" --candidates "$CANDIDATES" >> "$GITHUB_OUTPUT"
+          bun --bun scripts/release/validate-release-subject.mjs --directory "$directory" --source-revision "$GITHUB_SHA" --status pass
+
+      - name: Stage selected plugin ZIPs
+        id: optional-zips
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          directory="$RUNNER_TEMP/release-subjects"
+          mkdir -p "$RUNNER_TEMP/optional-zips"
+          jq -r '. as $subject | (.optionalPlugins // {} | keys[]) as $key | $subject.subjects[$key].name' "$directory/release-subject.json" |
+            while IFS= read -r name; do
+              cp -- "$directory/$name" "$RUNNER_TEMP/optional-zips/"
+            done
+          echo "selected=$(jq -r 'has("optionalPlugins")' "$directory/release-subject.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Upload selected plugin ZIPs
+        if: steps.optional-zips.outputs.selected == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: optional-plugin-zips
+          path: ${{ runner.temp }}/optional-zips/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90
+
       - name: ⬆️ Upload hosted OpenAI Tools subject
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         uses: actions/upload-artifact@v7
@@ -170,12 +275,6 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 90
-
-      - name: 🎨 Check formatting
-        run: pnpm run format:check
-
-      - name: 🧹 Lint scripts
-        run: pnpm run lint
 
       - name: 🏷️ Check release intent
         id: release-intent

@@ -44,7 +44,7 @@ const compatibility = async (
       );
     }
 
-    return;
+    return undefined;
   }
 
   const requested = prepared.request.requestedStrategy;

@@ -1,94 +1,134 @@
-import { timestamp, identityHash, defaultBackupRoot } from "./backup-locations.mjs";
-import { ensurePrivateBackupRoot } from "./backup-private-root.mjs";
-import { enterVerifiedDirectory } from "./backup-enter-directory.mjs";
-import { checkStorageCustody, isWithin } from "./backup-storage-boundary.mjs";
-import { createStableFileReaders } from "./backup-stable-file.mjs";
-import { createPathSnapshotChecks } from "./backup-path-snapshot.mjs";
-import { createPathChecks } from "./backup-path-checks.mjs";
-import { createBackup } from "./backup-transaction.mjs";
-import { usage, fail, output, testCheckpoint } from "./backup-cli-support.mjs";
+import {
+  projectCandidates,
+  userCandidates,
+  derivedMemoryCandidate,
+} from "./claude-context-paths.mjs";
+import { walkBackupFiles } from "./lib/shared/common/backup-discovery.mjs";
+import { planBackup, writeBackup } from "./lib/shared/common/backup-operation.mjs";
+import { parseBackupArguments } from "./lib/shared/common/backup-arguments.mjs";
 import fs from "node:fs";
 import path from "node:path";
-
-import { expandHome, parseArgs } from "./backup-arguments.mjs";
-
-import { toManifestPath } from "./backup-manifest-publication.mjs";
-import { backupDestination, buildPlan, revalidatePlanSources, sha256 } from "./backup-plan.mjs";
-import { discoverBackupFiles } from "./backup-file-discovery.mjs";
-import { configuredAutoMemory, derivedMemoryCandidate } from "./backup-memory-location.mjs";
-
-const checkDirectoryAccess = (value) => fs.accessSync(value, fs.constants.R_OK + fs.constants.X_OK);
-
-const manifestName = "backup-manifest.json";
-
-const forceNoFollowFallback =
-  process.env.NODE_ENV === "test" &&
-  process.env.AGENT_MEMORY_CURATOR_TEST_FORCE_NO_NOFOLLOW === "1";
-
-const noFollowFlag = forceNoFollowFallback ? undefined : fs.constants.O_NOFOLLOW;
-const nonBlockFlag = fs.constants.O_NONBLOCK;
-
-const statIdentity = function statIdentity(stat) {
-  // POSIX mode encodes the file type above the lowest four octal digits.
-  const mode = stat.mode % 65_536n;
-  const fileType = mode - (mode % 4096n);
-
-  return `${stat.dev}:${stat.ino}:${fileType}`;
-};
-
-const statVersion = function statVersion(stat) {
-  return `${statIdentity(stat)}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}`;
-};
-
-const sameIdentity = function sameIdentity(left, right) {
-  return statIdentity(left) === statIdentity(right);
-};
-
-const { capturePathSnapshot, assertPathSnapshot } = createPathSnapshotChecks(statIdentity);
-
-const secureOpenFlags = function secureOpenFlags(base, label, { nonBlocking = false } = {}) {
-  let flags = base;
-
-  if (Number.isInteger(noFollowFlag)) {
-    flags += noFollowFlag;
-  }
-
-  if (nonBlocking) {
-    if (!Number.isInteger(nonBlockFlag)) {
-      throw new TypeError(`${label} cannot be opened safely because O_NONBLOCK is unavailable`);
-    }
-
-    flags += nonBlockFlag;
-  }
-
-  return flags;
-};
-
-const { openStableRegularFile, readStableDescriptor, readStablePath } = createStableFileReaders({
-  capturePathSnapshot,
-  assertPathSnapshot,
-  secureOpenFlags,
-  sameIdentity,
-  statVersion,
-});
+import { fail } from "./lib/shared/common/backup-cli-support.mjs";
+import { isWithin } from "./lib/shared/common/containment.mjs";
+import { expandHome } from "./lib/shared/common/cli-paths.mjs";
+import { sourceAccess } from "./lib/shared/common/backup-runtime.mjs";
+import os from "node:os";
 
 const {
-  inspectPath,
   requireReadableDirectory,
-  readableDirectoryIfPresent,
   requireReadableRegularFile,
+  readableDirectoryIfPresent,
   isLegacyRegularFile,
-} = createPathChecks({ openStableRegularFile, checkDirectoryAccess });
+  readStablePath,
+} = sourceAccess;
+const manifestName = "backup-manifest.json";
 
-const enterDirectory = (name, options) => enterVerifiedDirectory(name, options, sameIdentity);
+function usage() {
+  fs.writeSync(
+    1,
+    `Usage: backup-claude-memory.mjs [--repo PATH] [--claude-home PATH] [--memory-dir PATH] [--backup-root PATH --backup-root-alias NAME] [--include PATH ...]
 
-const openExclusiveBackup = function openExclusiveBackup(name, label) {
-  return fs.openSync(
-    name,
-    secureOpenFlags(fs.constants.O_RDWR + fs.constants.O_CREAT + fs.constants.O_EXCL, label),
-    0o600,
+Create a no-clobber backup of Claude Code memory and instruction files.
+
+Options:
+  --repo PATH         Use PATH instead of the current working directory.
+  --claude-home PATH  Use PATH instead of ~/.claude.
+  --memory-dir PATH   Discover this readable directory in legacy mode; it must exist.
+  --backup-root PATH  Store backups below this directory instead of the deterministic
+                      per-repository user state directory. The root must be outside
+                      the target and every other Git worktree.
+  --backup-root-alias NAME
+                      Required with --backup-root. Use a stable, non-sensitive name
+                      for portable recovery records; path separators are rejected.
+  --include PATH      Back up one exact regular file. May be passed more than once.
+                      Globs, directories, symlinks, and symlinked parents are rejected.
+  -h, --help          Show this help.
+
+One or more --include values select exact mode: only the deduplicated explicit
+files are copied. With no --include, legacy mode discovers the established Claude
+context surfaces. Explicit discovery roots must exist and be readable. Legacy
+discovery rejects symlinks, symlinked parents, and directory traversal errors.
+Invalid settings JSON fails before backup-root creation. A present
+autoMemoryDirectory that is not a non-empty string also fails before root creation.
+By default, backups use a deterministic per-repository root below XDG_STATE_HOME (or
+the user's portable local-state directory). The script rejects any default or
+explicit backup root inside a Git worktree before copying.
+It atomically creates .claude-context.backup.<timestamp>.<suffix>, never overwrites
+a file, and writes ${manifestName} with size and SHA-256 evidence. Managed policy
+files are not discovered. The script does not edit or delete context files.\n`,
   );
+}
+
+const parseArgs = function parseArgs() {
+  const options = parseBackupArguments({
+    usage,
+    defaults: { claudeHome: path.join(os.homedir(), ".claude"), explicitMemoryDir: null },
+    values: [
+      ["--claude-home", ["claudeHome"]],
+      ["--memory-dir", ["explicitMemoryDir"]],
+    ],
+  });
+
+  return {
+    ...options,
+    claudeHome: expandHome(options.claudeHome),
+    claudeHomeWasExplicit: options.suppliedOptions.has("--claude-home"),
+    explicitMemoryDir: options.explicitMemoryDir ? expandHome(options.explicitMemoryDir) : null,
+  };
 };
+
+const walk = (directory, predicate) => walkBackupFiles(directory, "claude", predicate);
+
+function collectProjectFiles(repo) {
+  return [
+    ...projectCandidates(repo),
+    ...walk(path.join(repo, ".claude", "rules")),
+    ...walk(repo, (file) => {
+      const name = path.basename(file);
+      return name === "CLAUDE.md" || name === "CLAUDE.local.md";
+    }),
+  ];
+}
+
+function collectUserFiles(claudeHome) {
+  return [...userCandidates(claudeHome), ...walk(path.join(claudeHome, "rules"))];
+}
+
+function readSettingsJson(file) {
+  let data;
+  try {
+    data = JSON.parse(readStablePath(file, "Claude settings").toString("utf8"));
+  } catch (error) {
+    fail(`could not parse Claude settings JSON: ${file}: ${error.message}`, 1);
+  }
+  if (data === null || typeof data !== "object" || Array.isArray(data)) {
+    fail(`Claude settings JSON must contain an object: ${file}`, 1);
+  }
+  return data;
+}
+
+function configuredAutoMemory(repo, claudeHome) {
+  const settings = [
+    path.join(claudeHome, "settings.json"),
+    path.join(repo, ".claude", "settings.json"),
+    path.join(repo, ".claude", "settings.local.json"),
+  ]
+    .filter((file) => isLegacyRegularFile(file))
+    .map((file) => ({ data: readSettingsJson(file), file }));
+
+  for (const { data, file } of settings.reverse()) {
+    if (!Object.hasOwn(data, "autoMemoryDirectory")) continue;
+    if (typeof data.autoMemoryDirectory !== "string") {
+      fail(`configured autoMemoryDirectory must be a string: ${file}`, 1);
+    }
+    const configured = data.autoMemoryDirectory.trim();
+    if (!configured) {
+      fail(`configured autoMemoryDirectory must be a non-empty path: ${file}`, 1);
+    }
+    return expandHome(configured);
+  }
+  return null;
+}
 
 const {
   backupRoot: requestedBackupRoot,
@@ -98,34 +138,22 @@ const {
   explicitMemoryDir,
   includePaths,
   repo,
-} = parseArgs(process.argv.slice(2), { fail, usage: () => usage(manifestName) });
-
+} = parseArgs();
 const exactMode = includePaths.length > 0;
 
 requireReadableDirectory(repo, "repo path");
-
 for (const file of includePaths) {
   requireReadableRegularFile(file, "--include");
 }
 
 let memoryDir = null;
-
 if (!exactMode) {
-  if (claudeHomeWasExplicit) {
-    requireReadableDirectory(claudeHome, "--claude-home");
-  }
-
+  if (claudeHomeWasExplicit) requireReadableDirectory(claudeHome, "--claude-home");
   if (explicitMemoryDir) {
     requireReadableDirectory(explicitMemoryDir, "--memory-dir");
     memoryDir = explicitMemoryDir;
   } else {
-    const configuredMemoryDir = configuredAutoMemory(repo, claudeHome, {
-      isLegacyRegularFile,
-      readStablePath,
-      expandHome,
-      fail,
-    });
-
+    const configuredMemoryDir = configuredAutoMemory(repo, claudeHome);
     if (configuredMemoryDir) {
       requireReadableDirectory(configuredMemoryDir, "configured auto-memory directory");
       memoryDir = configuredMemoryDir;
@@ -140,115 +168,26 @@ if (!exactMode) {
 
 const files = exactMode
   ? includePaths
-  : discoverBackupFiles(
-      { repo, claudeHome, memoryDir },
-      {
-        inspectPath,
-        requireReadableDirectory,
-        isLegacyRegularFile,
-        fail,
-      },
+  : [...collectProjectFiles(repo), ...collectUserFiles(claudeHome), ...walk(memoryDir)].filter(
+      (file) => isLegacyRegularFile(file),
     );
+if (files.length === 0) fail("No Claude context files found to back up.", 1);
 
-if (files.length === 0) {
-  fail("No Claude context files found to back up.", 1);
-}
-
-const assertStorageCustody = (storage, targetRepo) =>
-  checkStorageCustody(storage, targetRepo, { assertPathSnapshot, sameIdentity, readStablePath });
-
-const writerChecks = {
-  enterDirectory,
-  openExclusiveBackup,
-  openStableRegularFile,
-  readStableDescriptor,
-  sameIdentity,
-  statIdentity,
-  sha256,
-};
-
-const sourceChecks = {
-  openStableRegularFile,
-  readStableDescriptor,
-  assertPathSnapshot,
-  statIdentity,
-  statVersion,
-  sha256,
-};
-
-const plan = buildPlan(
-  files,
-  (file, index) => backupDestination(file, index, { exactMode, repo, claudeHome, memoryDir }),
-  { ...sourceChecks, isWithin, fail, toManifestPath },
-);
-
-testCheckpoint("after-source-plan");
-
-try {
-  revalidatePlanSources(plan, sourceChecks);
-} catch (error) {
-  fail(`source revalidation failed before backup-root creation: ${error.message}`, 1);
-}
-
-const repoIdentityHash = identityHash(repo);
-
-const backupStorage = ensurePrivateBackupRoot(
-  requestedBackupRoot ?? defaultBackupRoot(repo),
+const plan = planBackup(files, exactMode, (file) => {
+  if (isWithin(repo, file)) return path.relative(repo, file);
+  if (isWithin(claudeHome, file)) {
+    return path.join("user-claude-home", path.relative(claudeHome, file));
+  }
+  if (memoryDir && isWithin(memoryDir, file)) {
+    return path.join("auto-memory", path.relative(memoryDir, file));
+  }
+  fail(`discovered Claude context escaped its configured roots: ${file}`, 1);
+});
+writeBackup(plan, {
+  runtime: "claude",
   repo,
-  {
-    readStablePath,
-    capturePathSnapshot,
-    statIdentity,
-    enterDirectory,
-    sameIdentity,
-    assertStorageCustody,
-    checkStorageAccess: () =>
-      fs.accessSync(".", fs.constants.R_OK + fs.constants.W_OK + fs.constants.X_OK),
-  },
-);
-
-const storageLocatorRoot = requestedBackupRoot
-  ? path.join("external-root", backupRootAlias)
-  : path.join("user-state", "agent-memory-curator-backups", "claude", repoIdentityHash);
-
-const backup = createBackup(
-  backupStorage,
-  plan,
-  {
-    prefix: ".claude-context.backup",
-    storageLocatorRoot,
-    mode: exactMode ? "exact" : "legacy",
-    repo,
-  },
-  {
-    assertStorageCustody,
-    timestamp,
-    enterDirectory,
-    capturePathSnapshot,
-    sameIdentity,
-    statIdentity,
-    assertPathSnapshot,
-    sourceChecks,
-    writerChecks,
-    secureOpenFlags,
-    manifestName,
-  },
-);
-
-output(`Backup created at ${backup.backupDir}`);
-
-output(`Backup ID: ${backup.backupId}`);
-
-output(`Backup storage root: ${backupStorage.path}`);
-
-output(`Backup storage locator: ${backup.storageLocator}`);
-
-output("Backup storage policy: outside-git-worktree");
-
-output(`Backup mode: ${exactMode ? "exact" : "legacy"}`);
-
-output(`Files backed up: ${plan.length}`);
-
-output(`Exact includes backed up: ${exactMode ? plan.length : 0}`);
-
-output(`Manifest: ${path.join(backup.backupDir, manifestName)}`);
+  identity: repo,
+  requestedBackupRoot,
+  backupRootAlias,
+  exactMode,
+});

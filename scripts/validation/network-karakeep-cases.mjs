@@ -67,12 +67,19 @@ const checkExtraCalls = ({ sources, related, root }) => {
   }
 };
 
-const checkContextChanges = ({ sources, related, root }, owner, changes) => {
+const modifiedSources = function* modifiedSources(sources, owner, changes) {
   const name = `${owner}.mjs`;
 
   for (const [before, after] of changes) {
     const unsafe = sources[name].replace(before, after);
     assert.notEqual(unsafe, sources[name], before);
+
+    yield { name, unsafe, before };
+  }
+};
+
+const checkContextChanges = ({ sources, related, root }, owner, changes) => {
+  for (const { name, unsafe, before } of modifiedSources(sources, owner, changes)) {
     const context = { ...related, [name]: unsafe };
 
     for (const target of new Set([owner, ...networkOwners])) {
@@ -84,11 +91,7 @@ const checkContextChanges = ({ sources, related, root }, owner, changes) => {
 };
 
 const checkOperationChanges = ({ sources, related, root }, owner, changes) => {
-  const name = `${owner}.mjs`;
-
-  for (const [before, after] of changes) {
-    const unsafe = sources[name].replace(before, after);
-    assert.notEqual(unsafe, sources[name], before);
+  for (const { name, unsafe, before } of modifiedSources(sources, owner, changes)) {
     assert.ok(scanNetworkSource(unsafe, `${root}/${name}`, related).length, before);
   }
 };

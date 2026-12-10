@@ -1,14 +1,7 @@
+import { isPublicClient } from "./public-client.mjs";
 import { readForm } from "./auth-form.mjs";
 import { json, methodError, oauthError, responseHeaders } from "./auth-http.mjs";
 import { parseScopes } from "./auth-parameters.mjs";
-
-const publicClient = function publicClient(request, input, clients) {
-  return (
-    clients.has(input.client_id) &&
-    input.client_secret === undefined &&
-    !request.headers.has("authorization")
-  );
-};
 
 const exchangeCode = async function exchangeCode(input, context) {
   const { clients, resource, store, tokenPattern } = context;
@@ -56,11 +49,11 @@ const exchangeRefresh = async function exchangeRefresh(input, context) {
 
 const exchangeGrant = async function exchangeGrant(input, context) {
   if (input.grant_type === "authorization_code") {
-    return exchangeCode(input, context);
+    return await exchangeCode(input, context);
   }
 
   if (input.grant_type === "refresh_token") {
-    return exchangeRefresh(input, context);
+    return await exchangeRefresh(input, context);
   }
 
   return {
@@ -80,7 +73,7 @@ const allowTokenRequest = async function allowTokenRequest(request, { allow, sto
 const validateTokenClient = async function validateTokenClient(request, input, context) {
   const { allow, clients, resource, tooMany } = context;
 
-  if (!publicClient(request, input, clients)) {
+  if (!isPublicClient(request, input, clients)) {
     return oauthError("invalid_client", "Use a registered public client and PKCE.", 401);
   }
 
@@ -147,7 +140,7 @@ export const handleRevoke = async function handleRevoke(request, context) {
     return response;
   }
 
-  if (!publicClient(request, input, clients)) {
+  if (!isPublicClient(request, input, clients)) {
     return oauthError("invalid_client", "Use a registered public client.", 401);
   }
 

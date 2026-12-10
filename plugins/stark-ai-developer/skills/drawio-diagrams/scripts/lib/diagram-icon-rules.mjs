@@ -26,7 +26,7 @@ const ICON_WRAPPER_SELECTORS = new Map([
   ["mxgraph.kubernetes.icon2", "prIcon"],
 ]);
 
-export const SPLIT_SVG_DATA_URI_RE = /(?:^|;)image=data:image\/svg\+xml;base64,/iu;
+const SPLIT_SVG_DATA_URI_RE = /(?:^|;)image=data:image\/svg\+xml;base64,/iu;
 
 const isMxGraphIcon = (styleName, style) => {
   if (!styleName.startsWith("mxgraph.")) {
@@ -66,7 +66,7 @@ const isIconLike = function isIconLike(cell, isValidEmbeddedImage) {
   return isMxGraphIcon(styleName, cell.style);
 };
 
-export const isImageCell = function isImageCell(cell) {
+const isImageCell = function isImageCell(cell) {
   const styleName = (cell.style.shape || "").toLowerCase();
 
   if (styleName === "image") {
@@ -78,7 +78,7 @@ export const isImageCell = function isImageCell(cell) {
     .some((token) => token.trim().toLowerCase() === "image");
 };
 
-export const hasComponentIcon = function hasComponentIcon(component, cells, isValidEmbeddedImage) {
+const hasComponentIcon = function hasComponentIcon(component, cells, isValidEmbeddedImage) {
   if (isIconLike(component, isValidEmbeddedImage)) {
     return true;
   }

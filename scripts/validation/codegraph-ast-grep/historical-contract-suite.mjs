@@ -1,6 +1,7 @@
 import path from "node:path";
 import { expectedCurrentContractCases } from "./expected-capture-cases.mjs";
-import { hasUnsafeControlCharacter, isValidIsoDate } from "./evidence-assertions.mjs";
+import { hasUnsafeControlCharacter } from "./evidence-assertions.mjs";
+import { isIsoDate as isValidIsoDate } from "../lib/markdown-contract.mjs";
 import { hashRuntimeCandidate, sha256 } from "./evidence-hashes.mjs";
 import {
   checkHistoricalArtifactSet,

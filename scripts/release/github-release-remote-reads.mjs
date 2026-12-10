@@ -1,3 +1,4 @@
+import { parseGitHubJson } from "../lib/github-cli.mjs";
 import { spawnSync } from "node:child_process";
 import process from "node:process";
 import { resolveTagCommit } from "../lib/github-release-reconciliation.mjs";
@@ -28,15 +29,8 @@ export const commandResult = function commandResult(
   return result;
 };
 
-export const ghJson = function ghJson(args) {
-  const result = commandResult("gh", args);
-
-  try {
-    return JSON.parse(result.stdout);
-  } catch (error) {
-    throw new Error(`GitHub API returned invalid JSON: ${error.message}`, { cause: error });
-  }
-};
+export const ghJson = (args) =>
+  parseGitHubJson(commandResult("gh", args).stdout, "GitHub API returned invalid JSON");
 
 const missingGitHubResource = function missingGitHubResource(result) {
   const detail = `${result.stderr ?? ""}\n${result.stdout ?? ""}`;

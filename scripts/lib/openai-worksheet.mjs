@@ -1,3 +1,4 @@
+import { releaseDetails } from "./openai-worksheet-release.mjs";
 import Ajv2020 from "ajv/dist/2020.js";
 import { validateNonblankText } from "./openai-review-cases.mjs";
 
@@ -36,10 +37,6 @@ const publicPublisher = function publicPublisher(listing) {
   }
 
   return publisher;
-};
-
-export const openAiIssueMarker = function openAiIssueMarker(pluginName, pluginVersion) {
-  return `<!-- openai-plugin-release:${pluginName}@${pluginVersion} -->`;
 };
 
 const publicListingLines = (listing) => {
@@ -159,22 +156,14 @@ export const renderOpenAiSubmissionChecklist = function renderOpenAiSubmissionCh
   publicPublisher(listing);
 
   const lines = [
-    openAiIssueMarker(plugin.name, plugin.version),
-    `# Release OpenAI Plugin: ${plugin.displayName}`,
-    "",
-    "This issue is the public handoff for an update prepared from a published GitHub release.",
-    "Complete the checklist manually and close the issue after publication.",
-    "It confirms the GitHub release only; it does not assert an OpenAI upload, approval, or public portal state.",
-    "",
-    "## Release",
-    "",
-    `- Package name: \`${plugin.name}\``,
-    `- Version: \`${plugin.version}\``,
-    `- Release: [${tag}](${releaseUrl})`,
-    `- Source commit: \`${releaseSha}\``,
-    `- OpenAI archive: [${openaiAssetName}](${openaiAssetUrl})`,
-    `- OpenAI archive SHA-256: \`${openaiSha256}\``,
-    "",
+    ...releaseDetails(plugin, {
+      tag,
+      releaseUrl,
+      releaseSha,
+      openaiAssetName,
+      openaiAssetUrl,
+      openaiSha256,
+    }),
     ...publicListingLines(listing),
     ...routeLines(listing.submissionProfile, repository, releaseSha, firstPublicationUrl),
     ...checklistLines(openaiAssetName),

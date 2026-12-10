@@ -1,36 +1,11 @@
+import { readQuotedWord, shellTokenEscape } from "./quoted-text.mjs";
+
 const quoteMarks = new Set(["'", '"']);
-const doubleQuoteEscapes = new Set(["$", "`", '"', "\\", "\n"]);
 const punctuation = new Set([";", "{", "}", "(", ")"]);
 const controlSeparators = new Set([";", "&", "&&", "||"]);
 
-const readQuoted = (text, start) => {
-  const quote = text[start];
-  let word = "";
-  let index = start + 1;
-
-  while (index < text.length) {
-    const character = text[index];
-
-    if (character === quote) {
-      return { word, next: index + 1 };
-    }
-
-    const following = text[index + 1];
-
-    if (character === "\\" && quote === '"' && doubleQuoteEscapes.has(following)) {
-      word += following;
-      index += 2;
-    } else {
-      word += character;
-      index += 1;
-    }
-  }
-
-  return { word, next: index };
-};
-
 const readEscape = (text, index, current) => {
-  if (/^[A-Za-z]:/u.test(current)) {
+  if (!shellTokenEscape("\\", null, { current, next: text[index + 1] ?? "" })) {
     return { word: "\\", next: index + 1 };
   }
 
@@ -72,7 +47,7 @@ const readWordFragment = (text, index, current) => {
   const character = text[index];
 
   if (quoteMarks.has(character)) {
-    return readQuoted(text, index);
+    return readQuotedWord(text, index, { escapePair: shellTokenEscape, allowUnclosed: true });
   }
 
   if (character === "\\") {

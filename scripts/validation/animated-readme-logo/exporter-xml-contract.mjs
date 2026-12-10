@@ -53,7 +53,11 @@ const listInvalidXmlSources = () => {
   return { invalidSources };
 };
 
-const checkInvalidXmlSourceRecipes = ({ run, exporterCli, exportRoot, invalidSources }) => {
+const checkInvalidXmlSourceRecipes = ({
+  expectExporterValidationFailure,
+  exportRoot,
+  invalidSources,
+}) => {
   for (const [name, svg] of invalidSources) {
     writeFileSync(path.join(exportRoot, `${name}.svg`), svg);
     writeFileSync(
@@ -64,17 +68,7 @@ const checkInvalidXmlSourceRecipes = ({ run, exporterCli, exportRoot, invalidSou
       ),
     );
 
-    const result = run(process.execPath, [
-      exporterCli,
-      "--root",
-      exportRoot,
-      "--recipe",
-      `${name}-recipe.mjs`,
-      "--check",
-      "--json",
-    ]);
-
-    assert.equal(result.status, 1, result.output);
+    const result = expectExporterValidationFailure(exportRoot, `${name}-recipe.mjs`);
     assert.match(result.stdout, /"code":"INVALID_SOURCE"/u);
   }
 
@@ -190,10 +184,16 @@ const checkBomRecipe = ({ run, exporterCli, exportRoot, bomSvg }) => {
   assert.equal(bomAccepted.status, 0, bomAccepted.output);
 };
 
-const enforcesXmlCharacterAndSvgNamespaceRules = ({ run, exporterCli, exportRoot }) => {
+const enforcesXmlCharacterAndSvgNamespaceRules = ({
+  expectExporterValidationFailure,
+  run,
+  exporterCli,
+  exportRoot,
+}) => {
   const { invalidSources } = listInvalidXmlSources();
 
   const { namespaceLessSvg } = checkInvalidXmlSourceRecipes({
+    expectExporterValidationFailure,
     run,
     exporterCli,
     exportRoot,

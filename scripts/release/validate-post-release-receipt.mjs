@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-import fs from "node:fs";
+import { readJsonFile as readJson } from "../lib/json-file.mjs";
+import { formatAjvErrors } from "../lib/ajv-errors.mjs";
+import { writeStderr } from "../lib/cli-output.mjs";
 import path from "node:path";
 import process from "node:process";
 
@@ -19,10 +21,6 @@ const parseArgs = function parseArgs(argv) {
         ? path.join(repositoryRoot, schemaRelativePath)
         : path.resolve(argv[schemaIndex + 1]),
   };
-};
-
-const formatAjvErrors = function formatAjvErrors(errors = []) {
-  return errors.map((error) => `${error.instancePath || "/"} ${error.message}`);
 };
 
 const sensitiveTextPattern =
@@ -87,18 +85,6 @@ const findSensitiveFields = function findSensitiveFields(value, location = "$", 
   }
 
   return findings;
-};
-
-const readJson = function readJson(filePath) {
-  try {
-    return JSON.parse(fs.readFileSync(filePath, "utf-8"));
-  } catch (error) {
-    throw new Error(`${filePath}: ${error.message}`, { cause: error });
-  }
-};
-
-const writeStderr = function writeStderr(lines) {
-  fs.writeSync(process.stderr.fd, `${lines.join("\n")}\n`);
 };
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../..");

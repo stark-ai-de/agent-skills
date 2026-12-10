@@ -1,29 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export const walk = function walk(dir, predicate = () => true) {
-  if (!fs.existsSync(dir)) {
-    return [];
-  }
-
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  const files = [];
-
-  for (const entry of entries) {
-    const full = path.join(dir, entry.name);
-
-    if (entry.isDirectory()) {
-      files.push(...walk(full, predicate));
-    }
-
-    if (entry.isFile() && predicate(full)) {
-      files.push(full);
-    }
-  }
-
-  return files;
-};
-
 const validateReadmeRecord = function validateReadmeRecord(record, readme, rel, errors) {
   const expectedLink = `[\`${record.name}\`](${record.name}/SKILL.md)`;
 

@@ -48,7 +48,7 @@ const OpeningHeading = ({ frame, fps }: { frame: number; fps: number }): JSX.Ele
   </>
 );
 
-export const Opening = (): JSX.Element => {
+const Opening = (): JSX.Element => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -85,7 +85,7 @@ export const Opening = (): JSX.Element => {
   );
 };
 
-export const Evidence = (): JSX.Element => {
+const Evidence = (): JSX.Element => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const index = Math.min(rows.length - 1, Math.floor(f / (6 * fps)));
@@ -137,7 +137,7 @@ export const Evidence = (): JSX.Element => {
   );
 };
 
-export const Closing = (): JSX.Element => {
+const Closing = (): JSX.Element => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -184,7 +184,7 @@ export const Closing = (): JSX.Element => {
   );
 };
 
-export const Walkthrough = (): JSX.Element => {
+const Walkthrough = (): JSX.Element => {
   const { fps } = useVideoConfig();
 
   return (

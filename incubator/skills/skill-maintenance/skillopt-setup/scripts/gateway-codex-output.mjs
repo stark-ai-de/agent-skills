@@ -34,7 +34,9 @@ const applyEvent = function applyEvent(event, state) {
 const parseEvent = function parseEvent(rawLine, state) {
   const line = stripAnsi(rawLine.trim());
 
-  if (!line.startsWith("{")) {return;}
+  if (!line.startsWith("{")) {
+    return;
+  }
 
   try {
     const event = JSON.parse(line);
@@ -54,7 +56,9 @@ const collectStdout = function collectStdout(chunk, state, maxBytes) {
 
   state.pending = lines.pop() || "";
 
-  for (const rawLine of lines) {parseEvent(rawLine, state);}
+  for (const rawLine of lines) {
+    parseEvent(rawLine, state);
+  }
 };
 
 export const createCodexOutputCollector = function createCodexOutputCollector(config) {
@@ -67,7 +71,9 @@ export const createCodexOutputCollector = function createCodexOutputCollector(co
       state.stderr = appendLimited(state.stderr, chunk.toString("utf-8"), config.max_stderr_bytes);
     },
     finish: () => {
-      if (state.pending.trim()) {parseEvent(state.pending, state);}
+      if (state.pending.trim()) {
+        parseEvent(state.pending, state);
+      }
 
       state.pending = "";
     },

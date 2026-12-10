@@ -1,3 +1,4 @@
+import { probeEnvironment } from "./probe-environment.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -13,11 +14,7 @@ const createProbe = function createProbe(command, probeRoot) {
   fs.mkdirSync(workspace, { mode: 0o700 });
   const missingSchema = path.join(workspace, schemaName);
 
-  const env = Object.fromEntries(
-    ["PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "LC_CTYPE"].flatMap((name) =>
-      process.env[name] ? [[name, process.env[name]]] : [],
-    ),
-  );
+  const env = probeEnvironment();
 
   env.CODEX_HOME = codexHome;
   env.NO_COLOR = "1";
@@ -58,7 +55,12 @@ const createProbe = function createProbe(command, probeRoot) {
     );
 };
 
-const probeDiagnostic = function probeDiagnostic(codes, output, sessionStarted, invalidControlRejected) {
+const probeDiagnostic = function probeDiagnostic(
+  codes,
+  output,
+  sessionStarted,
+  invalidControlRejected,
+) {
   if (codes.includes("ENOENT")) {
     return "command_unavailable";
   }
@@ -75,20 +77,26 @@ const probeDiagnostic = function probeDiagnostic(codes, output, sessionStarted, 
     return "probe_crossed_model_boundary";
   }
 
-  return invalidControlRejected ? "unexpected_probe_result" : "strict_config_negative_control_failed";
+  return invalidControlRejected
+    ? "unexpected_probe_result"
+    : "strict_config_negative_control_failed";
 };
 
 const missingSchemaRejected = function missingSchemaRejected(status, output) {
-  return status !== 0 &&
+  return (
+    status !== 0 &&
     output.includes("Failed to read output schema file") &&
-    output.includes(schemaName);
+    output.includes(schemaName)
+  );
 };
 
 const invalidPermissionsRejected = function invalidPermissionsRejected(status, output) {
-  return status !== 0 &&
+  return (
+    status !== 0 &&
     /Error loading config\.toml:[\s\S]*invalid type/iu.test(output) &&
     /permissions/iu.test(output) &&
-    !output.includes("Failed to read output schema file");
+    !output.includes("Failed to read output schema file")
+  );
 };
 
 const probeOutput = function probeOutput(result) {
@@ -113,7 +121,9 @@ const evaluateProbe = function evaluateProbe(command, validResult, invalidContro
     probe,
     negative_control_rejected: invalidControlRejected,
     model_or_network_started: sessionStarted,
-    diagnostic: supported ? null : probeDiagnostic(codes, output, sessionStarted, invalidControlRejected),
+    diagnostic: supported
+      ? null
+      : probeDiagnostic(codes, output, sessionStarted, invalidControlRejected),
   };
 };
 

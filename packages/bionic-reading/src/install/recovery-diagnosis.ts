@@ -89,9 +89,10 @@ const manualReview = async (target: Target, recovery: string, legacy: boolean) =
 
   const backup = trusted && (await privateFile(recovery));
 
-  const review = backup
-    ? `Compare the recorded before-images at ${recovery}.`
-    : `No regular private recovery copy is available at ${recovery}. Use your own trusted backup before restoring files.`;
+  const review =
+    backup === true
+      ? `Compare the recorded before-images at ${recovery}.`
+      : `No regular private recovery copy is available at ${recovery}. Use your own trusted backup before restoring files.`;
 
   return [
     review,
@@ -106,7 +107,7 @@ export const pendingRecovery = async (target: Target): Promise<Conflict | undefi
   const entry = await entryAt(location);
 
   if (!entry) {
-    return;
+    return undefined;
   }
 
   return {
@@ -141,10 +142,10 @@ export const recoveryActions = async (target: Target): Promise<string[]> => {
     }
 
     const observations = await Promise.all(
-      pending.operations.map((operation) =>
+      pending.operations.map(async (operation) =>
         operation.kind === "write-file"
-          ? fileStatus(target, operation)
-          : nativeStatus(target, operation),
+          ? await fileStatus(target, operation)
+          : await nativeStatus(target, operation),
       ),
     );
 

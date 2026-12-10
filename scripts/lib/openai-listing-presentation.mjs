@@ -76,20 +76,6 @@ export const checkListingTextLengths = (plugin, errors) => {
   }
 };
 
-export const checkGermanTranslation = (translations, isMapping, errors) => {
-  const german = isMapping(translations) ? translations["de-DE"] : null;
-
-  if (
-    !isMapping(german) ||
-    ![
-      [german.subtitle, 30],
-      [german.description, 4000],
-    ].every(([value, maximum]) => hasText(value) && value.length <= maximum)
-  ) {
-    errors.push("listing.mcpSubmission.publication.translations.de-DE is invalid");
-  }
-};
-
 const checkStarterPrompts = (plugin, errors) => {
   if (
     !Array.isArray(plugin.starterPrompts) ||

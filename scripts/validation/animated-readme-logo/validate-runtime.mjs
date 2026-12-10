@@ -59,32 +59,6 @@ const check = function check(name, assertContract) {
   }
 };
 
-const mappedRegularFileStats = function mappedRegularFileStats(files, file) {
-  if (!files.has(file)) {
-    const error = new Error("missing fake file");
-    error.code = "ENOENT";
-    throw error;
-  }
-
-  const value = files.get(file);
-  const content = value?.content ?? value;
-
-  return {
-    dev: 1,
-    ino: value?.inode ?? value,
-    size: Buffer.byteLength(content),
-    isFile: () => true,
-    isSymbolicLink: () => false,
-  };
-};
-
-const mappedRegularFileBytes = function mappedRegularFileBytes(files, file) {
-  mappedRegularFileStats(files, file);
-  const value = files.get(file);
-
-  return Buffer.from(value?.content ?? value);
-};
-
 const run = function run(executable, args, options = {}) {
   const result = spawnSync(executable, args, {
     cwd: options.cwd ?? root,
@@ -134,9 +108,6 @@ const snippetArgs = function snippetArgs(assetPath) {
   ];
 };
 
-const isIncompleteRollback = (failure) =>
-  failure.code === "OUTPUT_ROLLBACK_INCOMPLETE" && failure.preserveStageDirectories === true;
-
 const root = path.resolve(import.meta.dirname, "../../..");
 
 const skillRoot = path.join(root, "skills/engineering-workflows/animated-readme-logo");
@@ -155,15 +126,29 @@ const outputContractReference = path.join(skillRoot, "references/output-contract
 const temp = mkdtempSync(path.join(tmpdir(), "animated-readme-logo-validator-"));
 let checkCount = 0;
 
+const expectExporterValidationFailure = (exportRoot, recipe) => {
+  const result = run(process.execPath, [
+    exporterCli,
+    "--root",
+    exportRoot,
+    "--recipe",
+    recipe,
+    "--check",
+    "--json",
+  ]);
+
+  assert.equal(result.status, 1, result.output);
+
+  return result;
+};
+
 const context = {
+  expectExporterValidationFailure,
   check,
-  mappedRegularFileStats,
-  mappedRegularFileBytes,
   run,
   expectRun,
   fixture,
   snippetArgs,
-  isIncompleteRollback,
   svgValidator,
   animatedCli,
   exporterCli,

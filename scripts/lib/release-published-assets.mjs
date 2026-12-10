@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import { releaseAssetNamesForTag } from "./release-assets.mjs";
-import { RELEASE_SUBJECT_FILE } from "./release-subject.mjs";
+import { RELEASE_SUBJECT_FILE, releaseSubjectIdentity } from "./release-subject.mjs";
 import { sha256File } from "./release-subject-files.mjs";
 import { validateReleaseSubjectFile } from "./release-subject-validation.mjs";
 
@@ -36,25 +36,26 @@ const publishedAssetNames = function publishedAssetNames(filePath) {
   }
 };
 
-const semanticReleaseSubject = function semanticReleaseSubject(document) {
-  return {
-    schemaVersion: document.schemaVersion,
-    status: document.status,
+const semanticReleaseSubject = (document) => {
+  const subjects = { openai: document.subjects.openai, portable: document.subjects.portable };
+
+  const identity = {
+    ...releaseSubjectIdentity(document),
     sourceCommit: document.sourceRevision.commit,
     sourceState: document.sourceRevision.state,
-    releaseVersion: document.releaseVersion,
-    pluginVersion: document.pluginVersion,
-    archiveProfile: document.archiveProfile,
-    ...(document.schemaVersion === 2 && {
-      openaiProfile: document.openaiProfile,
-      openaiSkillsOnlyProfile: document.openaiSkillsOnlyProfile,
-    }),
-    subjects: {
-      openai: document.subjects.openai,
-      ...(document.schemaVersion === 2 && { openaiSkillsOnly: document.subjects.openaiSkillsOnly }),
-      portable: document.subjects.portable,
-    },
+    subjects,
   };
+
+  if (document.schemaVersion >= 2) {
+    subjects.openaiSkillsOnly = document.subjects.openaiSkillsOnly;
+  }
+
+  if (document.schemaVersion === 3) {
+    identity.optionalPlugins = document.optionalPlugins;
+    identity.subjects = document.subjects;
+  }
+
+  return identity;
 };
 
 const repositoryRoot = process.cwd();
@@ -106,8 +107,15 @@ const checkPublishedMetadata = (
 };
 
 const checkPublishedArchives = (document, publishedDir, output, mismatches) => {
-  for (const [key, outputName] of document.schemaVersion === 2
-    ? [...SUBJECT_KEYS, MULTI_PROFILE_SUBJECT]
+  for (const [key, outputName] of document.schemaVersion >= 2
+    ? [
+        ...SUBJECT_KEYS,
+        MULTI_PROFILE_SUBJECT,
+        ...Object.keys(document.optionalPlugins ?? {}).map((product) => [
+          product,
+          `published_${product}_sha`,
+        ]),
+      ]
     : SUBJECT_KEYS) {
     const subject = document.subjects[key];
     const publishedPath = path.join(publishedDir, subject.name);
@@ -133,7 +141,7 @@ export const comparePublished = (document, options, output) => {
   const { tag, assetNamesFile, publishedDir, currentThreeAsset } = options;
   const mismatches = [];
   const observedAssetNames = publishedAssetNames(assetNamesFile);
-  const expectedAssetNames = releaseAssetNamesForTag(tag).toSorted();
+  const expectedAssetNames = releaseAssetNamesForTag(tag, document).toSorted();
 
   if (
     !observedAssetNames ||
@@ -145,6 +153,7 @@ export const comparePublished = (document, options, output) => {
   }
 
   checkPublishedArchives(document, publishedDir, output, mismatches);
+  appendOptionalReceipts(document, output);
 
   if (currentThreeAsset) {
     checkPublishedMetadata(document, options, mismatches);
@@ -157,4 +166,13 @@ export const comparePublished = (document, options, output) => {
       console.error(`- ${mismatch}`);
     }
   }
+};
+
+const appendOptionalReceipts = (document, output) => {
+  output.optional_plugin_receipts = JSON.stringify(
+    Object.keys(document.optionalPlugins ?? {}).map((key) => ({
+      ...document.subjects[key],
+      publishedSha256: output[`published_${key}_sha`],
+    })),
+  );
 };

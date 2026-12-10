@@ -19,11 +19,11 @@ import {
 } from "./openai-category-catalog-card.mjs";
 import { readOpenAiListing } from "./openai-listing.mjs";
 
-export const fetchCategoryCatalogPage = async function fetchCategoryCatalogPage(
+const fetchCategoryCatalogPage = async function fetchCategoryCatalogPage(
   url,
   { fetchImpl = fetch, timeoutMs } = {},
 ) {
-  return fetchJsonDocument(url, {
+  return await fetchJsonDocument(url, {
     fetchImpl,
     timeoutMs: timeoutMs ?? DIRECTORY_FETCH_TIMEOUT_MS,
     userAgent: DIRECTORY_USER_AGENT,

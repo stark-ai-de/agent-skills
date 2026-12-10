@@ -24,7 +24,10 @@ const flags = new Map([
   ["--webui-check", ["webuiCheck", true]],
 ]);
 
-const values = new Map([["--skill", "skill"], ["--run", "run"]]);
+const values = new Map([
+  ["--skill", "skill"],
+  ["--run", "run"],
+]);
 
 const parseArgs = function parseArgs(argv) {
   const args = { json: false, terminal: false, webuiCheck: false };
@@ -49,7 +52,12 @@ const runProofStatus = function runProofStatus(blockers, warnings) {
   return warnings.length ? "partial" : "passed";
 };
 
-export const verifyRunArtifacts = function verifyRunArtifacts({ root = process.cwd(), skill, run, webuiCheck = false }) {
+export const verifyRunArtifacts = function verifyRunArtifacts({
+  root = process.cwd(),
+  skill,
+  run,
+  webuiCheck = false,
+}) {
   const runDir = path.resolve(root, run);
   const configuration = runConfiguration(root, skill, runDir);
   const { configPath } = configuration;

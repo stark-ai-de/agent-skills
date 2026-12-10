@@ -1,8 +1,8 @@
 #!/usr/bin/env node
+import { argument } from "../lib/cli-arguments.mjs";
+import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
 import fs from "node:fs";
-import path from "node:path";
 import process from "node:process";
-import { pathToFileURL } from "node:url";
 
 import { isMultiProfileReleaseTag } from "../lib/release-assets.mjs";
 import {
@@ -17,13 +17,6 @@ import {
   releasePleaseProvenance,
   repositoryFile,
 } from "./prepublication-recovery-github.mjs";
-
-const argument = (argv, name) => {
-  const index = argv.indexOf(name);
-  const value = index === -1 ? null : (argv[index + 1] ?? null);
-
-  return value && !value.startsWith("--") ? value : null;
-};
 
 const readOptions = (argv) => {
   const options = {
@@ -245,11 +238,4 @@ export const runCli = (argv = process.argv.slice(2)) => {
   return result;
 };
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  try {
-    runCli();
-  } catch (error) {
-    console.error(error.message);
-    process.exitCode = 1;
-  }
-}
+await runCliWhenInvoked(import.meta.url, runCli);

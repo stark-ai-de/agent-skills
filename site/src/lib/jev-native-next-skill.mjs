@@ -28,9 +28,13 @@ export const NATIVE_SCHEMA = "jev-native-next-skill-supplement/v1";
  * Scoring metadata is sanitized opaque codes, never query text or local paths.
  * Its relation to frozen labels must be established by the independent raw audit.
  */
+/**
+ * @param {import("./jev-native-next-skill-contract.d.mts").NativeNextSkillReport} native - Audited Native supplement.
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy} study - Qualified hidden32 cohort.
+ */
 export const joinNativeNextSkill = function joinNativeNextSkill(native, study) {
   const pairs = expectedCases(study);
-  validateNativeProtocol(native, study, NATIVE_SCHEMA);
+  const measurement = validateNativeProtocol(native, study, NATIVE_SCHEMA);
   validateNativeObservations(native.observations, pairs);
   const groups = summarizeNativeGroups(native);
   const rows = comparisonRows(study, groups);
@@ -45,7 +49,7 @@ export const joinNativeNextSkill = function joinNativeNextSkill(native, study) {
     defaultId: "jev_next_skill",
     baselineId: "native",
     model: native.model,
-    measurement: native.measurement,
+    measurement,
     nativeGroups: groups,
     newCompletedExecutions: native.counting.completed,
     rows: rows.toSorted((a, b) => a.medianMs - b.medianMs),

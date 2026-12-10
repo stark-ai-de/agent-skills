@@ -4,8 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { createReleaseSubject, HISTORICAL_RELEASES, isSha256 } from "../lib/release-subject.mjs";
-import { sha256File } from "../lib/release-subject-files.mjs";
+import { createReleaseSubject, HISTORICAL_RELEASES } from "../lib/release-subject.mjs";
+import { sha256File, isSha256 } from "../lib/release-subject-files.mjs";
 import { validateReleaseSubjectFile } from "../lib/release-subject-validation.mjs";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../..");

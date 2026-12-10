@@ -20,9 +20,7 @@ const isSensitiveQueryKey = function isSensitiveQueryKey(key) {
       "sig",
       "token",
     ].includes(normalized) ||
-    /(?:accesstoken|securitytoken|credential|password|secret|signature)$/u.test(
-      normalized,
-    )
+    /(?:accesstoken|securitytoken|credential|password|secret|signature)$/u.test(normalized)
   );
 };
 
@@ -79,10 +77,7 @@ export const redact = function redact(text, sensitiveValues = []) {
 
   for (const value of sensitiveValues.filter(Boolean)) {
     output = output.replaceAll(String(value), "[redacted]");
-    output = output.replaceAll(
-      encodeURIComponent(String(value)),
-      "%5Bredacted%5D",
-    );
+    output = output.replaceAll(encodeURIComponent(String(value)), "%5Bredacted%5D");
   }
 
   return output
@@ -105,7 +100,10 @@ export const sanitizePayload = function sanitizePayload(payload, sensitiveValues
     return null;
   }
 
-  if (payload.error && [Object.prototype, Array.prototype].includes(Object.getPrototypeOf(payload.error))) {
+  if (
+    payload.error &&
+    [Object.prototype, Array.prototype].includes(Object.getPrototypeOf(payload.error))
+  ) {
     return {
       error: {
         type: redact(payload.error.type, sensitiveValues),
@@ -118,11 +116,8 @@ export const sanitizePayload = function sanitizePayload(payload, sensitiveValues
   return {
     object: isPrimitiveString(payload.object) ? payload.object : null,
     model_count: Array.isArray(payload.data) ? payload.data.length : null,
-    choices_count: Array.isArray(payload.choices)
-      ? payload.choices.length
-      : null,
-    assistant_content_present:
-      isPrimitiveString(choiceContent(payload)),
+    choices_count: Array.isArray(payload.choices) ? payload.choices.length : null,
+    assistant_content_present: isPrimitiveString(choiceContent(payload)),
   };
 };
 

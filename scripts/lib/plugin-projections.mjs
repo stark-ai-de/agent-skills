@@ -40,22 +40,6 @@ export const syncGeneratedProjection = function syncGeneratedProjection({
   };
 };
 
-export const stagePortableProjection = function stagePortableProjection(
-  root = process.cwd(),
-  target = PORTABLE_TARGET,
-  { gitRoot, dependencyRoot } = {},
-) {
-  const resolvedRoot = resolveRoot(root);
-  const bundle = loadValidatedBundle(resolvedRoot);
-
-  return withStage(resolvedRoot, target, (stage) =>
-    writePortableStage(resolvedRoot, stage, bundle, {
-      gitRoot: gitRoot ?? resolvedRoot,
-      dependencyRoot: dependencyRoot ?? resolvedRoot,
-    }),
-  );
-};
-
 export const syncPortableProjection = function syncPortableProjection({
   root = process.cwd(),
   target = PORTABLE_TARGET,

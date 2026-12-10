@@ -10,7 +10,9 @@ export class ProcessLimiter {
 
   acquire(signal) {
     if (signal?.aborted) {
-      return Promise.reject(new this.GatewayError(499, "Client disconnected", "client_disconnected"));
+      return Promise.reject(
+        new this.GatewayError(499, "Client disconnected", "client_disconnected"),
+      );
     }
 
     if (this.active < this.maxActive) {
@@ -20,13 +22,15 @@ export class ProcessLimiter {
     }
 
     if (this.queue.length >= this.maxQueue) {
-      return Promise.reject(new this.GatewayError(
-        429,
-        "Gateway concurrency limit reached",
-        "concurrency_limit_reached",
-        null,
-        "rate_limit_error",
-      ));
+      return Promise.reject(
+        new this.GatewayError(
+          429,
+          "Gateway concurrency limit reached",
+          "concurrency_limit_reached",
+          null,
+          "rate_limit_error",
+        ),
+      );
     }
 
     const { promise, resolve, reject } = Promise.withResolvers();

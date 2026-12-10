@@ -18,7 +18,9 @@ const render = (element: ReactNode, host: HTMLElement) => {
   const root = roots.get(host) ?? createRoot(host);
   roots.set(host, root);
   // The DOM controller binds and reads the SDK controls immediately after rendering.
-  flushSync(() => root.render(element));
+  flushSync(() => {
+    root.render(element);
+  });
 };
 
 const replaceField = (original: HTMLElement, field: ReactNode) => {
@@ -91,7 +93,9 @@ export const renderReaderView = (
       value: enabled ? "formatted" : "original",
       disabled,
       pill: true,
-      onChange: (value) => onChange(value === "formatted"),
+      onChange: (value) => {
+        onChange(value === "formatted");
+      },
       children: choices,
     }),
     host,
@@ -113,7 +117,9 @@ export const renderReaderRatio = (
       step: 10,
       unit: "%",
       disabled,
-      onChange: (value) => onChange(value / 100),
+      onChange: (value) => {
+        onChange(value / 100);
+      },
     }),
     host,
   );

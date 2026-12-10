@@ -17,7 +17,7 @@ const wrappers = new Set([
 const shellGrouping = new Set(["{", "(", "!"]);
 const commandSwitches = new Set(["-p", "--"]);
 
-export const commandBasename = (token) => {
+const commandBasename = (token) => {
   const basename = token.replaceAll("\\", "/").split("/").at(-1).toLowerCase();
 
   return /^(?:curl|wget|pwsh|powershell|sh|bash|zsh|dash|ksh)\.exe$/u.test(basename)

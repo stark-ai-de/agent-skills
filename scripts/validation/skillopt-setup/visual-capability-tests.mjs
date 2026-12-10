@@ -1,3 +1,4 @@
+import { codexConfig, seedSkillFixture } from "./fixtures.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -29,18 +30,11 @@ Prepare ${name}.
 ${visual ? "\n## Visual Assertions\n\n- artifact_exists: *.png\n" : ""}`;
 
 const writeFixture = (tempRepo, skillName, writeFile) => {
-  writeFile(path.join(tempRepo, "package.json"), "{}\n");
-  writeFile(path.join(tempRepo, ".gitignore"), ".agents/\n");
-  writeFile(
-    path.join(tempRepo, "incubator/skills", skillName, "SKILL.md"),
-    `---
-name: ${skillName}
-description: Temporary visual-capability skill used only by the SkillOpt validator.
----
-
-# Visual Capability Skill
-`,
-  );
+  seedSkillFixture(tempRepo, writeFile, {
+    name: skillName,
+    description: "Temporary visual-capability skill used only by the SkillOpt validator.",
+    title: "Visual Capability Skill",
+  });
   writeFile(
     path.join(tempRepo, "skill-evals", skillName, "cases/text.md"),
     evalCase("Text", false),
@@ -59,12 +53,10 @@ const createCodexConfigs = ({ tempRepo, skillName, assetRoot, fakeCodex }) => {
     "configs/agent-skills.codex-cli-all.yaml",
   );
 
-  const baseConfig = fs
-    .readFileSync(path.join(assetRoot, "config.codex-cli-all.yaml"), "utf-8")
-    .replaceAll("<skill>", skillName)
-    .replaceAll("<run-name>", "run-001")
-    .replaceAll("<run-profile>", "exploratory")
-    .replaceAll("codex_exec_path: codex", `codex_exec_path: ${fakeCodex}`);
+  const baseConfig = codexConfig(assetRoot, skillName).replaceAll(
+    "codex_exec_path: codex",
+    `codex_exec_path: ${fakeCodex}`,
+  );
 
   const config = (policy, split) =>
     baseConfig

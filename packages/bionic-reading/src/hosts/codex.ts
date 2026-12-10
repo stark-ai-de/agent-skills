@@ -20,11 +20,13 @@ const selectTarget = (context: {
     (effect) => effect.kind === "markdown-block",
   )?.path;
 
-  if (context.request.workflow === "uninstall" && recordedPath) {
+  if (context.request.workflow === "uninstall" && recordedPath !== undefined) {
     return recordedPath;
   }
 
-  return context.overrideBytes?.toString("utf-8").trim() ? context.override : context.normal;
+  return (context.overrideBytes?.toString("utf-8").trim() ?? "") === ""
+    ? context.normal
+    : context.override;
 };
 
 const planUninstall = (
@@ -75,7 +77,7 @@ const planInstall = (
 
   const after = Buffer.from(updated);
 
-  if (!context.before?.equals(after)) {
+  if (context.before?.equals(after) !== true) {
     prepared.execution.push({
       kind: "write-file",
       path: context.target,
@@ -85,7 +87,7 @@ const planInstall = (
       region: {
         kind: "markdown-block",
         beforeValue: oldBlock === null ? layout : context.layout,
-        beforeDigest: digest(oldBlock ? Buffer.from(oldBlock) : null),
+        beforeDigest: digest(oldBlock !== null && oldBlock !== "" ? Buffer.from(oldBlock) : null),
         afterDigest: digest(newBlock ? Buffer.from(newBlock) : null),
       },
     });

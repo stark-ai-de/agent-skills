@@ -11,7 +11,9 @@ import { buildSafeEnv } from "./gateway-process-environment.mjs";
 import { reapRemainingProcessTree, signalProcessTree } from "./gateway-process-tree.mjs";
 
 const kill = function kill(state) {
-  if (state.childClosed || state.terminationRequested) {return;}
+  if (state.childClosed || state.terminationRequested) {
+    return;
+  }
 
   state.terminationRequested = true;
   signalProcessTree(state.child, "SIGTERM");
@@ -39,11 +41,15 @@ const startTreeReap = function startTreeReap(state) {
 const cleanup = function cleanup(state, removeTemp) {
   clearTimeout(state.timer);
 
-  if (state.killTimer) {clearTimeout(state.killTimer);}
+  if (state.killTimer) {
+    clearTimeout(state.killTimer);
+  }
 
   state.signal?.removeEventListener("abort", state.abort);
 
-  if (removeTemp) {fs.rmSync(state.tempDir, { recursive: true, force: true });}
+  if (removeTemp) {
+    fs.rmSync(state.tempDir, { recursive: true, force: true });
+  }
 };
 
 const finishClose = async function finishClose(state, code, signalName) {
@@ -52,16 +58,26 @@ const finishClose = async function finishClose(state, code, signalName) {
   await startTreeReap(state);
   cleanup(state, false);
 
-  if (state.settled) {return;}
+  if (state.settled) {
+    return;
+  }
 
   state.settled = true;
 
   try {
     completeCodexProcess({
-      signal: state.signal, timedOut: state.timedOut, stdinError: state.stdinError,
-      code, signalName, invocation: state.invocation, output: state.output.state,
-      finalPath: state.finalPath, payload: state.payload, GatewayError: state.GatewayError,
-      resolve: state.resolve, reject: state.reject,
+      signal: state.signal,
+      timedOut: state.timedOut,
+      stdinError: state.stdinError,
+      code,
+      signalName,
+      invocation: state.invocation,
+      output: state.output.state,
+      finalPath: state.finalPath,
+      payload: state.payload,
+      GatewayError: state.GatewayError,
+      resolve: state.resolve,
+      reject: state.reject,
     });
   } finally {
     fs.rmSync(state.tempDir, { recursive: true, force: true });
@@ -73,7 +89,15 @@ const failSpawn = function failSpawn(state, error) {
 
   if (!state.settled) {
     state.settled = true;
-    state.reject(new state.GatewayError(500, "Codex process failed", "codex_process_failed", null, "server_error"));
+    state.reject(
+      new state.GatewayError(
+        500,
+        "Codex process failed",
+        "codex_process_failed",
+        null,
+        "server_error",
+      ),
+    );
   }
 };
 
@@ -140,10 +164,25 @@ export const runCodex = async function runCodex(config, invocation, payload, con
   });
 
   const state = {
-    config, invocation, payload, prompt, signal, GatewayError, resolve, reject,
-    tempDir, finalPath, output, child, settled: false, timedOut: false,
-    childClosed: false, terminationRequested: false, stdinError: null,
-    killTimer: null, treeReapPromise: null,
+    config,
+    invocation,
+    payload,
+    prompt,
+    signal,
+    GatewayError,
+    resolve,
+    reject,
+    tempDir,
+    finalPath,
+    output,
+    child,
+    settled: false,
+    timedOut: false,
+    childClosed: false,
+    terminationRequested: false,
+    stdinError: null,
+    killTimer: null,
+    treeReapPromise: null,
   };
 
   state.timer = setTimeout(() => {
@@ -153,9 +192,11 @@ export const runCodex = async function runCodex(config, invocation, payload, con
   state.abort = () => kill(state);
   signal?.addEventListener("abort", state.abort, { once: true });
 
-  if (signal?.aborted) {state.abort();}
+  if (signal?.aborted) {
+    state.abort();
+  }
 
   bindProcessEvents(state);
 
-  return promise;
+  return await promise;
 };

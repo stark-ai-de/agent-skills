@@ -112,7 +112,10 @@ const rejectsDanglingOutputAncestorSymlinks = ({ run, exporterCli, exportRoot, e
   assert.match(exactResult.stdout, /"code":"INVALID_OUTPUT"/u);
 };
 
-const rejectsOversizedCanonicalSvgBeforeLoadingIt = ({ run, exporterCli, exportRoot }) => {
+const rejectsOversizedCanonicalSvgBeforeLoadingIt = ({
+  expectExporterValidationFailure,
+  exportRoot,
+}) => {
   const oversizedSource = path.join(exportRoot, "oversized.svg");
   writeFileSync(oversizedSource, "");
   truncateSync(oversizedSource, 8 * 1024 * 1024 + 1);
@@ -124,21 +127,11 @@ const rejectsOversizedCanonicalSvgBeforeLoadingIt = ({ run, exporterCli, exportR
     ),
   );
 
-  const result = run(process.execPath, [
-    exporterCli,
-    "--root",
-    exportRoot,
-    "--recipe",
-    "oversized-source-recipe.mjs",
-    "--check",
-    "--json",
-  ]);
-
-  assert.equal(result.status, 1, result.output);
+  const result = expectExporterValidationFailure(exportRoot, "oversized-source-recipe.mjs");
   assert.match(result.stdout, /"code":"INVALID_SOURCE"/u);
 };
 
-const rejectsInvalidCanonicalSvgUtf8 = ({ run, exporterCli, exportRoot }) => {
+const rejectsInvalidCanonicalSvgUtf8 = ({ expectExporterValidationFailure, exportRoot }) => {
   writeFileSync(
     path.join(exportRoot, "invalid-utf8.svg"),
     Buffer.concat([
@@ -155,17 +148,7 @@ const rejectsInvalidCanonicalSvgUtf8 = ({ run, exporterCli, exportRoot }) => {
     ),
   );
 
-  const result = run(process.execPath, [
-    exporterCli,
-    "--root",
-    exportRoot,
-    "--recipe",
-    "invalid-utf8-recipe.mjs",
-    "--check",
-    "--json",
-  ]);
-
-  assert.equal(result.status, 1, result.output);
+  const result = expectExporterValidationFailure(exportRoot, "invalid-utf8-recipe.mjs");
   assert.match(result.stdout, /"code":"INVALID_SOURCE"/u);
 };
 

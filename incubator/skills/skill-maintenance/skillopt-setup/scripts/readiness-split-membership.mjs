@@ -66,8 +66,8 @@ const splitIdWarnings = function splitIdWarnings(expected, generatedById, prefix
   const expectedIds = new Set(expected.map((item) => item.id));
 
   const issues = {
-    duplicates: [...generatedById].flatMap(([id, items]) => items.length > 1 ? [id] : []),
-    missing: expected.flatMap(({ id }) => generatedById.has(id) ? [] : [id]),
+    duplicates: [...generatedById].flatMap(([id, items]) => (items.length > 1 ? [id] : [])),
+    missing: expected.flatMap(({ id }) => (generatedById.has(id) ? [] : [id])),
     unexpected: [...generatedById.keys()].filter((id) => !expectedIds.has(id)),
   };
 
@@ -94,7 +94,10 @@ const staleSplitFields = function staleSplitFields(generated, expected, prefix, 
   }
 
   if (prefix === "active split") {
-    if (!expected.fixtures || JSON.stringify(generated.fixtures) !== JSON.stringify(expected.fixtures)) {
+    if (
+      !expected.fixtures ||
+      JSON.stringify(generated.fixtures) !== JSON.stringify(expected.fixtures)
+    ) {
       warnings.push(`active split fixtures are stale or invalid for ${expected.id}`);
     }
 
@@ -117,11 +120,13 @@ const staleSplitFields = function staleSplitFields(generated, expected, prefix, 
     ...extra,
   ];
 
-  warnings.push(...fields.flatMap((field) =>
-    JSON.stringify(generated[field]) === JSON.stringify(expected[field])
-      ? []
-      : [`${prefix} ${field} is stale for ${expected.id}`],
-  ));
+  warnings.push(
+    ...fields.flatMap((field) =>
+      JSON.stringify(generated[field]) === JSON.stringify(expected[field])
+        ? []
+        : [`${prefix} ${field} is stale for ${expected.id}`],
+    ),
+  );
 
   return warnings;
 };

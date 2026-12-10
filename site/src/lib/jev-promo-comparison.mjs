@@ -1,3 +1,4 @@
+import { requireEvidence } from "./jev-study-common.mjs";
 import { joinNativeNextSkill } from "./jev-native-next-skill.mjs";
 import { nextSkillComparison } from "./jev-next-skill-benchmarks.mjs";
 import { definitions } from "./jev-promo-variants.mjs";
@@ -17,10 +18,18 @@ export const unmeasuredSelectorCandidates = [
 ];
 
 /** Every public comparison requires the source-bound Native observation audit. */
+/**
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillReport} report - Recorded Jev studies.
+ * @param {import("./jev-native-next-skill-contract.d.mts").NativeNextSkillReport} nativeEvidence - Recorded Native study.
+ */
 export const promoComparison = function promoComparison(report, nativeEvidence) {
   const evidence = nextSkillComparison(report);
   const confirmation = evidence.cohorts.find((cohort) => cohort.id === "next-skill-hidden32");
+  requireEvidence(confirmation !== undefined, "missing confirmation cohort");
+
   const study = report.studies.find((entry) => entry.study_id === confirmation.id);
+
+  requireEvidence(study !== undefined, "missing confirmation study");
   const audited = joinNativeNextSkill(nativeEvidence, study);
 
   const native = summarizeNative(audited);
@@ -31,6 +40,8 @@ export const promoComparison = function promoComparison(report, nativeEvidence) 
 
   const ours = allRows.find((row) => row.id === "jev_session");
   const hussi = allRows.find((row) => row.id === "hussi_original");
+  requireEvidence(ours !== undefined && hussi !== undefined, "missing comparison variants");
+
   const publicRows = allRows.filter((row) => visibleVariantIds.includes(row.id));
   const rows = publicRows.filter((row) => row.speedQualified);
 

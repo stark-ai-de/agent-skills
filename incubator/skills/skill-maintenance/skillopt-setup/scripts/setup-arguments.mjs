@@ -1,4 +1,10 @@
-import { readOptions, resolveRunProfile, validateExecutionOptions, validateOption } from "./skillopt-cli-options.mjs";
+import { defaultRunName } from "./run-metadata.mjs";
+import {
+  readOptions,
+  resolveRunProfile,
+  validateExecutionOptions,
+  validateOption,
+} from "./skillopt-cli-options.mjs";
 
 const existingSetupChoices = new Set(["reuse"]);
 const visualEvalPolicies = new Set(["auto", "full", "text-only"]);
@@ -29,12 +35,6 @@ Options:
   --seed <number>
   --json
   --help`;
-
-export const defaultRunName = function defaultRunName() {
-  const stamp = new Date().toISOString().replaceAll(/[-:]/gu, "").replace(/\..+$/u, "Z");
-
-  return `run-${stamp}`;
-};
 
 const setupDefaults = function setupDefaults() {
   return {

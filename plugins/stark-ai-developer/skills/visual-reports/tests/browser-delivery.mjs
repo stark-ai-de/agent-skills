@@ -1,3 +1,4 @@
+import { parseMarkdown, publishRevision } from "./report-actions.mjs";
 // Opt-in test against an already-running, isolated Chromium CDP endpoint.
 // Starts no browser, installs nothing; writes/removes only temporary report fixtures.
 // Usage: node tests/browser-delivery.mjs ws://LOOPBACK/devtools/browser/ID
@@ -7,15 +8,14 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { exampleReport, recipes } from "../assets/report-recipes.mjs";
-import { parseMarkdown } from "../scripts/lib/markdown-input.mjs";
-import { publishRevision } from "../scripts/lib/report-store.mjs";
+
 import { serveReport } from "../scripts/lib/preview.mjs";
 
 import { checkMixedExport } from "./browser-delivery-exports.mjs";
 import { checkOfflineFiles } from "./browser-delivery-files.mjs";
 import { checkLocalEditors } from "./browser-delivery-editors.mjs";
 import { checkManagedPreview } from "./browser-delivery-preview.mjs";
-import { connectBrowser, waitForBrowserCondition } from "./browser-cdp.mjs";
+import { createBrowserEvaluator, connectBrowser, waitForBrowserCondition } from "./browser-cdp.mjs";
 
 const endpoint = new URL(process.argv[2] ?? "invalid:");
 
@@ -42,19 +42,7 @@ try {
   pageSessionId = sessionId;
   const page = (method, params = {}) => send(method, params, sessionId);
 
-  const evaluate = async (expression) => {
-    const result = await page("Runtime.evaluate", {
-      expression,
-      returnByValue: true,
-      awaitPromise: true,
-    });
-
-    if (result.exceptionDetails) {
-      throw new Error(JSON.stringify(result.exceptionDetails));
-    }
-
-    return result.result.value;
-  };
+  const evaluate = createBrowserEvaluator(page);
 
   const captureDownloads = async function captureDownloads() {
     await evaluate(`(() => {
@@ -280,11 +268,15 @@ try {
   );
 } finally {
   if (preview && pageSessionId) {
-    await send("Page.navigate", { url: "about:blank" }, pageSessionId).catch(() => undefined);
+    await send("Page.navigate", { url: "about:blank" }, pageSessionId).catch(() => {
+      // Cleanup continues if the browser has already closed the page.
+    });
   }
 
   if (target) {
-    await send("Target.closeTarget", { targetId: target.targetId }).catch(() => undefined);
+    await send("Target.closeTarget", { targetId: target.targetId }).catch(() => {
+      // Cleanup continues if the browser has already closed the page.
+    });
   }
 
   if (preview) {

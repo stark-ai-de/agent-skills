@@ -1,59 +1,7 @@
-export const section = function section(text, heading) {
-  const lines = text.split(/\r?\n/u);
-
-  const start = lines.findIndex(
-    (line) => line.trim().toLowerCase() === `## ${heading}`.toLowerCase(),
-  );
-
-  if (start === -1) {
-    return "";
-  }
-
-  const collected = [];
-
-  for (const line of lines.slice(start + 1)) {
-    if (/^##\s+/u.test(line)) {
-      break;
-    }
-
-    collected.push(line);
-  }
-
-  return collected.join("\n").trim();
-};
-
-export const bullets = function bullets(text) {
-  const items = [];
-  let current = null;
-
-  const finish = () => {
-    if (current) {
-      items.push(current);
-      current = null;
-    }
-  };
-
-  for (const line of text.split(/\r?\n/u)) {
-    const bullet = line.match(/^\s*[-*]\s+(?<text>.+)$/u);
-
-    if (bullet) {
-      finish();
-      current = bullet.groups.text.trim();
-      continue;
-    }
-
-    if (current && /^\s+\S/u.test(line)) {
-      current = `${current} ${line.trim()}`;
-      continue;
-    }
-
-    finish();
-  }
-
-  finish();
-
-  return items;
-};
+import {
+  section,
+  bullets,
+} from "../../../incubator/skills/skill-maintenance/skillopt-setup/scripts/eval-markdown.mjs";
 
 export const extractVisualAssertionLines = function extractVisualAssertionLines(markdown) {
   return bullets(section(markdown, "Visual Assertions"));

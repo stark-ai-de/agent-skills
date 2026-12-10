@@ -1,6 +1,16 @@
+import { matchesFlag } from "./jev-next-skill-evidence.mjs";
+
+/**
+ * @param {Record<string, unknown> | undefined} actual - Recorded fields.
+ * @param {Record<string, unknown>} expected - Required field values.
+ */
 const matchesFields = (actual, expected) =>
   Object.entries(expected).every(([key, value]) => actual?.[key] === value);
 
+/**
+ * @param {import("./jev-selector-schema.mjs").Protocol} protocol - Recorded execution protocol.
+ * @param {import("./jev-selector-contract.d.mts").AssertReport} assertReport - Evidence assertion.
+ */
 const checkExecution = (protocol, assertReport) => {
   assertReport(
     matchesFields(protocol, {
@@ -36,6 +46,10 @@ const checkExecution = (protocol, assertReport) => {
   );
 };
 
+/**
+ * @param {import("./jev-selector-schema.mjs").SelectorReport["deviations"]} deviations - Disclosed protocol deviations.
+ * @param {Pick<import("./jev-selector-contract.d.mts").SelectorChecks, "isText" | "digest">} checks - Evidence validation predicates.
+ */
 const hasDeviationEvidence = (deviations, { isText, digest }) => {
   const expected = [
     "original_quota_stop_missed",
@@ -58,14 +72,23 @@ const hasDeviationEvidence = (deviations, { isText, digest }) => {
   );
 };
 
+/**
+ * @param {import("./jev-selector-schema.mjs").SelectorReport["measurement_windows"]} windows - Recorded measurement windows.
+ */
 const hasRepairWindows = (windows) =>
   Array.isArray(windows) &&
   windows.length === 2 &&
   matchesFields(windows[0], { id: "original", attempts: 448 }) &&
   matchesFields(windows[1], { id: "repair", attempts: 72 });
 
-const checkRepair = (report, { assertReport, isText, digest }) => {
-  assertReport(
+/**
+ * @param {import("./jev-selector-schema.mjs").SelectorReport} report - Schema validated comparison report.
+ * @param {import("./jev-selector-contract.d.mts").SelectorChecks} checks - Evidence validation predicates.
+ */
+const checkRepair = (report, checks) => {
+  const { isText, digest } = checks;
+
+  checks.assertReport(
     matchesFields(report.audit, {
       protocol_compliance: false,
       deviations_reviewed: true,
@@ -73,11 +96,11 @@ const checkRepair = (report, { assertReport, isText, digest }) => {
     }),
     "repair audit incomplete",
   );
-  assertReport(
+  checks.assertReport(
     hasDeviationEvidence(report.deviations, { isText, digest }),
     "missing deviation evidence",
   );
-  assertReport(
+  checks.assertReport(
     matchesFields(report.attempt_history, {
       total: 520,
       selected: 448,
@@ -87,20 +110,23 @@ const checkRepair = (report, { assertReport, isText, digest }) => {
     }),
     "incomplete attempt history",
   );
-  assertReport(hasRepairWindows(report.measurement_windows), "missing repair window");
-  assertReport(
+  checks.assertReport(hasRepairWindows(report.measurement_windows), "missing repair window");
+  checks.assertReport(
     digest(report.provenance?.repair_freeze_sha256) &&
       digest(report.provenance?.source_audit_sha256),
     "missing repair audit provenance",
   );
 };
 
+/**
+ * @param {import("./jev-selector-schema.mjs").SelectorReport} report - Schema validated comparison report.
+ * @param {import("./jev-selector-contract.d.mts").SelectorChecks} checks - Evidence validation predicates.
+ */
 export const validateSelectorProtocol = (report, checks) => {
-  const { assertReport } = checks;
   const { protocol: p, audit } = report;
 
-  checkExecution(p, assertReport);
-  assertReport(
+  checkExecution(p, checks.assertReport);
+  checks.assertReport(
     matchesFields(audit, {
       passed: true,
       independent: true,
@@ -115,8 +141,9 @@ export const validateSelectorProtocol = (report, checks) => {
   if (repaired) {
     checkRepair(report, checks);
   } else {
-    assertReport(
-      audit.protocol_compliance === true && (!report.deviations || report.deviations.length === 0),
+    checks.assertReport(
+      matchesFlag(audit.protocol_compliance, true) &&
+        (!report.deviations || report.deviations.length === 0),
       "execution protocol not qualified",
     );
   }
@@ -124,11 +151,16 @@ export const validateSelectorProtocol = (report, checks) => {
   return { p, repaired };
 };
 
+/**
+ * @param {import("./jev-selector-schema.mjs").Observation} row - Recorded observation.
+ * @param {import("./jev-selector-schema.mjs").SelectorReport["measurement_windows"]} windows - Recorded measurement windows.
+ * @param {import("./jev-selector-contract.d.mts").AssertReport} assertReport - Evidence assertion.
+ */
 export const validateRepairWindow = (row, windows, assertReport) => {
-  const window = windows.find((entry) => entry.id === row.window_id);
+  const window = windows?.find((entry) => entry.id === row.window_id);
 
   assertReport(
-    window &&
+    window !== undefined &&
       Date.parse(window.started_at) <= Date.parse(row.started_at) &&
       Date.parse(window.completed_at) >= Date.parse(row.completed_at),
     "observation outside its window",

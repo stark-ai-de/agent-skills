@@ -1,7 +1,8 @@
+import { walkFiles } from "../lib/source-walk.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { PUBLIC_ARCHITECTURE_ADR_IDS } from "../lib/architecture-compass-inventory.mjs";
-import { sha256, walk } from "./smoke-architecture-evidence.mjs";
+import { sha256 } from "./smoke-architecture-evidence.mjs";
 
 const legacyReferences = new Set([
   "adoption-workflows.md",
@@ -108,7 +109,7 @@ const checkInternalReferences = function checkInternalReferences(skillDir) {
 
   const expectedInternalReferenceSet = new Set(expectedInternalReferences);
 
-  const unexpectedInternalReferences = walk(internalReferenceRoot, () => true)
+  const unexpectedInternalReferences = walkFiles(internalReferenceRoot, () => true)
     .map((file) => path.relative(internalReferenceRoot, file).split(path.sep).join("/"))
     .filter((file) => !expectedInternalReferenceSet.has(file));
 
@@ -193,7 +194,7 @@ const checkedFiles = function checkedFiles(
   skillDir,
   { legacyEvidenceHashes, decisionLineageHash },
 ) {
-  const files = walk(skillDir, () => true).toSorted();
+  const files = walkFiles(skillDir, () => true).toSorted();
 
   const leakedLegacyEvidence = files.find((file) => {
     const parts = path.relative(skillDir, file).split(path.sep);
@@ -229,7 +230,7 @@ const checkedFiles = function checkedFiles(
 };
 
 export const architectureManifest = function architectureManifest(skillDir, evidence) {
-  const references = walk(path.join(skillDir, "references"), (file) => file.endsWith(".md"));
+  const references = walkFiles(path.join(skillDir, "references"), (file) => file.endsWith(".md"));
   const variants = publicTriplets(skillDir, references);
 
   checkInternalReferences(skillDir);

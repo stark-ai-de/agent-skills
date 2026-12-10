@@ -28,8 +28,6 @@ import { KINDS, STATES, safeUrl, date } from "./lib/report-schema-values.mjs";
 
 const { assert, object, text, list, number, strings, ids, refs } = reportFields;
 
-const here = import.meta.dirname;
-
 const styles = ["current", "balanced", "calm"];
 
 const validateSections = function validateSections(report, known) {
@@ -121,7 +119,7 @@ export const renderMarkdown = function renderMarkdown(report) {
 
 export const renderReport = async function renderReport(report) {
   validateReport(report);
-  const { css, runtime, csp } = await loadHtmlRuntime(here);
+  const { css, runtime, csp } = await loadHtmlRuntime();
   const markdown = renderMarkdown(report);
   const original = originalReport(report);
 
@@ -182,7 +180,14 @@ export const extractReport = function extractReport(html) {
 if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   void (async () => {
     try {
-      await runRendererCommand(process.argv.slice(2), { writeReport, extractReport, assert, json });
+      await runRendererCommand(process.argv.slice(2), {
+        writeReport,
+        extractReport,
+        assert,
+        json,
+        renderReport,
+        validateReport,
+      });
     } catch (error) {
       console.error(error.message);
       process.exitCode = 1;

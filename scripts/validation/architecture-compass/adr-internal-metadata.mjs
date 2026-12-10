@@ -11,7 +11,6 @@ const validateInternalIdentity = function validateInternalIdentity(context) {
     expectedInternalStems,
     idNumber,
     stem,
-    isIsoDate,
   } = context;
 
   validateTripletIdentity({ metadata, expectedId, titleMatch, rel, fail });
@@ -26,7 +25,7 @@ const validateInternalIdentity = function validateInternalIdentity(context) {
     fail(`${rel}: approved internal inventory stem for ${expectedId} is ${expectedStem}`);
   }
 
-  validateTripletDatesAndOwner({ metadata, rel, fail, isIsoDate });
+  validateTripletDatesAndOwner({ metadata, rel, fail });
 };
 
 const validateInternalScope = function validateInternalScope(context) {

@@ -45,7 +45,7 @@ const verifyExcludedFiles = function verifyExcludedFiles(files, repo, excluded, 
   }
 };
 
-export const verifyInventoryCandidates = function verifyInventoryCandidates(
+const verifyInventoryCandidates = function verifyInventoryCandidates(
   payload,
   { status, ancestorAgents, repo, allowed, excluded, rulePaths },
   fail,

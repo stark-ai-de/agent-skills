@@ -112,9 +112,7 @@ const validatedHosts = function validatedHosts(
 
   for (const host of hosts) {
     if (!knownHosts.has(host)) {
-      throw new Error(
-        `Cross-host install matrix for ${name} contains unknown host: ${String(host)}`,
-      );
+      throw new Error(`Cross-host install matrix for ${name} contains unknown host: ${host}`);
     }
 
     if (seenHosts.has(host)) {

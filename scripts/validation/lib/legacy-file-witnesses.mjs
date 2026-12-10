@@ -3,7 +3,8 @@ import {
   readDescriptorBytes,
   statDescriptor,
 } from "./legacy-file-descriptors.mjs";
-import { sameIdentityChain, sameNode, compareNames, sha256 } from "./legacy-file-identity.mjs";
+import { sameIdentityChain, compareNames, sha256 } from "./legacy-file-identity.mjs";
+import { sameFileObservation as sameNode } from "./file-observation.mjs";
 import { inspectSymlinkFree } from "./legacy-path-inspection.mjs";
 import { resolveInside } from "./legacy-paths.mjs";
 

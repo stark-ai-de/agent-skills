@@ -1,5 +1,6 @@
+import { walkFiles } from "../lib/source-walk.mjs";
 import { validateSkillFile } from "./skill-file-validation.mjs";
-import { validateCategoryReadmes, validateScripts, walk } from "./catalog-content-validation.mjs";
+import { validateCategoryReadmes, validateScripts } from "./catalog-content-validation.mjs";
 import { validatePortableInstallSets } from "./portable-install-validation.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -7,7 +8,10 @@ import path from "node:path";
 import { validateInterviewerContracts } from "../../skill-evals/codex-spec-interviewer/validate-contract.mjs";
 
 const validateSkillRoot = function validateSkillRoot(skillRoot) {
-  const skillFiles = walk(skillRoot.dir, (file) => path.basename(file) === "SKILL.md").toSorted();
+  const skillFiles = walkFiles(
+    skillRoot.dir,
+    (file) => path.basename(file) === "SKILL.md",
+  ).toSorted();
 
   if (skillRoot.requireAtLeastOne && skillFiles.length === 0) {
     errors.push(`No skills found under ${path.relative(root, skillRoot.dir)}/**/SKILL.md`);
@@ -30,7 +34,7 @@ const validateSkillRoot = function validateSkillRoot(skillRoot) {
     .filter(Boolean);
 
   validateCategoryReadmes(skillRoot, skillRecords, { root, errors });
-  validateScripts(walk(skillRoot.dir), skillRoot, { root, warnings });
+  validateScripts(walkFiles(skillRoot.dir), skillRoot, { root, warnings });
 
   return skillFiles.length;
 };
@@ -95,7 +99,7 @@ const skillRoots = [
 
 const knownSkillInvocationNames = new Set(
   skillRoots.flatMap((skillRoot) =>
-    walk(skillRoot.dir, (file) => path.basename(file) === "SKILL.md").map((file) =>
+    walkFiles(skillRoot.dir, (file) => path.basename(file) === "SKILL.md").map((file) =>
       path.basename(path.dirname(file)),
     ),
   ),
@@ -107,7 +111,7 @@ for (const skillRoot of skillRoots) {
   counts.set(skillRoot.label, validateSkillRoot(skillRoot));
 }
 
-const publicSkillFiles = walk(publicSkillsDir, (file) => path.basename(file) === "SKILL.md");
+const publicSkillFiles = walkFiles(publicSkillsDir, (file) => path.basename(file) === "SKILL.md");
 const publicSkillNames = new Set(publicSkillFiles.map((file) => path.basename(path.dirname(file))));
 
 const portableSkillNames = publicSkillFiles

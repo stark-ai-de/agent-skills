@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { argument } from "../lib/release-cli-arguments.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
+
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

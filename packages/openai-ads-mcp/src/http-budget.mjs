@@ -27,7 +27,9 @@ export const deadline = function deadline(milliseconds, parentSignal) {
   }
   // A stream can be canceled without a pending read; its timer still aborts fetches.
 
-  expired.catch(() => undefined);
+  expired.catch(() => {
+    // The original work owns its error; cleanup must remain bounded.
+  });
 
   return {
     signal,
@@ -66,7 +68,9 @@ export const acquireLease = async function acquireLease(store, scope, ownerId, l
 
   return () => {
     // A failed cleanup leaves its bounded lease in place; it never permits more work.
-    released ??= store.releaseLease(id).catch(() => undefined);
+    released ??= store.releaseLease(id).catch(() => {
+      // The original work owns its error; cleanup must remain bounded.
+    });
 
     return released;
   };
@@ -117,13 +121,17 @@ const budgetedStream = (reader, budget, release) => {
         // A transport's cancellation hook must not extend the request deadline.
         // Active Ads work keeps its independent lease until it actually settles.
 
-        reader.cancel(error).catch(() => undefined);
+        reader.cancel(error).catch(() => {
+          // The original work owns its error; cleanup must remain bounded.
+        });
         await finish();
         controller.error(error);
       }
     },
     async cancel(reason) {
-      reader.cancel(reason).catch(() => undefined);
+      reader.cancel(reason).catch(() => {
+        // The original work owns its error; cleanup must remain bounded.
+      });
       await finish();
     },
   });
@@ -132,7 +140,7 @@ const budgetedStream = (reader, budget, release) => {
 export const holdResponse = async function holdResponse(
   response,
   budget,
-  release = async () => undefined,
+  release = () => Promise.resolve(),
 ) {
   if (!response.body) {
     budget.dispose();

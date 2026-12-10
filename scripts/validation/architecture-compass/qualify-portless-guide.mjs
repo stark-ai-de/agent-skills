@@ -144,7 +144,7 @@ if (parentNamespace) {
     child.once("error", failed);
     child.once("exit", exited);
 
-    return promise;
+    return await promise;
   };
 
   const caPath = path.join(temporary, "ca.pem");
@@ -288,7 +288,7 @@ if (parentNamespace) {
     });
     client.end();
 
-    return promise;
+    return await promise;
   };
 
   const waitForProxy = async (proxy, probe, remaining = 150) => {

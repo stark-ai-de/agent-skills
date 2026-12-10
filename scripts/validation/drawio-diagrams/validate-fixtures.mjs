@@ -112,16 +112,7 @@ const run = function run(file, extraArgs = []) {
   });
 };
 
-const runPreflight = function runPreflight(file) {
-  return spawnSync("node", [strictPreflight, file], {
-    cwd: root,
-    encoding: "utf-8",
-  });
-};
-
-const assertRun = function assertRun(name, file, expectedStatus, ...options) {
-  const [expectedOutput, extraArgs = [], unexpectedOutput] = options;
-  const result = run(file, extraArgs);
+const checkedOutput = (name, result, expectedStatus) => {
   const output = `${result.stdout || ""}${result.stderr || ""}`;
 
   if (result.error) {
@@ -131,6 +122,14 @@ const assertRun = function assertRun(name, file, expectedStatus, ...options) {
   if (result.status !== expectedStatus) {
     throw new Error(`${name}: expected exit ${expectedStatus}, got ${result.status}\n${output}`);
   }
+
+  return output;
+};
+
+const assertRun = function assertRun(name, file, expectedStatus, ...options) {
+  const [expectedOutput, extraArgs = [], unexpectedOutput] = options;
+  const result = run(file, extraArgs);
+  const output = checkedOutput(name, result, expectedStatus);
 
   const missing = [expectedOutput]
     .flat()
@@ -152,24 +151,7 @@ const assertRun = function assertRun(name, file, expectedStatus, ...options) {
 };
 
 const assertPreflight = function assertPreflight(name, file, expectedStatus, expectedOutput) {
-  const result = runPreflight(file);
-  const output = `${result.stdout || ""}${result.stderr || ""}`;
-
-  if (result.error) {
-    throw result.error;
-  }
-
-  if (result.status !== expectedStatus) {
-    throw new Error(
-      `${name}: expected preflight exit ${expectedStatus}, got ${result.status}\n${output}`,
-    );
-  }
-
-  if (expectedOutput && !output.includes(expectedOutput)) {
-    throw new Error(
-      `${name}: expected preflight output to include ${JSON.stringify(expectedOutput)}\n${output}`,
-    );
-  }
+  assertNodeRun(`${name} preflight`, [strictPreflight, file], expectedStatus, expectedOutput);
 };
 
 const assertNodeRun = function assertNodeRun(name, args, expectedStatus, expectedOutput) {
@@ -178,15 +160,7 @@ const assertNodeRun = function assertNodeRun(name, args, expectedStatus, expecte
     encoding: "utf-8",
   });
 
-  const output = `${result.stdout || ""}${result.stderr || ""}`;
-
-  if (result.error) {
-    throw result.error;
-  }
-
-  if (result.status !== expectedStatus) {
-    throw new Error(`${name}: expected exit ${expectedStatus}, got ${result.status}\n${output}`);
-  }
+  const output = checkedOutput(name, result, expectedStatus);
 
   if (expectedOutput && !output.includes(expectedOutput)) {
     throw new Error(
@@ -1873,15 +1847,14 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   const fixedPngFile = path.join(temp, "fixed-light.png");
   writeFileSync(fixedSvgFile, fixedThemeSvg("light"), "utf-8");
 
-  const rasterResult = spawnSync(
-    "node",
-    [themedSvgRasterizer, fixedSvgFile, fixedPngFile, "--browser", fakeBrowser],
-    {
+  const raster = () =>
+    spawnSync("node", [themedSvgRasterizer, fixedSvgFile, fixedPngFile, "--browser", fakeBrowser], {
       cwd: root,
       encoding: "utf-8",
       env: { ...process.env, FAKE_BROWSER_PNG: fakeBrowserPng.toString("base64") },
-    },
-  );
+    });
+
+  const rasterResult = raster();
 
   if (
     rasterResult.error ||
@@ -1894,15 +1867,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
     );
   }
 
-  const noClobberResult = spawnSync(
-    "node",
-    [themedSvgRasterizer, fixedSvgFile, fixedPngFile, "--browser", fakeBrowser],
-    {
-      cwd: root,
-      encoding: "utf-8",
-      env: { ...process.env, FAKE_BROWSER_PNG: fakeBrowserPng.toString("base64") },
-    },
-  );
+  const noClobberResult = raster();
 
   if (
     noClobberResult.status !== 1 ||

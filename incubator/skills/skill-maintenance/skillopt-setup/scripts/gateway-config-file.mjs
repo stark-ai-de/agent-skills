@@ -50,9 +50,8 @@ export const mergeConfig = function mergeConfig(base, override) {
     }
 
     rejectBlockedConfigKeys(value);
-    merged[key] = isConfigRecord(value) && isConfigRecord(base[key])
-      ? mergeConfig(base[key], value)
-      : value;
+    merged[key] =
+      isConfigRecord(value) && isConfigRecord(base[key]) ? mergeConfig(base[key], value) : value;
   }
 
   return merged;

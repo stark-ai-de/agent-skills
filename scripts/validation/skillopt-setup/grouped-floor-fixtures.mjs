@@ -1,3 +1,4 @@
+import { seedSkillFixture } from "./fixtures.mjs";
 import path from "node:path";
 
 const writeGroupCases = ({ tempRepo, skillName, writeFile }, groupIndex, groupSize) => {
@@ -39,18 +40,11 @@ ${visual ? "\n## Visual Assertions\n\n- artifact_exists: grouped.png\n" : ""}`,
 };
 
 export const writeGroupedFixture = ({ tempRepo, skillName, writeFile }) => {
-  writeFile(path.join(tempRepo, "package.json"), "{}\n");
-  writeFile(path.join(tempRepo, ".gitignore"), ".agents/\n");
-  writeFile(
-    path.join(tempRepo, "incubator/skills", skillName, "SKILL.md"),
-    `---
-name: ${skillName}
-description: Temporary skill used only by the group floor SkillOpt validator.
----
-
-# Group Floor Skill
-`,
-  );
+  seedSkillFixture(tempRepo, writeFile, {
+    name: skillName,
+    description: "Temporary skill used only by the group floor SkillOpt validator.",
+    title: "Group Floor Skill",
+  });
 
   for (const [groupIndex, groupSize] of [6, 6, 4, 4].entries()) {
     writeGroupCases({ tempRepo, skillName, writeFile }, groupIndex, groupSize);

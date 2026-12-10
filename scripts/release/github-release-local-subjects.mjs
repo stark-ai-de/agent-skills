@@ -3,14 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
 import { RELEASE_SUBJECT_FILE } from "../lib/release-subject.mjs";
-import { validateReleaseSubjectFile } from "../lib/release-subject-validation.mjs";
-
-const repositoryRoot = path.resolve(import.meta.dirname, "../..");
-
-const schemaPath = path.join(
-  repositoryRoot,
-  "skill-evals/stark-ai-developer/evidence/release-subject.schema.json",
-);
+import {
+  validateReleaseSubjectFile,
+  releaseSubjectSchemaPath as schemaPath,
+} from "../lib/release-subject-validation.mjs";
 
 export const digestBuffer = function digestBuffer(buffer) {
   return crypto.createHash("sha256").update(buffer).digest("hex");
@@ -63,7 +59,7 @@ export const readLocalSubjects = function readLocalSubjects(options) {
     bytes: subjectBytes.length,
   };
   subjectPaths[RELEASE_SUBJECT_FILE] = subjectFile;
-  const required = releaseAssetNamesForTag(options.tag).toSorted();
+  const required = releaseAssetNamesForTag(options.tag, validation.document).toSorted();
 
   if (JSON.stringify(Object.keys(subjectPaths).toSorted()) !== JSON.stringify(required)) {
     throw new Error("Release subject assets do not match the tag's required asset set");

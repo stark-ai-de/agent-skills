@@ -1,27 +1,27 @@
 #!/usr/bin/env node
+import { skillOptCommit as recordedSkillOptCommit } from "./run-metadata.mjs";
+import { resolveSkillFrom } from "./file-inputs.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-import {
-  duplicateExpectedIds,
-  evalCaseCounts,
-  expectedCases,
-} from "./readiness-eval-sources.mjs";
+import { duplicateExpectedIds, evalCaseCounts, expectedCases } from "./readiness-eval-sources.mjs";
 import { configProfile } from "./readiness-config-profile.mjs";
 import { configSchemaCheck } from "./readiness-config-schema.mjs";
-import { adapterManifestCompatibility, readAdapterManifest } from "./readiness-adapter-manifest.mjs";
-import { codexExecutionIsolationReadiness, visualArtifactReadiness } from "./readiness-execution.mjs";
-import { actualSkillOptCommit, liveAdapterPatchCheck } from "./readiness-live-patches.mjs";
 import {
-  EXPLORATORY_MIN,
-  benchmarkQuality,
-  estimateSplitCounts,
-} from "./readiness-benchmark.mjs";
+  adapterManifestCompatibility,
+  readAdapterManifest,
+} from "./readiness-adapter-manifest.mjs";
+import {
+  codexExecutionIsolationReadiness,
+  visualArtifactReadiness,
+} from "./readiness-execution.mjs";
+import { actualSkillOptCommit, liveAdapterPatchCheck } from "./readiness-live-patches.mjs";
+import { EXPLORATORY_MIN, benchmarkQuality, estimateSplitCounts } from "./readiness-benchmark.mjs";
 import { freshnessSplitBlockers, runnableSplitBlockers } from "./readiness-split-blockers.mjs";
 import { inspectSplitItems } from "./readiness-split-membership.mjs";
-import { createReadinessPlatform, recordedSkillOptCommit, supportsPython } from "./readiness-platform.mjs";
-import { initialSkillBlockers, parseFrontmatter, resolveSkillFrom } from "./readiness-file-inputs.mjs";
+import { createReadinessPlatform, supportsPython } from "./readiness-platform.mjs";
+import { initialSkillBlockers, parseFrontmatter } from "./readiness-file-inputs.mjs";
 
 import { parseReadinessArgs } from "./readiness-arguments.mjs";
 
@@ -32,7 +32,11 @@ import {
 } from "./readiness-split-paths.mjs";
 import { readJsonArray, readJsonArrayInfo, splitCountsInDir } from "./readiness-split-counts.mjs";
 
-import { officialParityReport, requiredModelPinNames, semanticJudgeReadiness } from "./readiness-official-parity.mjs";
+import {
+  officialParityReport,
+  requiredModelPinNames,
+  semanticJudgeReadiness,
+} from "./readiness-official-parity.mjs";
 
 import { providerPresence, providerReadiness } from "./readiness-provider.mjs";
 import { artifactExpectations } from "./run-artifact-checklist.mjs";
@@ -46,7 +50,6 @@ const { commandResult, commandExists, detectDrawioCli, resolveUvCommand, redact 
 
 const resolveSkill = (skill) => resolveSkillFrom(root, skill);
 const skillRoot = path.resolve(import.meta.dirname, "..");
-
 
 const generatedDataFreshness = function generatedDataFreshness(skillPath, skillName, configInfo) {
   if (![skillPath, skillName].every(Boolean)) {
@@ -92,11 +95,17 @@ const generatedDataFreshness = function generatedDataFreshness(skillPath, skillN
 
   const activationInfo = readJsonArrayInfo(activationPath);
 
-  if (!activationInfo.exists) {blockers.push("activation negative-cases.json is missing");}
-  else if (!activationInfo.valid)
-    {blockers.push("activation negative-cases.json is not a JSON array");}
+  if (!activationInfo.exists) {
+    blockers.push("activation negative-cases.json is missing");
+  } else if (!activationInfo.valid) {
+    blockers.push("activation negative-cases.json is not a JSON array");
+  }
 
-  const activationBlockers = inspectSplitItems(activationInfo.items, expectedActivation, "activation split");
+  const activationBlockers = inspectSplitItems(
+    activationInfo.items,
+    expectedActivation,
+    "activation split",
+  );
   blockers.push(...activationBlockers, ...initialSkillBlockers(root, skillName, skillPath));
 
   return {
@@ -110,7 +119,6 @@ const generatedDataFreshness = function generatedDataFreshness(skillPath, skillN
     blockers: [...new Set(blockers)],
   };
 };
-
 
 const codexCliAllUnsupportedProviderFeatures = function codexCliAllUnsupportedProviderFeatures(
   args,
@@ -130,7 +138,11 @@ const codexCliAllUnsupportedProviderFeatures = function codexCliAllUnsupportedPr
       "codex-cli-all cannot enable optimizer.use_meta_skill; meta skill uses provider-backed chat_optimizer",
     ],
   ].flatMap(([value, message]) =>
-    String(value || "").trim().toLowerCase() === "true" ? [message] : [],
+    String(value || "")
+      .trim()
+      .toLowerCase() === "true"
+      ? [message]
+      : [],
   );
 };
 
@@ -328,7 +340,12 @@ if (skillOptClone && !skillOptVenv) {
 
 const credentials = providerPresence();
 const configInfo = configProfile(skillName, args.mode, { root, skillRoot });
-const configSchema = configSchemaCheck(skillName, args.mode, { root, skillRoot, commandResult, resolveUvCommand });
+const configSchema = configSchemaCheck(skillName, args.mode, {
+  root,
+  skillRoot,
+  commandResult,
+  resolveUvCommand,
+});
 const provider = providerReadiness(args, configInfo, { skillRoot, commandResult, commandExists });
 const providerOk = provider.configured;
 
@@ -422,7 +439,10 @@ const adapterManifestCheck = adapterManifestCompatibility(root, adapterManifest,
 warnings.push(...adapterManifestCheck.warnings);
 
 const liveAdapterPatches = adapterManifest.data
-  ? liveAdapterPatchCheck(skillOptPath, adapterManifest.data, { pythonCommand: args.python, commandResult })
+  ? liveAdapterPatchCheck(skillOptPath, adapterManifest.data, {
+      pythonCommand: args.python,
+      commandResult,
+    })
   : {
       status: "refresh_required",
       manifest_commit: null,
@@ -432,8 +452,17 @@ const liveAdapterPatches = adapterManifest.data
     };
 
 const datasetFreshness = generatedDataFreshness(skillPath, skillName, configInfo);
-const codexIsolation = codexExecutionIsolationReadiness(datasetCounts, configInfo, codexPermissionCapability);
-const visualArtifact = visualArtifactReadiness(datasetCounts, configInfo, codexIsolation, detectDrawioCli());
+const codexIsolation = codexExecutionIsolationReadiness(
+  datasetCounts,
+  configInfo,
+  codexPermissionCapability,
+);
+const visualArtifact = visualArtifactReadiness(
+  datasetCounts,
+  configInfo,
+  codexIsolation,
+  detectDrawioCli(),
+);
 
 warnings.push(...visualArtifact.warnings);
 

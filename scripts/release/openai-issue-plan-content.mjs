@@ -1,4 +1,5 @@
-import compare from "semver/functions/compare.js";
+import { renderOpenAiPackageHandoff } from "../lib/openai-worksheet-release.mjs";
+import { compareReleaseVersions } from "../lib/release-version-policy.mjs";
 import {
   matchingOpenAiReleaseIssues,
   openAiReleaseIssueReference,
@@ -15,7 +16,9 @@ export const resolveExistingIssuePlan = ({ issues, marker, currentVersion, previ
   }
 
   const existing = matches[0] ?? null;
-  const pluginVersionChanged = !previousVersion || compare(currentVersion, previousVersion) !== 0;
+
+  const pluginVersionChanged =
+    compareReleaseVersions(currentVersion, previousVersion ?? undefined) !== 0;
 
   if (!pluginVersionChanged) {
     const plan = {
@@ -73,6 +76,7 @@ const resolveArchive = (release, selectedArchive, releaseAsset) => {
 };
 
 export const createIssuePlan = ({
+  focus,
   repository,
   tag,
   releaseSha,
@@ -94,7 +98,7 @@ export const createIssuePlan = ({
 
   const releaseUrl = release.html_url ?? `https://github.com/${repository}/releases/tag/${tag}`;
 
-  const body = renderOpenAiSubmissionChecklist(listing, {
+  const details = {
     repository,
     tag,
     releaseSha,
@@ -103,15 +107,18 @@ export const createIssuePlan = ({
     openaiAssetName: assetName,
     openaiSha256: openAiSha256,
     firstPublicationUrl: `https://github.com/${repository}/blob/${releaseSha}/docs/listing/openai/${listing.canonicalPluginName ?? listing.plugin.name}-first-publication.md#composer-icon-handoff`,
-  });
+  };
+
+  const body = focus
+    ? renderOpenAiPackageHandoff(listing.plugin, details)
+    : renderOpenAiSubmissionChecklist(listing, details);
 
   return {
     status: "create",
-    reason: previousVersion ? "plugin_version_changed" : "first_automated_plugin_release",
+    reason: focus ? "selected_plugin_release" : versionChangeReason(previousVersion),
     pluginVersionChanged: true,
     marker,
-    title:
-      subject.schemaVersion === 2 ? `${issueTitle}: ${listing.plugin.displayName}` : issueTitle,
+    title: subject.schemaVersion >= 2 ? `${issueTitle}: ${listing.plugin.displayName}` : issueTitle,
     body,
     pluginVersion: currentVersion,
     releaseUrl,
@@ -143,3 +150,6 @@ export const assertPublicListing = function assertPublicListing(listing) {
     throw new Error("release listing publisher.legalName is missing");
   }
 };
+
+const versionChangeReason = (previousVersion) =>
+  previousVersion ? "plugin_version_changed" : "first_automated_plugin_release";

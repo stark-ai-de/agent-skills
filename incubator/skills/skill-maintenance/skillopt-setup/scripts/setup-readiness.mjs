@@ -1,14 +1,19 @@
+import { redactLocalOutput as redact } from "./diagnostic-redaction.mjs";
 import path from "node:path";
-import { redact } from "./run-summary-files.mjs";
 
 const readinessArgs = function readinessArgs(args, skillRoot) {
   return [
     path.join(skillRoot, "scripts/check-skillopt-readiness.mjs"),
-    "--skill", args.skill,
-    "--mode", args.mode,
-    "--run-profile", args.runProfile,
-    "--python-manager", args.pythonManager,
-    "--python", args.python,
+    "--skill",
+    args.skill,
+    "--mode",
+    args.mode,
+    "--run-profile",
+    args.runProfile,
+    "--python-manager",
+    args.pythonManager,
+    "--python",
+    args.python,
   ];
 };
 
@@ -48,7 +53,8 @@ const statusFields = function statusFields(readiness) {
 const describeContext = function describeContext(readiness, mode, proofBlockers) {
   const benchmark = readiness.benchmarkQuality;
 
-  const needsProvider = mode !== "codex-cli-all" &&
+  const needsProvider =
+    mode !== "codex-cli-all" &&
     proofBlockers.some((blocker) => blocker.includes("provider-backed optimizer credentials"));
 
   return {
@@ -70,7 +76,10 @@ export const readinessSummary = function readinessSummary(args, { skillRoot, com
   const result = commandResult(process.execPath, commandArgs, { timeout: 300_000 });
 
   if (!result.stdout) {
-    return { available: false, error: redact(result.stderr || "Readiness check produced no output") };
+    return {
+      available: false,
+      error: redact(result.stderr || "Readiness check produced no output"),
+    };
   }
 
   try {
@@ -84,14 +93,19 @@ export const readinessSummary = function readinessSummary(args, { skillRoot, com
       proof_blockers: proofBlockers,
       ...describeContext(readiness, args.mode, proofBlockers),
       skillopt_commit: readiness.skillopt?.commit || null,
-      ...Object.fromEntries([
-        ["visual_artifact_readiness", readiness.visualArtifactReadiness],
-        ["adapter_manifest", readiness.adapterManifestCheck],
-      ].map(([key, value]) => [key, value || null])),
+      ...Object.fromEntries(
+        [
+          ["visual_artifact_readiness", readiness.visualArtifactReadiness],
+          ["adapter_manifest", readiness.adapterManifestCheck],
+        ].map(([key, value]) => [key, value || null]),
+      ),
       warnings: readiness.warnings || [],
     };
   } catch (error) {
-    return { available: false, error: redact(`Readiness JSON could not be parsed: ${error.message}`) };
+    return {
+      available: false,
+      error: redact(`Readiness JSON could not be parsed: ${error.message}`),
+    };
   }
 };
 
@@ -101,9 +115,20 @@ const strictFailure = function strictFailure(result, parsed) {
     : result.stderr || result.stdout || "strict readiness failed";
 };
 
-export const strictTrainingReadiness = function strictTrainingReadiness(args, { skillRoot, commandResult }) {
-  const probe = args.probeCodex && args.mode.includes("codex") ? "--codex-probe" : "--no-codex-probe";
-  const commandArgs = [...readinessArgs(args, skillRoot), "--strict-training-ready", "--json", probe];
+export const strictTrainingReadiness = function strictTrainingReadiness(
+  args,
+  { skillRoot, commandResult },
+) {
+  const probe =
+    args.probeCodex && args.mode.includes("codex") ? "--codex-probe" : "--no-codex-probe";
+
+  const commandArgs = [
+    ...readinessArgs(args, skillRoot),
+    "--strict-training-ready",
+    "--json",
+    probe,
+  ];
+
   const result = commandResult(process.execPath, commandArgs, { timeout: 300_000 });
   let parsed = null;
 

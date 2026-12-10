@@ -1,8 +1,4 @@
-import {
-  backtickRunLength,
-  hasClosingBacktickRun,
-  isEscapedPunctuation,
-} from "./legacy-markdown-code-spans.mjs";
+import { backtickRunLength, inlineTokenAt } from "./legacy-markdown-code-spans.mjs";
 import {
   commonMarkContainerCandidate,
   commonMarkIndent,
@@ -60,26 +56,21 @@ const inlineStep = (line, cursor, state) => {
     return activeStep(line, cursor, state);
   }
 
-  if (isEscapedPunctuation(line, cursor)) {
-    const next = cursor + 2;
+  const token = inlineTokenAt(state.lines, state.lineIndex, cursor);
 
-    state.rendered += line.slice(cursor, next);
+  if (token) {
+    if (token.kind === "backtick" && token.closed) {
+      state.active = { length: token.length, text: token.text };
+    } else {
+      state.rendered += token.text;
+    }
 
-    return next;
+    return cursor + token.length;
   }
 
-  const backtick = line[cursor] === "`";
-  const length = backtick ? backtickRunLength(line, cursor) : 1;
-  const next = cursor + length;
-  const text = line.slice(cursor, next);
+  state.rendered += line[cursor];
 
-  if (backtick && hasClosingBacktickRun(state.lines, state.lineIndex, next, length)) {
-    state.active = { length, text };
-  } else {
-    state.rendered += text;
-  }
-
-  return next;
+  return cursor + 1;
 };
 
 const appendNewline = (state) => {

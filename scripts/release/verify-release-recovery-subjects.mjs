@@ -1,21 +1,18 @@
 #!/usr/bin/env node
-import { argument } from "../lib/release-cli-arguments.mjs";
+import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
+
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { pathToFileURL } from "node:url";
 
 import { releaseRecoverySubjectErrors } from "../lib/release-recovery-subjects.mjs";
 import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
 import { RELEASE_SUBJECT_FILE } from "../lib/release-subject.mjs";
-import { validateReleaseSubjectFile } from "../lib/release-subject-validation.mjs";
-
-const repositoryRoot = path.resolve(import.meta.dirname, "../..");
-
-const schemaPath = path.join(
-  repositoryRoot,
-  "skill-evals/stark-ai-developer/evidence/release-subject.schema.json",
-);
+import {
+  validateReleaseSubjectFile,
+  releaseSubjectSchemaPath as schemaPath,
+} from "../lib/release-subject-validation.mjs";
 
 const exactFileBytesEqual = function exactFileBytesEqual(left, right) {
   if (!fs.existsSync(left) || !fs.existsSync(right)) {
@@ -85,24 +82,9 @@ export const runCli = function runCli(argv = process.argv.slice(2)) {
     archiveProfile,
   } = recoveryArguments(argv);
 
-  const expected = (sourceRevision) => ({
-    sourceRevision,
-    sourceState: "clean",
-    releaseVersion,
-    pluginVersion,
-    archiveProfile,
-    status: "pass",
-  });
-
-  const loadSubject = (directory, revision) =>
-    validateReleaseSubjectFile(path.join(directory, RELEASE_SUBJECT_FILE), {
-      schemaPath,
-      subjectDirectory: directory,
-      expected: expected(revision),
-    });
-
-  const origin = loadSubject(originDirectory, originSha);
-  const candidate = loadSubject(candidateDirectory, candidateSha);
+  const identity = { releaseVersion, pluginVersion, archiveProfile };
+  const origin = loadRecoverySubject(originDirectory, originSha, identity);
+  const candidate = loadRecoverySubject(candidateDirectory, candidateSha, identity);
 
   const errors = [
     ...origin.errors.map((error) => `origin: ${error}`),
@@ -113,8 +95,8 @@ export const runCli = function runCli(argv = process.argv.slice(2)) {
     errors.push(...releaseRecoverySubjectErrors(origin.document, candidate.document));
   }
 
-  for (const archive of releaseAssetNamesForTag(`v${releaseVersion}`).filter((name) =>
-    name.endsWith(".zip"),
+  for (const archive of releaseAssetNamesForTag(`v${releaseVersion}`, origin.document).filter(
+    (name) => name.endsWith(".zip"),
   )) {
     if (
       !exactFileBytesEqual(
@@ -135,11 +117,11 @@ export const runCli = function runCli(argv = process.argv.slice(2)) {
   );
 };
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  try {
-    runCli();
-  } catch (error) {
-    console.error(error.message);
-    process.exitCode = 1;
-  }
-}
+const loadRecoverySubject = (directory, sourceRevision, identity) =>
+  validateReleaseSubjectFile(path.join(directory, RELEASE_SUBJECT_FILE), {
+    schemaPath,
+    subjectDirectory: directory,
+    expected: { ...identity, sourceRevision, sourceState: "clean", status: "pass" },
+  });
+
+await runCliWhenInvoked(import.meta.url, runCli);

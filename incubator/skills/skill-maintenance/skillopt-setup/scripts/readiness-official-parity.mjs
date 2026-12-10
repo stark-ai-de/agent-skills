@@ -61,7 +61,10 @@ const belowSplitFloor = function belowSplitFloor(split, floor) {
   return split.val < floor.val || split.test < floor.test;
 };
 
-const collectDatasetGaps = function collectDatasetGaps({ quality, datasetCounts, official }, report) {
+const collectDatasetGaps = function collectDatasetGaps(
+  { quality, datasetCounts, official },
+  report,
+) {
   const { gaps, proofBlockers } = report;
   const split = quality.splitCounts;
   const activePositiveCases = quality.activePositiveCases ?? datasetCounts.eval_positive;
@@ -98,8 +101,7 @@ const collectDatasetGaps = function collectDatasetGaps({ quality, datasetCounts,
 const collectModelGaps = function collectModelGaps({ mode, configInfo, official }, report) {
   const { gaps, proofBlockers } = report;
 
-  const requiredPins =
-    official ? requiredModelPinNames(mode, configInfo) : [];
+  const requiredPins = official ? requiredModelPinNames(mode, configInfo) : [];
 
   const gapPins = new Set([
     ...requiredPins,
@@ -156,7 +158,6 @@ const collectConfigGaps = function collectConfigGaps(configInfo, schemaCheck, re
   if (configInfo.values.optimizer_use_meta_skill === "false") {
     gaps.push("optimizer.use_meta_skill is disabled");
   }
-
 };
 
 const parityStatus = function parityStatus(profile, report) {

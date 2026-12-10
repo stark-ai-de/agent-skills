@@ -3,6 +3,7 @@ import { ok } from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { parseToolArguments } from "./lib/cli-input.mjs";
 import { parseRasterDimension } from "./lib/render-svg-attributes.mjs";
 import { validatePng } from "./lib/render-png.mjs";
 import { inspectSvgSource } from "./lib/raster-svg-safety.mjs";
@@ -24,38 +25,21 @@ The input must declare exactly one root color-scheme (light or dark), have bound
 and contain no active content or remotely loaded render assets. The output is validated and installed no-clobber.`;
 
 export const parseArgs = function parseArgs(argv) {
-  let input = null;
-  let output = null;
-  let browser = null;
+  return parseToolArguments(argv, {
+    initial: { input: null, output: null, browser: null },
+    options: {
+      "--browser": {
+        key: "browser",
+        parse: (value) => {
+          ok(value, "--browser requires an absolute executable path");
 
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-
-    if (["--help", "-h"].includes(arg)) {
-      return { help: true, input, output, browser };
-    }
-
-    if (arg === "--browser") {
-      index += 1;
-      browser = argv[index];
-
-      ok(browser, "--browser requires an absolute executable path");
-
-      continue;
-    }
-
-    ok(!arg.startsWith("-"), `Unknown argument: ${arg}`);
-
-    if (!input) {
-      input = arg;
-      continue;
-    }
-
-    ok(!output, `Unexpected extra input: ${arg}`);
-    output = arg;
-  }
-
-  return { help: false, input, output, browser };
+          return value;
+        },
+      },
+    },
+    inputs: ["input", "output"],
+    fail: (message) => ok(false, message),
+  });
 };
 
 const cssDeclarations = function cssDeclarations(style) {

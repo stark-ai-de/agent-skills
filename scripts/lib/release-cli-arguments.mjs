@@ -1,9 +1,4 @@
-export const argument = function argument(argv, name) {
-  const index = argv.indexOf(name);
-  const value = index === -1 ? null : (argv[index + 1] ?? null);
-
-  return value && !value.startsWith("--") ? value : null;
-};
+import { argument } from "./cli-arguments.mjs";
 
 export const validateTag = function validateTag(tag) {
   if (!/^v\d+\.\d+\.\d+$/u.test(tag ?? "")) {

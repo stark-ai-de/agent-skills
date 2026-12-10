@@ -12,7 +12,7 @@ const validScopes = (next, granted) =>
 const refresh =
   ({ transaction, tokenDigest, grantForUpdate, clock, validAt, revokeGrant, issueTokens }) =>
   async ({ refreshToken, clientId, resource, scopes }) =>
-    transaction(async (client) => {
+    await transaction(async (client) => {
       const hash = tokenDigest(refreshToken);
 
       const {
@@ -63,7 +63,7 @@ const refresh =
 const authenticate =
   ({ transaction, tokenDigest, grantForShare, clock, validAt, open }) =>
   async ({ token, resource }, beforeUnlock) =>
-    transaction(async (client) => {
+    await transaction(async (client) => {
       const hash = tokenDigest(token);
 
       const {
@@ -108,7 +108,7 @@ const authenticate =
 const revoke =
   ({ transaction, tokenDigest, grantForUpdate, clock, validAt, revokeGrant }) =>
   async ({ token, clientId }) =>
-    transaction(async (client) => {
+    await transaction(async (client) => {
       const {
         rows: [row],
       } = await client.query("SELECT grant_id FROM ads_tokens WHERE hash = $1", [

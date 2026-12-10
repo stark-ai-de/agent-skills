@@ -1,18 +1,12 @@
+import { seedSkillFixture } from "./fixtures.mjs";
 import path from "node:path";
 
 export const writeNonVisualCases = (tempRepo, skillName, writeFile) => {
-  writeFile(path.join(tempRepo, "package.json"), "{}\n");
-  writeFile(path.join(tempRepo, ".gitignore"), ".agents/\n");
-  writeFile(
-    path.join(tempRepo, "incubator/skills", skillName, "SKILL.md"),
-    `---
-name: ${skillName}
-description: Temporary non-visual skill used only by the SkillOpt validator.
----
-
-# No Visual Skill
-`,
-  );
+  seedSkillFixture(tempRepo, writeFile, {
+    name: skillName,
+    description: "Temporary non-visual skill used only by the SkillOpt validator.",
+    title: "No Visual Skill",
+  });
 
   for (let index = 0; index < 4; index += 1) {
     writeFile(

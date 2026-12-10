@@ -1,11 +1,16 @@
+import { sameMembers } from "./jev-next-skill-evidence.mjs";
 import Ajv2020 from "ajv/dist/2020.js";
-import { requireEvidence, sameMembers, integer, sum, studyIdentity } from "./jev-study-common.mjs";
+import { requireEvidence, integer, sum, studyIdentity } from "./jev-study-common.mjs";
 
 const { OURS, MODEL } = studyIdentity;
 const ajv = new Ajv2020();
 const isString = ajv.compile({ type: "string" });
 const isBoolean = ajv.compile({ type: "boolean" });
 
+/**
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy["observations"][number]} row - Recorded observation.
+ * @param {(typeof studyIdentity.SPECS)[number]} spec - Required study cohort.
+ */
 const validIdentity = (row, spec) =>
   spec.arms.includes(row.arm) &&
   ["skill", "none"].includes(row.category) &&
@@ -14,8 +19,14 @@ const validIdentity = (row, spec) =>
   isString(row.case_id) &&
   row.case_id.length > 0;
 
+/**
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy["observations"][number]} row - Recorded observation.
+ */
 const validOutcome = (row) => isBoolean(row.correct) && (row.error === null || isString(row.error));
 
+/**
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy["observations"][number]} row - Recorded observation.
+ */
 const validUsage = (row) =>
   integer(row.input_tokens) &&
   Number.isFinite(row.selector_ms) &&
@@ -26,12 +37,20 @@ const validUsage = (row) =>
   row.requests_with_usage === row.request_count &&
   row.reported_input_tokens_partial_sum === row.input_tokens;
 
+/**
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy["observations"][number]} row - Recorded observation.
+ */
 const validCandidate = (row) =>
   row.error === null &&
   row.correct &&
   row.status === (row.category === "skill" ? "next_skill" : "none") &&
   row.mode === (row.category === "skill" ? "NEXT_SKILL" : "NONE");
 
+/**
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy["observations"][number]} row - Recorded observation.
+ * @param {(typeof studyIdentity.SPECS)[number]} spec - Required study cohort.
+ * @param {Map<string, {category: string, arms: string[]}>} pairs - Task and repetition pair coverage.
+ */
 const checkRow = function checkRow(row, spec, pairs) {
   requireEvidence(
     validIdentity(row, spec) && validOutcome(row) && validUsage(row),
@@ -52,7 +71,12 @@ const checkRow = function checkRow(row, spec, pairs) {
   pairs.set(key, pair);
 };
 
+/**
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy} study - Selection evidence.
+ * @param {(typeof studyIdentity.SPECS)[number]} spec - Required study cohort.
+ */
 const validatePairs = function validatePairs(study, spec) {
+  /** @type {Map<string, {category: string, arms: string[]}>} */
   const pairs = new Map();
 
   for (const row of study.observations) {
@@ -65,7 +89,12 @@ const validatePairs = function validatePairs(study, spec) {
   );
 };
 
+/**
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy} study - Selection evidence.
+ * @param {(typeof studyIdentity.SPECS)[number]} spec - Required study cohort.
+ */
 const validateCases = function validateCases(study, spec) {
+  /** @type {Map<string, {category: string, repetitions: Set<number>}>} */
   const cases = new Map();
 
   for (const row of study.observations.filter((observation) => observation.arm === OURS)) {
@@ -82,6 +111,10 @@ const validateCases = function validateCases(study, spec) {
   );
 };
 
+/**
+ * @param {import("./jev-next-skill-contract.d.mts").NextSkillStudy} study - Selection evidence.
+ * @param {(typeof studyIdentity.SPECS)[number]} spec - Required study cohort.
+ */
 export const validateStudyObservations = function validateStudyObservations(study, spec) {
   validatePairs(study, spec);
   validateCases(study, spec);

@@ -1,6 +1,7 @@
 // Consumer paths belong here; reusable rules and thresholds belong upstream.
 export const sourceRoots = [
   ".github",
+  "api",
   "docs/listing/openai/review-video",
   "scripts",
   "packages",
@@ -8,8 +9,24 @@ export const sourceRoots = [
   "skills",
   "incubator",
   "skill-evals",
+  ".dependency-cruiser.mjs",
+  "code-quality.config.mjs",
+  "knip.config.mjs",
   "oxlint.config.mjs",
   "oxfmt.config.mjs",
+];
+
+export const typeAwareRoots = [
+  "site/src",
+  "docs/listing/openai/review-video/src",
+  "packages/bionic-reading/src",
+  "packages/focus-mcp/src",
+  "packages/focus-explorer/src",
+];
+
+export const typeAwareFiles = [
+  "scripts/focus-profiles/auto-tree.ts",
+  "scripts/focus-profiles/auto-steps.ts",
 ];
 
 export const sourceIgnores = [

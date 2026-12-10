@@ -1,3 +1,4 @@
+import { isMainModule } from "../../lib/cli-entry.mjs";
 import { checkRankingEvidence } from "./ranking-evidence-fixtures.mjs";
 import { checkWorktreeBoundaries } from "./worktree-boundary-fixtures.mjs";
 import { checkProviderBoundaries } from "./provider-boundary-fixtures.mjs";
@@ -96,6 +97,6 @@ export const runHardeningChecks = async function runHardeningChecks(log = consol
   }
 };
 
-if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
+if (isMainModule(import.meta.url)) {
   await runHardeningChecks();
 }

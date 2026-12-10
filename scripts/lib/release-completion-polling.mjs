@@ -73,11 +73,13 @@ export const waitForReleaseCompletion = async ({
   pollIntervalMs = RELEASE_COMPLETION_POLL_INTERVAL_MS,
   sleep = defaultSleep,
   now = Date.now,
-  onPoll = () => undefined,
+  onPoll = () => {
+    // Poll notifications are optional for callers that only need the result.
+  },
 }) => {
   assertPollingOptions({ observe, maxWaitMs, pollIntervalMs });
 
-  return pollUntilComplete(
+  return await pollUntilComplete(
     { observe, expected, maxWaitMs, pollIntervalMs, sleep, now, onPoll },
     now(),
   );

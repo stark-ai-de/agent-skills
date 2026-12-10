@@ -1,3 +1,4 @@
+import { openAiIdentityFromSource } from "../../../scripts/lib/openai-listing-identity.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -5,6 +6,40 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { unzipSync } from "fflate";
 import { withOpenAiStage } from "../../../scripts/lib/openai-projection.mjs";
 import { createDirectoryArchive } from "../../../scripts/lib/projection-archives.mjs";
+
+const reviewDependency = "ignored-review-video-install-marker.txt";
+
+const commitReleaseFixture = (checkout) => {
+  const git = (args) => execFileSync("git", args, { cwd: checkout, stdio: "pipe" });
+  git(["init", "--quiet"]);
+  git(["add", "."]);
+  git([
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=fixture@example.test",
+    "commit",
+    "--quiet",
+    "-m",
+    "isolated fixture",
+  ]);
+
+  const install = path.join(checkout, "docs/listing/openai/review-video/node_modules");
+  fs.mkdirSync(install, { recursive: true });
+  const marker = path.join(install, reviewDependency);
+  fs.writeFileSync(marker, "fixture-only review video dependency");
+  git(["check-ignore", "--quiet", marker]);
+};
+
+export const checkReleaseArchives = (subjects) => {
+  for (const archive of ["openai-skills-only.zip", "openai-tools.zip", "portable.zip"]) {
+    const entries = unzipSync(fs.readFileSync(path.join(subjects, archive)));
+    assert.ok(
+      Object.keys(entries).every((name) => path.posix.basename(name) !== reviewDependency),
+      `${archive} contains the local review video dependency`,
+    );
+  }
+};
 
 const copyTrackedFiles = (root, checkout) => {
   const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf-8" })
@@ -31,22 +66,12 @@ export const prepareDesktopCheckout = (root, checkout) => {
   const sourcePath = path.join(checkout, "plugins/stark-ai-developer.source.json");
   const fixtureSource = JSON.parse(fs.readFileSync(sourcePath));
   fixtureSource.openai.activeProfile = "desktop-local";
-  fixtureSource.distributions.openaiPlugin = "stark-ai-developer-desktop";
-  fixtureSource.outputs.openaiArchive = "dist/openai/stark-ai-developer-desktop-1.0.1.zip";
+  const desktop = openAiIdentityFromSource(fixtureSource, "desktop-local");
+
+  fixtureSource.distributions.openaiPlugin = desktop.pluginId;
+  fixtureSource.outputs.openaiArchive = desktop.archive;
   fs.writeFileSync(sourcePath, `${JSON.stringify(fixtureSource, null, 2)}\n`);
-  const git = (args) => execFileSync("git", args, { cwd: checkout, stdio: "pipe" });
-  git(["init", "--quiet"]);
-  git(["add", "."]);
-  git([
-    "-c",
-    "user.name=Fixture",
-    "-c",
-    "user.email=fixture@example.test",
-    "commit",
-    "--quiet",
-    "-m",
-    "isolated fixture",
-  ]);
+  commitReleaseFixture(checkout);
 
   for (const relative of ["node_modules", "packages/skill-metadata-mcp/node_modules"]) {
     fs.symlinkSync(
@@ -59,7 +84,7 @@ export const prepareDesktopCheckout = (root, checkout) => {
   return fixtureSource;
 };
 
-export const assertReproducibleDesktop = (checkout, temp) => {
+export const assertReproducibleDesktop = (checkout, temp, fixtureSource) => {
   const desktopArchives = [];
 
   for (let index = 0; index < 2; index += 1) {
@@ -87,14 +112,14 @@ export const assertReproducibleDesktop = (checkout, temp) => {
   }
 
   assert.equal(desktopArchives[0].sha256, desktopArchives[1].sha256);
-  assertDesktopArchive(desktopArchives[0].output, temp);
+  assertDesktopArchive(desktopArchives[0].output, temp, fixtureSource);
 };
 
-const assertDesktopArchive = (archivePath, temp) => {
+const assertDesktopArchive = (archivePath, temp, fixtureSource) => {
   const files = unzipSync(fs.readFileSync(archivePath));
   const manifest = JSON.parse(Buffer.from(files[".codex-plugin/plugin.json"]));
   assert.equal(manifest.name, "stark-ai-developer-desktop");
-  assert.equal(manifest.version, "1.0.1");
+  assert.equal(manifest.version, fixtureSource.openai.profiles["desktop-local"].version);
   const install = path.join(temp, "install");
   fs.mkdirSync(install);
   const bundle = path.join(install, "index.mjs");

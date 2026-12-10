@@ -10,64 +10,10 @@ import {
 import path from "node:path";
 import * as fs from "node:fs/promises";
 import { hash, identity } from "./content-identity.mjs";
-import { object, string, requireThat } from "./knowledge-input.mjs";
+import { requireThat } from "./knowledge-input.mjs";
 import { noLinks } from "./state.mjs";
 import { git } from "./git.mjs";
 import { codeRecordValidation } from "./intent-validation.mjs";
-
-// This grant authorizes one narrowly defined record type, not arbitrary findings.
-const nonemptyList = (values, predicate) =>
-  Array.isArray(values) && values.length > 0 && values.every(predicate);
-
-export const validateCodeGrant = function validateCodeGrant(p) {
-  if (!p.codeRecords) {
-    return;
-  }
-
-  const g = object(p.codeRecords, [
-    "registryFile",
-    "roots",
-    "include",
-    "exclude",
-    "maxItems",
-    "maxSeconds",
-    "approval",
-  ]);
-
-  requireThat(
-    p.scope === "collection" && p.kinds.includes("code-record") && p.listIds.length > 0,
-    "code_policy",
-    "Code records require a collection grant and private destination lists.",
-  );
-  string(g.approval);
-  requireThat(
-    path.isAbsolute(g.registryFile) &&
-      nonemptyList(g.roots, (root) => isString(root) && path.isAbsolute(root)),
-    "code_policy",
-    "Use explicit registry and source roots.",
-  );
-
-  for (const patterns of [g.include, g.exclude]) {
-    requireThat(
-      nonemptyList(
-        patterns,
-        (pattern) =>
-          isString(pattern) && !path.isAbsolute(pattern) && !pattern.split("/").includes(".."),
-      ),
-      "code_policy",
-      "Code scope requires bounded relative include and exclude patterns.",
-    );
-  }
-
-  requireThat(
-    [
-      [g.maxItems, 20],
-      [g.maxSeconds, 600],
-    ].every(([value, maximum]) => Number.isInteger(value) && value > 0 && value <= maximum),
-    "code_policy",
-    "Code batches require explicit item and time bounds.",
-  );
-};
 
 // Only repository-location evidence is retained, never URL credentials or query tokens.
 export const sanitizeCodeRemote = function sanitizeCodeRemote(value) {

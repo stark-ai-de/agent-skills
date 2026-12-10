@@ -1,10 +1,10 @@
 import { memoryCuratorNode } from "./fixture-runtime.mjs";
+import { snapshotTree } from "./fixture-tree.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { snapshotTree } from "./fixture-tree.mjs";
 
 const redactionCases = [
   ["KPaSsWoRd=synthetic-secret-1", "KPaSsWoRd=[REDACTED]"],
@@ -30,6 +30,11 @@ const redactionCases = [
     "token https://[REDACTED]@example.test/path",
   ],
   ["credential alice@example.test", "credential [REDACTED_EMAIL]"],
+  [
+    "secret /home/alice/context.txt and /Users/bob/context.txt",
+    "secret /home/[REDACTED_PATH] and /Users/[REDACTED_PATH]",
+    "secret /home/alice/context.txt and /Users/bob/context.txt",
+  ],
   ["private key -----BEGIN RSA PRIVATE KEY-----", "private key [REDACTED_PRIVATE_KEY_BEGIN]"],
   ["private key -----END RSA PRIVATE KEY-----", "private key [REDACTED_PRIVATE_KEY_END]"],
 ];
@@ -41,104 +46,155 @@ const categoryCases = [
   ["temporaryK migration", "temporary"],
   ["repoſ instruction", "repo-specific"],
   ["Klocalhost", "local-environment"],
+  ["ſecret=ordinary-value"],
+  ["toKen=ordinary-value"],
 ];
 
-const curators = [
-  {
-    name: "Claude",
-    script: "skills/claude-operations/claude-memory-curator/scripts/scan-claude-memory-risks.mjs",
-    input: "claude-repo/CLAUDE.md",
-    arguments: (root) => [
-      "--repo",
-      path.join(root, "claude-repo"),
-      "--claude-home",
-      path.join(root, "claude-home"),
-    ],
-  },
-  {
-    name: "Codex",
-    script: "skills/codex-operations/codex-memory-curator/scripts/scan-memory-risks.mjs",
-    input: "codex/memories/MEMORY.md",
-    arguments: (root) => ["--codex-home", path.join(root, "codex")],
-  },
-  {
-    name: "Cursor",
-    script: "skills/cursor-operations/cursor-memory-curator/scripts/scan-cursor-context-risks.mjs",
-    input: "cursor-repo/AGENTS.md",
-    arguments: (root) => ["--repo", path.join(root, "cursor-repo")],
-  },
+const cases = [
+  ...redactionCases.map(([line, redacted, unmaskedPaths]) => ({
+    line,
+    redacted,
+    unmaskedPaths,
+    categories: ["sensitive"],
+  })),
+  ...categoryCases.map(([line, category]) => ({
+    line,
+    redacted: line,
+    categories: category ? [category] : undefined,
+  })),
 ];
 
-const casesFor = (curator) => {
-  const homePaths = "secret /home/alice/context.txt and /Users/bob/context.txt";
+const profiles = [
+  { runtime: "claude", script: "scan-claude-memory-risks.mjs", relative: "CLAUDE.md" },
+  { runtime: "codex", script: "scan-memory-risks.mjs", relative: "memories/MEMORY.md" },
+  { runtime: "cursor", script: "scan-cursor-context-risks.mjs", relative: "AGENTS.md" },
+];
 
-  return [
-    ...redactionCases.map(([line, redacted]) => ({ line, redacted, categories: ["sensitive"] })),
-    {
-      line: homePaths,
-      redacted:
-        curator.name === "Codex"
-          ? homePaths
-          : "secret /home/[REDACTED_PATH] and /Users/[REDACTED_PATH]",
-      categories: ["sensitive"],
-    },
-    ...categoryCases.map(([line, category]) => ({ line, redacted: line, categories: [category] })),
-    { line: "ſecret=ordinary-value" },
-    { line: "toKen=ordinary-value" },
-  ];
-};
-
-const scan = (curator, root, extra = []) =>
-  spawnSync(
-    memoryCuratorNode,
-    [path.resolve(curator.script), ...curator.arguments(root), ...extra],
-    { encoding: "utf-8" },
-  );
-
-const verifyFindings = (curator, root, cases) => {
-  const file = path.join(root, curator.input);
-  const json = scan(curator, root, ["--json"]);
-  const text = scan(curator, root);
-
-  assert.equal(json.status, 1, `${curator.name} JSON scanner status`);
-  assert.equal(text.status, 1, `${curator.name} text scanner status`);
-  assert.equal(json.stderr + text.stderr, "", `${curator.name} scanner stderr`);
-  assert.deepEqual(
-    JSON.parse(json.stdout).findings.flatMap(({ path: input, line, categories, redacted_line }) =>
-      input === file ? [{ line, categories, redacted_line }] : [],
-    ),
-    cases.flatMap(({ categories, redacted }, index) =>
-      categories ? [{ line: index + 1, categories, redacted_line: redacted }] : [],
-    ),
-    `${curator.name} scanner must preserve legacy classification, redaction and UTF-16 spans`,
-  );
-  assert.ok(
-    !text.stdout.includes("synthetic-secret-"),
-    `${curator.name} text reports must also redact secrets`,
-  );
-};
-
-const verifyCurator = (curator, root) => {
-  const file = path.join(root, curator.input);
-  const cases = casesFor(curator);
-
+const createFixture = function createFixture(temp, profile) {
+  const { runtime, relative } = profile;
+  const repo = path.join(temp, runtime, "repo");
+  const home = path.join(temp, runtime, "home");
+  const file = path.join(runtime === "codex" ? home : repo, relative);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${cases.map(({ line }) => line).join("\n")}\n`);
+  fs.mkdirSync(repo, { recursive: true });
+  fs.mkdirSync(home, { recursive: true });
+  const args = runtime === "codex" ? ["--codex-home", home] : ["--repo", repo];
 
-  const before = snapshotTree(root);
+  if (runtime === "claude") {
+    args.push("--claude-home", home);
+  }
 
-  verifyFindings(curator, root, cases);
-  assert.deepEqual(snapshotTree(root), before, `${curator.name} scanning must remain read-only`);
+  return {
+    runtime,
+    home,
+    file,
+    args,
+    script: path.resolve(
+      `skills/${runtime}-operations/${runtime}-memory-curator/scripts`,
+      profile.script,
+    ),
+  };
 };
 
-export const runMemoryScannerContract = () => {
+const scan = (fixture, extra = []) =>
+  spawnSync(memoryCuratorNode, [fixture.script, ...fixture.args, ...extra], { encoding: "utf-8" });
+
+const verifyFindings = function verifyFindings(fixture) {
+  const json = scan(fixture, ["--json"]);
+  const text = scan(fixture);
+
+  assert.equal(json.status, 1);
+  assert.equal(text.status, 1);
+  assert.equal(json.stderr + text.stderr, "");
+  assert.deepEqual(
+    JSON.parse(json.stdout).findings.flatMap(({ path: file, line, categories, redacted_line }) =>
+      file === fixture.file ? [{ line, categories, redacted_line }] : [],
+    ),
+    cases.flatMap(({ categories, redacted, unmaskedPaths }, index) =>
+      categories
+        ? [
+            {
+              line: index + 1,
+              categories,
+              redacted_line: fixture.runtime === "codex" ? (unmaskedPaths ?? redacted) : redacted,
+            },
+          ]
+        : [],
+    ),
+    `${fixture.runtime}: preserve legacy redaction, path policy and UTF-16 spans`,
+  );
+  assert.ok(!text.stdout.includes("synthetic-secret-"), "Text reports must also redact secrets");
+};
+
+const verifyLimit = function verifyLimit(fixture) {
+  const result = scan(fixture, ["--json", "--max-findings", "2suffix"]);
+  const payload = JSON.parse(result.stdout);
+
+  assert.equal(result.status, 1);
+  assert.equal(payload.max_findings, 2, "Retain the existing integer-prefix CLI contract");
+  assert.equal(payload.findings.length, 2);
+  assert.equal(payload.truncated, true);
+  assert.equal(scan(fixture, ["--max-findings", "0"]).status, 2);
+};
+
+const verifyHostRules = function verifyHostRules(fixture) {
+  const source = "block enforce\nworkaround\nuse_memories\ncursor-agent\nhooks\n";
+
+  const expected = new Map([
+    [
+      "claude",
+      [
+        [1, ["absolute-language"]],
+        [2, ["temporary"]],
+        [5, ["config"]],
+      ],
+    ],
+    ["codex", [[3, ["config"]]]],
+    [
+      "cursor",
+      [
+        [2, ["temporary"]],
+        [4, ["config"]],
+      ],
+    ],
+  ]);
+
+  fs.writeFileSync(fixture.file, source);
+  const result = scan(fixture, ["--json"]);
+
+  assert.equal(result.status, 1);
+  assert.deepEqual(
+    JSON.parse(result.stdout)
+      .findings.filter((finding) => finding.path === fixture.file)
+      .map(({ line, categories }) => [line, categories]),
+    expected.get(fixture.runtime),
+    "Shared scanners must retain each host's category rules",
+  );
+  assert.equal(fs.readFileSync(fixture.file, "utf-8"), source);
+};
+
+export const runScannerContracts = function runScannerContracts() {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "memory-scanner-redaction-"));
 
   try {
-    fs.mkdirSync(path.join(temp, "claude-home"));
-
-    for (const curator of curators) {
-      verifyCurator(curator, temp);
+    for (const profile of profiles) {
+      const fixture = createFixture(temp, profile);
+      const source = `${cases.map(({ line }) => line).join("\n")}\n`;
+      fs.writeFileSync(fixture.file, source);
+      const before = snapshotTree(temp);
+      verifyFindings(fixture);
+      verifyLimit(fixture);
+      assert.deepEqual(snapshotTree(temp), before, "Scanning must remain read-only");
+      assert.equal(
+        fs.readFileSync(fixture.file, "utf-8"),
+        source,
+        "Scanning must leave context unchanged",
+      );
+      assert.deepEqual(
+        fs.readdirSync(fixture.home),
+        profile.runtime === "codex" ? ["memories"] : [],
+      );
+      verifyHostRules(fixture);
     }
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });

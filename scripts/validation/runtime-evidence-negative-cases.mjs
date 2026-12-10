@@ -1,11 +1,11 @@
 import { runtimeAlignmentErrors } from "../lib/runtime-selection.mjs";
-import { productRootCommands } from "./runtime-command-owners.mjs";
+import { rootCommandOwners } from "./runtime-command-owners.mjs";
 
 const checkChangedOwners = (
   { packageJson, sitePackageJson, discoverPackageScriptSurfaces, winnerContradictionErrors },
   findings,
 ) => {
-  for (const name of productRootCommands.keys()) {
+  for (const name of rootCommandOwners.keys()) {
     const changed = discoverPackageScriptSurfaces(
       { ...packageJson.scripts, [name]: "bun --bun scripts/catalog/validate-skills.mjs" },
       sitePackageJson.scripts,

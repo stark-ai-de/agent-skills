@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { constants } from "node:fs";
-import { copyFile, readFile, stat } from "node:fs/promises";
+import { copyFile, readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 
 const root = path.resolve(".vercel/output/functions/api");
@@ -42,3 +42,21 @@ const verifyFunction = async (name) => {
 };
 
 await Promise.all(["mcp", "readyz", "openai-challenge"].map(verifyFunction));
+
+const explorer = path.resolve("packages/focus-explorer/dist");
+const deployedExplorer = path.resolve(".vercel/output/static/explorer");
+const paths = await readdir(explorer, { recursive: true, withFileTypes: true });
+
+assert.ok(paths.some((entry) => entry.isFile() && entry.name === "index.html"));
+
+await Promise.all(
+  paths
+    .filter((entry) => entry.isFile())
+    .map(async (entry) => {
+      const source = path.join(entry.parentPath, entry.name);
+      const deployed = path.join(deployedExplorer, path.relative(explorer, source));
+      const [delivered, expected] = await Promise.all([readFile(deployed), readFile(source)]);
+
+      assert.deepEqual(delivered, expected, `Explorer asset differs: ${entry.name}`);
+    }),
+);

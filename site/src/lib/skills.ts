@@ -1,5 +1,4 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
+import { findRepoRoot } from "./repo-root";
 
 import fg from "fast-glob";
 
@@ -7,12 +6,7 @@ import { readSkillFile, toTitleCase } from "./skill-catalog-entry";
 import type { CatalogSkill, CategoryGroup, SkillKind } from "./skill-catalog-types";
 import { assertCrossHostInstallMatrix } from "./skill-installation";
 
-const cwd = process.cwd();
-
-const repoRoot =
-  existsSync(path.join(cwd, "skills")) && existsSync(path.join(cwd, "incubator"))
-    ? cwd
-    : path.resolve(cwd, "..");
+const repoRoot = findRepoRoot();
 
 const compareSkillNames = function compareSkillNames(a: CatalogSkill, b: CatalogSkill) {
   return a.name.localeCompare(b.name);
@@ -40,7 +34,7 @@ const readSkills = async function readSkills(kind: SkillKind) {
   });
 
   const skills = await Promise.all(
-    files.toSorted().map((file) => readSkillFile(repoRoot, kind, file)),
+    files.toSorted().map(readSkillFile.bind(undefined, repoRoot, kind)),
   );
 
   assertUniqueSlugs(kind, skills);
@@ -53,20 +47,11 @@ const readSkills = async function readSkills(kind: SkillKind) {
 };
 
 export const getPublicSkills = async function getPublicSkills(): Promise<CatalogSkill[]> {
-  return readSkills("public");
+  return await readSkills("public");
 };
 
 export const getIncubatorSkills = async function getIncubatorSkills(): Promise<CatalogSkill[]> {
-  return readSkills("incubator");
-};
-
-export const getAllSkills = async function getAllSkills(): Promise<CatalogSkill[]> {
-  const [publicSkills, incubatorSkills] = await Promise.all([
-    getPublicSkills(),
-    getIncubatorSkills(),
-  ]);
-
-  return [...publicSkills, ...incubatorSkills];
+  return await readSkills("incubator");
 };
 
 export const groupByCategory = function groupByCategory(skills: CatalogSkill[]): CategoryGroup[] {

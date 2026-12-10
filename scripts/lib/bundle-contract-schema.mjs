@@ -1,23 +1,8 @@
-import fs from "node:fs";
+import { readJsonFile as readJson } from "./json-file.mjs";
+import { formatAjvErrors } from "./ajv-errors.mjs";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import { PLUGIN_SOURCE_SCHEMA_PATH } from "./release-descriptor-paths.mjs";
-
-const formatAjvErrors = function formatAjvErrors(errors = []) {
-  return errors.map((error) => {
-    const location = error.instancePath || "/";
-
-    return `${location} ${error.message}`;
-  });
-};
-
-export const readJson = function readJson(filePath) {
-  try {
-    return JSON.parse(fs.readFileSync(filePath, "utf-8"));
-  } catch (error) {
-    throw new Error(`${filePath}: ${error.message}`, { cause: error });
-  }
-};
 
 const readSchema = function readSchema(root) {
   const schemaPath = path.join(root, PLUGIN_SOURCE_SCHEMA_PATH);

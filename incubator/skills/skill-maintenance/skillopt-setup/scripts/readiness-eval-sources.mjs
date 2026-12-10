@@ -1,17 +1,25 @@
+import { bullets, section, shouldTrigger } from "./eval-markdown.mjs";
+import { walk } from "./file-inputs.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
-import { bullets, section, shouldTrigger, visualAssertionBullets } from "./readiness-eval-markdown.mjs";
-import { walk } from "./readiness-file-inputs.mjs";
+import { visualAssertionBullets } from "./readiness-eval-markdown.mjs";
+
 import { canonicalFixturePath } from "./readiness-fixture-paths.mjs";
 import { sha256 } from "./readiness-adapter-manifest.mjs";
 
 export const duplicateExpectedIds = function duplicateExpectedIds(items) {
   const counts = new Map();
 
-  for (const item of items) {counts.set(item.id, (counts.get(item.id) || 0) + 1);}
+  for (const item of items) {
+    counts.set(item.id, (counts.get(item.id) || 0) + 1);
+  }
 
-  return counts.entries().filter(([, count]) => count > 1).map(([id]) => id).toArray();
+  return counts
+    .entries()
+    .filter(([, count]) => count > 1)
+    .map(([id]) => id)
+    .toArray();
 };
 
 export const expectedSplitFamily = (text, caseFile, fixtures) => {
@@ -21,7 +29,9 @@ export const expectedSplitFamily = (text, caseFile, fixtures) => {
     return explicit;
   }
 
-  return fixtures.length ? `fixture:${fixtures.join("|")}` : `case:${path.basename(caseFile, ".md")}`;
+  return fixtures.length
+    ? `fixture:${fixtures.join("|")}`
+    : `case:${path.basename(caseFile, ".md")}`;
 };
 
 export const expectedArtifactPaths = (root, text, skillName) => {

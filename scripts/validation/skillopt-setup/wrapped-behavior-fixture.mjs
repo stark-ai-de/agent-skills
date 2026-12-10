@@ -1,20 +1,14 @@
+import { seedSkillFixture } from "./fixtures.mjs";
 import path from "node:path";
 
 import { withPreparedSplit } from "./prepared-split.mjs";
 
 const writeFixture = (tempRepo, skillName, writeFile) => {
-  writeFile(path.join(tempRepo, "package.json"), "{}\n");
-  writeFile(path.join(tempRepo, ".gitignore"), ".agents/\n");
-  writeFile(
-    path.join(tempRepo, "incubator/skills", skillName, "SKILL.md"),
-    `---
-name: ${skillName}
-description: Temporary wrapped behavior skill used only by the SkillOpt validator.
----
-
-# Wrapped Behavior Skill
-`,
-  );
+  seedSkillFixture(tempRepo, writeFile, {
+    name: skillName,
+    description: "Temporary wrapped behavior skill used only by the SkillOpt validator.",
+    title: "Wrapped Behavior Skill",
+  });
   writeFile(
     path.join(tempRepo, "skill-evals", skillName, "cases/wrapped.md"),
     `# Wrapped Behavior

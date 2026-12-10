@@ -24,13 +24,16 @@ export const applyStopSequences = function applyStopSequences(text, stop) {
 export const stripAnsi = function stripAnsi(text) {
   const escape = "\u001B";
 
-  return text.split(escape).map((part, index) => {
-    if (index === 0) {
-      return part;
-    }
+  return text
+    .split(escape)
+    .map((part, index) => {
+      if (index === 0) {
+        return part;
+      }
 
-    return /^\[[0-9;]*m/u.test(part) ? part.replace(/^\[[0-9;]*m/u, "") : `${escape}${part}`;
-  }).join("");
+      return /^\[[0-9;]*m/u.test(part) ? part.replace(/^\[[0-9;]*m/u, "") : `${escape}${part}`;
+    })
+    .join("");
 };
 
 export const readFinalMessage = function readFinalMessage(finalPath, fallbackText) {
@@ -46,4 +49,3 @@ export const readFinalMessage = function readFinalMessage(finalPath, fallbackTex
 
   return fallbackText.trim();
 };
-

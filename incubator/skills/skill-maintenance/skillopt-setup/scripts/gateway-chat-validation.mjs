@@ -10,11 +10,21 @@ export const createChatValidation = function createChatValidation(GatewayError) 
 
   const validateMessage = function validateMessage(config, message, index) {
     if (!isJsonObject(message)) {
-      throw new GatewayError(422, `messages[${index}] must be an object`, "invalid_message", "messages");
+      throw new GatewayError(
+        422,
+        `messages[${index}] must be an object`,
+        "invalid_message",
+        "messages",
+      );
     }
 
     if (!allowedMessageRoles.has(message.role)) {
-      throw new GatewayError(400, `Unsupported message role: ${message.role}`, "invalid_role", "messages");
+      throw new GatewayError(
+        400,
+        `Unsupported message role: ${message.role}`,
+        "invalid_role",
+        "messages",
+      );
     }
 
     contentToText(config, message.content, `messages[${index}].content`);
@@ -36,7 +46,12 @@ export const createChatValidation = function createChatValidation(GatewayError) 
     }
 
     if (!Array.isArray(payload.messages) || payload.messages.length === 0) {
-      throw new GatewayError(400, "messages must be a non-empty array", "invalid_messages", "messages");
+      throw new GatewayError(
+        400,
+        "messages must be a non-empty array",
+        "invalid_messages",
+        "messages",
+      );
     }
 
     for (const [index, message] of payload.messages.entries()) {

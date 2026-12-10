@@ -1,10 +1,10 @@
+import { bullets } from "../../../incubator/skills/skill-maintenance/skillopt-setup/scripts/eval-markdown.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { evaluateAssertion, parseAssertion } from "./visual-assertions.mjs";
 import { listArtifacts } from "./visual-artifact-walk.mjs";
 import {
-  bullets,
   deterministicRegexError,
   extractVisualAssertionLines,
 } from "./visual-assertion-markdown.mjs";

@@ -1,14 +1,7 @@
+import { PNG_BIT_DEPTHS } from "../generated/png/png-format.mjs";
 import { checkFrameOrder, checkFrameBounds } from "./animated-png-frame.mjs";
 import { checkPngSignature, readPngChunk } from "./animated-png-chunk.mjs";
 import { assertCanvas, fail, result } from "./animated-image-checks.mjs";
-
-const PNG_BIT_DEPTHS = new Map([
-  [0, new Set([1, 2, 4, 8, 16])],
-  [2, new Set([8, 16])],
-  [3, new Set([1, 2, 4, 8])],
-  [4, new Set([8, 16])],
-  [6, new Set([8, 16])],
-]);
 
 const readPngHeader = (data, limits) => {
   const width = data.readUInt32BE(0);

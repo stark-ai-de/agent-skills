@@ -10,7 +10,11 @@ const qwenRole = function qwenRole(status) {
   status.endpoint_present = Boolean(baseUrl);
   status.credential_present = Boolean(apiKey);
 
-  for (const [value, label] of [[baseUrl, "base URL"], [model, "model"], [apiKey, "API key"]]) {
+  for (const [value, label] of [
+    [baseUrl, "base URL"],
+    [model, "model"],
+    [apiKey, "API key"],
+  ]) {
     if (!value) {
       blockers.push(`${role} qwen_chat ${label} is missing`);
     }
@@ -76,8 +80,16 @@ const otherRole = function otherRole(status) {
   }
 };
 
-export const providerRoleConfig = function providerRoleConfig(role, backend, configInfo, commandExists) {
-  const normalizedBackend = String(backend || "openai_chat").trim().toLowerCase();
+export const providerRoleConfig = function providerRoleConfig(
+  role,
+  backend,
+  configInfo,
+  commandExists,
+) {
+  const normalizedBackend = String(backend || "openai_chat")
+    .trim()
+    .toLowerCase();
+
   const blockers = [];
 
   const publicStatus = {

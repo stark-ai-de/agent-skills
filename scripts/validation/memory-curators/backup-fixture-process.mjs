@@ -1,3 +1,4 @@
+import { recordOutput } from "./child-output.mjs";
 import { memoryCuratorNode } from "./fixture-runtime.mjs";
 import { spawn, spawnSync } from "node:child_process";
 
@@ -9,22 +10,6 @@ export const runBackup = (script, args, environment = {}, options = {}) =>
     timeout: options.timeoutMs,
   });
 
-const collectOutput = (child, stderrChanged = () => undefined) => {
-  const output = { stdout: "", stderr: "" };
-
-  child.stdout.setEncoding("utf-8");
-  child.stderr.setEncoding("utf-8");
-  child.stdout.on("data", (chunk) => {
-    output.stdout += chunk;
-  });
-  child.stderr.on("data", (chunk) => {
-    output.stderr += chunk;
-    stderrChanged(output.stderr);
-  });
-
-  return output;
-};
-
 export const runBackupConcurrently = (script, args, environment = {}) => {
   const child = spawn(memoryCuratorNode, [script, ...args], {
     env: { ...process.env, ...environment },
@@ -32,13 +17,17 @@ export const runBackupConcurrently = (script, args, environment = {}) => {
   });
 
   const { promise, resolve } = Promise.withResolvers();
-  const output = collectOutput(child);
+  const output = recordOutput(child);
 
   child.on("error", (error) => {
-    resolve({ status: null, stdout: output.stdout, stderr: `${output.stderr}${error.message}` });
+    resolve({
+      status: null,
+      stdout: output().stdout,
+      stderr: `${output().stderr}${error.message}`,
+    });
   });
   child.on("close", (status) => {
-    resolve({ status, ...output });
+    resolve({ status, ...output() });
   });
 
   return promise;
@@ -82,14 +71,16 @@ export const runBackupAtCheckpoint = (script, args, checkpoint, options) => {
     child.kill("SIGKILL");
   }, options.timeoutMs ?? 10_000);
 
-  const output = collectOutput(child, reachCheckpoint(child, state, marker, options.mutate));
+  const output = recordOutput(child);
+  const receiveStderr = reachCheckpoint(child, state, marker, options.mutate);
+  child.stderr.on("data", () => receiveStderr(output().stderr));
 
   child.on("error", (error) => {
     state.mutationError ??= error;
   });
   child.on("close", (status) => {
     clearTimeout(timeout);
-    resolve({ ...state, status, ...output });
+    resolve({ ...state, status, ...output() });
   });
 
   return promise;

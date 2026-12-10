@@ -1,3 +1,4 @@
+import { truncateDiagnostic } from "./diagnostics.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -8,7 +9,6 @@ import {
   safeDiagnostic,
   capabilityRedaction,
   commandOutput,
-  truncateDiagnostic,
   MAX_COMMAND_OUTPUT_CHARS,
 } from "./render-command-diagnostics.mjs";
 

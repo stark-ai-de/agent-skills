@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expectedCapturedCases } from "./expected-capture-cases.mjs";
-import { isValidIsoDate } from "./evidence-assertions.mjs";
+import { isIsoDate as isValidIsoDate } from "../lib/markdown-contract.mjs";
 import { checkHistoricalBehaviorCase } from "./historical-behavior-case.mjs";
 import { contractContext } from "./contract-validation-context.mjs";
 import { scenarioInventory } from "./scenario-lineage-contract.mjs";

@@ -1,6 +1,6 @@
 import { asString } from "./openai-directory-skill-records.mjs";
 
-export const CHATGPT_PLUGIN_URL_PATTERN =
+const CHATGPT_PLUGIN_URL_PATTERN =
   /^https:\/\/chatgpt\.com\/plugins\/(?<pluginId>plugins_[0-9a-f]+)$/u;
 
 export const CHATGPT_DIRECTORY_DOCUMENT_PREFIX = "https://chatgpt.com/backend-api/ps/plugins/";

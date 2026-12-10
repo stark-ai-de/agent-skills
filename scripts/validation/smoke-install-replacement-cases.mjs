@@ -2,6 +2,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { tmpRoot } from "./smoke-install-fixture-cases.mjs";
+import { assertPublicationBytes } from "./smoke-install-candidate-assertions.mjs";
 import { copyGitCandidateRepository } from "./smoke-install-contract.mjs";
 import { publicationRepositoryRoot } from "./smoke-install-publication-cases.mjs";
 
@@ -66,15 +67,7 @@ assert.deepEqual(
 
 assert.deepEqual(fs.readdirSync(replacedPublicationDestinationRoot), ["competitor.txt"]);
 
-assert.equal(
-  fs.readFileSync(path.join(parkedPublicationDestinationRoot, "candidate.txt"), "utf-8"),
-  "candidate publication bytes\n",
-);
-
-assert.equal(
-  fs.readFileSync(path.join(parkedPublicationDestinationRoot, "nested", "second.txt"), "utf-8"),
-  "second publication bytes\n",
-);
+assertPublicationBytes(parkedPublicationDestinationRoot);
 
 assert.deepEqual(
   fs

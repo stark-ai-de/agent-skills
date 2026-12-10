@@ -1,3 +1,4 @@
+import { releaseSubjectIdentity } from "./release-subject.mjs";
 import { isMultiProfileReleaseTag } from "./release-assets.mjs";
 
 const archiveIdentity = (archive) => {
@@ -11,36 +12,29 @@ const comparableArchives = (archives, schemaVersion) => {
 
   return {
     openai: archiveIdentity(openai),
-    ...(schemaVersion === 2 && { openaiSkillsOnly }),
+    ...(schemaVersion >= 2 && { openaiSkillsOnly }),
     portable: archiveIdentity(portable),
   };
 };
 
 const comparable = (document) => ({
-  schemaVersion: document.schemaVersion,
-  status: document.status,
+  ...releaseSubjectIdentity(document),
   sourceState: document.sourceRevision?.state,
   sourceTag: document.sourceRevision?.tag,
-  releaseVersion: document.releaseVersion,
-  pluginVersion: document.pluginVersion,
-  archiveProfile: document.archiveProfile,
-  ...(document.schemaVersion === 2 && {
-    openaiProfile: document.openaiProfile,
-    openaiSkillsOnlyProfile: document.openaiSkillsOnlyProfile,
-  }),
   subjects: comparableArchives(document.subjects, document.schemaVersion),
+  optionalPlugins: document.optionalPlugins,
   differences: Array.isArray(document.differences) ? [...document.differences] : null,
 });
 
 const checkRecoveryProfiles = (origin, candidate, errors) => {
   const expectedLegacy = {
-    schemaVersion: 1,
+    schemaVersion: [1],
     openaiName: "openai.zip",
     profileKeys: ["openai", "portable"],
   };
 
   const expectedMultiProfile = {
-    schemaVersion: 2,
+    schemaVersion: [2, 3],
     openaiName: "openai-tools.zip",
     profileKeys: ["openai", "openaiSkillsOnly", "portable"],
   };
@@ -53,7 +47,7 @@ const checkRecoveryProfiles = (origin, candidate, errors) => {
     ["origin", origin],
     ["replacement", candidate],
   ]) {
-    if (document.schemaVersion !== expected.schemaVersion) {
+    if (!expected.schemaVersion.includes(document.schemaVersion)) {
       errors.push(`${label} subject schema does not match release tag profile`);
     }
 
@@ -61,7 +55,9 @@ const checkRecoveryProfiles = (origin, candidate, errors) => {
       errors.push(`${label} OpenAI subject name does not match release tag profile`);
     }
 
-    const keys = Object.keys(document.subjects ?? {}).toSorted();
+    const keys = Object.keys(document.subjects ?? {})
+      .toSorted()
+      .filter((key) => !Object.hasOwn(document.optionalPlugins ?? {}, key));
 
     if (JSON.stringify(keys) !== JSON.stringify([...expected.profileKeys].toSorted())) {
       errors.push(`${label} subject membership does not match release tag profile`);

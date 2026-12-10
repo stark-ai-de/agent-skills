@@ -133,7 +133,7 @@ if (values["source-dir"]) {
 const generated = await generateProfileEntries(repoRoot);
 
 const entries = generated.filter(
-  (entry) => !["SKILL.md", "agents/openai.yaml"].includes(entry.path),
+  (entry) => entry.path !== "agents/openai.yaml" && (!values.output || entry.path !== "SKILL.md"),
 );
 
 const stale = inspectDestinations(entries);

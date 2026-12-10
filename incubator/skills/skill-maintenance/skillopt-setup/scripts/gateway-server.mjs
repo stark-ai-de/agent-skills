@@ -31,7 +31,7 @@ const applyCors = function applyCors(config, req, res) {
     return;
   }
 
-  const {origin} = req.headers;
+  const { origin } = req.headers;
 
   if (!origin) {
     return;
@@ -73,7 +73,8 @@ const matchesRoute = function matchesRoute(req, url, method, paths) {
 };
 
 const routeRequest = async function routeRequest(config, req, res, context) {
-  const { GatewayError, limiter, signal, requestId, started, safeSandboxes, contentToText, validateChatPayload } = context;
+  const { GatewayError } = context;
+
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
 
   applyCors(config, req, res);
@@ -86,7 +87,11 @@ const routeRequest = async function routeRequest(config, req, res, context) {
   }
 
   if (matchesRoute(req, url, "GET", ["/healthz", "/v1/healthz"])) {
-    sendJson(res, 200, { status: "ok", codex_available: commandLooksAvailable(config.codex.binary), version });
+    sendJson(res, 200, {
+      status: "ok",
+      codex_available: commandLooksAvailable(config.codex.binary),
+      version,
+    });
 
     return;
   }
@@ -95,23 +100,30 @@ const routeRequest = async function routeRequest(config, req, res, context) {
     requireAuth(config, req, GatewayError);
     sendJson(res, 200, {
       object: "list",
-      data: Object.keys(config.models).map((id) => ({ id, object: "model", created: 0, owned_by: "local" })),
+      data: Object.keys(config.models).map((id) => ({
+        id,
+        object: "model",
+        created: 0,
+        owned_by: "local",
+      })),
     });
 
     return;
   }
 
   if (matchesRoute(req, url, "POST", ["/v1/chat/completions"])) {
-    await handleChatRequest(config, req, res, {
-      GatewayError, safeSandboxes, contentToText, validateChatPayload, limiter,
-      requestId, signal, started, logRequest,
-    });
+    await handleChatRequest(config, req, res, { ...context, logRequest });
 
     return;
   }
 
   sendJson(res, 404, {
-    error: { message: `No route for ${req.method} ${url.pathname}`, type: "invalid_request_error", param: null, code: "not_found" },
+    error: {
+      message: `No route for ${req.method} ${url.pathname}`,
+      type: "invalid_request_error",
+      param: null,
+      code: "not_found",
+    },
   });
 };
 
@@ -122,20 +134,33 @@ const handleRequest = async function handleRequest(config, req, res, context) {
 
   req.on("aborted", () => abortController.abort());
   res.on("close", () => {
-    if (!res.writableEnded) {abortController.abort();}
+    if (!res.writableEnded) {
+      abortController.abort();
+    }
   });
 
   try {
-    await routeRequest(config, req, res, { ...context, started, requestId, signal: abortController.signal });
+    await routeRequest(config, req, res, {
+      ...context,
+      started,
+      requestId,
+      signal: abortController.signal,
+    });
   } catch (error) {
     const { status, body } = openAiError(error, context.GatewayError);
 
-    if (status !== 499) {sendJson(res, status, body);}
+    if (status !== 499) {
+      sendJson(res, status, body);
+    }
   }
 };
 
 export const createServer = function createServer(config, context) {
-  const limiter = new ProcessLimiter(config.codex.max_concurrent_processes, config.codex.max_queue_length, context.GatewayError);
+  const limiter = new ProcessLimiter(
+    config.codex.max_concurrent_processes,
+    config.codex.max_queue_length,
+    context.GatewayError,
+  );
 
   return http.createServer((req, res) => handleRequest(config, req, res, { ...context, limiter }));
 };

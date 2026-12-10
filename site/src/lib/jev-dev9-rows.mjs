@@ -1,7 +1,11 @@
+import { matchesFlag } from "./jev-next-skill-evidence.mjs";
+/** @typedef {typeof import("../../../skill-evals/jev-capability-advisor/benchmarks/native-luna-low-dev9-2026-09-25.json")} Dev9Evidence */
+
 import { requireEvidence, isString, isBoolean } from "./jev-dev9-contract.mjs";
 
 // Crosswalk reconstructed from the retained Dev9 task requirements and catalog.
 // The drawio aliases share one catalog skill identity and therefore one chart.
+/** @type {Readonly<Record<string, string | undefined>>} */
 const DEV9_TARGET_SKILL_BY_CASE = Object.freeze({
   "nextdev-h008": "cli-creator",
   "nextdev-stressv5c001": "plugin-creator",
@@ -13,15 +17,21 @@ const DEV9_TARGET_SKILL_BY_CASE = Object.freeze({
   "nextdev-stressv5c008": "security-best-practices",
 });
 
+/**
+ * @param {Dev9Evidence["observations"][number]} row - Recorded Dev9 observation.
+ */
 const validOutcome = (row) =>
   row.rep === 0 &&
   ["skill", "none"].includes(row.category) &&
   ["next_skill", "none", "clarify"].includes(row.status) &&
   isBoolean(row.correct) &&
-  row.attempted === true &&
-  row.model_turn_completed === true &&
+  matchesFlag(row.attempted, true) &&
+  matchesFlag(row.model_turn_completed, true) &&
   row.error === null;
 
+/**
+ * @param {Dev9Evidence["observations"][number]} row - Recorded Dev9 observation.
+ */
 const validUsage = (row) =>
   Number.isSafeInteger(row.input_tokens) &&
   row.input_tokens >= 0 &&
@@ -30,9 +40,13 @@ const validUsage = (row) =>
   Number.isFinite(row.model_turn_ms) &&
   row.model_turn_ms > 0;
 
+/**
+ * @param {Dev9Evidence} evidence - Audited Dev9 evidence.
+ */
 export const validateDev9Rows = function validateDev9Rows(evidence) {
   const rows = evidence.observations;
   requireEvidence(Array.isArray(rows) && rows.length === 9, "expected nine observation rows");
+  /** @type {Set<string>} */
   const caseIds = new Set();
 
   for (const row of rows) {
@@ -47,6 +61,9 @@ export const validateDev9Rows = function validateDev9Rows(evidence) {
   return rows;
 };
 
+/**
+ * @param {Dev9Evidence["observations"][number][]} skills - Validated skill observations.
+ */
 export const mapDev9Skills = function mapDev9Skills(skills) {
   const skillResults = skills.map((row) => {
     const skillName = DEV9_TARGET_SKILL_BY_CASE[row.case_id];

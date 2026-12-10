@@ -31,21 +31,21 @@ const SPECS = [
   },
 ];
 
+/** @type {(condition: boolean, message: string) => asserts condition} */
 export const requireEvidence = (condition, message) => {
   if (!condition) {
     throw new Error(`Jev next-skill comparison: ${message}`);
   }
 };
 
-export const sameMembers = (left, right) =>
-  Array.isArray(left) &&
-  Array.isArray(right) &&
-  left.length === right.length &&
-  new Set(left).size === left.length &&
-  left.every((item) => right.includes(item));
-
+/**
+ * @param {number} value - Observed integer.
+ */
 export const integer = (value) => Number.isSafeInteger(value) && value >= 0;
 
+/**
+ * @param {number[]} values - Validated observation counts.
+ */
 export const sum = (values) => values.reduce((total, value) => total + value, 0);
 
 export const studyIdentity = { OURS, HUSSI, ARMS, CATALOG_SHA, MODEL, SPECS };
