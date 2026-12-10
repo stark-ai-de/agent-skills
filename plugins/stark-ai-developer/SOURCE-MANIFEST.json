@@ -94,7 +94,7 @@
       "byteLength": 756,
       "mode": "0644",
       "path": "plugin.json",
-      "sha256": "880b7e4736c6d24a9a9f8910467fc6017a2928ce1f79a20aa2ece1dd568a8413"
+      "sha256": "f9e2cd5ae0cd431e05befb0ae3c0eca0fc56b5d3ae3ccbc14f8a50507b861cb4"
     },
     {
       "byteLength": 2128,
@@ -3091,10 +3091,10 @@
       "sha256": "2457b07786dc06650691c2f4b215ca28c2a02d7cda39eb52c98a6d56bf413b3c"
     },
     {
-      "byteLength": 11772,
+      "byteLength": 11952,
       "mode": "0644",
       "path": "skills/visual-reports/SKILL.md",
-      "sha256": "24df3fb012b9d4842e25d23ae43c75ba4978a709520f41bad297b12396d00103"
+      "sha256": "9d932fc96dfa5f15976745c07b4d2ddc84a23309a36854080ef5d4538dd2a0ae"
     },
     {
       "byteLength": 779,
@@ -3247,10 +3247,10 @@
       "sha256": "0c63198ba5b6472016702105ed63f26fd3c2fa001d6991f431c0df46e9c7109b"
     },
     {
-      "byteLength": 9410,
+      "byteLength": 14883,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/cache_icon.py",
-      "sha256": "194e255694a6b143e63841f5f133f12a3f768cfc8390f05f0d7c23f7cf82aa90"
+      "sha256": "8da9e5d0154fc65b63a401db1019ece2ae4a2df213832bfeb8383fab90853cac"
     },
     {
       "byteLength": 4151,
@@ -3349,10 +3349,10 @@
       "sha256": "4fe8e4569618599365cd3f740b13c7a73eb0e0885190004881327b23d61659d4"
     },
     {
-      "byteLength": 5077,
+      "byteLength": 9319,
       "mode": "0644",
       "path": "skills/visual-reports/tests/cache-icon.test.mjs",
-      "sha256": "6238f4683df9b2143911103b2d8ba830392dad85e9717cfe8e98c6926ec56617"
+      "sha256": "c72f059a3ccb9aaf6303fd805fffce36ee6c1c91a2a317c4a6e875a866bc2107"
     },
     {
       "byteLength": 5604,
@@ -3393,9 +3393,9 @@
   ],
   "plugin": {
     "id": "stark-ai-developer",
-    "version": "1.26.0"
+    "version": "1.26.1"
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "4ce2449182b143bd9c18ab59091b218f305fe22623518dcee78c975e300b8db2"
+  "treeHash": "268d39edcd59fe2786a476395efa26f874c80db46c0befc7e095a14f23a11b52"
 }
