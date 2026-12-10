@@ -95,6 +95,36 @@ test("Markdown cannot silently discard prose, columns, values, directives or MDX
   assert.equal(section(bold, "latency").data.rows[0].values[0].state, "fictional");
 });
 
+const chartFixtureRows = () => [
+  {
+    id: "negative",
+    label: "Negative",
+    x: 0,
+    values: [
+      { value: -5, state: "measured", note: "actual", sourceIds: ["fixture"] },
+      { value: 0, state: "planned", note: "zero target", sourceIds: ["fixture"] },
+    ],
+  },
+  {
+    id: "positive",
+    label: "Positive",
+    x: 5,
+    values: [
+      { value: 12, state: "measured", note: "", sourceIds: ["fixture"] },
+      { value: null, state: "unknown", note: "gap", sourceIds: [] },
+    ],
+  },
+  {
+    id: "later",
+    label: "Later",
+    x: 12,
+    values: [
+      { value: 2, state: "measured", note: "", sourceIds: ["fixture"] },
+      { value: 4, state: "measured", note: "", sourceIds: ["fixture"] },
+    ],
+  },
+];
+
 test("all chart types include signed, zero and explicit missing data without NaN", async () => {
   const types = CHART_TYPES.filter((type) => type !== "waterfall");
 
@@ -104,35 +134,7 @@ test("all chart types include signed, zero and explicit missing data without NaN
       const base = section(report, "latency");
       const data = structuredClone(base.data);
       data.type = type;
-      data.rows = [
-        {
-          id: "negative",
-          label: "Negative",
-          x: 0,
-          values: [
-            { value: -5, state: "measured", note: "actual", sourceIds: ["fixture"] },
-            { value: 0, state: "planned", note: "zero target", sourceIds: ["fixture"] },
-          ],
-        },
-        {
-          id: "positive",
-          label: "Positive",
-          x: 5,
-          values: [
-            { value: 12, state: "measured", note: "", sourceIds: ["fixture"] },
-            { value: null, state: "unknown", note: "gap", sourceIds: [] },
-          ],
-        },
-        {
-          id: "later",
-          label: "Later",
-          x: 12,
-          values: [
-            { value: 2, state: "measured", note: "", sourceIds: ["fixture"] },
-            { value: 4, state: "measured", note: "", sourceIds: ["fixture"] },
-          ],
-        },
-      ];
+      data.rows = chartFixtureRows();
 
       if (["line", "scatter"].includes(type)) {
         data.xUnit = "day";
