@@ -63,58 +63,45 @@ const parseArgs = function parseArgs() {
     maxFindings: DEFAULT_MAX_FINDINGS,
   };
 
-  const valueOptions = new Map([
-    ["--codex-home", ["codexHome", "a path"]],
-    ["--max-findings", ["maxFindings", "a positive integer"]],
+  const parseCount = (value) => {
+    const count = Number(/^[+-]?[0-9]+/u.exec(value.trimStart())?.[0]);
+
+    if (!Number.isSafeInteger(count) || count < 1) {
+      fail("--max-findings requires a positive integer.");
+    }
+
+    options.maxFindings = count;
+  };
+
+  const handlers = new Map([
+    ["--codex-home", ["a path", (value) => { options.codexHome = value; }]],
+    ["--json", [null, () => { options.format = "json"; }]],
+    ["--include-generated-evidence", [null, () => { options.includeGeneratedEvidence = true; }]],
+    ["--max-findings", ["a positive integer", parseCount]],
   ]);
 
-  const flagOptions = new Map([
-    ["--json", ["format", "json"]],
-    ["--include-generated-evidence", ["includeGeneratedEvidence", true]],
-  ]);
+  const args = process.argv.slice(2).values();
 
-  const args = process.argv.slice(2);
-
-  for (let i = 0; i < args.length; i += 1) {
-    const arg = args[i];
-
-    if (arg === "-h" || arg === "--help") {
+  for (const arg of args) {
+    if (["-h", "--help"].includes(arg)) {
       usage();
       process.exit(0);
     }
 
-    const flag = flagOptions.get(arg);
+    const handler = handlers.get(arg);
 
-    if (flag) {
-      const [key, value] = flag;
-      options[key] = value;
-      continue;
-    }
-
-    const option = valueOptions.get(arg);
-
-    if (!option) {
+    if (!handler) {
       fail(`unknown argument: ${arg}`);
     }
 
-    const [key, expected] = option;
-    const value = args[i + 1];
+    const [expected, apply] = handler;
+    const value = expected && args.next().value;
 
-    if (!value) {
+    if (expected && !value) {
       fail(`${arg} requires ${expected}.`);
     }
 
-    options[key] =
-      key === "maxFindings" ? Number(/^[+-]?[0-9]+/u.exec(value.trimStart())?.[0]) : value;
-
-    if (
-      key === "maxFindings" &&
-      (!Number.isSafeInteger(options.maxFindings) || options.maxFindings < 1)
-    ) {
-      fail("--max-findings requires a positive integer.");
-    }
-
-    i += 1;
+    apply(value);
   }
 
   return options;

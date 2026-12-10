@@ -73,59 +73,46 @@ const parseArgs = function parseArgs() {
     includeAgents: true,
   };
 
-  const valueOptions = new Map([
+  const parseCount = (value) => {
+    const count = Number(/^[+-]?[0-9]+/u.exec(value.trimStart())?.[0]);
+
+    if (!Number.isSafeInteger(count) || count < 1) {
+      fail("--max-findings requires a positive integer.");
+    }
+
+    options.maxFindings = count;
+  };
+
+  const handlers = new Map([
     ["--repo", ["a path", (value) => { options.repo = value; }]],
     ["--memory-bank", ["a path", (value) => options.memoryBanks.push(value)]],
-    ["--max-findings", ["a positive integer", (value) => {
-      const count = Number(/^[+-]?[0-9]+/u.exec(value.trimStart())?.[0]);
-
-      if (!Number.isSafeInteger(count) || count < 1) {
-        fail("--max-findings requires a positive integer.");
-      }
-
-      options.maxFindings = count;
-    }]],
+    ["--json", [null, () => { options.format = "json"; }]],
+    ["--exclude-agents", [null, () => { options.includeAgents = false; }]],
+    ["--max-findings", ["a positive integer", parseCount]],
   ]);
 
-  const flagOptions = new Map([
-    ["--json", ["format", "json"]],
-    ["--exclude-agents", ["includeAgents", false]],
-  ]);
+  const args = process.argv.slice(2).values();
 
-  const args = process.argv.slice(2);
-
-  for (let i = 0; i < args.length; i += 1) {
-    const arg = args[i];
-
-    if (arg === "-h" || arg === "--help") {
+  for (const arg of args) {
+    if (["-h", "--help"].includes(arg)) {
       usage();
       process.exit(0);
     }
 
-    const flag = flagOptions.get(arg);
+    const handler = handlers.get(arg);
 
-    if (flag) {
-      const [key, value] = flag;
-      options[key] = value;
-      continue;
-    }
-
-    const option = valueOptions.get(arg);
-
-    if (!option) {
+    if (!handler) {
       fail(`unknown argument: ${arg}`);
     }
 
-    const [expected, setValue] = option;
-    const value = args[i + 1];
+    const [expected, apply] = handler;
+    const value = expected && args.next().value;
 
-    if (!value) {
+    if (expected && !value) {
       fail(`${arg} requires ${expected}.`);
     }
 
-    setValue(value);
-
-    i += 1;
+    apply(value);
   }
 
   return { ...options, repo: path.resolve(options.repo) };
