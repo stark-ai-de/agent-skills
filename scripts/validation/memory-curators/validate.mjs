@@ -187,6 +187,8 @@ const cursorMarkerFiles = {
 };
 
 const codexMarkerFiles = {
+  "fs.constants.O_EXCL": "backup-write-verification.mjs",
+  "fs.fstatSync": "backup-write-verification.mjs",
   capturePathSnapshot: "backup-root-boundaries.mjs",
   "fs.mkdtempSync": "backup-root-boundaries.mjs",
   "backup root must be outside Git worktrees": "backup-root-boundaries.mjs",
