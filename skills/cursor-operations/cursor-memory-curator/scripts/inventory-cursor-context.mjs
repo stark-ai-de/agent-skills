@@ -38,31 +38,17 @@ const parseArgs = function parseArgs() {
   let repo = process.cwd();
   const memoryBanks = [];
   let format = "text";
-  const args = process.argv.slice(2);
+  const args = process.argv.slice(2).values();
 
-  for (let i = 0; i < args.length; i += 1) {
-    const arg = args[i];
+  const acceptPath = new Map([
+    ["--repo", (value) => { repo = value; }],
+    ["--memory-bank", (value) => memoryBanks.push(value)],
+  ]);
 
+  for (const arg of args) {
     if (["-h", "--help"].includes(arg)) {
       usage();
       process.exit(0);
-    }
-
-    if (["--repo", "--memory-bank"].includes(arg)) {
-      const value = args[i + 1];
-
-      if (!value) {
-        fail(`${arg} requires a path.`);
-      }
-
-      if (arg === "--repo") {
-        repo = value;
-      } else {
-        memoryBanks.push(value);
-      }
-
-      i += 1;
-      continue;
     }
 
     if (arg === "--json") {
@@ -70,7 +56,19 @@ const parseArgs = function parseArgs() {
       continue;
     }
 
-    fail(`unknown argument: ${arg}`);
+    const accept = acceptPath.get(arg);
+
+    if (!accept) {
+      fail(`unknown argument: ${arg}`);
+    }
+
+    const { value } = args.next();
+
+    if (!value) {
+      fail(`${arg} requires a path.`);
+    }
+
+    accept(value);
   }
 
   return {
