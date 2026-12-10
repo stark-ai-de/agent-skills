@@ -89,20 +89,7 @@ const closeRetainedRecords = function closeRetainedRecords(root, kind, records, 
   }
 };
 
-const validateLegacyReferenceEvidenceInner = function validateLegacyReferenceEvidenceInner({
-  root = process.cwd(),
-  testOnlyReadPhaseHook = null,
-  retainedPayloadRecords,
-  retainedRecords,
-} = {}) {
-  const errors = [];
-
-  const readOptions = {
-    readPhaseHook: testOnlyReadPhaseHook,
-    retainedPayloadRecords,
-    retainedRecords,
-  };
-
+const readLegacyEvidence = (root, errors, readOptions) => {
   const sourceLock = readJson(root, sourceLockRelative, errors, readOptions);
   const coverage = readJson(root, coverageRelative, errors, readOptions);
 
@@ -121,6 +108,25 @@ const validateLegacyReferenceEvidenceInner = function validateLegacyReferenceEvi
     readRegularFile,
     resolveInside,
   });
+
+  return { coverage, sourceFacts, forbiddenEvidence };
+};
+
+const validateLegacyReferenceEvidenceInner = function validateLegacyReferenceEvidenceInner({
+  root = process.cwd(),
+  testOnlyReadPhaseHook = null,
+  retainedPayloadRecords,
+  retainedRecords,
+} = {}) {
+  const errors = [];
+
+  const readOptions = {
+    readPhaseHook: testOnlyReadPhaseHook,
+    retainedPayloadRecords,
+    retainedRecords,
+  };
+
+  const { coverage, sourceFacts, forbiddenEvidence } = readLegacyEvidence(root, errors, readOptions);
 
   const skillDir = path.join(root, skillRelative);
   const payloadTraversal = walkFiles(root, skillDir, errors, { readOptions });
