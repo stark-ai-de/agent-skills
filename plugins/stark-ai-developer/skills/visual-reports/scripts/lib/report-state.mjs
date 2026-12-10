@@ -210,7 +210,7 @@ const md = (value) =>
     .replace(/[\\`*_{}\[\]<>#|]/g, "\\$&")
     .replace(/\n/g, "  \n");
 const fmt = (value) => (value === null ? "Unbekannt" : String(value));
-export function chartText(data) {
+function chartText(data) {
   if (["before-after", "actual-target"].includes(data.type))
     return data.rows
       .map(
@@ -246,7 +246,7 @@ export function readerStatusLines(report) {
 }
 
 /** Reader Markdown is shared by Node exports and the embedded browser runtime. */
-export function readerMarkdown(report, escapeInline = md) {
+function readerMarkdown(report, escapeInline = md) {
   const lines = [];
   if (report.readerStatus) lines.push(...readerStatusLines(report).map(escapeInline), "");
   else if (report.nextAction)

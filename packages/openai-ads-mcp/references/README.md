@@ -58,8 +58,8 @@ as well as the source digest. Formatting the candidate with the repository
 formatter does not change its contract.
 
 The upstream source is
-<https://developers.openai.com/ads/openapi.json>. The current guide URLs are
-also exported as `CONTRACT.guides`.
+<https://developers.openai.com/ads/openapi.json>. See the upstream guide links
+above for the corresponding API workflows.
 
 ## Delivery boundaries
 

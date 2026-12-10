@@ -63,7 +63,7 @@ function comparePosixPaths(left, right) {
   return Buffer.from(left).compare(Buffer.from(right));
 }
 
-export function loadGitIndex(root) {
+function loadGitIndex(root) {
   const resolved = path.resolve(root);
   if (indexCache.has(resolved)) return indexCache.get(resolved);
 
@@ -124,7 +124,7 @@ export function assertNoUntrackedReleaseInputs(gitRoot, prefixes) {
   );
 }
 
-export function gitBlobMode(gitRoot, relativePosix) {
+function gitBlobMode(gitRoot, relativePosix) {
   return loadGitIndex(gitRoot).get(toPosix(relativePosix)) ?? null;
 }
 

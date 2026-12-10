@@ -6,7 +6,6 @@ export const RELEASE_SUBJECT_FILE = "release-subject.json";
 export const RELEASE_SUBJECT_SCHEMA_PATH =
   "skill-evals/stark-ai-developer/evidence/release-subject.schema.json";
 
-export const RELEASE_SUBJECT_NAMES = Object.freeze(["openai.zip", "portable.zip"]);
 export const HISTORICAL_RELEASES = Object.freeze({
   "v0.19.1": "35101f206b2416b2ac5a5fb7205fdd65c3f843b1",
 });
@@ -127,3 +126,20 @@ export function assertReleaseSubjectRevision(sourceRevision) {
 export function isSha256(value) {
   return typeof value === "string" && SHA256_HEX.test(value);
 }
+
+export const releaseSubjectIdentity = (document) => {
+  const identity = {
+    schemaVersion: document.schemaVersion,
+    status: document.status,
+    releaseVersion: document.releaseVersion,
+    pluginVersion: document.pluginVersion,
+    archiveProfile: document.archiveProfile,
+  };
+
+  if (document.schemaVersion >= 2) {
+    identity.openaiProfile = document.openaiProfile;
+    identity.openaiSkillsOnlyProfile = document.openaiSkillsOnlyProfile;
+  }
+
+  return identity;
+};

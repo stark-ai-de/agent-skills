@@ -1,3 +1,10 @@
+import {
+  consumeQuotedCharacter,
+  unquotedCharacters,
+  serializedEscapePair,
+  shellTokenEscape,
+} from "./quoted-text.mjs";
+import { isIsoDate as isValidIsoDate } from "../lib/markdown-contract.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -7,6 +14,12 @@ import { TextDecoder } from "node:util";
 import { load } from "js-yaml";
 
 import { validateLegacyCaseLineage } from "../lib/legacy-case-lineage.mjs";
+import {
+  findHeredocEnd,
+  shellEscapePair,
+  optionHasInlineValue as shellOptionHasInlineValue,
+  skipWrapperOptions,
+} from "./shell-token-positions.mjs";
 import { starterPromptFindings } from "./starter-prompt-contract.mjs";
 import { validateRoutingCapture } from "./validate-routing-capture.mjs";
 
@@ -65,12 +78,6 @@ function requireJson(relativePath) {
 
 function sha256(value) {
   return crypto.createHash("sha256").update(value).digest("hex");
-}
-
-function isValidIsoDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? "")) return false;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
 }
 
 function readUtf8Artifact(relativePath) {
@@ -228,26 +235,7 @@ function looksLikeSerializedConfig(text) {
 }
 
 function stripShellComment(line) {
-  let quote = null;
-  let escaped = false;
-  for (let index = 0; index < line.length; index += 1) {
-    const character = line[index];
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (character === "\\" && quote !== "'") {
-      escaped = true;
-      continue;
-    }
-    if (quote) {
-      if (character === quote) quote = null;
-      continue;
-    }
-    if (character === "'" || character === '"') {
-      quote = character;
-      continue;
-    }
+  for (const { index, character } of unquotedCharacters(line, shellEscapePair)) {
     if (character === "#" && (index === 0 || /[\s|;&()<>]/.test(line[index - 1]))) {
       return line.slice(0, index);
     }
@@ -271,26 +259,7 @@ function stripSerializedConfigComments(text, language) {
   return text
     .split(/\r?\n/)
     .map((line) => {
-      let quote = null;
-      let escaped = false;
-      for (let index = 0; index < line.length; index += 1) {
-        const character = line[index];
-        if (escaped) {
-          escaped = false;
-          continue;
-        }
-        if (character === "\\" && quote === '"') {
-          escaped = true;
-          continue;
-        }
-        if (quote) {
-          if (character === quote) quote = null;
-          continue;
-        }
-        if (character === "'" || character === '"') {
-          quote = character;
-          continue;
-        }
+      for (const { index, character } of unquotedCharacters(line, serializedEscapePair)) {
         const atCommentBoundary = index === 0 || /[\s,[\]{}]/.test(line[index - 1]);
         if (
           slashComments &&
@@ -377,11 +346,7 @@ function heredocExpansionBodies(text) {
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
     const heredoc = parseHeredocStart(lines[lineIndex]);
     if (!heredoc) continue;
-    const closingIndex = lines.findIndex((candidate, candidateIndex) => {
-      if (candidateIndex <= lineIndex) return false;
-      const normalized = heredoc.stripTabs ? candidate.replace(/^\t+/, "") : candidate;
-      return normalized === heredoc.delimiter;
-    });
+    const closingIndex = findHeredocEnd(lines, lineIndex, heredoc);
     if (closingIndex === -1) continue;
     if (!heredoc.quoted) bodies.push(lines.slice(lineIndex + 1, closingIndex).join("\n"));
     lineIndex = closingIndex;
@@ -407,11 +372,7 @@ function stripShellHeredocs(text) {
           stageCommandCandidates(stage, "sink").some((command) => shells.has(command)),
         );
     if (!heredoc || bodyIsExecutedByShell) continue;
-    const closingIndex = lines.findIndex((candidate, candidateIndex) => {
-      if (candidateIndex <= lineIndex) return false;
-      const normalized = heredoc.stripTabs ? candidate.replace(/^\t+/, "") : candidate;
-      return normalized === heredoc.delimiter;
-    });
+    const closingIndex = findHeredocEnd(lines, lineIndex, heredoc);
     // Malformed or unterminated delimiters must not suppress later command scanning.
     if (closingIndex !== -1) lineIndex = closingIndex;
   }
@@ -465,8 +426,7 @@ function splitPipeline(line, respectQuotes) {
 function shellTokens(text) {
   const tokens = [];
   let current = "";
-  let quote = null;
-  let escaped = false;
+  const quoteState = { quote: null, escaped: false };
   const pushCurrent = () => {
     if (current.length > 0) tokens.push(current);
     current = "";
@@ -474,27 +434,12 @@ function shellTokens(text) {
 
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index];
-    if (escaped) {
-      current += character;
-      escaped = false;
-      continue;
-    }
-    if (character === "\\" && quote !== "'") {
-      const next = text[index + 1] ?? "";
-      const windowsDrivePath = quote === null && /^[A-Za-z]:/.test(current);
-      const literalInDoubleQuotes =
-        quote === '"' && !new Set(["$", "`", '"', "\\", "\n"]).has(next);
-      if (windowsDrivePath || literalInDoubleQuotes) current += character;
-      else escaped = true;
-      continue;
-    }
-    if (quote) {
-      if (character === quote) quote = null;
-      else current += character;
-      continue;
-    }
-    if (character === "'" || character === '"') {
-      quote = character;
+    const quoted = consumeQuotedCharacter(quoteState, character, shellTokenEscape, {
+      current,
+      next: text[index + 1] ?? "",
+    });
+    if (quoted) {
+      if (quoted === "escaped" || quoted === "quoted") current += character;
       continue;
     }
     if (/\s/.test(character)) {
@@ -547,10 +492,6 @@ function commandBasename(token) {
   return /^(?:curl|wget|pwsh|powershell|sh|bash|zsh|dash|ksh)\.exe$/.test(basename)
     ? basename.slice(0, -4)
     : basename;
-}
-
-function optionHasInlineValue(token) {
-  return token.includes("=") || /^-[A-Za-z].+/.test(token);
 }
 
 function unwrapShellCommand(tokens) {
@@ -631,26 +572,24 @@ function unwrapShellCommand(tokens) {
         "-C",
         "--config",
       ]);
-      while (tokens[index]?.startsWith("-")) {
-        const option = tokens[index];
-        index += 1;
-        if (optionsWithValues.has(option) && !optionHasInlineValue(option)) index += 1;
-        if (option === "--") break;
-      }
+      index = skipWrapperOptions(tokens, index, optionsWithValues);
     } else if (wrapper === "env") {
       const optionsWithValues = new Set(["-C", "--chdir", "-S", "--split-string", "-u", "--unset"]);
       let splitString = "";
       while (tokens[index]?.startsWith("-")) {
         const option = tokens[index];
         index += 1;
-        if ((option === "-S" || option === "--split-string") && !optionHasInlineValue(option)) {
+        if (
+          (option === "-S" || option === "--split-string") &&
+          !shellOptionHasInlineValue(option)
+        ) {
           splitString = tokens[index] ?? "";
           index += 1;
         } else if (/^-S.+/.test(option)) {
           splitString = option.slice(2);
         } else if (option.startsWith("--split-string=")) {
           splitString = option.slice("--split-string=".length);
-        } else if (optionsWithValues.has(option) && !optionHasInlineValue(option)) {
+        } else if (optionsWithValues.has(option) && !shellOptionHasInlineValue(option)) {
           index += 1;
         }
         if (option === "--") break;
@@ -658,52 +597,22 @@ function unwrapShellCommand(tokens) {
       if (splitString) return unwrapShellCommand(shellTokens(splitString));
       skipGroupingAndAssignments();
     } else if (wrapper === "exec") {
-      while (tokens[index]?.startsWith("-")) {
-        const option = tokens[index];
-        index += 1;
-        if (option === "-a" && !optionHasInlineValue(option)) index += 1;
-        if (option === "--") break;
-      }
+      index = skipWrapperOptions(tokens, index, new Set(["-a"]));
     } else if (wrapper === "time") {
       const optionsWithValues = new Set(["-f", "--format", "-o", "--output"]);
-      while (tokens[index]?.startsWith("-")) {
-        const option = tokens[index];
-        index += 1;
-        if (optionsWithValues.has(option) && !optionHasInlineValue(option)) index += 1;
-        if (option === "--") break;
-      }
+      index = skipWrapperOptions(tokens, index, optionsWithValues);
     } else if (wrapper === "nohup") {
       if (tokens[index] === "--") index += 1;
     } else if (wrapper === "nice") {
-      while (tokens[index]?.startsWith("-")) {
-        const option = tokens[index];
-        index += 1;
-        if (new Set(["-n", "--adjustment"]).has(option) && !optionHasInlineValue(option))
-          index += 1;
-        if (option === "--") break;
-      }
+      index = skipWrapperOptions(tokens, index, new Set(["-n", "--adjustment"]));
     } else if (wrapper === "stdbuf") {
-      while (tokens[index]?.startsWith("-")) {
-        const option = tokens[index];
-        index += 1;
-        if (
-          new Set(["-i", "--input", "-o", "--output", "-e", "--error"]).has(option) &&
-          !optionHasInlineValue(option)
-        )
-          index += 1;
-        if (option === "--") break;
-      }
+      index = skipWrapperOptions(
+        tokens,
+        index,
+        new Set(["-i", "--input", "-o", "--output", "-e", "--error"]),
+      );
     } else if (wrapper === "timeout") {
-      while (tokens[index]?.startsWith("-")) {
-        const option = tokens[index];
-        index += 1;
-        if (
-          new Set(["-k", "--kill-after", "-s", "--signal"]).has(option) &&
-          !optionHasInlineValue(option)
-        )
-          index += 1;
-        if (option === "--") break;
-      }
+      index = skipWrapperOptions(tokens, index, new Set(["-k", "--kill-after", "-s", "--signal"]));
       if (index < tokens.length) index += 1;
     }
     skipGroupingAndAssignments();
@@ -728,31 +637,14 @@ function stageCommandCandidates(stage, position) {
 function splitShellControlCommands(text) {
   const commands = [];
   let current = "";
-  let quote = null;
-  let escaped = false;
+  const quoteState = { quote: null, escaped: false };
   const pushCurrent = () => {
     if (current.trim()) commands.push(current);
     current = "";
   };
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index];
-    if (escaped) {
-      current += character;
-      escaped = false;
-      continue;
-    }
-    if (character === "\\" && quote !== "'") {
-      current += character;
-      escaped = true;
-      continue;
-    }
-    if (quote) {
-      current += character;
-      if (character === quote) quote = null;
-      continue;
-    }
-    if (character === "'" || character === '"') {
-      quote = character;
+    if (consumeQuotedCharacter(quoteState, character, shellEscapePair)) {
       current += character;
       continue;
     }
@@ -788,15 +680,10 @@ function readShellWord(text, start) {
   while (/\s/.test(text[index] ?? "")) index += 1;
   const quote = text[index] === "'" || text[index] === '"' ? text[index] : null;
   const contentStart = quote ? index + 1 : index;
-  let escaped = false;
   for (index = contentStart; index < text.length; index += 1) {
     const character = text[index];
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (character === "\\" && quote !== "'") {
-      escaped = true;
+    if (shellEscapePair(character, quote)) {
+      index += 1;
       continue;
     }
     if ((quote && character === quote) || (!quote && /\s/.test(character))) break;
@@ -845,15 +732,10 @@ function downloadSubstitutions(text) {
 function parenthesizedBody(text, openIndex) {
   let depth = 1;
   let quote = null;
-  let escaped = false;
   for (let index = openIndex + 1; index < text.length; index += 1) {
     const character = text[index];
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (character === "\\" && quote !== "'") {
-      escaped = true;
+    if (shellEscapePair(character, quote)) {
+      index += 1;
       continue;
     }
     if (quote) {
@@ -874,15 +756,10 @@ function parenthesizedBody(text, openIndex) {
 function executableSubstitutionBodies(text) {
   const bodies = [];
   let quote = null;
-  let escaped = false;
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index];
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (character === "\\" && quote !== "'") {
-      escaped = true;
+    if (shellEscapePair(character, quote)) {
+      index += 1;
       continue;
     }
     if (quote === "'") {

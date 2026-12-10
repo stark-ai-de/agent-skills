@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { argument } from "../lib/cli-arguments.mjs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -7,12 +8,6 @@ import { RELEASE_SUBJECT_FILE, RELEASE_SUBJECT_SCHEMA_PATH } from "../lib/releas
 import { validateReleaseSubjectFile } from "../lib/release-subject-validation.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-
-function argument(argv, name) {
-  const index = argv.indexOf(name);
-  const value = index === -1 ? null : (argv[index + 1] ?? null);
-  return value && !value.startsWith("--") ? value : null;
-}
 
 function parseArgs(argv) {
   const directory = path.resolve(

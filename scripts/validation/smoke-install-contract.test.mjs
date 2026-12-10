@@ -11,19 +11,6 @@ import {
   listGitCandidatePaths,
 } from "./smoke-install-contract.mjs";
 
-function runGit(arguments_, cwd) {
-  const result = spawnSync("git", arguments_, {
-    cwd,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  assert.equal(
-    result.status,
-    0,
-    `git ${arguments_.join(" ")} failed: ${result.stderr || result.stdout}`,
-  );
-}
-
 function gitOutput(arguments_, cwd) {
   const result = spawnSync("git", arguments_, {
     cwd,
@@ -44,6 +31,16 @@ function writeFixtureFile(root, relativePath, contents) {
   fs.writeFileSync(target, contents);
 }
 
+const assertPublicationBytes = (root) => {
+  const expected = [
+    ["candidate.txt", "candidate publication bytes\n"],
+    ["nested/second.txt", "second publication bytes\n"],
+  ];
+  for (const [file, contents] of expected) {
+    assert.equal(fs.readFileSync(path.join(root, file), "utf-8"), contents);
+  }
+};
+
 function cliListOutput(names) {
   return [
     "\u001B[32m◇\u001B[39m  Found \u001B[32m" + names.length + "\u001B[39m skills",
@@ -58,6 +55,23 @@ function cliListOutput(names) {
     "└  Use --skill <name> to install specific skills",
   ].join("\r\n");
 }
+
+const appendToSameInode = (file, contents) => {
+  const before = fs.lstatSync(file, { bigint: true });
+  fs.appendFileSync(file, contents);
+  const after = fs.lstatSync(file, { bigint: true });
+  assert.equal(after.dev, before.dev);
+  assert.equal(after.ino, before.ino);
+  assert.notEqual(after.size, before.size);
+};
+
+const assertCandidateOperationFails = (operation, { root, destination }, options, expected) => {
+  const invoke =
+    operation === "fingerprint"
+      ? () => fingerprintGitCandidateRepository(root, options)
+      : () => copyGitCandidateRepository(root, destination, options);
+  assert.throws(invoke, expected);
+};
 
 function assertNoCleanCopyArtifacts(tmpRoot, destinationRoot) {
   assert.equal(fs.existsSync(destinationRoot), false);
@@ -75,7 +89,7 @@ try {
   const repositoryRoot = path.join(tmpRoot, "source");
   const destinationRoot = path.join(tmpRoot, "copy");
   fs.mkdirSync(repositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], repositoryRoot);
+  gitOutput(["init", "--quiet"], repositoryRoot);
 
   writeFixtureFile(
     repositoryRoot,
@@ -92,7 +106,7 @@ try {
   for (const candidatePath of [".gitignore", "candidate-note.md", "skills/public-skill/SKILL.md"]) {
     fs.chmodSync(path.join(repositoryRoot, ...candidatePath.split("/")), 0o644);
   }
-  runGit(["add", ".gitignore", "skills/public-skill/SKILL.md"], repositoryRoot);
+  gitOutput(["add", ".gitignore", "skills/public-skill/SKILL.md"], repositoryRoot);
 
   const outsideSecret = path.join(tmpRoot, "outside-secret");
   fs.mkdirSync(outsideSecret);
@@ -133,9 +147,9 @@ try {
 
   const descriptorFailureRepositoryRoot = path.join(tmpRoot, "descriptor-failure-source");
   fs.mkdirSync(descriptorFailureRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], descriptorFailureRepositoryRoot);
+  gitOutput(["init", "--quiet"], descriptorFailureRepositoryRoot);
   writeFixtureFile(descriptorFailureRepositoryRoot, "victim.txt", "descriptor failure bytes\n");
-  runGit(["add", "victim.txt"], descriptorFailureRepositoryRoot);
+  gitOutput(["add", "victim.txt"], descriptorFailureRepositoryRoot);
 
   const originalReadFileSync = fs.readFileSync;
   const originalCloseSync = fs.closeSync;
@@ -328,7 +342,7 @@ try {
 
   const reverseCreationRepositoryRoot = path.join(tmpRoot, "reverse-creation-source");
   fs.mkdirSync(reverseCreationRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], reverseCreationRepositoryRoot);
+  gitOutput(["init", "--quiet"], reverseCreationRepositoryRoot);
   writeFixtureFile(
     reverseCreationRepositoryRoot,
     "skills/public-skill/SKILL.md",
@@ -343,7 +357,7 @@ try {
   for (const candidatePath of [...candidatePaths].reverse()) {
     fs.chmodSync(path.join(reverseCreationRepositoryRoot, ...candidatePath.split("/")), 0o644);
   }
-  runGit(["add", ".gitignore", "skills/public-skill/SKILL.md"], reverseCreationRepositoryRoot);
+  gitOutput(["add", ".gitignore", "skills/public-skill/SKILL.md"], reverseCreationRepositoryRoot);
   assert.deepEqual(
     fingerprintGitCandidateRepository(reverseCreationRepositoryRoot),
     firstFingerprint,
@@ -358,7 +372,7 @@ try {
   const ambientSystemConfig = path.join(tmpRoot, "ambient-system.gitconfig");
   for (const fixtureRoot of [ambientSourceRepositoryRoot, ambientDecoyRepositoryRoot]) {
     fs.mkdirSync(fixtureRoot, { recursive: true });
-    runGit(["init", "--quiet"], fixtureRoot);
+    gitOutput(["init", "--quiet"], fixtureRoot);
     writeFixtureFile(fixtureRoot, "safe.txt", "shared safe bytes\n");
   }
   writeFixtureFile(
@@ -367,8 +381,8 @@ try {
     "requested repository bytes\n",
   );
   writeFixtureFile(ambientSourceRepositoryRoot, "ambient-hidden.txt", "ambient visible bytes\n");
-  runGit(["add", "safe.txt", "omitted-secret.txt"], ambientSourceRepositoryRoot);
-  runGit(["add", "safe.txt"], ambientDecoyRepositoryRoot);
+  gitOutput(["add", "safe.txt", "omitted-secret.txt"], ambientSourceRepositoryRoot);
+  gitOutput(["add", "safe.txt"], ambientDecoyRepositoryRoot);
   const ambientBaseline = fingerprintGitCandidateRepository(ambientSourceRepositoryRoot);
   assert.deepEqual(ambientBaseline.candidatePaths, [
     "ambient-hidden.txt",
@@ -444,10 +458,10 @@ try {
 
   const publicationRepositoryRoot = path.join(tmpRoot, "publication-source");
   fs.mkdirSync(publicationRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], publicationRepositoryRoot);
+  gitOutput(["init", "--quiet"], publicationRepositoryRoot);
   writeFixtureFile(publicationRepositoryRoot, "candidate.txt", "candidate publication bytes\n");
   writeFixtureFile(publicationRepositoryRoot, "nested/second.txt", "second publication bytes\n");
-  runGit(["add", "candidate.txt", "nested/second.txt"], publicationRepositoryRoot);
+  gitOutput(["add", "candidate.txt", "nested/second.txt"], publicationRepositoryRoot);
 
   const atomicDestinationRoot = path.join(tmpRoot, "atomic-copy");
   const publicationStages = [];
@@ -461,14 +475,7 @@ try {
         assert.equal(source, atomicStagingRoot);
         assert.equal(path.dirname(source), path.dirname(destination));
         assert.equal(fs.existsSync(destination), false);
-        assert.equal(
-          fs.readFileSync(path.join(source, "candidate.txt"), "utf8"),
-          "candidate publication bytes\n",
-        );
-        assert.equal(
-          fs.readFileSync(path.join(source, "nested", "second.txt"), "utf8"),
-          "second publication bytes\n",
-        );
+        assertPublicationBytes(source);
       }
       return originalRenameSync(source, destination);
     };
@@ -480,27 +487,13 @@ try {
           atomicStagingRoot = stagingRoot;
           assert.equal(source, atomicDestinationRoot);
           assert.equal(fs.existsSync(atomicDestinationRoot), false);
-          assert.equal(
-            fs.readFileSync(path.join(stagingRoot, "candidate.txt"), "utf8"),
-            "candidate publication bytes\n",
-          );
-          assert.equal(
-            fs.readFileSync(path.join(stagingRoot, "nested", "second.txt"), "utf8"),
-            "second publication bytes\n",
-          );
+          assertPublicationBytes(stagingRoot);
         }
         if (stage === "after-destination-publication") {
           publicationStages.push(stage);
           assert.equal(source, atomicDestinationRoot);
           assert.equal(fs.existsSync(stagingRoot), false);
-          assert.equal(
-            fs.readFileSync(path.join(source, "candidate.txt"), "utf8"),
-            "candidate publication bytes\n",
-          );
-          assert.equal(
-            fs.readFileSync(path.join(source, "nested", "second.txt"), "utf8"),
-            "second publication bytes\n",
-          );
+          assertPublicationBytes(source);
         }
       },
     });
@@ -583,14 +576,7 @@ try {
           if (stage !== "before-destination-publication" || competitorHookCount > 0) return;
           competitorHookCount += 1;
           assert.equal(fs.existsSync(competitorDestinationRoot), false);
-          assert.equal(
-            fs.readFileSync(path.join(stagingRoot, "candidate.txt"), "utf8"),
-            "candidate publication bytes\n",
-          );
-          assert.equal(
-            fs.readFileSync(path.join(stagingRoot, "nested", "second.txt"), "utf8"),
-            "second publication bytes\n",
-          );
+          assertPublicationBytes(stagingRoot);
           fs.mkdirSync(competitorDestinationRoot, { mode: 0o700 });
           const competitorFile = path.join(competitorDestinationRoot, "competitor.txt");
           fs.writeFileSync(competitorFile, competitorBytes);
@@ -689,24 +675,10 @@ try {
         assert.equal(destination, publicationFailureStagingRoot);
         assert.equal(path.dirname(source), path.dirname(destination));
         assert.equal(fs.existsSync(destination), false);
-        assert.equal(
-          fs.readFileSync(path.join(source, "candidate.txt"), "utf8"),
-          "candidate publication bytes\n",
-        );
-        assert.equal(
-          fs.readFileSync(path.join(source, "nested", "second.txt"), "utf8"),
-          "second publication bytes\n",
-        );
+        assertPublicationBytes(source);
         const result = originalRenameSync(source, destination);
         assert.equal(fs.existsSync(source), false);
-        assert.equal(
-          fs.readFileSync(path.join(destination, "candidate.txt"), "utf8"),
-          "candidate publication bytes\n",
-        );
-        assert.equal(
-          fs.readFileSync(path.join(destination, "nested", "second.txt"), "utf8"),
-          "second publication bytes\n",
-        );
+        assertPublicationBytes(destination);
         return result;
       }
       return originalRenameSync(source, destination);
@@ -715,14 +687,7 @@ try {
       if (target === publicationFailureStagingRoot) {
         hiddenPublicationCleanupCount += 1;
         assert.equal(fs.existsSync(publicationFailureDestinationRoot), false);
-        assert.equal(
-          fs.readFileSync(path.join(target, "candidate.txt"), "utf8"),
-          "candidate publication bytes\n",
-        );
-        assert.equal(
-          fs.readFileSync(path.join(target, "nested", "second.txt"), "utf8"),
-          "second publication bytes\n",
-        );
+        assertPublicationBytes(target);
       }
       return originalRmSync(target, options);
     };
@@ -734,14 +699,7 @@ try {
           publicationFailureStagingRoot = stagingRoot;
           assert.equal(source, publicationFailureDestinationRoot);
           assert.equal(fs.existsSync(stagingRoot), false);
-          assert.equal(
-            fs.readFileSync(path.join(source, "candidate.txt"), "utf8"),
-            "candidate publication bytes\n",
-          );
-          assert.equal(
-            fs.readFileSync(path.join(source, "nested", "second.txt"), "utf8"),
-            "second publication bytes\n",
-          );
+          assertPublicationBytes(source);
           throw publicationPrimaryFailure;
         },
       });
@@ -807,14 +765,7 @@ try {
     },
   );
   assert.deepEqual(fs.readdirSync(replacedPublicationDestinationRoot), ["competitor.txt"]);
-  assert.equal(
-    fs.readFileSync(path.join(parkedPublicationDestinationRoot, "candidate.txt"), "utf8"),
-    "candidate publication bytes\n",
-  );
-  assert.equal(
-    fs.readFileSync(path.join(parkedPublicationDestinationRoot, "nested", "second.txt"), "utf8"),
-    "second publication bytes\n",
-  );
+  assertPublicationBytes(parkedPublicationDestinationRoot);
   assert.deepEqual(
     fs
       .readdirSync(tmpRoot)
@@ -826,9 +777,9 @@ try {
     const sameInodeRepositoryRoot = path.join(tmpRoot, `same-inode-${operation}-source`);
     const sameInodeDestinationRoot = path.join(tmpRoot, `same-inode-${operation}-copy`);
     fs.mkdirSync(sameInodeRepositoryRoot, { recursive: true });
-    runGit(["init", "--quiet"], sameInodeRepositoryRoot);
+    gitOutput(["init", "--quiet"], sameInodeRepositoryRoot);
     writeFixtureFile(sameInodeRepositoryRoot, "victim.txt", "original bytes\n");
-    runGit(["add", "victim.txt"], sameInodeRepositoryRoot);
+    gitOutput(["add", "victim.txt"], sameInodeRepositoryRoot);
 
     let sameInodeHookCount = 0;
     const options = {
@@ -837,20 +788,15 @@ try {
           return;
         }
         sameInodeHookCount += 1;
-        const before = fs.lstatSync(source, { bigint: true });
-        fs.appendFileSync(source, "same-inode mutation\n");
-        const after = fs.lstatSync(source, { bigint: true });
-        assert.equal(after.dev, before.dev);
-        assert.equal(after.ino, before.ino);
-        assert.notEqual(after.size, before.size);
+        appendToSameInode(source, "same-inode mutation\n");
       },
     };
-    const invoke =
-      operation === "fingerprint"
-        ? () => fingerprintGitCandidateRepository(sameInodeRepositoryRoot, options)
-        : () =>
-            copyGitCandidateRepository(sameInodeRepositoryRoot, sameInodeDestinationRoot, options);
-    assert.throws(invoke, /changed before opening for snapshot: victim\.txt/);
+    assertCandidateOperationFails(
+      operation,
+      { root: sameInodeRepositoryRoot, destination: sameInodeDestinationRoot },
+      options,
+      /changed before opening for snapshot: victim\.txt/,
+    );
     assert.equal(sameInodeHookCount, 1);
     if (operation === "copy") {
       assertNoCleanCopyArtifacts(tmpRoot, sameInodeDestinationRoot);
@@ -861,29 +807,24 @@ try {
     const openRaceRepositoryRoot = path.join(tmpRoot, `open-race-${operation}-source`);
     const openRaceDestinationRoot = path.join(tmpRoot, `open-race-${operation}-copy`);
     fs.mkdirSync(openRaceRepositoryRoot, { recursive: true });
-    runGit(["init", "--quiet"], openRaceRepositoryRoot);
+    gitOutput(["init", "--quiet"], openRaceRepositoryRoot);
     writeFixtureFile(openRaceRepositoryRoot, "victim.txt", "open-race bytes\n");
-    runGit(["add", "victim.txt"], openRaceRepositoryRoot);
+    gitOutput(["add", "victim.txt"], openRaceRepositoryRoot);
 
     let openRaceHookCount = 0;
     const options = {
       testOnlyBeforeCandidateOpen({ candidatePath, source }) {
         if (candidatePath !== "victim.txt" || openRaceHookCount > 0) return;
         openRaceHookCount += 1;
-        const before = fs.lstatSync(source, { bigint: true });
-        fs.appendFileSync(source, "same-inode lstat-to-open mutation\n");
-        const after = fs.lstatSync(source, { bigint: true });
-        assert.equal(after.dev, before.dev);
-        assert.equal(after.ino, before.ino);
-        assert.notEqual(after.size, before.size);
+        appendToSameInode(source, "same-inode lstat-to-open mutation\n");
       },
     };
-    const invoke =
-      operation === "fingerprint"
-        ? () => fingerprintGitCandidateRepository(openRaceRepositoryRoot, options)
-        : () =>
-            copyGitCandidateRepository(openRaceRepositoryRoot, openRaceDestinationRoot, options);
-    assert.throws(invoke, /changed while opening for snapshot: victim\.txt/);
+    assertCandidateOperationFails(
+      operation,
+      { root: openRaceRepositoryRoot, destination: openRaceDestinationRoot },
+      options,
+      /changed while opening for snapshot: victim\.txt/,
+    );
     assert.equal(openRaceHookCount, 1);
     if (operation === "copy") {
       assertNoCleanCopyArtifacts(tmpRoot, openRaceDestinationRoot);
@@ -894,9 +835,9 @@ try {
     const postReadRepositoryRoot = path.join(tmpRoot, `post-read-${operation}-source`);
     const postReadDestinationRoot = path.join(tmpRoot, `post-read-${operation}-copy`);
     fs.mkdirSync(postReadRepositoryRoot, { recursive: true });
-    runGit(["init", "--quiet"], postReadRepositoryRoot);
+    gitOutput(["init", "--quiet"], postReadRepositoryRoot);
     writeFixtureFile(postReadRepositoryRoot, "victim.txt", "post-read bytes\n");
-    runGit(["add", "victim.txt"], postReadRepositoryRoot);
+    gitOutput(["add", "victim.txt"], postReadRepositoryRoot);
 
     let postReadHookCount = 0;
     const options = {
@@ -911,20 +852,15 @@ try {
           return;
         }
         postReadHookCount += 1;
-        const before = fs.lstatSync(source, { bigint: true });
-        fs.appendFileSync(source, "same-inode post-read mutation\n");
-        const after = fs.lstatSync(source, { bigint: true });
-        assert.equal(after.dev, before.dev);
-        assert.equal(after.ino, before.ino);
-        assert.notEqual(after.size, before.size);
+        appendToSameInode(source, "same-inode post-read mutation\n");
       },
     };
-    const invoke =
-      operation === "fingerprint"
-        ? () => fingerprintGitCandidateRepository(postReadRepositoryRoot, options)
-        : () =>
-            copyGitCandidateRepository(postReadRepositoryRoot, postReadDestinationRoot, options);
-    assert.throws(invoke, /path changed after reading: victim\.txt/);
+    assertCandidateOperationFails(
+      operation,
+      { root: postReadRepositoryRoot, destination: postReadDestinationRoot },
+      options,
+      /path changed after reading: victim\.txt/,
+    );
     assert.equal(postReadHookCount, 1);
     if (operation === "copy") {
       assertNoCleanCopyArtifacts(tmpRoot, postReadDestinationRoot);
@@ -936,9 +872,9 @@ try {
     const parentSwapDestinationRoot = path.join(tmpRoot, `parent-swap-${operation}-copy`);
     const parkedParent = path.join(tmpRoot, `parent-swap-${operation}-parked`);
     fs.mkdirSync(parentSwapRepositoryRoot, { recursive: true });
-    runGit(["init", "--quiet"], parentSwapRepositoryRoot);
+    gitOutput(["init", "--quiet"], parentSwapRepositoryRoot);
     writeFixtureFile(parentSwapRepositoryRoot, "nested/victim.txt", "stable victim bytes\n");
-    runGit(["add", "nested/victim.txt"], parentSwapRepositoryRoot);
+    gitOutput(["add", "nested/victim.txt"], parentSwapRepositoryRoot);
 
     let parentSwapHookCount = 0;
     let parentWasSwapped = false;
@@ -989,9 +925,9 @@ try {
     const rootChainRepositoryRoot = path.join(rootChainContainer, "repository");
     const rootChainDestinationRoot = path.join(tmpRoot, `root-chain-${operation}-copy`);
     fs.mkdirSync(rootChainRepositoryRoot, { recursive: true });
-    runGit(["init", "--quiet"], rootChainRepositoryRoot);
+    gitOutput(["init", "--quiet"], rootChainRepositoryRoot);
     writeFixtureFile(rootChainRepositoryRoot, "victim.txt", "root-chain victim\n");
-    runGit(["add", "victim.txt"], rootChainRepositoryRoot);
+    gitOutput(["add", "victim.txt"], rootChainRepositoryRoot);
 
     let rootChainHookCount = 0;
     let rootChainWasSwapped = false;
@@ -1042,10 +978,10 @@ try {
     const crossCandidateRepositoryRoot = path.join(tmpRoot, `cross-candidate-${operation}-source`);
     const crossCandidateDestinationRoot = path.join(tmpRoot, `cross-candidate-${operation}-copy`);
     fs.mkdirSync(crossCandidateRepositoryRoot, { recursive: true });
-    runGit(["init", "--quiet"], crossCandidateRepositoryRoot);
+    gitOutput(["init", "--quiet"], crossCandidateRepositoryRoot);
     writeFixtureFile(crossCandidateRepositoryRoot, "a-victim.txt", "candidate A\n");
     writeFixtureFile(crossCandidateRepositoryRoot, "z-trigger.txt", "candidate B\n");
-    runGit(["add", "a-victim.txt", "z-trigger.txt"], crossCandidateRepositoryRoot);
+    gitOutput(["add", "a-victim.txt", "z-trigger.txt"], crossCandidateRepositoryRoot);
 
     let crossCandidateHookCount = 0;
     const options = {
@@ -1060,24 +996,15 @@ try {
         }
         crossCandidateHookCount += 1;
         const victim = path.join(crossCandidateRepositoryRoot, "a-victim.txt");
-        const before = fs.lstatSync(victim, { bigint: true });
-        fs.appendFileSync(victim, "mutated while candidate B was read\n");
-        const after = fs.lstatSync(victim, { bigint: true });
-        assert.equal(after.dev, before.dev);
-        assert.equal(after.ino, before.ino);
-        assert.notEqual(after.size, before.size);
+        appendToSameInode(victim, "mutated while candidate B was read\n");
       },
     };
-    const invoke =
-      operation === "fingerprint"
-        ? () => fingerprintGitCandidateRepository(crossCandidateRepositoryRoot, options)
-        : () =>
-            copyGitCandidateRepository(
-              crossCandidateRepositoryRoot,
-              crossCandidateDestinationRoot,
-              options,
-            );
-    assert.throws(invoke, /changed.*a-victim\.txt/i);
+    assertCandidateOperationFails(
+      operation,
+      { root: crossCandidateRepositoryRoot, destination: crossCandidateDestinationRoot },
+      options,
+      /changed.*a-victim\.txt/i,
+    );
     assert.equal(crossCandidateHookCount, 1);
     if (operation === "copy") {
       assertNoCleanCopyArtifacts(tmpRoot, crossCandidateDestinationRoot);
@@ -1086,10 +1013,10 @@ try {
 
   const forwardSealRepositoryRoot = path.join(tmpRoot, "forward-seal-source");
   fs.mkdirSync(forwardSealRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], forwardSealRepositoryRoot);
+  gitOutput(["init", "--quiet"], forwardSealRepositoryRoot);
   writeFixtureFile(forwardSealRepositoryRoot, "a-victim.txt", "forward candidate A\n");
   writeFixtureFile(forwardSealRepositoryRoot, "z-trigger.txt", "forward candidate B\n");
-  runGit(["add", "a-victim.txt", "z-trigger.txt"], forwardSealRepositoryRoot);
+  gitOutput(["add", "a-victim.txt", "z-trigger.txt"], forwardSealRepositoryRoot);
   const forwardSealOrder = [];
   let forwardSealHookCount = 0;
   assert.throws(
@@ -1123,10 +1050,10 @@ try {
     const reverseSealRepositoryRoot = path.join(tmpRoot, `reverse-seal-${operation}-source`);
     const reverseSealDestinationRoot = path.join(tmpRoot, `reverse-seal-${operation}-copy`);
     fs.mkdirSync(reverseSealRepositoryRoot, { recursive: true });
-    runGit(["init", "--quiet"], reverseSealRepositoryRoot);
+    gitOutput(["init", "--quiet"], reverseSealRepositoryRoot);
     writeFixtureFile(reverseSealRepositoryRoot, "a-victim.txt", "reverse candidate A\n");
     writeFixtureFile(reverseSealRepositoryRoot, "z-trigger.txt", "reverse candidate B\n");
-    runGit(["add", "a-victim.txt", "z-trigger.txt"], reverseSealRepositoryRoot);
+    gitOutput(["add", "a-victim.txt", "z-trigger.txt"], reverseSealRepositoryRoot);
 
     let reverseSealHookCount = 0;
     const options = {
@@ -1142,24 +1069,15 @@ try {
         }
         reverseSealHookCount += 1;
         const victim = path.join(reverseSealRepositoryRoot, "a-victim.txt");
-        const before = fs.lstatSync(victim, { bigint: true });
-        fs.appendFileSync(victim, "mutated after forward A witness\n");
-        const after = fs.lstatSync(victim, { bigint: true });
-        assert.equal(after.dev, before.dev);
-        assert.equal(after.ino, before.ino);
-        assert.notEqual(after.size, before.size);
+        appendToSameInode(victim, "mutated after forward A witness\n");
       },
     };
-    const invoke =
-      operation === "fingerprint"
-        ? () => fingerprintGitCandidateRepository(reverseSealRepositoryRoot, options)
-        : () =>
-            copyGitCandidateRepository(
-              reverseSealRepositoryRoot,
-              reverseSealDestinationRoot,
-              options,
-            );
-    assert.throws(invoke, /changed before opening for snapshot: a-victim\.txt/);
+    assertCandidateOperationFails(
+      operation,
+      { root: reverseSealRepositoryRoot, destination: reverseSealDestinationRoot },
+      options,
+      /changed before opening for snapshot: a-victim\.txt/,
+    );
     assert.equal(reverseSealHookCount, 1);
     if (operation === "copy") {
       assertNoCleanCopyArtifacts(tmpRoot, reverseSealDestinationRoot);
@@ -1168,9 +1086,9 @@ try {
 
   const trackedDeletionRepositoryRoot = path.join(tmpRoot, "tracked-deletion-source");
   fs.mkdirSync(trackedDeletionRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], trackedDeletionRepositoryRoot);
+  gitOutput(["init", "--quiet"], trackedDeletionRepositoryRoot);
   writeFixtureFile(trackedDeletionRepositoryRoot, "tracked-deleted.txt", "indexed bytes\n");
-  runGit(["add", "tracked-deleted.txt"], trackedDeletionRepositoryRoot);
+  gitOutput(["add", "tracked-deleted.txt"], trackedDeletionRepositoryRoot);
   fs.rmSync(path.join(trackedDeletionRepositoryRoot, "tracked-deleted.txt"));
   assert.deepEqual(listGitCandidatePaths(trackedDeletionRepositoryRoot), ["tracked-deleted.txt"]);
   const stableTrackedDeletion = fingerprintGitCandidateRepository(trackedDeletionRepositoryRoot);
@@ -1194,16 +1112,12 @@ try {
         );
       },
     };
-    const invoke =
-      operation === "fingerprint"
-        ? () => fingerprintGitCandidateRepository(trackedDeletionRepositoryRoot, options)
-        : () =>
-            copyGitCandidateRepository(
-              trackedDeletionRepositoryRoot,
-              trackedDeletionDestinationRoot,
-              options,
-            );
-    assert.throws(invoke, /Git candidate set changed while capturing the repository/);
+    assertCandidateOperationFails(
+      operation,
+      { root: trackedDeletionRepositoryRoot, destination: trackedDeletionDestinationRoot },
+      options,
+      /Git candidate set changed while capturing the repository/,
+    );
     assert.equal(trackedDeletionHookCount, 1);
     assert.deepEqual(listGitCandidatePaths(trackedDeletionRepositoryRoot), ["tracked-deleted.txt"]);
     fs.rmSync(path.join(trackedDeletionRepositoryRoot, "tracked-deleted.txt"));
@@ -1214,9 +1128,9 @@ try {
 
   const initialSetSealRepositoryRoot = path.join(tmpRoot, "initial-set-seal-source");
   fs.mkdirSync(initialSetSealRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], initialSetSealRepositoryRoot);
+  gitOutput(["init", "--quiet"], initialSetSealRepositoryRoot);
   writeFixtureFile(initialSetSealRepositoryRoot, "victim.txt", "set-seal victim\n");
-  runGit(["add", "victim.txt"], initialSetSealRepositoryRoot);
+  gitOutput(["add", "victim.txt"], initialSetSealRepositoryRoot);
   let initialSetSealHookCount = 0;
   assert.throws(
     () =>
@@ -1234,9 +1148,9 @@ try {
   const finalSetSealRepositoryRoot = path.join(tmpRoot, "final-set-seal-source");
   const finalSetSealDestinationRoot = path.join(tmpRoot, "final-set-seal-copy");
   fs.mkdirSync(finalSetSealRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], finalSetSealRepositoryRoot);
+  gitOutput(["init", "--quiet"], finalSetSealRepositoryRoot);
   writeFixtureFile(finalSetSealRepositoryRoot, "victim.txt", "final set-seal victim\n");
-  runGit(["add", "victim.txt"], finalSetSealRepositoryRoot);
+  gitOutput(["add", "victim.txt"], finalSetSealRepositoryRoot);
   let finalSetSealHookCount = 0;
   assert.throws(
     () =>
@@ -1256,9 +1170,9 @@ try {
   const parkedFinalRootContainer = path.join(tmpRoot, "final-root-container-parked");
   const finalRootRepositoryRoot = path.join(finalRootContainer, "repository");
   fs.mkdirSync(finalRootRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], finalRootRepositoryRoot);
+  gitOutput(["init", "--quiet"], finalRootRepositoryRoot);
   writeFixtureFile(finalRootRepositoryRoot, "victim.txt", "final root victim\n");
-  runGit(["add", "victim.txt"], finalRootRepositoryRoot);
+  gitOutput(["add", "victim.txt"], finalRootRepositoryRoot);
   let finalRootHookCount = 0;
   let finalRootWasSwapped = false;
   try {
@@ -1291,29 +1205,24 @@ try {
     const finalLeafRepositoryRoot = path.join(tmpRoot, `final-leaf-${operation}-source`);
     const finalLeafDestinationRoot = path.join(tmpRoot, `final-leaf-${operation}-copy`);
     fs.mkdirSync(finalLeafRepositoryRoot, { recursive: true });
-    runGit(["init", "--quiet"], finalLeafRepositoryRoot);
+    gitOutput(["init", "--quiet"], finalLeafRepositoryRoot);
     writeFixtureFile(finalLeafRepositoryRoot, "victim.txt", "final leaf victim\n");
-    runGit(["add", "victim.txt"], finalLeafRepositoryRoot);
+    gitOutput(["add", "victim.txt"], finalLeafRepositoryRoot);
     let finalLeafHookCount = 0;
     const options = {
       testOnlyOnSnapshotEvent({ stage }) {
         if (stage !== "after-reverse-witness" || finalLeafHookCount > 0) return;
         finalLeafHookCount += 1;
         const victim = path.join(finalLeafRepositoryRoot, "victim.txt");
-        const before = fs.lstatSync(victim, { bigint: true });
-        fs.appendFileSync(victim, "same-inode final-seal mutation\n");
-        const after = fs.lstatSync(victim, { bigint: true });
-        assert.equal(after.dev, before.dev);
-        assert.equal(after.ino, before.ino);
-        assert.notEqual(after.size, before.size);
+        appendToSameInode(victim, "same-inode final-seal mutation\n");
       },
     };
-    const invoke =
-      operation === "fingerprint"
-        ? () => fingerprintGitCandidateRepository(finalLeafRepositoryRoot, options)
-        : () =>
-            copyGitCandidateRepository(finalLeafRepositoryRoot, finalLeafDestinationRoot, options);
-    assert.throws(invoke, /changed during Git-set seal: victim\.txt/);
+    assertCandidateOperationFails(
+      operation,
+      { root: finalLeafRepositoryRoot, destination: finalLeafDestinationRoot },
+      options,
+      /changed during Git-set seal: victim\.txt/,
+    );
     assert.equal(finalLeafHookCount, 1);
     if (operation === "copy") {
       assertNoCleanCopyArtifacts(tmpRoot, finalLeafDestinationRoot);
@@ -1324,14 +1233,14 @@ try {
   const parentSymlinkDestinationRoot = path.join(tmpRoot, "parent-symlink-copy");
   const parentSymlinkOutsideRoot = path.join(tmpRoot, "parent-symlink-outside");
   fs.mkdirSync(parentSymlinkRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], parentSymlinkRepositoryRoot);
+  gitOutput(["init", "--quiet"], parentSymlinkRepositoryRoot);
   writeFixtureFile(parentSymlinkRepositoryRoot, "a-safe.txt", "safe candidate\n");
   writeFixtureFile(
     parentSymlinkRepositoryRoot,
     "tracked-parent/tracked.txt",
     "original tracked bytes\n",
   );
-  runGit(["add", "a-safe.txt", "tracked-parent/tracked.txt"], parentSymlinkRepositoryRoot);
+  gitOutput(["add", "a-safe.txt", "tracked-parent/tracked.txt"], parentSymlinkRepositoryRoot);
   writeFixtureFile(parentSymlinkRepositoryRoot, ".git/info/exclude", "tracked-parent\n");
   fs.mkdirSync(parentSymlinkOutsideRoot, { recursive: true });
   fs.writeFileSync(
@@ -1370,10 +1279,10 @@ try {
   const leafSymlinkDestinationRoot = path.join(tmpRoot, "leaf-symlink-copy");
   const leafSymlinkOutsideFile = path.join(tmpRoot, "leaf-symlink-outside.txt");
   fs.mkdirSync(leafSymlinkRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], leafSymlinkRepositoryRoot);
+  gitOutput(["init", "--quiet"], leafSymlinkRepositoryRoot);
   writeFixtureFile(leafSymlinkRepositoryRoot, "a-safe.txt", "safe candidate\n");
   writeFixtureFile(leafSymlinkRepositoryRoot, "tracked-link.txt", "original tracked bytes\n");
-  runGit(["add", "a-safe.txt", "tracked-link.txt"], leafSymlinkRepositoryRoot);
+  gitOutput(["add", "a-safe.txt", "tracked-link.txt"], leafSymlinkRepositoryRoot);
   fs.writeFileSync(leafSymlinkOutsideFile, "external leaf bytes must not be copied\n");
   fs.rmSync(path.join(leafSymlinkRepositoryRoot, "tracked-link.txt"));
   fs.symlinkSync(leafSymlinkOutsideFile, path.join(leafSymlinkRepositoryRoot, "tracked-link.txt"));
@@ -1403,9 +1312,9 @@ try {
   const danglingSymlinkRepositoryRoot = path.join(tmpRoot, "dangling-symlink-source");
   const danglingSymlinkDestinationRoot = path.join(tmpRoot, "dangling-symlink-copy");
   fs.mkdirSync(danglingSymlinkRepositoryRoot, { recursive: true });
-  runGit(["init", "--quiet"], danglingSymlinkRepositoryRoot);
+  gitOutput(["init", "--quiet"], danglingSymlinkRepositoryRoot);
   writeFixtureFile(danglingSymlinkRepositoryRoot, "tracked-dangling.txt", "original bytes\n");
-  runGit(["add", "tracked-dangling.txt"], danglingSymlinkRepositoryRoot);
+  gitOutput(["add", "tracked-dangling.txt"], danglingSymlinkRepositoryRoot);
   fs.rmSync(path.join(danglingSymlinkRepositoryRoot, "tracked-dangling.txt"));
   fs.symlinkSync(
     path.join(tmpRoot, "missing-dangling-target.txt"),
@@ -1427,7 +1336,7 @@ try {
     const invalidUtf8RepositoryRoot = path.join(tmpRoot, "invalid-utf8-source");
     const invalidUtf8DestinationRoot = path.join(tmpRoot, "invalid-utf8-copy");
     fs.mkdirSync(invalidUtf8RepositoryRoot, { recursive: true });
-    runGit(["init", "--quiet"], invalidUtf8RepositoryRoot);
+    gitOutput(["init", "--quiet"], invalidUtf8RepositoryRoot);
     const invalidUtf8Name = Buffer.concat([
       Buffer.from("invalid-"),
       Buffer.from([0xff]),
@@ -1446,7 +1355,7 @@ try {
       if (!["EINVAL", "ENOTSUP"].includes(error?.code)) throw error;
     }
     if (supportsInvalidUtf8Path) {
-      runGit(["add", "-A"], invalidUtf8RepositoryRoot);
+      gitOutput(["add", "-A"], invalidUtf8RepositoryRoot);
       assert.throws(
         () => fingerprintGitCandidateRepository(invalidUtf8RepositoryRoot),
         /Git returned a candidate path that is not valid UTF-8/,
@@ -1478,10 +1387,10 @@ try {
     const fifoRaceDestinationRoot = path.join(tmpRoot, "fifo-race-copy");
     const fifoRaceOutsideFile = path.join(tmpRoot, "fifo-race-outside.txt");
     fs.mkdirSync(fifoRaceRepositoryRoot, { recursive: true });
-    runGit(["init", "--quiet"], fifoRaceRepositoryRoot);
+    gitOutput(["init", "--quiet"], fifoRaceRepositoryRoot);
     writeFixtureFile(fifoRaceRepositoryRoot, "a-safe.txt", "safe candidate before FIFO race\n");
     writeFixtureFile(fifoRaceRepositoryRoot, "tracked-fifo.txt", "original regular candidate\n");
-    runGit(["add", "a-safe.txt", "tracked-fifo.txt"], fifoRaceRepositoryRoot);
+    gitOutput(["add", "a-safe.txt", "tracked-fifo.txt"], fifoRaceRepositoryRoot);
     fs.writeFileSync(fifoRaceOutsideFile, "external FIFO bytes must not be copied\n");
 
     const fifoTarget = path.join(fifoRaceRepositoryRoot, "tracked-fifo.txt");

@@ -5,7 +5,7 @@ license: Apache-2.0
 metadata:
   author: stark-ai-de
   category: engineering-workflows
-  version: "1.3.2"
+  version: "1.3.4"
 ---
 
 # Visual Reports
@@ -118,9 +118,11 @@ consumers automatically.
 
 `scripts/cache_icon.py` fetches only an explicitly selected reviewed public asset
 into an already ignored cache, with identity, source, retrieval date and digest.
-Inspect it before embedding. The renderer never fetches assets. Original code is
-Apache-2.0; bundled dependencies retain their [notices](assets/vendor/NOTICE.txt).
-No external skill text is copied.
+It requires POSIX descriptor-relative filesystem operations, rejects linked or
+nonregular cache paths and atomically replaces regular cache entries without
+following destinations. Inspect it before embedding. The renderer never fetches
+assets. Original code is Apache-2.0; bundled dependencies retain their
+[notices](assets/vendor/NOTICE.txt). No external skill text is copied.
 
 ## Safety rules
 

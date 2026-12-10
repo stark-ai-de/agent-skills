@@ -31,7 +31,7 @@ const strategies = new Map<string, Strategy>([
 const requiredValue = (argv: string[], flag: string): string => {
   const value = argv.shift();
 
-  if (!value || value.startsWith("--")) {
+  if (value === undefined || value === "" || value.startsWith("--")) {
     throw new Error(`${flag} requires a value`);
   }
 
@@ -135,13 +135,7 @@ export const parseArguments = (input: readonly string[]): Parsed => {
 
   const handlers = flagHandlers(argv, parsed);
 
-  while (argv.length > 0) {
-    const flag = argv.shift();
-
-    if (!flag) {
-      break;
-    }
-
+  for (let flag = argv.shift(); flag !== undefined && flag !== ""; flag = argv.shift()) {
     const handler = handlers.get(flag);
 
     if (!handler) {

@@ -64,5 +64,5 @@ export const prepareRuntimeRoot = async () => {
 export const privateFile = async (location: string) => {
   const entry = await entryAt(location);
 
-  return entry?.isFile() && owner(entry) && safeMode(entry.mode);
+  return entry?.isFile() === true && owner(entry) && safeMode(entry.mode);
 };

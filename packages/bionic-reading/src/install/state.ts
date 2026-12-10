@@ -31,16 +31,15 @@ const owned = (effect: OwnedEffect, state: InstallationState) => {
   );
 };
 
-const decode = (source: string) => {
+const parseState = (source: string, expected: Target): InstallationState => {
+  let document: unknown;
+
   try {
-    return JSON.parse(source);
+    document = JSON.parse(source);
   } catch {
     throw new CorruptStateError("Bionic Reading ownership state is not valid JSON.");
   }
-};
 
-const parseState = (source: string, expected: Target): InstallationState => {
-  const document = decode(source);
   const header = stateHeader.safeParse(document);
 
   if (!header.success) {

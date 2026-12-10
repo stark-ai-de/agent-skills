@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { write } from "../../incubator/skills/engineering-workflows/review-fix-swarm/scripts/lib/fixture-files.mjs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -63,13 +64,6 @@ function prepare(parent, id = "duplicate-validators", name = id, env = cleanEnv)
 function grade(dir, id = "duplicate-validators") {
   const result = cli(["grade", "--case", id, "--dir", dir]);
   return { exit: result.status, ...JSON.parse(result.stdout) };
-}
-function write(dir, files) {
-  for (const [relative, source] of Object.entries(files)) {
-    const target = path.join(dir, relative);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, source);
-  }
 }
 function fingerprint(dir) {
   // Include ignored/untracked bytes as well as index/refs and configuration.

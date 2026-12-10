@@ -1,0 +1,9 @@
+{
+  "source": "skills/engineering-workflows/drawio-diagrams/scripts/lib/shared",
+  "files": [
+    {
+      "file": "png-format.mjs",
+      "sha256": "767a9c89cef330e573312d6ca7c06b8d37f067ab28747133d4a94441a765a4a7"
+    }
+  ]
+}

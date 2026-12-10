@@ -1,3 +1,4 @@
+import { rootArgument, profileArgument, pathArgument } from "../lib/plugin-cli-arguments.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -105,20 +106,14 @@ function validateArchivePath(name) {
 }
 
 function parseArgs(argv) {
-  const profileIndex = argv.indexOf("--profile");
-  const profile = profileIndex === -1 ? undefined : argv[profileIndex + 1];
-  if (profileIndex !== -1 && (!profile || profile.startsWith("--")))
-    throw new Error("--profile requires a profile id");
-  const rootIndex = argv.indexOf("--root");
-  const archiveIndex = argv.indexOf("--archive");
-  const root = rootIndex === -1 ? process.cwd() : path.resolve(argv[rootIndex + 1]);
+  const profile = profileArgument(argv);
+  const root = rootArgument(argv);
   return {
     root,
     profile,
-    archive:
-      archiveIndex === -1
-        ? path.join(root, openAiProfile(root, profile).archive)
-        : path.resolve(argv[archiveIndex + 1]),
+    archive: pathArgument(argv, "--archive", () =>
+      path.join(root, openAiProfile(root, profile).archive),
+    ),
   };
 }
 

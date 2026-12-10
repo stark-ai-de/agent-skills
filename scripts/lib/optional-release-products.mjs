@@ -1,8 +1,10 @@
+import { optionalReleaseEndpoints } from "./optional-release-endpoints.mjs";
+
 export const optionalProducts = {
   focus: {
     descriptor: "plugins/stark-ai-focus.source.json",
     archive: "focus-plugin.zip",
-    endpoint: "https://focus-mcp.stark-ai.de/mcp",
+    endpoint: optionalReleaseEndpoints.focus,
     publisherField: "publisher",
     inputs: ({ skills }) => [
       "scripts/plugin/package-focus-plugin.mjs",
@@ -22,7 +24,7 @@ export const optionalProducts = {
   ads: {
     descriptor: "plugins/stark-ai-ads.source.json",
     archive: "ads-plugin.zip",
-    endpoint: "https://stark-ai-ads-mcp.vercel.app/mcp",
+    endpoint: optionalReleaseEndpoints.ads,
     publisherField: "author",
     inputs: ({ skill, assets }) => [
       "scripts/plugin/package-ads-plugin.mjs",

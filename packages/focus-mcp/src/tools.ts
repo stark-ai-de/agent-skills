@@ -75,7 +75,7 @@ export const createToolHandler =
         await reserve(operationSignal);
         operationSignal.throwIfAborted();
 
-        return formatter(markdown, options, operationSignal);
+        return await formatter(markdown, options, operationSignal);
       }, signal);
 
       if (core.skippedReason && !["disabled", "unsafe-markdown"].includes(core.skippedReason)) {

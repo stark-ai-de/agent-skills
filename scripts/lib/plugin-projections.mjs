@@ -1,3 +1,4 @@
+import { lstatIfPresent as lstatOrNull } from "./source-walk.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -25,8 +26,8 @@ import {
 import { writeZipStoreV1 } from "./reproducible-archive.mjs";
 import { copyRuntimeArtifact, validateRuntimeArtifact } from "./ssh-runtime-artifact.mjs";
 
-export const PORTABLE_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
-export const PORTABLE_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
+const PORTABLE_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
+const PORTABLE_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
 const artifactPaths = pluginArtifactPaths();
 export const PORTABLE_TARGET = artifactPaths.portableTarget;
 export const RETIRED_OPENAI_ADAPTER_TARGET = artifactPaths.retiredOpenAiAdapter;
@@ -70,15 +71,6 @@ function assertInside(root, target) {
     if (stat.isSymbolicLink()) {
       throw new Error(`path contains a symlinked component: ${target}`);
     }
-  }
-}
-
-function lstatOrNull(filePath) {
-  try {
-    return fs.lstatSync(filePath);
-  } catch (error) {
-    if (error.code === "ENOENT") return null;
-    throw error;
   }
 }
 
@@ -146,6 +138,14 @@ function ensureDirectory(directory) {
   fs.chmodSync(directory, 0o755);
 }
 
+function projectionEntries(absolute, relative, excludeGeneratedCaches) {
+  return fs
+    .readdirSync(absolute, { withFileTypes: true })
+    .map((entry) => toPosix(path.join(relative, entry.name)))
+    .filter((entry) => !excludeGeneratedCaches || !isGeneratedCachePath(entry))
+    .sort(comparePosixPaths);
+}
+
 function enumerateTree(root, relative = "", { excludeGeneratedCaches = false } = {}) {
   const absolute = relative ? path.join(root, fromPosix(relative)) : root;
   assertInside(root, absolute);
@@ -154,11 +154,7 @@ function enumerateTree(root, relative = "", { excludeGeneratedCaches = false } =
     return [{ relative, absolute, stat }];
   }
 
-  const entries = fs
-    .readdirSync(absolute, { withFileTypes: true })
-    .map((entry) => toPosix(path.join(relative, entry.name)))
-    .filter((entry) => !excludeGeneratedCaches || !isGeneratedCachePath(entry))
-    .sort(comparePosixPaths);
+  const entries = projectionEntries(absolute, relative, excludeGeneratedCaches);
   return entries.flatMap((entry) => enumerateTree(root, entry, { excludeGeneratedCaches }));
 }
 
@@ -395,15 +391,7 @@ function writePortableStage(root, stage, bundle, { gitRoot = root } = {}) {
   );
 }
 
-export function writeClaudeStage({
-  root,
-  stage,
-  bundle = loadValidatedBundle(root),
-  gitRoot = root,
-}) {
-  const identity = pluginIdentity(root);
-  const selected = (bundle.mcp ?? []).filter((entry) => entry.targets.includes("claude"));
-  const manifestFiles = [];
+function writeSkillsAndLicense({ root, stage, bundle, manifestFiles, gitRoot }) {
   for (const entry of bundle.skills) {
     writeSkillProjection({ root, stage, entry, manifestFiles, gitRoot });
   }
@@ -414,6 +402,18 @@ export function writeClaudeStage({
     "LICENSE",
     { gitRoot, gitRelative: "LICENSE" },
   );
+}
+
+export function writeClaudeStage({
+  root,
+  stage,
+  bundle = loadValidatedBundle(root),
+  gitRoot = root,
+}) {
+  const identity = pluginIdentity(root);
+  const selected = (bundle.mcp ?? []).filter((entry) => entry.targets.includes("claude"));
+  const manifestFiles = [];
+  writeSkillsAndLicense({ root, stage, bundle, manifestFiles, gitRoot });
   if (selected.length) {
     writeRuntimeFiles({ root, stage, manifestFiles });
     writeGeneratedFile(
@@ -485,25 +485,18 @@ function withTempStage(prefix, writer) {
   }
 }
 
+function treeContentMap(root, excludeGeneratedCaches) {
+  return new Map(
+    enumerateTree(root, "", { excludeGeneratedCaches }).map((entry) => [
+      entry.relative,
+      { hash: hashBytes(fs.readFileSync(entry.absolute)), mode: normalizedMode(entry.stat) },
+    ]),
+  );
+}
+
 function compareTrees(leftRoot, rightRoot, { excludeGeneratedCaches = false } = {}) {
-  const left = new Map(
-    enumerateTree(leftRoot, "", { excludeGeneratedCaches }).map((entry) => [
-      entry.relative,
-      {
-        hash: hashBytes(fs.readFileSync(entry.absolute)),
-        mode: normalizedMode(entry.stat),
-      },
-    ]),
-  );
-  const right = new Map(
-    enumerateTree(rightRoot, "", { excludeGeneratedCaches }).map((entry) => [
-      entry.relative,
-      {
-        hash: hashBytes(fs.readFileSync(entry.absolute)),
-        mode: normalizedMode(entry.stat),
-      },
-    ]),
-  );
+  const left = treeContentMap(leftRoot, excludeGeneratedCaches);
+  const right = treeContentMap(rightRoot, excludeGeneratedCaches);
   const paths = [...new Set([...left.keys(), ...right.keys()])].sort(comparePosixPaths);
   const drift = [];
   for (const relative of paths) {
@@ -552,11 +545,7 @@ function directoryModes(root, relative = "", { excludeGeneratedCaches = false } 
   const stat = assertSafeNode(absolute, relative || ".");
   if (!stat.isDirectory()) return [];
   const result = [{ relative: relative || ".", mode: stat.mode & 0o777 }];
-  const entries = fs
-    .readdirSync(absolute, { withFileTypes: true })
-    .map((entry) => toPosix(path.join(relative, entry.name)))
-    .filter((entry) => !excludeGeneratedCaches || !isGeneratedCachePath(entry))
-    .sort(comparePosixPaths);
+  const entries = projectionEntries(absolute, relative, excludeGeneratedCaches);
   for (const entry of entries) {
     const child = path.join(root, fromPosix(entry));
     const childStat = assertSafeNode(child, entry);
@@ -637,21 +626,6 @@ export function syncGeneratedProjection({
   };
 }
 
-export function stagePortableProjection(
-  root = process.cwd(),
-  target = PORTABLE_TARGET,
-  { gitRoot, dependencyRoot } = {},
-) {
-  const resolvedRoot = resolveRoot(root);
-  const bundle = loadValidatedBundle(resolvedRoot);
-  return withStage(resolvedRoot, target, (stage) =>
-    writePortableStage(resolvedRoot, stage, bundle, {
-      gitRoot: gitRoot ?? resolvedRoot,
-      dependencyRoot: dependencyRoot ?? resolvedRoot,
-    }),
-  );
-}
-
 export function syncPortableProjection({
   root = process.cwd(),
   target = PORTABLE_TARGET,
@@ -671,7 +645,7 @@ export function syncPortableProjection({
   return { bundle, drift, target: path.join(resolvedRoot, fromPosix(target)) };
 }
 
-export function writeSkillProjection({ root, stage, entry, manifestFiles, gitRoot = root }) {
+function writeSkillProjection({ root, stage, entry, manifestFiles, gitRoot = root }) {
   assertNoUntrackedReleaseInputs(gitRoot, [entry.source]);
   const yamlPath = path.join(root, entry.source, "agents", "openai.yaml");
   const yamlStat = lstatOrNull(yamlPath);
@@ -714,16 +688,7 @@ export function writeSharedPackageFiles({
       ".codex-plugin/plugin.json",
     );
   }
-  for (const entry of bundle.skills) {
-    writeSkillProjection({ root, stage, entry, manifestFiles, gitRoot });
-  }
-  copyRegularFile(
-    readRootFile(root, "LICENSE"),
-    path.join(stage, "LICENSE"),
-    manifestFiles,
-    "LICENSE",
-    { gitRoot, gitRelative: "LICENSE" },
-  );
+  writeSkillsAndLicense({ root, stage, bundle, manifestFiles, gitRoot });
   writeGeneratedFile(
     path.join(stage, "README.md"),
     readmeContent ?? generatedReadme({ kind, bundle, root }),
@@ -926,23 +891,11 @@ export function validatePortableProjection({
   return { bundle, errors: [...new Set(errors)] };
 }
 
-export function listProjectionFiles(root) {
-  return enumerateTree(root).map((entry) => entry.relative);
-}
-
-export function fileHash(filePath) {
-  return hashBytes(fs.readFileSync(filePath));
-}
-
 export { canonicalJson };
 export { comparePosixPaths };
 export { compareTrees };
-export { directoryModes };
 export { enumerateTree };
-export { fromPosix };
 export { isGeneratedCachePath };
 export { listTrackedSourceFiles };
-export { normalizedMode };
-export { toPosix };
 export { assertInside };
 export { withTempStage };

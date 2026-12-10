@@ -1,6 +1,6 @@
 const TRUSTED_ISSUE_AUTHORS = new Set(["servrox"]);
 
-export function trustedOpenAiReleaseIssue(issue) {
+function trustedOpenAiReleaseIssue(issue) {
   if (issue?.user?.type === "Bot") return true;
   const login = issue?.user?.login;
   return (
@@ -10,7 +10,7 @@ export function trustedOpenAiReleaseIssue(issue) {
   );
 }
 
-export function openAiReleaseIssueMatches(issue, marker) {
+function openAiReleaseIssueMatches(issue, marker) {
   return Boolean(
     !issue?.pull_request &&
     trustedOpenAiReleaseIssue(issue) &&

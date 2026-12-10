@@ -1,4 +1,4 @@
-export const LEGACY_RELEASE_ZIP_ASSET_NAMES = Object.freeze(["openai.zip", "portable.zip"]);
+const LEGACY_RELEASE_ZIP_ASSET_NAMES = Object.freeze(["openai.zip", "portable.zip"]);
 export const RELEASE_ZIP_ASSET_NAMES = Object.freeze([
   "openai-skills-only.zip",
   "openai-tools.zip",
@@ -6,12 +6,6 @@ export const RELEASE_ZIP_ASSET_NAMES = Object.freeze([
 ]);
 
 const isOptionalArchive = (name) => /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*-plugin\.zip$/u.test(name);
-
-export const RELEASE_ASSET_NAMES = Object.freeze([
-  "openai.zip",
-  ...RELEASE_ZIP_ASSET_NAMES,
-  "release-subject.json",
-]);
 
 const LEGACY_TWO_ASSET_TAGS = new Set(["v0.20.1"]);
 

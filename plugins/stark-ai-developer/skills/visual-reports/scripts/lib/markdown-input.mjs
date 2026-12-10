@@ -1,6 +1,5 @@
 // Bounded Markdown adapter, not MDX. SPDX-License-Identifier: Apache-2.0
 import { parseMarkdownTree } from "../../assets/vendor/generator.mjs";
-import { validateReport } from "../render-report.mjs";
 import { templates } from "./templates.mjs";
 
 const error = (node, message) => {
@@ -196,7 +195,7 @@ function section(node) {
   }
   return s;
 }
-export function parseMarkdown(input) {
+export function parseMarkdown(input, validateReport) {
   if (typeof input !== "string" || input.length > 2_000_000)
     throw new TypeError("Markdown input must be a string below 2 MB");
   const root = parseMarkdownTree(input);

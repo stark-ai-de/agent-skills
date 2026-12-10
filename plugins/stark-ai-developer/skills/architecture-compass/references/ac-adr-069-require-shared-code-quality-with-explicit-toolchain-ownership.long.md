@@ -2,19 +2,19 @@
 
 ID: AC-ADR-069
 Title: Require Shared Code Quality with Explicit Toolchain Ownership
-Status: Accepted
+Status: Superseded
 Date: 2026-11-27
 Owner: stark-ai-de
 Scope: target-repository
 Category: stack-tooling
 Tags: code-quality, ultracite, oxc, compatibility, supply-chain
 Applies when: Establishing, auditing, or changing quality enforcement for maintained JavaScript/TypeScript source or its tooling ownership.
-Adoptable: true
+Adoptable: false
 Variant: Long
 Canonical variant: Long
 Supersedes: AC-ADR-013
-Superseded by: none
-Guide verified: 2026-11-27
+Superseded by: AC-ADR-074
+Guide verified: 2026-11-28
 Gist: Require shared quality presets while retaining explicit consumer ownership, compatibility exceptions and measured migration.
 
 Variants: [Short](ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.short.md) · **Long, canonical** · [Guide](ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.guide.md)

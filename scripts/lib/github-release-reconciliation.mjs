@@ -1,8 +1,6 @@
 import { automatedReleaseVersionSupported } from "./release-please.mjs";
 import { releaseAssetNamesForTag } from "./release-assets.mjs";
 
-export { RELEASE_ASSET_NAMES } from "./release-assets.mjs";
-export { RELEASE_ZIP_ASSET_NAMES } from "./release-assets.mjs";
 export { releaseAssetNamesForTag } from "./release-assets.mjs";
 
 export function releaseMutationAllowed(tag) {
@@ -267,7 +265,7 @@ function operationIdentity(operation) {
   return JSON.stringify(operation ?? null);
 }
 
-export class ReleaseReconciliationError extends Error {
+class ReleaseReconciliationError extends Error {
   constructor(message, { postReleaseDispatchRequired = false, cause } = {}) {
     super(message, cause ? { cause } : undefined);
     this.name = "ReleaseReconciliationError";

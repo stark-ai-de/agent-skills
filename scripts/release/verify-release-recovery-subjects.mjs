@@ -1,25 +1,17 @@
 #!/usr/bin/env node
+import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { releaseRecoverySubjectErrors } from "../lib/release-management.mjs";
 import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
 import { RELEASE_SUBJECT_FILE } from "../lib/release-subject.mjs";
-import { validateReleaseSubjectFile } from "../lib/release-subject-validation.mjs";
-
-const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const schemaPath = path.join(
-  repositoryRoot,
-  "skill-evals/stark-ai-developer/evidence/release-subject.schema.json",
-);
-
-function argument(argv, name) {
-  const index = argv.indexOf(name);
-  const value = index === -1 ? null : (argv[index + 1] ?? null);
-  return value && !value.startsWith("--") ? value : null;
-}
+import {
+  releaseSubjectSchemaPath as schemaPath,
+  validateReleaseSubjectFile,
+} from "../lib/release-subject-validation.mjs";
 
 function exactFileBytesEqual(left, right) {
   if (!fs.existsSync(left) || !fs.existsSync(right)) return false;
@@ -108,11 +100,4 @@ export function runCli(argv = process.argv.slice(2)) {
   );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  try {
-    runCli();
-  } catch (error) {
-    console.error(error.message);
-    process.exitCode = 1;
-  }
-}
+await runCliWhenInvoked(import.meta.url, runCli);

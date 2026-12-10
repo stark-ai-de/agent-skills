@@ -1,3 +1,4 @@
+import { pngCrc } from "../../../skills/engineering-workflows/drawio-diagrams/scripts/validate-drawio-diagram-rules.mjs";
 import fs, {
   chmodSync,
   existsSync,
@@ -75,11 +76,6 @@ const shapeSearch = path.join(
   root,
   "skills/engineering-workflows/drawio-diagrams/scripts/search-shapes.mjs",
 );
-const PNG_CRC32_TABLE = Array.from({ length: 256 }, (_, value) => {
-  let crc = value;
-  for (let bit = 0; bit < 8; bit += 1) crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
-  return crc >>> 0;
-});
 
 function run(file, extraArgs = []) {
   return spawnSync("python3", [validator, file, ...extraArgs], {
@@ -88,20 +84,22 @@ function run(file, extraArgs = []) {
   });
 }
 
-function runPreflight(file) {
-  return spawnSync("node", [strictPreflight, file], {
-    cwd: root,
-    encoding: "utf8",
-  });
-}
-
-function assertRun(name, file, expectedStatus, expectedOutput, extraArgs = [], unexpectedOutput) {
-  const result = run(file, extraArgs);
+const checkedOutput = (name, result, expectedStatus) => {
   const output = `${result.stdout || ""}${result.stderr || ""}`;
-  if (result.error) throw result.error;
+
+  if (result.error) {
+    throw result.error;
+  }
   if (result.status !== expectedStatus) {
     throw new Error(`${name}: expected exit ${expectedStatus}, got ${result.status}\n${output}`);
   }
+
+  return output;
+};
+
+function assertRun(name, file, expectedStatus, expectedOutput, extraArgs = [], unexpectedOutput) {
+  const result = run(file, extraArgs);
+  const output = checkedOutput(name, result, expectedStatus);
   for (const expected of [expectedOutput].flat().filter(Boolean)) {
     if (!output.includes(expected)) {
       throw new Error(`${name}: expected output to include ${JSON.stringify(expected)}\n${output}`);
@@ -116,37 +114,21 @@ function assertRun(name, file, expectedStatus, expectedOutput, extraArgs = [], u
   }
 }
 
-function assertPreflight(name, file, expectedStatus, expectedOutput) {
-  const result = runPreflight(file);
-  const output = `${result.stdout || ""}${result.stderr || ""}`;
-  if (result.error) throw result.error;
-  if (result.status !== expectedStatus) {
-    throw new Error(
-      `${name}: expected preflight exit ${expectedStatus}, got ${result.status}\n${output}`,
-    );
-  }
-  if (expectedOutput && !output.includes(expectedOutput)) {
-    throw new Error(
-      `${name}: expected preflight output to include ${JSON.stringify(expectedOutput)}\n${output}`,
-    );
-  }
-}
-
 function assertNodeRun(name, args, expectedStatus, expectedOutput) {
   const result = spawnSync("node", args, {
     cwd: root,
     encoding: "utf8",
   });
-  const output = `${result.stdout || ""}${result.stderr || ""}`;
-  if (result.error) throw result.error;
-  if (result.status !== expectedStatus) {
-    throw new Error(`${name}: expected exit ${expectedStatus}, got ${result.status}\n${output}`);
-  }
+  const output = checkedOutput(name, result, expectedStatus);
   if (expectedOutput && !output.includes(expectedOutput)) {
     throw new Error(
       `${name}: expected output to include ${JSON.stringify(expectedOutput)}\n${output}`,
     );
   }
+}
+
+function assertPreflight(name, file, expectedStatus, expectedOutput) {
+  assertNodeRun(`${name} preflight`, [strictPreflight, file], expectedStatus, expectedOutput);
 }
 
 function graphModel(cells) {
@@ -201,19 +183,13 @@ function embeddedSvgDrawio(uri, { bareImage = false, fixedAspect = true } = {}) 
         </mxCell>`);
 }
 
-function pngCrc32(data) {
-  let crc = 0xffffffff;
-  for (const byte of data) crc = PNG_CRC32_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
 function pngChunk(type, data = Buffer.alloc(0)) {
   const typeBytes = Buffer.from(type, "ascii");
   const chunk = Buffer.alloc(data.length + 12);
   chunk.writeUInt32BE(data.length, 0);
   typeBytes.copy(chunk, 4);
   data.copy(chunk, 8);
-  chunk.writeUInt32BE(pngCrc32(Buffer.concat([typeBytes, data])), data.length + 8);
+  chunk.writeUInt32BE(pngCrc.checksum(Buffer.concat([typeBytes, data])), data.length + 8);
   return chunk;
 }
 
@@ -1859,15 +1835,14 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
   const fixedSvgFile = path.join(temp, "fixed-light.svg");
   const fixedPngFile = path.join(temp, "fixed-light.png");
   writeFileSync(fixedSvgFile, fixedThemeSvg("light"), "utf8");
-  const rasterResult = spawnSync(
-    "node",
-    [themedSvgRasterizer, fixedSvgFile, fixedPngFile, "--browser", fakeBrowser],
-    {
+  const raster = () =>
+    spawnSync("node", [themedSvgRasterizer, fixedSvgFile, fixedPngFile, "--browser", fakeBrowser], {
       cwd: root,
       encoding: "utf8",
       env: { ...process.env, FAKE_BROWSER_PNG: fakeBrowserPng.toString("base64") },
-    },
-  );
+    });
+
+  const rasterResult = raster();
   if (
     rasterResult.error ||
     rasterResult.status !== 0 ||
@@ -1878,15 +1853,7 @@ fs.writeFileSync(screenshot, Buffer.from(process.env.FAKE_BROWSER_PNG, "base64")
       `themed SVG rasterizer did not publish a validated PNG\n${rasterResult.stdout}${rasterResult.stderr}`,
     );
   }
-  const noClobberResult = spawnSync(
-    "node",
-    [themedSvgRasterizer, fixedSvgFile, fixedPngFile, "--browser", fakeBrowser],
-    {
-      cwd: root,
-      encoding: "utf8",
-      env: { ...process.env, FAKE_BROWSER_PNG: fakeBrowserPng.toString("base64") },
-    },
-  );
+  const noClobberResult = raster();
   if (
     noClobberResult.status !== 1 ||
     !noClobberResult.stderr.includes("refusing to replace existing output")

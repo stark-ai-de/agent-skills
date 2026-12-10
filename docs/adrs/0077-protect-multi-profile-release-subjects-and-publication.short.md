@@ -13,7 +13,7 @@ Adoptable: false
 Variant: Short
 Canonical variant: Long
 Supersedes: ADR-0050
-Superseded by: ADR-0084
+Superseded by: ADR-0086
 Guide verified: 2026-10-28
 Gist: Protected publication binds all profile archives and their independent handoffs to one reviewed release revision.
 

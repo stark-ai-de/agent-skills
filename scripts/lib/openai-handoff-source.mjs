@@ -2,16 +2,11 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { argument } from "./cli-arguments.mjs";
+import { parseGitHubJson } from "./github-cli.mjs";
 import { resolveTagCommit } from "./github-release-reconciliation.mjs";
 
 const COMMIT_PATTERN = /^[0-9a-f]{40}$/u;
-
-const argument = (argv, name) => {
-  const index = argv.indexOf(name);
-  const value = index === -1 ? null : (argv[index + 1] ?? null);
-
-  return value && !value.startsWith("--") ? value : null;
-};
 
 export const parseArgs = (argv) => {
   const [mode] = argv;
@@ -66,15 +61,8 @@ const commandResult = (command, args, { binary = false } = {}) => {
   }
 };
 
-const ghJson = (args) => {
-  const output = commandResult("gh", ["api", ...args]);
-
-  try {
-    return JSON.parse(output);
-  } catch (error) {
-    throw new Error(`GitHub API returned invalid JSON: ${error.message}`, { cause: error });
-  }
-};
+const ghJson = (args) =>
+  parseGitHubJson(commandResult("gh", ["api", ...args]), "GitHub API returned invalid JSON");
 
 export const githubHandoffRequest = {
   json: ghJson,

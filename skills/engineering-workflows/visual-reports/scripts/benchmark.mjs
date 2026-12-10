@@ -3,13 +3,15 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { performance } from "node:perf_hooks";
 import { parseMarkdown } from "./lib/markdown-input.mjs";
-import { renderReport } from "./render-report.mjs";
+import { renderReport, validateReport } from "./render-report.mjs";
 import { publishRevision } from "./lib/report-store.mjs";
-const here = path.dirname(fileURLToPath(import.meta.url));
+
+const here = import.meta.dirname;
+
 const example = path.join(here, "../assets/completion-example.md");
+
 const directory = await mkdtemp(path.join(tmpdir(), "report-benchmark-"));
 try {
   let t = performance.now();
@@ -21,11 +23,15 @@ try {
     path.join(directory, "cold"),
   ]);
   const coldMs = performance.now() - t;
-  const report = parseMarkdown(await readFile(example, "utf8")),
+  const report = parseMarkdown(await readFile(example, "utf8"), validateReport),
     render = [],
     update = [];
   for (let i = 0; i < 5; i++) await renderReport(report);
-  let current = await publishRevision(report, path.join(directory, "store"));
+  let current = await publishRevision(report, path.join(directory, "store"), {
+    renderReport,
+    validateReport,
+  });
+
   for (let i = 0; i < 50; i++) {
     t = performance.now();
     await renderReport(report);
@@ -33,6 +39,8 @@ try {
     t = performance.now();
     current = await publishRevision(report, path.join(directory, "store"), {
       expected: current.revision,
+      renderReport,
+      validateReport,
     });
     update.push(performance.now() - t);
   }

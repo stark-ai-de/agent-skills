@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { redactAuthReference, redactLocalOutput } from "./diagnostic-redaction.mjs";
+import { booleanOptions, parseOptions, valueOptions } from "./cli-options.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,16 +12,19 @@ const outputPath = path.join(readinessDir, "codex-probe-output.txt");
 
 function parseArgs(argv) {
   const args = { json: false, authMode: "codex-cli", timeout: 240000 };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--help" || arg === "-h") {
-      printUsage();
-      process.exit(0);
-    } else if (arg === "--json") args.json = true;
-    else if (arg === "--auth-mode") args.authMode = argv[++i];
-    else if (arg === "--timeout-ms") args.timeout = Number(argv[++i]);
-    else fail(`Unknown argument: ${arg}`);
-  }
+  Object.assign(
+    args,
+    parseOptions(
+      argv,
+      args,
+      {
+        ...valueOptions("authMode"),
+        ...booleanOptions("json"),
+        "--timeout-ms": { read: (value) => ({ timeout: Number(value) }) },
+      },
+      printUsage,
+    ),
+  );
   return args;
 }
 
@@ -33,25 +38,8 @@ Options:
   --help`);
 }
 
-function fail(message) {
-  console.error(message);
-  process.exit(2);
-}
-
 function redact(text) {
-  const home = process.env.HOME ? path.resolve(process.env.HOME) : "";
-  return String(text || "")
-    .replaceAll(home, "~")
-    .replace(/sk-[A-Za-z0-9_-]{20,}/g, "[redacted-token]")
-    .replace(/[A-Za-z0-9+/=._-]{40,}/g, (token) =>
-      /[\\/]/.test(token) || /^[a-f0-9]{40,64}$/i.test(token)
-        ? token
-        : "[redacted-long-token]",
-    )
-    .replace(
-      /[A-Za-z0-9_./-]*(auth|token|credential)[A-Za-z0-9_./-]*/gi,
-      "[redacted-auth-reference]",
-    );
+  return redactAuthReference(redactLocalOutput(text));
 }
 
 function commandExists(command) {

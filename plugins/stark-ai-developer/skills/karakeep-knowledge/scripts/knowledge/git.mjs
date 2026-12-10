@@ -44,7 +44,7 @@ export function eligible(p, file) {
     !p.repo.exclude.some((g) => path.matchesGlob(file, g))
   );
 }
-export async function repository(root, p) {
+async function repository(root, p) {
   const actual = (await git(root, ["rev-parse", "--show-toplevel"])).trim();
   requireThat(path.resolve(root) === actual, "repository", "Pass the repository root explicitly.");
   requireThat(

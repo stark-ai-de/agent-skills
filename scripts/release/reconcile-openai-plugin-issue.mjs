@@ -1,8 +1,9 @@
 #!/usr/bin/env node
+import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import compare from "semver/functions/compare.js";
 import valid from "semver/functions/valid.js";
@@ -473,14 +474,7 @@ export function runCli(argv = process.argv.slice(2)) {
   return result;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  try {
-    runCli();
-  } catch (error) {
-    console.error(`OpenAI plugin issue reconciliation failed: ${error.message}`);
-    process.exitCode = 1;
-  }
-}
+await runCliWhenInvoked(import.meta.url, runCli, "OpenAI plugin issue reconciliation failed: ");
 
 export { ISSUE_TITLE };
 export { ISSUE_MARKER_PATTERN };

@@ -85,7 +85,7 @@ export const assertOptionalSubjects = ({ directory, doc, errors, root }) => {
       "bun",
       [
         "--bun",
-        "scripts/release/optional-plugin-subjects.mjs",
+        path.join(root, "scripts/release/optional-plugin-subjects.mjs"),
         "merge",
         "--directory",
         directory,

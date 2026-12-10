@@ -3,6 +3,10 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import {
+  hasBundledSkillImpact,
+  validateOpenAiProfileVersions,
+} from "../lib/release-profile-impact.mjs";
 
 import {
   changelogReleaseOrder,
@@ -20,6 +24,7 @@ import { compareReleaseVersions as compareSemver } from "../lib/release-version-
 
 const root = process.cwd();
 const semverPattern = /^\d+\.\d+\.\d+$/;
+
 function parseArgs(argv) {
   const args = { githubOutput: false, headRef: null };
   for (let index = 0; index < argv.length; index += 1) {
@@ -74,7 +79,7 @@ function readTargetFile(file, headRef) {
 }
 
 function changedFiles(baseRef, headRef) {
-  const args = ["diff", "--name-only", "--diff-filter=ACDMRT", baseRef];
+  const args = ["diff", "--name-only", "--no-renames", "--diff-filter=ACDMRT", baseRef];
   if (headRef) args.push(headRef);
   return git(args)
     .split("\n")
@@ -133,42 +138,6 @@ function isOpenAiProfileOnlyChange(base, current) {
   normalized.openai = { ...normalized.openai, profiles: base.openai?.profiles };
   normalized.outputs = { ...normalized.outputs, openaiArchive: base.outputs?.openaiArchive };
   return isDeepStrictEqual(normalized, base);
-}
-
-function validateOpenAiProfileVersions(base, current, errors, reasons) {
-  const baseProfiles = base?.openai?.profiles ?? {};
-  const currentProfiles = current?.openai?.profiles ?? {};
-  for (const profileId of new Set([
-    ...Object.keys(baseProfiles),
-    ...Object.keys(currentProfiles),
-  ])) {
-    const previous = baseProfiles[profileId];
-    const next = currentProfiles[profileId];
-    if (!previous || !next) {
-      errors.push(
-        `${profileId}: OpenAI profile additions and removals require explicit release review`,
-      );
-      continue;
-    }
-    if (isDeepStrictEqual(previous, next)) continue;
-    const previousVersion = previous.version ?? base.version;
-    const nextVersion = next.version ?? current.version;
-    if (
-      !previousVersion ||
-      !nextVersion ||
-      !semverPattern.test(previousVersion) ||
-      !semverPattern.test(nextVersion) ||
-      compareSemver(nextVersion, previousVersion) <= 0
-    ) {
-      errors.push(
-        `OpenAI profile ${profileId} version must increase from ${previousVersion ?? "(missing)"} to a higher semver for profile changes; got ${nextVersion ?? "(missing)"}`,
-      );
-    } else {
-      reasons.push(
-        `OpenAI profile ${profileId} version changed from ${previousVersion} to ${nextVersion}`,
-      );
-    }
-  }
 }
 
 function metadataVersion(text) {
@@ -231,14 +200,7 @@ function validateBundledPlugin(files, baseRef, headRef, errors, reasons) {
   const descriptor = "plugins/stark-ai-developer.source.json";
   const base = pluginSource(readGitFile(baseRef, descriptor));
   const current = pluginSource(readTargetFile(descriptor, headRef));
-  const bundledRoots = new Set(
-    [...(base?.skills ?? []), ...(current?.skills ?? [])]
-      .map((skill) => skill?.source)
-      .filter((source) => typeof source === "string"),
-  );
-  const bundledChanged = files.some((file) =>
-    [...bundledRoots].some((source) => file === source || file.startsWith(`${source}/`)),
-  );
+  const bundledChanged = hasBundledSkillImpact(files, base, current);
   const descriptorChanged = files.includes(descriptor);
   if (bundledChanged && !descriptorChanged) {
     errors.push(`${descriptor} must increase its version when a bundled skill changes`);
@@ -260,7 +222,7 @@ function validateBundledPlugin(files, baseRef, headRef, errors, reasons) {
     if (!profileOnlyChange || base.version !== current.version)
       reasons.push(`${descriptor} version changed from ${base.version} to ${current.version}`);
   }
-  validateOpenAiProfileVersions(base, current, errors, reasons);
+  validateOpenAiProfileVersions(base, current, { bundledChanged, errors, reasons });
 }
 
 const args = parseArgs(process.argv.slice(2));

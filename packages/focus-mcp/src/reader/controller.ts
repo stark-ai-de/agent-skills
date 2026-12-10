@@ -6,7 +6,7 @@ type Caller = (
   signal?: AbortSignal,
 ) => Promise<ReaderResult>;
 
-export const invalidReaderRequest = Symbol("invalid Reader request");
+export const invalidReaderRequest = new Error("invalid Reader request");
 
 const sameOptions = (left: ReaderOptions, right: ReaderOptions) =>
   left.enabled === right.enabled &&
@@ -182,7 +182,7 @@ export class ReaderController {
       return "Original shown because the Markdown cannot be formatted safely.";
     }
 
-    return this.result?.changed ? "Formatted" : "Unchanged";
+    return this.result?.changed === true ? "Formatted" : "Unchanged";
   }
 
   private displayMarkdown() {
@@ -198,17 +198,17 @@ export class ReaderController {
 
   private refreshContext(): { call: Caller; source: string } | undefined {
     if (this.original === undefined) {
-      return;
+      return undefined;
     }
 
     if (!this.options.enabled || this.matchesResult()) {
       this.status = this.resultStatus();
 
-      return;
+      return undefined;
     }
 
     if (!this.call) {
-      return;
+      return undefined;
     }
 
     return { call: this.call, source: this.original };

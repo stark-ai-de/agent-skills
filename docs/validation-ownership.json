@@ -75,7 +75,7 @@
       "id": "projections",
       "command": "pnpm run validate:projections",
       "owner": "scripts/validation/test-plugin-projections.mjs",
-      "proof": "Portable plugin and MCP schemas, target-selected portable/Claude runtime inventories, OpenAI skills-only boundary, canonical byte identity and safety fixtures; complete three-platform archive comparison contract.",
+      "proof": "Portable plugin and MCP schemas, target-selected portable/Claude runtime inventories, OpenAI skills-only boundary, canonical byte identity and safety fixtures; complete three-platform archive comparison contract. Shared runtime byte/provenance drift, complete ownership of artifact-excluded skill scripts, scanned canonical owners, deterministic regeneration, input preflight and refusal of linked outputs or path ancestors. The aggregate's memory-curator gate additionally executes isolated skill/plugin trees and missing-runtime negative cases.",
       "cadence": "every aggregate run"
     },
     {
@@ -111,7 +111,7 @@
       "command": "pnpm run validate:jev",
       "owner": "scripts/validation/jev-capability-advisor/validate.mjs",
       "proof": "Offline advisor selection, metadata, bounded cache and transport contracts with injected responses",
-      "cadence": "Pull requests with Jev validation changes; full 3 OS × 2 Python matrix on matching main pushes and manual dispatch"
+      "cadence": "Pull requests with Jev validation changes; full 3 OS \u00d7 2 Python matrix on matching main pushes and manual dispatch"
     },
     {
       "id": "change-impact",
@@ -173,7 +173,7 @@
       "id": "shared-code-quality",
       "command": "pnpm run validate:quality",
       "owner": "scripts/quality/contract.test.mjs",
-      "proof": "Immutable shared package/preset/CI wiring, effective consumer negative controls, complete Oxlint reports and non-increasing migration budgets. Existing native correctness and formatting remain required.",
+      "proof": "Frozen npm package integrity, standard root scripts, consumer scope and shared presets, and non-increasing migration budgets. The shared CLI runs lint, format, dead-code, duplication and dependency checks alongside native script correctness.",
       "cadence": "every aggregate run; hosted Validate compares allowances with the pull-request base"
     }
   ]

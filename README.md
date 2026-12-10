@@ -79,6 +79,14 @@ Install [Code Quality](skills/engineering-workflows/code-quality/SKILL.md) for s
 npx skills@latest add stark-ai-de/agent-skills --skill code-quality
 ```
 
+Architecture Compass routes authorized adoption through the same skill.
+
+Install [GrepAI Repository Setup](skills/engineering-workflows/grepai-repo-setup/SKILL.md) for standalone local search or onboarding to an existing GrepAI workspace:
+
+```bash
+npx skills@latest add stark-ai-de/agent-skills --skill grepai-repo-setup
+```
+
 Update installed skills:
 
 ```bash
@@ -89,13 +97,13 @@ npx skills@latest update
 <summary><strong>Install the Codex bundle</strong></summary>
 
 ```bash
-npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator codex-spec-interviewer animated-readme-logo architecture-compass architecture-zoom codegraph-ast-grep drawio-diagrams telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a codex -y
+npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator codex-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a codex -y
 ```
 
 Install the complete standalone catalog for Codex, including the OpenAI Advertiser API skill:
 
 ```bash
-npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator codex-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a codex -y
+npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator codex-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a codex -y
 ```
 
 The [OpenAI Advertiser API skill](skills/engineering-workflows/openai-advertiser-api/SKILL.md) adds documented operations or parameters missing from available Ads Manager tools and supports API access without that plugin. Live use requires an Ads account and its Advertiser API key from Ads Manager Settings; an ordinary Platform OpenAI API key is not sufficient. See the [capability map](skills/engineering-workflows/openai-advertiser-api/references/capabilities-and-recipes.md).
@@ -117,7 +125,7 @@ See the [plugin documentation](plugins/README.md) for package and distribution d
 <summary><strong>Install the Cursor bundle</strong></summary>
 
 ```bash
-npx skills@latest add stark-ai-de/agent-skills --skill cursor-memory-curator cursor-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a cursor -y
+npx skills@latest add stark-ai-de/agent-skills --skill cursor-memory-curator cursor-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a cursor -y
 ```
 
 </details>
@@ -126,7 +134,7 @@ npx skills@latest add stark-ai-de/agent-skills --skill cursor-memory-curator cur
 <summary><strong>Install the Claude Code bundle</strong></summary>
 
 ```bash
-npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator claude-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a claude-code -y
+npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator claude-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a claude-code -y
 ```
 
 </details>
@@ -245,6 +253,8 @@ publication approval.
 
 The icons follow the reviewed glyph choices prepared for the [stark AI Developer plugin page](https://chatgpt.com/plugins/plugins_6a85d98a7bc48191879aedd91610271e). See the [complete public catalog](skills/README.md) for Cursor- and Claude-specific variants, exact trigger descriptions, and [`skill-evals/`](skill-evals/README.md) for maintainer proof.
 
+Use [Code Quality](skills/engineering-workflows/code-quality/SKILL.md) to adopt, repair, update or diagnose the shared checks and CI wiring.
+
 ## New in the catalog: Telegram Serverless
 
 Use [Telegram Serverless](skills/engineering-workflows/telegram-serverless/SKILL.md) for its eight setup, authoring, data, validation, deployment, and recovery workflows. In Codex, invoke `$telegram-serverless` with your requested outcome. Clear tasks select a route directly; a bare invocation shows all options. The [promotion assessment](skill-evals/telegram-serverless/runs/2026-10-08-offline-promotion.md) records offline comparisons and unverified live behavior.
@@ -267,8 +277,11 @@ An explicit public-release request may start directly in `skills/<category>/<ski
 ## Development
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
+pnpm --dir docs/listing/openai/review-video install --frozen-lockfile
 ```
+
+The full quality gate also checks the isolated review video's types, so install its dependencies alongside the root workspace.
 
 Select checks from changed contracts and owning boundaries under [ADR-0041](docs/adrs/0041-select-validation-from-changed-contracts-and-owning-boundaries.short.md) ([Long, canonical](docs/adrs/0041-select-validation-from-changed-contracts-and-owning-boundaries.long.md) · [Guide](docs/adrs/0041-select-validation-from-changed-contracts-and-owning-boundaries.guide.md)). Run the local `pnpm run validate` aggregate for release intent or another mandatory gate; hosted Validate remains required for every pull request. OpenAI-native adapter packaging is proven with `pnpm run validate:openai-plugin` or hosted `validate:release-proof`, not by writing `adapters/`.
 

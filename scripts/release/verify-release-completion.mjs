@@ -1,10 +1,11 @@
 #!/usr/bin/env node
+import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { pathToFileURL } from "node:url";
 
 import { resolveTagCommit } from "../lib/github-release-reconciliation.mjs";
 import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
@@ -14,12 +15,6 @@ import {
   ReleaseCompletionError,
   waitForReleaseCompletion,
 } from "../lib/release-completion.mjs";
-
-function argument(argv, name) {
-  const index = argv.indexOf(name);
-  const value = index === -1 ? null : (argv[index + 1] ?? null);
-  return value && !value.startsWith("--") ? value : null;
-}
 
 function integerArgument(argv, name, fallback) {
   const raw = argument(argv, name);
@@ -278,11 +273,4 @@ export async function runCli(argv = process.argv.slice(2), dependencies = {}) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  try {
-    await runCli();
-  } catch (error) {
-    console.error(`Release completion failed: ${error.message}`);
-    process.exitCode = 1;
-  }
-}
+await runCliWhenInvoked(import.meta.url, runCli, "Release completion failed: ");

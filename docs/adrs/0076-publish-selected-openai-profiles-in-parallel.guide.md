@@ -13,7 +13,7 @@ Adoptable: false
 Variant: Guide
 Canonical variant: Long
 Supersedes: ADR-0071
-Superseded by: ADR-0084
+Superseded by: ADR-0086
 Guide verified: 2026-10-28
 Gist: One canonical source publishes two independently identified OpenAI profiles in each stable release.
 

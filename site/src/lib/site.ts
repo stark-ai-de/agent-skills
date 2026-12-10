@@ -1,11 +1,8 @@
 import { pluginMarketplaceSource } from "./plugin-listing";
 import { SITE_ORIGIN, SITE_BASE_PATH, SITE_BUILD } from "./site-build.mjs";
 
-export { SITE_ORIGIN };
-export { SITE_BASE_PATH };
 export { SITE_BUILD };
-export const STARK_AI_MARK = "stark AI";
-export const STARK_AI_NAME = STARK_AI_MARK;
+export const STARK_AI_NAME = "stark AI";
 export const SITE_TITLE = "Agent Skills by stark AI";
 export const SITE_DESCRIPTION =
   "Browse and install Agent Skills and the harness-first stark AI Developer toolkit for Codex, Claude Code, Cursor, diagrams, and repository workflows.";
@@ -87,7 +84,7 @@ export function absoluteSiteUrl(pathname = "/") {
 }
 
 export function withStarkAi(text: string) {
-  return text.replaceAll(/\bstark[ \u00A0\u2009\u200A\u202F]+ai\b/giu, STARK_AI_MARK);
+  return text.replaceAll(/\bstark[ \u00A0\u2009\u200A\u202F]+ai\b/giu, STARK_AI_NAME);
 }
 
 export function toSeoDescription(value: string) {

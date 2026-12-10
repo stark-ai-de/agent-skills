@@ -1,11 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import Ajv2020 from "ajv/dist/2020.js";
 import { unzipSync } from "fflate";
 
 import { RELEASE_SUBJECT_SCHEMA_PATH, readReleaseSubject, sha256File } from "./release-subject.mjs";
 import { isMultiProfileReleaseTag } from "./release-assets.mjs";
+
+export const releaseSubjectSchemaPath = fileURLToPath(
+  new URL(`../../${RELEASE_SUBJECT_SCHEMA_PATH}`, import.meta.url),
+);
 
 function formatAjvErrors(errors = []) {
   return errors.map((error) => `${error.instancePath || "/"} ${error.message}`);

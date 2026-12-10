@@ -1,3 +1,4 @@
+import { activeFlowForUpdate } from "./flow-lock.mjs";
 import {
   createCipheriv,
   createDecipheriv,
@@ -194,12 +195,8 @@ export async function createStore({
     },
     async updateFlow(id, revision, data) {
       return transaction(async (client) => {
-        const { rows } = await client.query(
-          "SELECT * FROM ads_flows WHERE id = $1 AND revision = $2 FOR UPDATE",
-          [id, revision],
-        );
-        const row = rows[0];
-        if (!row || Number(row.expires_at) <= (await clock(client))) return null;
+        const row = await activeFlowForUpdate(client, id, revision, clock);
+        if (!row) return null;
         await client.query(
           "UPDATE ads_flows SET payload = $2, revision = revision + 1 WHERE id = $1",
           [id, seal(data, `flow:${id}`)],
@@ -209,12 +206,8 @@ export async function createStore({
     },
     async consumeFlow(id, revision) {
       return transaction(async (client) => {
-        const { rows } = await client.query(
-          "SELECT * FROM ads_flows WHERE id = $1 AND revision = $2 FOR UPDATE",
-          [id, revision],
-        );
-        const row = rows[0];
-        if (!row || Number(row.expires_at) <= (await clock(client))) return null;
+        const row = await activeFlowForUpdate(client, id, revision, clock);
+        if (!row) return null;
         const result = readFlow(row);
         await client.query("DELETE FROM ads_flows WHERE id = $1", [id]);
         return result;

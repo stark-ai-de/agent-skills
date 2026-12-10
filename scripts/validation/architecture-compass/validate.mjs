@@ -1,3 +1,7 @@
+import { validateMetadataDates, validateVariantMetadata } from "./triplet-metadata.mjs";
+import { tripletSource, variantDecision, validateVariantCounts } from "./triplet-variants.mjs";
+import { walkFiles } from "../../lib/source-walk.mjs";
+import { sectionText, fenceTransition } from "../lib/markdown-contract.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -9,6 +13,7 @@ import { PUBLIC_ARCHITECTURE_ADR_IDS } from "../../lib/architecture-compass-inve
 import { validateLegacyReferenceEvidence } from "./verify-legacy-reference-source-lock.mjs";
 import { validateLegacyCaseLineage } from "../lib/legacy-case-lineage.mjs";
 
+import { sharedQualityContractErrors } from "./shared-quality-contract.mjs";
 import { simplificationContractErrors } from "./simplification-contract.mjs";
 
 const root = process.cwd();
@@ -46,11 +51,6 @@ const expectedPublicWorkflows = [
   "plan-refactor",
   "plan-run-refactor",
 ];
-const variantLabels = new Map([
-  ["short", "Short"],
-  ["long", "Long"],
-  ["guide", "Guide"],
-]);
 const metadataFields = [
   "ID",
   "Title",
@@ -160,8 +160,12 @@ const expectedCategories = new Map([
   [71, "governance"],
   [72, "stack-tooling"],
   [73, "repository-architecture"],
+  [74, "stack-tooling"],
+  [75, "stack-tooling"],
 ]);
 const expectedStems = new Map([
+  [74, "ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill"],
+  [75, "ac-adr-075-adopt-shared-quality-in-the-public-skill-repository-profile"],
   [71, "ac-adr-071-run-repository-bootstrap-during-setup"],
   [72, "ac-adr-072-own-shared-editing-defaults-in-the-repository"],
   [73, "ac-adr-073-own-git-path-and-line-ending-defaults-in-the-repository"],
@@ -495,66 +499,20 @@ function readRegularFile(file) {
   }
 }
 
-function markdownFiles(dir) {
-  if (!fs.existsSync(dir)) return [];
-  const files = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isSymbolicLink()) {
-      fail(`${relative(full)}: symlinks are not permitted in the Architecture Compass payload`);
-    } else if (entry.isDirectory()) {
-      files.push(...markdownFiles(full));
-    } else if (entry.isFile() && entry.name.endsWith(".md")) {
-      files.push(full);
-    }
-  }
-  return files.sort();
-}
-
-function regularFiles(dir) {
-  if (!fs.existsSync(dir)) return [];
-  const files = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...regularFiles(full));
-    } else if (entry.isFile()) {
-      files.push(full);
-    }
-  }
-  return files.sort();
-}
-
-function isIsoDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? "")) return false;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
-}
-
-function sectionText(value, heading) {
-  const lines = value.split(/\r?\n/);
-  const start = lines.indexOf(`## ${heading}`);
-  if (start === -1) return "";
-  const collected = [];
-  for (const line of lines.slice(start + 1)) {
-    if (line.startsWith("## ")) break;
-    collected.push(line);
-  }
-  return collected.join("\n").trim();
-}
+const markdownFiles = (dir) =>
+  walkFiles(dir, (file) => file.endsWith(".md"), {
+    onSymlink: (full) =>
+      fail(`${relative(full)}: symlinks are not permitted in the Architecture Compass payload`),
+  }).sort();
+const regularFiles = (dir) => walkFiles(dir).sort();
 
 function markdownHeadings(value) {
   const headings = [];
   let fence = null;
   for (const [index, line] of value.split(/\r?\n/).entries()) {
-    const fenceMatch = /^ {0,3}(`{3,}|~{3,})/.exec(line);
-    if (fenceMatch) {
-      const marker = fenceMatch[1];
-      if (!fence) {
-        fence = { character: marker[0], length: marker.length };
-      } else if (marker[0] === fence.character && marker.length >= fence.length) {
-        fence = null;
-      }
+    const nextFence = fenceTransition(line, fence);
+    if (nextFence !== undefined) {
+      fence = nextFence;
       continue;
     }
     if (fence) continue;
@@ -853,11 +811,10 @@ function validateVariantNavigation({ lines, rel, stem, variant, directory, navig
 }
 
 function parseTriplet(file, match) {
-  const text = readRegularFile(file);
-  const rel = relative(file);
-  const [, stem, rawId, slug, variant] = match;
-  const idNumber = Number(rawId);
-  const lines = text.split(/\r?\n/);
+  const { text, rel, stem, rawId, slug, variant, idNumber, lines } = tripletSource(file, match, {
+    readRegularFile,
+    relative,
+  });
   const titleMatch = /^# (AC-ADR-\d{3}): (.+)$/.exec(lines[0] ?? "");
 
   if (!titleMatch) {
@@ -910,11 +867,7 @@ function parseTriplet(file, match) {
   if (expectedStem && stem !== expectedStem) {
     fail(`${rel}: approved inventory stem for ${expectedId} is ${expectedStem}`);
   }
-  for (const field of ["Date", "Guide verified"]) {
-    if (!isIsoDate(metadata.get(field))) {
-      fail(`${rel}: ${field} must be a real ISO date (YYYY-MM-DD)`);
-    }
-  }
+  validateMetadataDates(rel, metadata, fail);
   if (metadata.get("Owner") !== "stark-ai-de") {
     fail(`${rel}: Owner must be stark-ai-de`);
   }
@@ -941,38 +894,11 @@ function parseTriplet(file, match) {
         : "target-repository ADRs";
     fail(`${rel}: Adoptable must be ${expectedAdoptable} for ${adoptabilityScope}`);
   }
-  if (metadata.get("Variant") !== variantLabels.get(variant)) {
-    fail(`${rel}: Variant must match the .${variant}.md filename`);
-  }
-  if (metadata.get("Canonical variant") !== "Long") {
-    fail(`${rel}: Canonical variant must be Long`);
-  }
-  if (!metadata.get("Applies when")?.trim()) fail(`${rel}: Applies when must be non-empty`);
-  if (!metadata.get("Gist")?.trim()) fail(`${rel}: Gist must be non-empty`);
+  validateVariantMetadata(rel, metadata, variant, fail);
 
-  const tags = metadata.get("Tags") ?? "";
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*(?:, [a-z0-9]+(?:-[a-z0-9]+)*)*$/.test(tags)) {
-    fail(`${rel}: Tags must be a non-empty, comma-space-separated list of lowercase kebab tags`);
-  }
-
-  let decision = "";
-  if (variant === "short") {
-    decision = sectionText(text, "Decision summary");
-    if (!decision) fail(`${rel}: Short must contain a non-empty Decision summary section`);
-  } else if (variant === "long") {
-    decision = sectionText(text, "Decision");
-    for (const heading of ["Context", "Decision", "Consequences"]) {
-      if (!sectionText(text, heading))
-        fail(`${rel}: Long must contain a non-empty ${heading} section`);
-    }
-  } else {
-    if (!/non-normative/i.test(text)) fail(`${rel}: Guide must state that it is non-normative`);
-    if (/^## (?:Decision|Decision summary|Rules)$/m.test(text)) {
-      fail(`${rel}: Guide must not define normative Decision or Rules sections`);
-    }
-    if (!/https:\/\//.test(withoutHeadingSections(text, "Decision lineage"))) {
-      fail(`${rel}: Guide must include at least one primary source link outside Decision lineage`);
-    }
+  const decision = variantDecision(rel, text, variant, fail);
+  if (variant === "guide" && !/https:\/\//.test(withoutHeadingSections(text, "Decision lineage"))) {
+    fail(`${rel}: Guide must include at least one primary source link outside Decision lineage`);
   }
 
   return { file, rel, text, stem, slug, idNumber, rawId, variant, metadata, decision };
@@ -1027,11 +953,10 @@ const internalTripletPattern =
   /^(internal-adr-(\d{3})-([a-z0-9]+(?:-[a-z0-9]+)*))\.(short|long|guide)\.md$/;
 
 function parseInternalTriplet(file, match) {
-  const text = readRegularFile(file);
-  const rel = relative(file);
-  const [, stem, rawId, slug, variant] = match;
-  const idNumber = Number(rawId);
-  const lines = text.split(/\r?\n/);
+  const { text, rel, stem, rawId, slug, variant, idNumber, lines } = tripletSource(file, match, {
+    readRegularFile,
+    relative,
+  });
   const expectedId = `AC-INTERNAL-${rawId}`;
   const titleMatch = new RegExp(`^# (${expectedId}): (.+)$`).exec(lines[0] ?? "");
   const navigationIndex = lines.findIndex((line) => line.startsWith("Variants: "));
@@ -1077,11 +1002,7 @@ function parseInternalTriplet(file, match) {
   if (expectedStem && stem !== expectedStem) {
     fail(`${rel}: approved internal inventory stem for ${expectedId} is ${expectedStem}`);
   }
-  for (const field of ["Date", "Guide verified"]) {
-    if (!isIsoDate(metadata.get(field))) {
-      fail(`${rel}: ${field} must be a real ISO date (YYYY-MM-DD)`);
-    }
-  }
+  validateMetadataDates(rel, metadata, fail);
   if (metadata.get("Owner") !== "stark-ai-de") fail(`${rel}: Owner must be stark-ai-de`);
   if (metadata.get("Scope") !== "skill-runtime-internal") {
     fail(`${rel}: Scope must be skill-runtime-internal`);
@@ -1094,42 +1015,14 @@ function parseInternalTriplet(file, match) {
   if (metadata.get("Public catalog") !== "Excluded") {
     fail(`${rel}: Public catalog must be Excluded`);
   }
-  if (metadata.get("Variant") !== variantLabels.get(variant)) {
-    fail(`${rel}: Variant must match the .${variant}.md filename`);
-  }
-  if (metadata.get("Canonical variant") !== "Long") {
-    fail(`${rel}: Canonical variant must be Long`);
-  }
-  if (!metadata.get("Applies when")?.trim()) fail(`${rel}: Applies when must be non-empty`);
-  if (!metadata.get("Gist")?.trim()) fail(`${rel}: Gist must be non-empty`);
-
-  const tags = metadata.get("Tags") ?? "";
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*(?:, [a-z0-9]+(?:-[a-z0-9]+)*)*$/.test(tags)) {
-    fail(`${rel}: Tags must be a non-empty, comma-space-separated list of lowercase kebab tags`);
-  }
+  validateVariantMetadata(rel, metadata, variant, fail);
   if (!/(?:non-authority|not .*authority|not .*public|not .*portable)/i.test(text)) {
     fail(
       `${rel}: internal record must explicitly state that it is not public or portable authority`,
     );
   }
 
-  let decision = "";
-  if (variant === "short") {
-    decision = sectionText(text, "Decision summary");
-    if (!decision) fail(`${rel}: Short must contain a non-empty Decision summary section`);
-  } else if (variant === "long") {
-    decision = sectionText(text, "Decision");
-    for (const heading of ["Context", "Decision", "Consequences"]) {
-      if (!sectionText(text, heading)) {
-        fail(`${rel}: Long must contain a non-empty ${heading} section`);
-      }
-    }
-  } else {
-    if (!/non-normative/i.test(text)) fail(`${rel}: Guide must state that it is non-normative`);
-    if (/^## (?:Decision|Decision summary|Rules)$/m.test(text)) {
-      fail(`${rel}: Guide must not define normative Decision or Rules sections`);
-    }
-  }
+  const decision = variantDecision(rel, text, variant, fail);
 
   return { file, rel, text, stem, slug, idNumber, rawId, variant, metadata, decision };
 }
@@ -1218,12 +1111,7 @@ for (const [idNumber, stem] of expectedInternalStems) {
   if (stems.size === 1 && !stems.has(stem)) {
     fail(`AC-INTERNAL-${label}: approved stem is ${stem}`);
   }
-  for (const variant of variants) {
-    const count = idRecords.filter((record) => record.variant === variant).length;
-    if (count !== 1) {
-      fail(`AC-INTERNAL-${label}: expected exactly one .${variant}.md variant; found ${count}`);
-    }
-  }
+  validateVariantCounts(idRecords, `AC-INTERNAL-${label}`, { fail, variants });
   const baseline = idRecords.find((record) => record.variant === "long") ?? idRecords[0];
   if (baseline) {
     for (const record of idRecords) {
@@ -1284,6 +1172,15 @@ const decisionLineageHash =
     ? sha256(fs.readFileSync(decisionLineageFile))
     : null;
 
+const validateDecisionDigests = (lockId, lock, decisions) => {
+  if (lock.shortDigest !== sha256(decisions.short.decision)) {
+    fail(`${lockId}: Short Decision summary drifted from its accepted lock`);
+  }
+  if (lock.longDigest !== sha256(decisions.long.decision)) {
+    fail(`${lockId}: Long Decision drifted from its accepted lock`);
+  }
+};
+
 const canonicalInternalRecords = new Map(
   internalRecords
     .filter((record) => record.variant === "long" && expectedInternalStems.has(record.idNumber))
@@ -1301,14 +1198,23 @@ for (const [idNumber, stem] of expectedInternalStems) {
     fail(`${relative(decisionLockFile)}: missing ${lockId} accepted-decision lock`);
   } else if (short && long) {
     if (lock.stem !== stem) fail(`${lockId}: accepted stem drifted from ${lock.stem}`);
-    if (lock.shortDigest !== sha256(short.decision)) {
-      fail(`${lockId}: Short Decision summary drifted from its accepted lock`);
-    }
-    if (lock.longDigest !== sha256(long.decision)) {
-      fail(`${lockId}: Long Decision drifted from its accepted lock`);
-    }
+    validateDecisionDigests(lockId, lock, { short, long });
   }
 }
+
+const validateSupersession = (id, record, supersedes, supersededBy) => {
+  const status = record.metadata.get("Status");
+
+  if (supersedes.includes(id) || supersededBy.includes(id)) {
+    fail(`${record.rel}: ${id} cannot supersede itself`);
+  }
+  if (status === "Superseded" && supersededBy.length === 0) {
+    fail(`${record.rel}: Status Superseded requires Superseded by`);
+  }
+  if (status !== "Superseded" && supersededBy.length > 0) {
+    fail(`${record.rel}: only Status Superseded may declare Superseded by`);
+  }
+};
 
 const internalSupersessionEdges = new Map();
 for (const [id, record] of canonicalInternalRecords) {
@@ -1322,17 +1228,8 @@ for (const [id, record] of canonicalInternalRecords) {
     record.rel,
     "Superseded by",
   );
-  const status = record.metadata.get("Status");
   internalSupersessionEdges.set(id, supersedes);
-  if (supersedes.includes(id) || supersededBy.includes(id)) {
-    fail(`${record.rel}: ${id} cannot supersede itself`);
-  }
-  if (status === "Superseded" && supersededBy.length === 0) {
-    fail(`${record.rel}: Status Superseded requires Superseded by`);
-  }
-  if (status !== "Superseded" && supersededBy.length > 0) {
-    fail(`${record.rel}: only Status Superseded may declare Superseded by`);
-  }
+  validateSupersession(id, record, supersedes, supersededBy);
   for (const targetId of supersedes) {
     const target = canonicalInternalRecords.get(targetId);
     if (!target) {
@@ -1387,12 +1284,7 @@ for (const id of expectedAdrIds) {
   if (stems.size > 1) {
     fail(`AC-ADR-${label}: ID collision across stems: ${[...stems].sort().join(", ")}`);
   }
-  for (const variant of variants) {
-    const count = idRecords.filter((record) => record.variant === variant).length;
-    if (count !== 1) {
-      fail(`AC-ADR-${label}: expected exactly one .${variant}.md variant; found ${count}`);
-    }
-  }
+  validateVariantCounts(idRecords, `AC-ADR-${label}`, { fail, variants });
 
   const baseline = idRecords.find((record) => record.variant === "long") ?? idRecords[0];
   if (baseline) {
@@ -1415,12 +1307,7 @@ for (const id of expectedAdrIds) {
     fail(`${relative(decisionLockFile)}: missing ${lockId} accepted-decision lock`);
   } else if (short && long) {
     if (lock.stem !== long.stem) fail(`${lockId}: accepted stem drifted from ${lock.stem}`);
-    if (lock.shortDigest !== sha256(short.decision)) {
-      fail(`${lockId}: Short Decision summary drifted from its accepted lock`);
-    }
-    if (lock.longDigest !== sha256(long.decision)) {
-      fail(`${lockId}: Long Decision drifted from its accepted lock`);
-    }
+    validateDecisionDigests(lockId, lock, { short, long });
   }
 
   const lineage = decisionLineage.get(lockId);
@@ -1489,17 +1376,8 @@ for (const [id, record] of canonicalRecords) {
     record.rel,
     "Superseded by",
   );
-  const status = record.metadata.get("Status");
   publicSupersessionEdges.set(id, supersedes);
-  if (supersedes.includes(id) || supersededBy.includes(id)) {
-    fail(`${record.rel}: ${id} cannot supersede itself`);
-  }
-  if (status === "Superseded" && supersededBy.length === 0) {
-    fail(`${record.rel}: Status Superseded requires Superseded by`);
-  }
-  if (status !== "Superseded" && supersededBy.length > 0) {
-    fail(`${record.rel}: only Status Superseded may declare Superseded by`);
-  }
+  validateSupersession(id, record, supersedes, supersededBy);
 
   for (const targetId of supersedes) {
     const target = canonicalRecords.get(targetId);
@@ -1911,29 +1789,15 @@ for (const file of assetFiles) {
 
 const qualityGuideFile = path.join(
   referencesDir,
-  "ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.guide.md",
+  "ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill.guide.md",
 );
-const qualityGuideText = readRegularFile(qualityGuideFile);
-const qualityGitPins = [
-  ...qualityGuideText.matchAll(
-    /git\+https:\/\/github\.com\/servrox\/code-quality\.git#([^\s'"`]+)/g,
-  ),
-];
-if (
-  qualityGitPins.length === 0 ||
-  qualityGitPins.some((match) => !/^[a-f0-9]{40}$/.test(match[1]))
-) {
-  fail(
-    `${relative(qualityGuideFile)}: shared-quality installation requires a full immutable Git SHA`,
-  );
-}
-for (const preset of ["core", "strict", "modularity", "anti-slop"]) {
-  if (!qualityGuideText.includes(`from "@servrox/code-quality/oxlint/${preset}"`)) {
-    fail(`${relative(qualityGuideFile)}: missing mandatory shared-quality import ${preset}`);
-  }
-}
-if (!qualityGuideText.includes('from "@servrox/code-quality/oxfmt"')) {
-  fail(`${relative(qualityGuideFile)}: missing mandatory shared-quality formatter import`);
+const qualitySkillFile = path.join(path.dirname(skillDir), "code-quality", "SKILL.md");
+
+for (const error of sharedQualityContractErrors(
+  { file: relative(qualityGuideFile), text: readRegularFile(qualityGuideFile) },
+  { file: relative(qualitySkillFile), text: readRegularFile(qualitySkillFile) },
+)) {
+  fail(error);
 }
 
 const setupReportFile = path.join(assetsDir, "setup-report-template.md");

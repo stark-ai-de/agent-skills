@@ -1,3 +1,4 @@
+import { releaseSubjectIdentity } from "./release-subject.mjs";
 import { GENERATED_RELEASE_FILES } from "./release-please.mjs";
 import { isMultiProfileReleaseTag } from "./release-assets.mjs";
 
@@ -246,19 +247,9 @@ export function releaseRecoverySubjectErrors(origin, candidate) {
   const errors = [];
   if (!origin || !candidate) return ["both recovery subject documents are required"];
   const comparable = (document) => ({
-    schemaVersion: document.schemaVersion,
-    status: document.status,
+    ...releaseSubjectIdentity(document),
     sourceState: document.sourceRevision?.state,
     sourceTag: document.sourceRevision?.tag,
-    releaseVersion: document.releaseVersion,
-    pluginVersion: document.pluginVersion,
-    archiveProfile: document.archiveProfile,
-    ...(document.schemaVersion >= 2
-      ? {
-          openaiProfile: document.openaiProfile,
-          openaiSkillsOnlyProfile: document.openaiSkillsOnlyProfile,
-        }
-      : {}),
     subjects: {
       openai: {
         name: document.subjects?.openai?.name,

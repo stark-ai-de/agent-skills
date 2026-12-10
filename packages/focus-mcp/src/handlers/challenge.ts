@@ -7,7 +7,7 @@ const focusChallengeToken = () =>
   process.env.FOCUS_OPENAI_APPS_CHALLENGE ?? process.env.OPENAI_APPS_CHALLENGE;
 
 export const openAiChallenge = (request: Request, token = focusChallengeToken()) => {
-  if (new URL(request.url).origin !== origin || !token || !/^[!-~]+$/u.test(token)) {
+  if (new URL(request.url).origin !== origin || token === undefined || !/^[!-~]+$/u.test(token)) {
     return new Response(null, { status: 404, headers });
   }
 

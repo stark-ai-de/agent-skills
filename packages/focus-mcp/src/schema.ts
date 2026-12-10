@@ -42,7 +42,7 @@ const failure = z
           "unavailable",
         ]),
         message: z.string().max(256),
-        retryAfterMs: z.number().int().safe().nonnegative().optional(),
+        retryAfterMs: z.number().int().nonnegative().optional(),
       })
       .strict(),
   })

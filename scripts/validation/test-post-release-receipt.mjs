@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { copyFixtureFiles } from "./lib/release-fixture-files.mjs";
 import { createReleaseSubject, sha256File } from "../lib/release-subject.mjs";
 import { pluginArtifactPaths } from "../lib/release-descriptor.mjs";
 import { POST_RELEASE_CONTRACT_FILES } from "../release/post-release-contract.mjs";
@@ -645,17 +646,16 @@ try {
   const scriptsRoot = path.join(legacyFixtureRoot, "scripts");
   const libRoot = path.join(legacyFixtureRoot, "lib");
   const runnerRoot = path.join(legacyFixtureRoot, "runner");
-  fs.mkdirSync(scriptsRoot, { recursive: true });
-  fs.mkdirSync(libRoot, { recursive: true });
   fs.mkdirSync(runnerRoot, { recursive: true });
-  fs.copyFileSync(
-    path.join(repositoryRoot, "scripts/release/prepare-release-subjects.mjs"),
-    path.join(scriptsRoot, "prepare-release-subjects.mjs"),
-  );
-  fs.copyFileSync(
-    path.join(repositoryRoot, "scripts/lib/release-subject.mjs"),
-    path.join(libRoot, "release-subject.mjs"),
-  );
+  copyFixtureFiles(path.join(repositoryRoot, "scripts/release"), scriptsRoot, [
+    "prepare-release-subjects.mjs",
+  ]);
+  copyFixtureFiles(path.join(repositoryRoot, "scripts/lib"), libRoot, [
+    "release-subject.mjs",
+    "cli-arguments.mjs",
+    "cli-output.mjs",
+  ]);
+
   fs.writeFileSync(
     path.join(scriptsRoot, "verify-release-reproducibility.mjs"),
     `import fs from "node:fs";

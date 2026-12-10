@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { renderSourceText } from "./source-rendering.mjs";
+import { booleanOptions, fail, parseOptions } from "./cli-options.mjs";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -49,16 +51,19 @@ const knownTemplateMap = new Map([
 
 function parseArgs(argv) {
   const args = { root: defaultRoot, skill: null, json: false };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--help" || arg === "-h") {
-      printHelp();
-      process.exit(0);
-    } else if (arg === "--json") args.json = true;
-    else if (arg === "--root") args.root = path.resolve(argv[++i] || "");
-    else if (arg === "--skill") args.skill = argv[++i] || null;
-    else fail(`Unknown argument: ${arg}`);
-  }
+  Object.assign(
+    args,
+    parseOptions(
+      argv,
+      args,
+      {
+        ...booleanOptions("json"),
+        "--root": { read: (value) => ({ root: path.resolve(value || "") }) },
+        "--skill": { read: (value) => ({ skill: value || null }) },
+      },
+      printHelp,
+    ),
+  );
   if (!args.root) fail("--root requires a path");
   return args;
 }
@@ -71,11 +76,6 @@ Options:
   --root <repo-root>
   --json
   --help`);
-}
-
-function fail(message) {
-  console.error(message);
-  process.exit(2);
 }
 
 function exists(file) {
@@ -161,8 +161,7 @@ function walk(dir, options = {}) {
   const files = [];
   let entries = 0;
   function visit(current, depth) {
-    if (files.length >= maxFiles || entries >= maxEntries || depth > maxDepth)
-      return;
+    if (files.length >= maxFiles || entries >= maxEntries || depth > maxDepth) return;
     const handle = fs.opendirSync(current);
     try {
       let entry;
@@ -241,14 +240,9 @@ function compareDirectories(left, right) {
   const extra = [...leftFiles].filter((file) => !rightFiles.has(file));
   const changed = [...leftFiles]
     .filter((file) => rightFiles.has(file))
-    .filter(
-      (file) =>
-        sha256File(path.join(left, file)) !==
-        sha256File(path.join(right, file)),
-    );
+    .filter((file) => sha256File(path.join(left, file)) !== sha256File(path.join(right, file)));
   return {
-    status:
-      missing.length || extra.length || changed.length ? "differs" : "matched",
+    status: missing.length || extra.length || changed.length ? "differs" : "matched",
     installed_files: leftFiles.size,
     tracked_files: rightFiles.size,
     missing_from_installed: missing.slice(0, 25),
@@ -268,30 +262,18 @@ function compareKnownTemplates(root) {
       installed: installedRel,
       source: sourceRel,
       status:
-        sha256File(installed) === sha256File(source)
-          ? "matched"
-          : "differs_from_tracked_template",
+        sha256File(installed) === sha256File(source) ? "matched" : "differs_from_tracked_template",
     });
   }
   return checks;
 }
 
 function renderExpectedSource(root, sourceSpec) {
-  const sourceRel =
-    typeof sourceSpec === "string" ? sourceSpec : sourceSpec?.source;
-  if (!sourceRel || typeof sourceRel !== "string")
-    return { ok: false, reason: "missing_source" };
+  const sourceRel = typeof sourceSpec === "string" ? sourceSpec : sourceSpec?.source;
+  if (!sourceRel || typeof sourceRel !== "string") return { ok: false, reason: "missing_source" };
   const source = path.join(root, sourceRel);
-  if (!exists(source))
-    return { ok: false, reason: "source_file_missing", source: sourceRel };
-  let text = fs.readFileSync(source, "utf8");
-  const replacements =
-    typeof sourceSpec === "object" && sourceSpec && !Array.isArray(sourceSpec)
-      ? sourceSpec.replacements || {}
-      : {};
-  for (const [from, to] of Object.entries(replacements)) {
-    text = text.replaceAll(from, String(to));
-  }
+  if (!exists(source)) return { ok: false, reason: "source_file_missing", source: sourceRel };
+  const text = renderSourceText(fs.readFileSync(source, "utf8"), sourceSpec);
   return { ok: true, source: sourceRel, hash: sha256Text(text) };
 }
 
@@ -308,12 +290,10 @@ function auditManifest(root, manifestPath, expectedSkill, options = {}) {
       warnings: ["manifest JSON could not be parsed"],
     };
   }
-  const target =
-    data.target_skill || data.proof_target || data.proofTarget || null;
+  const target = data.target_skill || data.proof_target || data.proofTarget || null;
   const mode = data.mode || data.selected_mode || null;
   const runProfile = data.runProfile || data.run_profile || null;
-  const registryStatus =
-    data.registry_patch?.status || data.registryPatch?.status || null;
+  const registryStatus = data.registry_patch?.status || data.registryPatch?.status || null;
   if (!targetSpecific) {
     warnings.push(
       "manifest is legacy/global compatibility copy; target-specific manifest is authoritative",
@@ -385,10 +365,7 @@ function auditManifest(root, manifestPath, expectedSkill, options = {}) {
 }
 
 function manifestRequiresRefresh(manifest) {
-  return (
-    manifest.status !== "matched" &&
-    manifest.status !== "legacy_compatibility_copy"
-  );
+  return manifest.status !== "matched" && manifest.status !== "legacy_compatibility_copy";
 }
 
 function workSkillDirs(root, requestedSkill) {
@@ -417,31 +394,23 @@ function collectRunSummaries(root, skillDir) {
     const item = {
       path: rel(root, file),
       run_profile: data.config?.run_profile || null,
-      total_steps: Number.isFinite(Number(data.total_steps))
-        ? Number(data.total_steps)
-        : null,
+      total_steps: Number.isFinite(Number(data.total_steps)) ? Number(data.total_steps) : null,
       total_accepts: Number.isFinite(Number(data.total_accepts))
         ? Number(data.total_accepts)
         : null,
       total_rejects: Number.isFinite(Number(data.total_rejects))
         ? Number(data.total_rejects)
         : null,
-      total_skips: Number.isFinite(Number(data.total_skips))
-        ? Number(data.total_skips)
-        : null,
+      total_skips: Number.isFinite(Number(data.total_skips)) ? Number(data.total_skips) : null,
       baseline_test_hard:
-        data.baseline_test_hard === null ||
-        data.baseline_test_hard === undefined
+        data.baseline_test_hard === null || data.baseline_test_hard === undefined
           ? null
           : Number(data.baseline_test_hard),
       test_hard:
-        data.test_hard === null || data.test_hard === undefined
-          ? null
-          : Number(data.test_hard),
+        data.test_hard === null || data.test_hard === undefined ? null : Number(data.test_hard),
       test_delta_hard: Number.isFinite(delta) ? delta : null,
     };
-    if (item.test_delta_hard !== null && item.test_delta_hard < 0)
-      regressing += 1;
+    if (item.test_delta_hard !== null && item.test_delta_hard < 0) regressing += 1;
     items.push(item);
   }
   return {
@@ -469,9 +438,7 @@ function classifyWorkspaces(root, requestedSkill) {
       configs: statDir(path.join(skillDir, "configs"), 0, 2),
       data: statDir(path.join(skillDir, "data"), 0, 3),
       outputs: statDir(path.join(skillDir, "outputs"), 0, 3),
-      manifest: exists(manifestPath)
-        ? auditManifest(root, manifestPath, skill)
-        : null,
+      manifest: exists(manifestPath) ? auditManifest(root, manifestPath, skill) : null,
       run_summaries: collectRunSummaries(root, skillDir),
       move_action: "do_not_move_raw_workspace",
     };
@@ -489,8 +456,7 @@ function topLevelCandidates(root) {
     .map((file) => ({
       path: rel(root, file),
       classification: "manual_review_only",
-      move_action:
-        "promote only after sanitizing into tracked skill source with validation",
+      move_action: "promote only after sanitizing into tracked skill source with validation",
     }));
 }
 
@@ -619,20 +585,15 @@ function buildAudit(args) {
 
 function printHuman(report) {
   console.log("SkillOpt local artifact audit");
-  console.log(
-    `- Target skill: ${report.target_skill || "all discovered workspaces"}`,
-  );
+  console.log(`- Target skill: ${report.target_skill || "all discovered workspaces"}`);
   console.log(`- .agents present: ${report.agents_present ? "yes" : "no"}`);
   console.log("");
   console.log("Classifications:");
   for (const item of report.classifications) {
-    console.log(
-      `- ${item.path}: ${item.exists ? item.classification : "absent"}`,
-    );
+    console.log(`- ${item.path}: ${item.exists ? item.classification : "absent"}`);
     if (item.move_action) console.log(`  action: ${item.move_action}`);
     if (item.diff?.status) console.log(`  installed diff: ${item.diff.status}`);
-    const drift =
-      item.template_checks?.filter((check) => check.status !== "matched") || [];
+    const drift = item.template_checks?.filter((check) => check.status !== "matched") || [];
     if (drift.length) console.log(`  template drift: ${drift.length} file(s)`);
   }
   if (report.workspaces.length) {
@@ -649,9 +610,7 @@ function printHuman(report) {
         );
       }
       if (workspace.run_summaries.discovery.status !== "complete") {
-        console.log(
-          "  summary discovery: incomplete (bounded scan limit reached)",
-        );
+        console.log("  summary discovery: incomplete (bounded scan limit reached)");
       }
     }
   }

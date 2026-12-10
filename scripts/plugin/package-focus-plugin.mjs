@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import schema from "../../plugins/stark-ai-focus.source.schema.json" with { type: "json" };
-import { optionalProducts } from "../lib/optional-release-products.mjs";
+import { optionalReleaseEndpoints } from "../lib/optional-release-endpoints.mjs";
 import { listTrackedSourceFiles } from "../lib/git-index.mjs";
 import { writeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 import { generateProfileEntries } from "../focus-profiles/generate.mjs";
@@ -122,7 +122,7 @@ export const packageFocus = async ({
   root = process.cwd(),
   channel = "candidate",
   target = "portable",
-  endpoint = optionalProducts.focus.endpoint,
+  endpoint = optionalReleaseEndpoints.focus,
   output,
 }) => {
   const source = JSON.parse(sourceFile(root, "plugins/stark-ai-focus.source.json"));

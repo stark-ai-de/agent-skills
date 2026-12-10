@@ -1,4 +1,5 @@
 import { releaseAssetNamesForTag } from "../lib/release-assets.mjs";
+import { updateRemoteProfile, releaseFailureCaseRunner } from "./lib/release-fixture-files.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
@@ -44,6 +45,7 @@ import {
 import { runCli as verifyReleaseRecoverySubjects } from "../release/verify-release-recovery-subjects.mjs";
 import { recoverySubjectSetForVersion } from "../release/verify-prepublication-release-recovery.mjs";
 import { assertSelectionDependencyInstall } from "./release-workflow-fixtures.mjs";
+import { runSelectedProfileImpactChecks } from "./release-profile-impact-fixtures.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const releaseImpactScript = path.join(repositoryRoot, "scripts/release/check-release-intent.mjs");
@@ -118,6 +120,7 @@ function createReleaseFixture({
     ].join("\n"),
   );
   const packageJson = { name: "fixture", version: "0.20.1" };
+
   if (validateSkillsStub) {
     packageJson.scripts = { "validate:skills": "node validate-skills-fixture.mjs" };
     // The fixture isolates release validation; full repository skill-catalog validation is out of scope here.
@@ -227,6 +230,11 @@ function releaseChangelog(version, { afterBaseline = false, preamble = "# Change
   ].join("\n");
 }
 
+const expectReleaseFailure = releaseFailureCaseRunner({
+  createFixture: createReleaseFixture,
+  defaultValidate: runImpact,
+});
+
 function prepareGeneratedRelease(root, version = "0.21.0", options = {}) {
   const rootPackage = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
   rootPackage.version = version;
@@ -291,7 +299,7 @@ const mixedChangelog = [
 ].join("\n");
 assert.deepEqual([...changelogReleaseVersions(mixedChangelog)], ["0.21.0", "0.20.1"]);
 assert.match(extractChangelogReleaseNotes(mixedChangelog, "0.21.0"), /release automation/u);
-assert.match(extractChangelogReleaseNotes(mixedChangelog, "0.20.1"), /Baseline/);
+assert.match(extractChangelogReleaseNotes(mixedChangelog, "0.20.1"), /Baseline/u);
 assert.ok(splitChangelogSections(mixedChangelog).has("Unreleased"));
 assert.deepEqual(changelogReleaseOrder(mixedChangelog), ["0.21.0", "0.20.1"]);
 assert.equal(
@@ -383,27 +391,7 @@ assert.equal(
   false,
 );
 
-const featureFixture = createReleaseFixture();
-try {
-  const skillPath = path.join(featureFixture.root, "skills/test/demo/SKILL.md");
-  fs.writeFileSync(
-    skillPath,
-    fs.readFileSync(skillPath, "utf8").replace('version: "0.1.0"', 'version: "0.1.1"'),
-  );
-  const pluginPath = path.join(featureFixture.root, "plugins/stark-ai-developer.source.json");
-  const plugin = JSON.parse(fs.readFileSync(pluginPath, "utf8"));
-  plugin.version = "1.0.1";
-  fs.writeFileSync(pluginPath, `${JSON.stringify(plugin, null, 2)}\n`);
-  const result = runImpact(featureFixture.root, featureFixture.base);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.equal(result.githubOutput.contract_kind, "feature");
-  assert.equal(
-    JSON.parse(fs.readFileSync(path.join(featureFixture.root, "package.json"))).version,
-    "0.20.1",
-  );
-} finally {
-  fs.rmSync(featureFixture.root, { recursive: true, force: true });
-}
+runSelectedProfileImpactChecks({ createReleaseFixture, runImpact, git });
 
 const missingBumpFixture = createReleaseFixture();
 try {
@@ -421,15 +409,7 @@ try {
 
 const openAiProfileOnlyFixture = createReleaseFixture();
 try {
-  const descriptorPath = path.join(
-    openAiProfileOnlyFixture.root,
-    "plugins/stark-ai-developer.source.json",
-  );
-  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
-  descriptor.openai.profiles["new-remote"].version = "1.0.1";
-  descriptor.openai.profiles["new-remote"].description = "Updated remote profile";
-  descriptor.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
-  fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+  updateRemoteProfile(openAiProfileOnlyFixture.root, "Updated remote profile");
   const result = runImpact(openAiProfileOnlyFixture.root, openAiProfileOnlyFixture.base);
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.equal(result.githubOutput.contract_kind, "feature");
@@ -447,15 +427,10 @@ try {
     skillPath,
     fs.readFileSync(skillPath, "utf8").replace('version: "0.1.0"', 'version: "0.1.1"'),
   );
-  const descriptorPath = path.join(
+  updateRemoteProfile(
     combinedProfileAndSkillMissingCommonBumpFixture.root,
-    "plugins/stark-ai-developer.source.json",
+    "Updated with a bundled skill",
   );
-  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
-  descriptor.openai.profiles["new-remote"].version = "1.0.1";
-  descriptor.openai.profiles["new-remote"].description = "Updated with a bundled skill";
-  descriptor.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
-  fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
   const result = runImpact(
     combinedProfileAndSkillMissingCommonBumpFixture.root,
     combinedProfileAndSkillMissingCommonBumpFixture.base,
@@ -476,16 +451,9 @@ try {
     skillPath,
     fs.readFileSync(skillPath, "utf8").replace('version: "0.1.0"', 'version: "0.1.1"'),
   );
-  const descriptorPath = path.join(
-    combinedProfileAndSkillBumpedFixture.root,
-    "plugins/stark-ai-developer.source.json",
-  );
-  const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
-  descriptor.version = "1.0.1";
-  descriptor.openai.profiles["new-remote"].version = "1.0.1";
-  descriptor.openai.profiles["new-remote"].description = "Updated with a bundled skill";
-  descriptor.outputs.openaiArchive = "dist/openai/stark-ai-developer-tools-1.0.1.zip";
-  fs.writeFileSync(descriptorPath, `${JSON.stringify(descriptor, null, 2)}\n`);
+  updateRemoteProfile(combinedProfileAndSkillBumpedFixture.root, "Updated with a bundled skill", {
+    commonVersion: "1.0.1",
+  });
   const result = runImpact(
     combinedProfileAndSkillBumpedFixture.root,
     combinedProfileAndSkillBumpedFixture.base,
@@ -666,15 +634,11 @@ for (const [name, options, expected] of [
     /public skills must not set metadata\.internal: true/,
   ],
 ]) {
-  const fixture = createReleaseFixture({ ...options, validateSkillsStub: true });
-  try {
-    prepareGeneratedRelease(fixture.root, "0.21.0");
-    const result = runReleaseValidation(fixture.root, fixture.base, "0.21.0");
-    assert.notEqual(result.status, 0, `${name} must fail`);
-    assert.match(result.stderr, expected);
-  } finally {
-    fs.rmSync(fixture.root, { recursive: true, force: true });
-  }
+  expectReleaseFailure(name, expected, {
+    options: { ...options, validateSkillsStub: true },
+    prepare: (root) => prepareGeneratedRelease(root, "0.21.0"),
+    validate: (root, base) => runReleaseValidation(root, base, "0.21.0"),
+  });
 }
 
 const overbroadReleaseFixture = createReleaseFixture();
@@ -737,15 +701,7 @@ for (const [name, prepare, expected] of [
     /all existing bytes must remain unchanged/,
   ]),
 ]) {
-  const fixture = createReleaseFixture();
-  try {
-    prepare(fixture.root);
-    const result = runImpact(fixture.root, fixture.base);
-    assert.notEqual(result.status, 0, `${name} must fail`);
-    assert.match(result.stderr, expected);
-  } finally {
-    fs.rmSync(fixture.root, { recursive: true, force: true });
-  }
+  expectReleaseFailure(name, expected, { prepare });
 }
 
 for (const [name, mutate, expected] of [
@@ -764,15 +720,7 @@ for (const [name, mutate, expected] of [
     /Feature PRs must not change the root CHANGELOG\.md/,
   ],
 ]) {
-  const fixture = createReleaseFixture();
-  try {
-    mutate(fixture.root);
-    const result = runImpact(fixture.root, fixture.base);
-    assert.notEqual(result.status, 0, `${name} must fail`);
-    assert.match(result.stderr, expected);
-  } finally {
-    fs.rmSync(fixture.root, { recursive: true, force: true });
-  }
+  expectReleaseFailure(name, expected, { prepare: mutate });
 }
 
 const bootstrapFixture = createReleaseFixture({ manifest: false });
@@ -1576,14 +1524,46 @@ assert.match(
   /subject schema does not match release tag profile/,
   "a current three-profile candidate cannot be substituted for a historical schema-1 recovery subject",
 );
-assert.deepEqual(
-  releaseRecoverySubjectErrors(multiProfileSubjects, {
-    ...structuredClone(multiProfileSubjects),
-    sourceRevision: { ...multiProfileSubjects.sourceRevision, commit: recoveryCandidateSha },
-  }),
-  [],
-  "v0.32+ recovery requires matching complete three-ZIP subject membership",
-);
+const optionalProfileSubjects = {
+  ...structuredClone(multiProfileSubjects),
+  schemaVersion: 3,
+  optionalPlugins: {
+    focus: {
+      pluginId: "stark-ai-focus",
+      version: "0.1.5",
+      endpoint: "https://focus-mcp.stark-ai.de/mcp",
+      contentSha256: "4".repeat(64),
+    },
+  },
+  subjects: {
+    ...multiProfileSubjects.subjects,
+    focus: { name: "focus-plugin.zip", sha256: "4".repeat(64), bytes: 22 },
+  },
+};
+
+for (const origin of [multiProfileSubjects, optionalProfileSubjects]) {
+  const replacement = {
+    ...structuredClone(origin),
+    sourceRevision: { ...origin.sourceRevision, commit: recoveryCandidateSha },
+  };
+
+  assert.deepEqual(
+    releaseRecoverySubjectErrors(origin, replacement),
+    [],
+    "modern recovery retains the complete selected subject set",
+  );
+
+  for (const profile of ["openaiProfile", "openaiSkillsOnlyProfile"]) {
+    const changed = structuredClone(replacement);
+    changed[profile].version = "9.9.9";
+
+    assert.match(
+      releaseRecoverySubjectErrors(origin, changed).join(";"),
+      /not payload-equivalent/u,
+      `schema ${origin.schemaVersion} must retain the required ${profile} identity`,
+    );
+  }
+}
 assert.match(
   releaseRecoverySubjectErrors(multiProfileSubjects, {
     ...structuredClone(multiProfileSubjects),

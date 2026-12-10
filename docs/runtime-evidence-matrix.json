@@ -122,9 +122,10 @@
       "winner": "node",
       "evidenceRefs": [
         "scripts/validation/memory-curators/validate.mjs",
+        "scripts/validation/skill-runtime-portability.test.mjs",
         "pnpm run validate:memory-curators"
       ],
-      "rationale": "Bun 1.4.0 fails three fail-closed backup-root replacement fixtures before their temporary-directory boundary; Node.js 24.18.0 preserves the required security behavior.",
+      "rationale": "Bun 1.4.0 fails three fail-closed backup-root replacement fixtures before their temporary-directory boundary; Node.js 24.18.0 preserves the required security behavior. The same Node gate executes actual isolated memory/image skill and portable-plugin trees, including required-module deletion cases without repository fallback.",
       "fallbackOrder": ["node"],
       "revisit": "Re-test on a Bun release that changes filesystem replacement behavior or after an independently justified fixture-boundary change."
     },
@@ -198,9 +199,9 @@
       "evidenceRefs": [
         "package.json#scripts.format",
         "package.json#scripts.lint",
-        "scripts/quality/oxlint.mjs"
+        "oxlint.config.mjs"
       ],
-      "rationale": "Oxfmt 0.78.0 and Oxlint 1.93.0 retain their native execution boundary. Node 24 loads shared JavaScript configuration/plugins; the Bun quality parent explicitly invokes the Node wrapper. The existing style is preserved by three consumer overrides; hosted checks remain separate.",
+      "rationale": "Oxfmt and Oxlint retain their native execution boundary. The shared package invokes Oxc under its Node-owned CLI. Consumer overrides preserve the established formatter style.",
       "fallbackOrder": ["native"],
       "revisit": "Revisit if the installed Oxc entrypoints stop being native executables."
     },
@@ -221,10 +222,17 @@
       "evidenceRefs": [
         "package.json#scripts.validate:site",
         "package.json#scripts.qualify:shadcn-lint",
+        "package.json#scripts.prequality:check",
+        "package.json#scripts.prequality:report",
+        "package.json#scripts.prequality:fix",
+        "package.json#scripts.prequality:baseline:prune",
+        "package.json#scripts.prequality:check:changed",
+        "package.json#scripts.prequality:lint:types",
+        "packages/bionic-reading/package.json#scripts.build",
         "skill-evals/architecture-compass/fixtures/shadcn-lint/package.json",
         "pnpm-workspace.yaml"
       ],
-      "rationale": "pnpm owns workspace selection for the site build and selects the isolated shadcn-lint fixture package; each package script selects its qualified runtime explicitly.",
+      "rationale": "pnpm owns workspace selection for the site build, the isolated shadcn-lint fixture package, and the six declared shared-quality lifecycle hooks that build @stark-ai-de/bionic-reading before quality tooling runs. Each package script selects its qualified runtime explicitly; the build hooks accept only their exact reviewed command.",
       "fallbackOrder": ["pnpm"],
       "revisit": "Revisit if persistent package or workspace ownership changes."
     },
@@ -664,7 +672,7 @@
     },
     {
       "id": "shared-quality-node-cli",
-      "surfaces": ["internal:shared-quality:node-cli"],
+      "surfaces": ["package:root:shared-quality"],
       "candidates": [
         {
           "id": "node",
@@ -678,17 +686,15 @@
       ],
       "winner": "node",
       "evidenceRefs": [
-        "scripts/quality/oxlint.mjs",
+        "code-quality.config.mjs",
         "scripts/quality/contract.test.mjs",
-        "scripts/quality/usability-fixture.mjs",
-        "scripts/quality/usability.test.mjs",
-        "scripts/quality/adoption-fixture.mjs",
-        "scripts/quality/adoption.test.mjs",
+        "scripts/quality/architecture.test.mjs",
+        "scripts/quality/shared-cli.test.mjs",
         "pnpm run validate:quality"
       ],
-      "rationale": "Oxlint 1.93.0 JavaScript configuration and ESLint-compatible plugins require the Node wrapper. The Bun-owned quality orchestration explicitly selects Node children for analyzer and isolated consumer fixtures.",
+      "rationale": "The published Node CLI owns shared check, report and repair. Repository tests verify the consumer scope, presets, report and CI entry point.",
       "fallbackOrder": ["node"],
-      "revisit": "Requalify when Oxlint changes its JavaScript config/plugin runtime contract."
+      "revisit": "Requalify when a shared CLI release changes its output or JavaScript configuration runtime."
     }
   ]
 }

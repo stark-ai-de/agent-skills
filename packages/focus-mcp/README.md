@@ -1,6 +1,6 @@
 # stark AI Focus MCP
 
-Remote, anonymous, read-only MCP service for the Focus Reader. It exposes `format_text`, `open_reader`, and the immutable `ui://stark-ai-focus/reader/1.0.4.html` MCP App resource.
+Remote, anonymous, read-only MCP service for the Focus Reader. It exposes `format_text`, `open_reader`, and the immutable `ui://stark-ai-focus/reader/1.0.5.html` MCP App resource.
 
 ## Runtime
 
