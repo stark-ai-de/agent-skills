@@ -1,4 +1,3 @@
-import { ok } from "node:assert/strict";
 import { scrubOwnedLeaf } from "./backup-scrub-leaf.mjs";
 import { encodeBackupManifest } from "./backup-manifest.mjs";
 import { reconcileBackupTree, scanAnchoredBackupTree } from "./backup-tree-reconciliation.mjs";
@@ -7,7 +6,7 @@ import {
   restoreOriginalWorkingDirectory,
   visitScrubDirectory,
 } from "./backup-directory-entry.mjs";
-import { assertStorageCustody, ensurePrivateBackupRoot, rejectBackupRootWithinMemories } from "./backup-root-boundaries.mjs";
+import { assertStorageCustody, createBackupDirectory, ensurePrivateBackupRoot, rejectBackupRootWithinMemories } from "./backup-root-boundaries.mjs";
 import {
   requireReadableDirectory,
   requireReadableRegularFile,
@@ -28,14 +27,12 @@ import {
 } from "./backup-plan.mjs";
 import {
   assertPathSnapshot,
-  capturePathSnapshot,
   secureOpenFlags,
 } from "./backup-path-security.mjs";
 import {
   defaultBackupRoot,
   identityHash,
   isWithin,
-  timestamp,
 } from "./backup-location.mjs";
 
 const manifestName = "backup-manifest.json";
@@ -193,18 +190,8 @@ const scrubTaskOwnedFiles = function scrubTaskOwnedFiles(taskOwnedFiles) {
   }
 };
 
-const createBackup = function createBackup(
-  storage,
-  { prefix, storageLocatorRoot, mode, plan, repo },
-) {
-  let backupId;
-  let backupDir;
-  let backup;
-  let result;
-  let failure;
-  const directoryObservations = new Map();
-  const taskOwnedFiles = new Map();
-  const directoryStack = [];
+const writePayload = (plan, custody) => {
+  const { storage, repo, backup, directoryObservations, directoryStack, taskOwnedFiles } = custody;
 
   const enterPayloadDirectories = (parts) => {
     let relativeDirectory = "";
@@ -215,76 +202,82 @@ const createBackup = function createBackup(
     }
   };
 
-  try {
-    testCheckpoint("before-backup-mkdtemp");
+  for (const entry of plan) {
     assertStorageCustody(storage, repo);
-    const temporaryPath = fs.mkdtempSync(`./${prefix}.${timestamp()}.`);
-    backupId = path.basename(temporaryPath);
-    enterDirectory(backupId, { label: "backup directory" });
-    fs.chmodSync(".", 0o700);
-    backupDir = path.join(storage.path, backupId);
-    assertStorageCustody(storage, repo);
-    const backupPathSnapshot = capturePathSnapshot(backupDir, "backup directory");
-    const backupStat = fs.statSync(".", { bigint: true });
+    assertPathSnapshot(backup.path, backup.pathSnapshot, "backup directory");
+    revalidateSource(entry);
+    const parts = entry.destination.split("/");
+    const name = parts.pop();
 
-    ok(
-      sameIdentity(backupStat, fs.lstatSync(backupDir, { bigint: true })),
-      `backup directory path identity changed: ${backupDir}`,
-    );
+    try {
+      enterPayloadDirectories(parts);
 
-    backup = { id: backupId, path: backupDir, pathSnapshot: backupPathSnapshot, stat: backupStat };
-    directoryStack.push({ identity: statIdentity(backupStat), relativePath: "" });
-
-    for (const entry of plan) {
-      assertStorageCustody(storage, repo);
-      assertPathSnapshot(backupDir, backupPathSnapshot, "backup directory");
-      revalidateSource(entry);
-      const parts = entry.destination.split("/");
-      const name = parts.pop();
-
-      try {
-        enterPayloadDirectories(parts);
-
-        writeExclusiveFile(
-          name,
-          {
-            content: entry.content,
-            expectedHash: entry.sha256,
-            label: "backup payload",
-            relativePath: entry.destination,
-          },
-          taskOwnedFiles,
-        );
-      } finally {
-        ascendToBackupRoot(directoryStack, backup);
-      }
-
-      revalidateSource(entry);
-      assertStorageCustody(storage, repo);
-      assertPathSnapshot(backupDir, backupPathSnapshot, "backup directory");
+      writeExclusiveFile(
+        name,
+        {
+          content: entry.content,
+          expectedHash: entry.sha256,
+          label: "backup payload",
+          relativePath: entry.destination,
+        },
+        taskOwnedFiles,
+      );
+    } finally {
+      ascendToBackupRoot(directoryStack, backup);
     }
 
-    testCheckpoint("before-pre-manifest-reconciliation");
-    reconcileBackupTree(directoryObservations, taskOwnedFiles);
+    revalidateSource(entry);
     assertStorageCustody(storage, repo);
-    const storageLocator = toManifestPath(path.join(storageLocatorRoot, backupId));
+    assertPathSnapshot(backup.path, backup.pathSnapshot, "backup directory");
+  }
+};
 
-    const manifestContent = encodeBackupManifest({ backupId, mode, plan, storageLocator });
-    writeExclusiveFile(
-      manifestName,
-      {
-        content: manifestContent,
-        expectedHash: sha256(manifestContent),
-        label: "backup manifest",
-        relativePath: manifestName,
-      },
-      taskOwnedFiles,
-    );
-    testCheckpoint("after-manifest-publication");
-    reconcileBackupTree(directoryObservations, taskOwnedFiles);
-    assertStorageCustody(storage, repo);
-    assertPathSnapshot(backupDir, backupPathSnapshot, "backup directory");
-    result = { backupDir, backupId, storageLocator };
+const publishBackup = ({ storageLocatorRoot, mode, plan }, custody) => {
+  const { storage, repo, backup, directoryObservations, taskOwnedFiles } = custody;
+
+  testCheckpoint("before-pre-manifest-reconciliation");
+  reconcileBackupTree(directoryObservations, taskOwnedFiles);
+  assertStorageCustody(storage, repo);
+  const storageLocator = toManifestPath(path.join(storageLocatorRoot, backup.id));
+
+  const manifestContent = encodeBackupManifest({ backupId: backup.id, mode, plan, storageLocator });
+  writeExclusiveFile(
+    manifestName,
+    {
+      content: manifestContent,
+      expectedHash: sha256(manifestContent),
+      label: "backup manifest",
+      relativePath: manifestName,
+    },
+    taskOwnedFiles,
+  );
+  testCheckpoint("after-manifest-publication");
+  reconcileBackupTree(directoryObservations, taskOwnedFiles);
+  assertStorageCustody(storage, repo);
+  assertPathSnapshot(backup.path, backup.pathSnapshot, "backup directory");
+
+  return { backupDir: backup.path, backupId: backup.id, storageLocator };
+};
+
+const createBackup = function createBackup(
+  storage,
+  { prefix, storageLocatorRoot, mode, plan, repo },
+) {
+  let backup;
+  let result;
+  let failure;
+  const directoryObservations = new Map();
+  const taskOwnedFiles = new Map();
+  const directoryStack = [];
+
+  try {
+    backup = createBackupDirectory(storage, repo, prefix);
+    directoryStack.push({ identity: statIdentity(backup.stat), relativePath: "" });
+
+    const custody = { storage, repo, backup, directoryObservations, directoryStack, taskOwnedFiles };
+    writePayload(plan, custody);
+
+    result = publishBackup({ storageLocatorRoot, mode, plan }, custody);
   } catch (error) {
     failure = error;
 

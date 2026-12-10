@@ -1,8 +1,9 @@
+import { ok } from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fail } from "./backup-cli-support.mjs";
-import { isWithin, resolvePhysicalPathWithMissingTail } from "./backup-location.mjs";
-import { enterBackupRoot } from "./backup-directory-entry.mjs";
+import { fail, testCheckpoint } from "./backup-cli-support.mjs";
+import { isWithin, resolvePhysicalPathWithMissingTail, timestamp } from "./backup-location.mjs";
+import { enterBackupRoot, enterDirectory } from "./backup-directory-entry.mjs";
 import { sameIdentity } from "./backup-write-verification.mjs";
 import { assertPathSnapshot, capturePathSnapshot, readStablePath } from "./backup-path-security.mjs";
 
@@ -158,4 +159,25 @@ export const ensurePrivateBackupRoot = function ensurePrivateBackupRoot(
 
     fail(`backup root is not writable: ${resolved}: ${error.message}`, 1);
   }
+};
+
+export const createBackupDirectory = (storage, repo, prefix) => {
+  testCheckpoint("before-backup-mkdtemp");
+  assertStorageCustody(storage, repo);
+
+  const temporaryPath = fs.mkdtempSync(`./${prefix}.${timestamp()}.`);
+  const backupId = path.basename(temporaryPath);
+  enterDirectory(backupId, { label: "backup directory" });
+  fs.chmodSync(".", 0o700);
+  const backupDir = path.join(storage.path, backupId);
+  assertStorageCustody(storage, repo);
+  const backupPathSnapshot = capturePathSnapshot(backupDir, "backup directory");
+  const backupStat = fs.statSync(".", { bigint: true });
+
+  ok(
+    sameIdentity(backupStat, fs.lstatSync(backupDir, { bigint: true })),
+    `backup directory path identity changed: ${backupDir}`,
+  );
+
+  return { id: backupId, path: backupDir, pathSnapshot: backupPathSnapshot, stat: backupStat };
 };

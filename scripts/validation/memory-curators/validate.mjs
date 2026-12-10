@@ -352,6 +352,8 @@ const cursorMarkerFiles = {
 };
 
 const codexMarkerFiles = {
+  capturePathSnapshot: "backup-root-boundaries.mjs",
+  "fs.mkdtempSync": "backup-root-boundaries.mjs",
   "backup root must be outside Git worktrees": "backup-root-boundaries.mjs",
   inspectPath: "backup-source-paths.mjs",
   "legacy discovery could not read directory": "backup-source-paths.mjs",
