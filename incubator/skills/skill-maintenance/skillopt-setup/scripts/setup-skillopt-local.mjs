@@ -1,26 +1,61 @@
 #!/usr/bin/env node
+import { createCommandTools } from "./command-tools.mjs";
+import { redactLocalOutput as redact } from "./diagnostic-redaction.mjs";
+import { validateRunProfile, defaultRunProfile, defaultRunName } from "./run-metadata.mjs";
+import {
+  section,
+  shouldTrigger,
+  singleLineBullets as bullets,
+  isNoneAssertion,
+} from "./eval-markdown.mjs";
+import { walk } from "./file-inputs.mjs";
+import { booleanOptions, fail, parseOptions, valueOptions } from "./cli-options.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = process.cwd();
+const { commandResult, detectDrawioCli, resolveUvCommand } = createCommandTools({
+  cwd: root,
+  stdout: redact,
+  stderr: redact,
+});
 const scriptPath = fileURLToPath(import.meta.url);
 const skillRoot = path.resolve(path.dirname(scriptPath), "..");
 const modes = new Set(["native-provider", "hybrid-codex-target", "codex-cli-all"]);
-const runProfiles = new Set(["official-parity", "exploratory"]);
 const pythonManagers = new Set(["auto", "uv", "local"]);
 const existingSetupChoices = new Set(["reuse"]);
 const visualEvalPolicies = new Set(["auto", "full", "text-only"]);
 
-function defaultRunProfile(mode) {
-  return mode === "codex-cli-all" ? "exploratory" : "official-parity";
-}
-
-function defaultRunName() {
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "Z");
-  return `run-${stamp}`;
-}
+const setupOptions = {
+  ...valueOptions(
+    "skill",
+    "mode",
+    "runName",
+    "repo",
+    "ref",
+    "skillopt",
+    "python",
+    "pythonManager",
+    "pythonVersion",
+    "existingSetupChoice",
+    "runProfile",
+    "visualEvalPolicy",
+    "seed",
+  ),
+  ...booleanOptions(
+    "approved",
+    "json",
+    "installUv",
+    "skipInstall",
+    "probeCodex",
+    "strictTrainingReady",
+    "resetExisting",
+    "cleanupOnly",
+  ),
+  "--no-codex-probe": { probeCodex: false },
+};
 
 function parseArgs(argv) {
   const args = {
@@ -46,35 +81,7 @@ function parseArgs(argv) {
     visualEvalPolicy: "auto",
   };
 
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--help" || arg === "-h") {
-      printHelp();
-      process.exit(0);
-    } else if (arg === "--approved") args.approved = true;
-    else if (arg === "--json") args.json = true;
-    else if (arg === "--skill") args.skill = argv[++i];
-    else if (arg === "--mode") args.mode = argv[++i];
-    else if (arg === "--run-name") args.runName = argv[++i];
-    else if (arg === "--repo") args.repo = argv[++i];
-    else if (arg === "--ref") args.ref = argv[++i];
-    else if (arg === "--skillopt") args.skillopt = argv[++i];
-    else if (arg === "--python") args.python = argv[++i];
-    else if (arg === "--python-manager") args.pythonManager = argv[++i];
-    else if (arg === "--python-version") args.pythonVersion = argv[++i];
-    else if (arg === "--install-uv") args.installUv = true;
-    else if (arg === "--skip-install") args.skipInstall = true;
-    else if (arg === "--probe-codex") args.probeCodex = true;
-    else if (arg === "--no-codex-probe") args.probeCodex = false;
-    else if (arg === "--strict-training-ready") args.strictTrainingReady = true;
-    else if (arg === "--reset-existing") args.resetExisting = true;
-    else if (arg === "--cleanup-only") args.cleanupOnly = true;
-    else if (arg === "--existing-setup-choice") args.existingSetupChoice = argv[++i];
-    else if (arg === "--run-profile") args.runProfile = argv[++i];
-    else if (arg === "--visual-eval-policy") args.visualEvalPolicy = argv[++i];
-    else if (arg === "--seed") args.seed = argv[++i];
-    else fail(`Unknown argument: ${arg}`);
-  }
+  Object.assign(args, parseOptions(argv, args, setupOptions, printHelp));
 
   if (!args.skill) fail("--skill is required");
   if (!modes.has(args.mode)) fail(`Unsupported mode: ${args.mode}`);
@@ -86,11 +93,7 @@ function parseArgs(argv) {
   if (args.existingSetupChoice && !existingSetupChoices.has(args.existingSetupChoice)) {
     fail(`Unsupported existing setup choice: ${args.existingSetupChoice}`);
   }
-  args.runProfile ||= defaultRunProfile(args.mode);
-  if (!runProfiles.has(args.runProfile)) fail(`Unsupported run profile: ${args.runProfile}`);
-  if (args.mode === "codex-cli-all" && args.runProfile === "official-parity") {
-    fail("codex-cli-all is exploratory only; choose --run-profile exploratory");
-  }
+  validateRunProfile(args, true);
   return args;
 }
 
@@ -123,23 +126,6 @@ Options:
   --help`);
 }
 
-function fail(message) {
-  console.error(message);
-  process.exit(2);
-}
-
-function redact(text) {
-  const home = process.env.HOME ? path.resolve(process.env.HOME) : "";
-  return String(text || "")
-    .replaceAll(home, "~")
-    .replace(/sk-[A-Za-z0-9_-]{20,}/g, "[redacted-token]")
-    .replace(/[A-Za-z0-9+/=._-]{40,}/g, (token) =>
-      /[\\/]/.test(token) || /^[a-f0-9]{40,64}$/i.test(token)
-        ? token
-        : "[redacted-long-token]",
-    );
-}
-
 function relative(file) {
   return path.relative(root, file).replaceAll("\\", "/");
 }
@@ -162,96 +148,17 @@ function run(command, args, options = {}) {
   return redact(result.stdout || result.stderr || "");
 }
 
-function commandResult(command, args = [], options = {}) {
-  const result = spawnSync(command, args, {
-    cwd: options.cwd || root,
-    encoding: "utf8",
-    timeout: options.timeout || 30000,
-  });
-  return {
-    ok: result.status === 0,
-    stdout: redact(result.stdout || ""),
-    stderr: redact(result.stderr || ""),
-  };
-}
-
-function commandExists(command) {
-  if (process.platform === "win32") {
-    return commandResult("where", [command]).ok;
-  }
-  return commandResult("sh", ["-lc", `command -v ${command}`]).ok;
-}
-
-function commandPath(command) {
-  const result =
-    process.platform === "win32"
-      ? commandResult("where", [command])
-      : commandResult("sh", ["-lc", `command -v ${command}`]);
-  return result.ok ? result.stdout.split(/\r?\n/)[0] || null : null;
-}
-
-function detectDrawioCli() {
-  for (const command of ["drawio", "diagrams.net"]) {
-    const found = commandPath(command);
-    if (found) return { installed: true, command, path: found };
-  }
-  return { installed: false, command: null, path: null };
-}
-
-function section(text, heading) {
-  const lines = text.split(/\r?\n/);
-  const start = lines.findIndex(
-    (line) => line.trim().toLowerCase() === `## ${heading}`.toLowerCase(),
-  );
-  if (start === -1) return "";
-  const collected = [];
-  for (const line of lines.slice(start + 1)) {
-    if (/^##\s+/.test(line)) break;
-    collected.push(line);
-  }
-  return collected.join("\n").trim();
-}
-
-function bullets(text) {
-  return text
-    .split(/\r?\n/)
-    .map((line) => line.match(/^\s*[-*]\s+(.+)$/)?.[1]?.trim())
-    .filter(Boolean);
-}
-
-function isNoneAssertion(value) {
-  return /^none\.?$/i.test(String(value || "").trim());
-}
-
 function visualAssertionBullets(text) {
   return bullets(text).filter((bullet) => !isNoneAssertion(bullet));
-}
-
-function shouldTrigger(text) {
-  const value = section(text, "Should Trigger")
-    .trim()
-    .split(/\s+/)[0]
-    ?.replace(/[.]/g, "")
-    .toLowerCase();
-  return value !== "no" && value !== "false";
-}
-
-function walk(dir, predicate) {
-  if (!fs.existsSync(dir)) return [];
-  const files = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...walk(full, predicate));
-    else if (predicate(full)) files.push(full);
-  }
-  return files;
 }
 
 function visualEvalCaseCount(skill) {
   const casesDir = path.join(root, "skill-evals", skill, "cases");
   return walk(casesDir, (file) => file.endsWith(".md")).filter((file) => {
     const text = fs.readFileSync(file, "utf8");
-    return shouldTrigger(text) && visualAssertionBullets(section(text, "Visual Assertions")).length > 0;
+    return (
+      shouldTrigger(text) && visualAssertionBullets(section(text, "Visual Assertions")).length > 0
+    );
   }).length;
 }
 
@@ -265,18 +172,6 @@ function effectiveVisualPolicy(args) {
 
 function trainingSplitDir(args) {
   return effectiveVisualPolicy(args) === "text-only" ? "data-text-only" : "data";
-}
-
-function resolveUvCommand() {
-  if (commandExists("uv")) return "uv";
-  const home = process.env.HOME || process.env.USERPROFILE;
-  const candidates = home
-    ? [
-        path.join(home, ".local", "bin", process.platform === "win32" ? "uv.exe" : "uv"),
-        path.join(home, ".cargo", "bin", process.platform === "win32" ? "uv.exe" : "uv"),
-      ]
-    : [];
-  return candidates.find((candidate) => fs.existsSync(candidate)) || null;
 }
 
 function venvPython(skillOptPath) {
@@ -420,12 +315,12 @@ function commandPlan(args, skillOptPath) {
     visual_eval_policy_effective: effectiveVisualPolicy(args),
     split_dir: `.agents/skillopt-work/${args.skill}/${trainingSplitDir(args)}`,
     python_alternatives: {
-      install_uv: "ask for approval to install uv, then rerun production-grade setup with --install-uv",
+      install_uv:
+        "ask for approval to install uv, then rerun production-grade setup with --install-uv",
       use_local_python:
         "ask for approval to use local Python, then rerun production-grade setup with --python-manager local",
     },
-    recommended_training_location:
-      "new_terminal_from_repo_root_for_full_logs_and_user_control",
+    recommended_training_location: "new_terminal_from_repo_root_for_full_logs_and_user_control",
     terminal_training_command: terminalTrainingCommand(args),
     continue_after_setup: continuationCommands(args),
     post_training_steps: postTrainingSteps(args),
@@ -459,14 +354,21 @@ function existingSetupState(args, skillOptPath) {
 
 function assertAgentsPath(file) {
   const rel = path.relative(root, file).replaceAll("\\", "/");
-  if (rel.startsWith("../") || rel === ".." || path.isAbsolute(rel) || !rel.startsWith(".agents/")) {
+  if (
+    rel.startsWith("../") ||
+    rel === ".." ||
+    path.isAbsolute(rel) ||
+    !rel.startsWith(".agents/")
+  ) {
     throw new Error(`Refusing to remove non-.agents path: ${rel}`);
   }
   return rel;
 }
 
 function removeExistingSetup(args, skillOptPath, steps) {
-  const existing = existingSetupPaths(args, skillOptPath).filter((entry) => fs.existsSync(entry.path));
+  const existing = existingSetupPaths(args, skillOptPath).filter((entry) =>
+    fs.existsSync(entry.path),
+  );
   if (!existing.length) {
     steps.push("no existing SkillOpt setup to remove");
     return;
@@ -622,7 +524,8 @@ function postTrainingSteps(args) {
       command: "cd ../../..",
     },
     {
-      description: "Verify expected run artifacts and proof blockers without reading raw transcripts.",
+      description:
+        "Verify expected run artifacts and proof blockers without reading raw transcripts.",
       command: `node ${skillScriptCommand("verify-skillopt-run-artifacts.mjs")} --skill ${args.skill} --run .agents/skillopt-work/${args.skill}/outputs/${args.runName} --terminal`,
     },
     {
@@ -642,7 +545,8 @@ function postTrainingSteps(args) {
       command: webuiCheckCommand(),
     },
     {
-      description: "Optionally open SkillOpt WebUI for local .agents outputs after installing the webui extra if needed.",
+      description:
+        "Optionally open SkillOpt WebUI for local .agents outputs after installing the webui extra if needed.",
       command: webuiCommand(),
     },
   ];
@@ -777,8 +681,7 @@ function readinessSummary(args) {
       available: true,
       setup_readiness: readiness.setupReadiness || (readiness.safe_to_setup ? "ready" : "blocked"),
       setup_blockers: readiness.setupBlockers || [],
-      training_readiness:
-        readiness.trainingReadiness || (readiness.ok ? "ready" : "blocked"),
+      training_readiness: readiness.trainingReadiness || (readiness.ok ? "ready" : "blocked"),
       training_blockers: readiness.trainingBlockers || readiness.missing || [],
       proof_status: readiness.proofStatus,
       proof_blockers: readiness.proofBlockers || [],
@@ -833,7 +736,9 @@ function strictTrainingReadiness(args) {
     "--strict-training-ready",
     "--json",
   ];
-  commandArgs.push(args.probeCodex && args.mode.includes("codex") ? "--codex-probe" : "--no-codex-probe");
+  commandArgs.push(
+    args.probeCodex && args.mode.includes("codex") ? "--codex-probe" : "--no-codex-probe",
+  );
   const result = commandResult(process.execPath, commandArgs, { timeout: 300000 });
   let parsed = null;
   try {
@@ -974,7 +879,8 @@ const pythonStatus = detectPython(args);
 
 if (!args.approved) {
   if (existingSetupChoiceRequired(args, plan)) {
-    const nextQuestion = "Remove the current local SkillOpt setup before continuing, or reuse/update it?";
+    const nextQuestion =
+      "Remove the current local SkillOpt setup before continuing, or reuse/update it?";
     const result = {
       ok: false,
       dry_run: true,

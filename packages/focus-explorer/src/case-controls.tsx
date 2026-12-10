@@ -29,7 +29,9 @@ const SampleFields = (props: SampleProps) => {
         {t("Beispiel wählen", "Choose an example")}
         <select
           value={props.caseId}
-          onChange={(event) => props.loadCase(event.currentTarget.value)}
+          onChange={(event) => {
+            props.loadCase(event.currentTarget.value);
+          }}
         >
           <For each={cases}>
             {(entry) => <option value={entry.id}>{entry.prompt[props.lang]}</option>}
@@ -45,7 +47,9 @@ const SampleFields = (props: SampleProps) => {
             <textarea
               rows="4"
               value={props.custom}
-              onInput={(event) => props.setCustom(event.currentTarget.value)}
+              onInput={(event) => {
+                props.setCustom(event.currentTarget.value);
+              }}
             />
           </label>
         }
@@ -119,7 +123,12 @@ export const CaseControls = (props: SampleProps & FactProps) => {
         )}
       </p>
       <FactFields lang={props.lang} facts={props.facts} setFact={props.setFact} />
-      <button type="button" onClick={() => props.loadCase(props.caseId)}>
+      <button
+        type="button"
+        onClick={() => {
+          props.loadCase(props.caseId);
+        }}
+      >
         {t("Merkmale zurücksetzen", "Reset facts")}
       </button>
     </aside>

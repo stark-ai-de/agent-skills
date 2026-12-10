@@ -1,3 +1,4 @@
+import { walkFiles } from "../lib/source-walk.mjs";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import os from "node:os";
@@ -148,7 +149,7 @@ function legacyEvidenceHashSet(repositoryRoot) {
       "architecture-compass",
       "legacy-reference-coverage.json",
     ),
-    ...walk(
+    ...walkFiles(
       path.join(
         repositoryRoot,
         "skill-evals",
@@ -177,21 +178,6 @@ function repoOnlyDecisionLineageHash(repositoryRoot) {
     throw new Error("Clean-copy decision-lineage manifest is missing or not a regular file.");
   }
   return sha256(file);
-}
-
-function walk(dir, predicate = () => true) {
-  if (!fs.existsSync(dir)) return [];
-
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  const files = [];
-
-  for (const entry of entries) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...walk(full, predicate));
-    if (entry.isFile() && predicate(full)) files.push(full);
-  }
-
-  return files;
 }
 
 function parseSkillName(file) {
@@ -228,7 +214,7 @@ function architectureManifest(skillDir) {
     throw new Error("Installed architecture-compass payload is missing references/adr-catalog.md.");
   }
 
-  const references = walk(path.join(skillDir, "references"), (file) => file.endsWith(".md"));
+  const references = walkFiles(path.join(skillDir, "references"), (file) => file.endsWith(".md"));
   const triplets = references.filter((file) =>
     /^ac-adr-\d{3}-[a-z0-9]+(?:-[a-z0-9]+)*\.(?:short|long|guide)\.md$/.test(path.basename(file)),
   );
@@ -289,7 +275,7 @@ function architectureManifest(skillDir) {
     );
   }
   const expectedInternalReferenceSet = new Set(expectedInternalReferences);
-  const unexpectedInternalReferences = walk(internalReferenceRoot, () => true)
+  const unexpectedInternalReferences = walkFiles(internalReferenceRoot, () => true)
     .map((file) => path.relative(internalReferenceRoot, file).split(path.sep).join("/"))
     .filter((file) => !expectedInternalReferenceSet.has(file));
   if (unexpectedInternalReferences.length > 0) {
@@ -361,7 +347,7 @@ function architectureManifest(skillDir) {
     }
   }
 
-  const files = walk(skillDir, () => true).sort();
+  const files = walkFiles(skillDir, () => true).sort();
   const leakedLegacyEvidence = files.find((file) => {
     const parts = path.relative(skillDir, file).split(path.sep);
     return (
@@ -455,7 +441,10 @@ try {
   console.log(`Smoke install copied ${copiedCandidate.fileCount} Git candidate file(s).`);
   console.log(`Git candidate fingerprint: ${copiedCandidate.algorithm}:${copiedCandidate.digest}`);
 
-  const names = walk(path.join(copyRoot, "skills"), (file) => path.basename(file) === "SKILL.md")
+  const names = walkFiles(
+    path.join(copyRoot, "skills"),
+    (file) => path.basename(file) === "SKILL.md",
+  )
     .map(parseSkillName)
     .filter(Boolean)
     .sort();

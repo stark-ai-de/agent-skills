@@ -3,13 +3,12 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseMarkdown } from "./markdown-input.mjs";
 import { starter, templates, profiles } from "./templates.mjs";
-import { validateReport, writeReport } from "../render-report.mjs";
 import { currentRevision, publishRevision, history } from "./report-store.mjs";
 import { serveReport } from "./preview.mjs";
 
-export async function readInput(filename) {
+async function readInput(filename, validateReport) {
   const input = await readFile(path.resolve(filename), "utf8");
-  if (/\.md$/i.test(filename)) return parseMarkdown(input);
+  if (/\.md$/i.test(filename)) return parseMarkdown(input, validateReport);
   if (!/\.json$/i.test(filename)) throw new TypeError("Input extension must be .json or .md");
   return validateReport(JSON.parse(input));
 }
@@ -23,7 +22,25 @@ const usage = `Visual Reports
   --preview STORE [--port NUMBER]
   --gallery NEW_DIRECTORY | --extract REPORT.html [--section ID]
 All writes are explicit. Preview binds loopback and stops with Ctrl-C.`;
-export async function runCli(args) {
+const publishFromCli = async (flags, only, { renderReport, validateReport }) => {
+  only(flags["--create"] ? ["--create", "--input"] : ["--update", "--input", "--base"]);
+
+  if (!flags["--input"] || (flags["--update"] && !flags["--base"])) {
+    throw new Error(usage);
+  }
+
+  const report = await readInput(flags["--input"], validateReport);
+  const storeDirectory = path.resolve(flags["--create"] ?? flags["--update"]);
+  const result = await publishRevision(report, storeDirectory, {
+    expected: flags["--base"] ?? null,
+    renderReport,
+    validateReport,
+  });
+
+  console.log(JSON.stringify(result, null, 2));
+};
+
+export async function runCli(args, { renderReport, validateReport, writeReport }) {
   if (args.length === 1 && args[0] === "--help") {
     console.log(usage);
     return;
@@ -82,18 +99,15 @@ export async function runCli(args) {
     return;
   }
   if (flags["--create"] || flags["--update"]) {
-    only(flags["--create"] ? ["--create", "--input"] : ["--update", "--input", "--base"]);
-    if (!flags["--input"] || (flags["--update"] && !flags["--base"])) throw new Error(usage);
-    const result = await publishRevision(
-      await readInput(flags["--input"]),
-      path.resolve(flags["--create"] ?? flags["--update"]),
-      { expected: flags["--base"] ?? null },
-    );
-    console.log(JSON.stringify(result, null, 2));
+    await publishFromCli(flags, only, { renderReport, validateReport });
+
     return;
   }
   only(["--input", "--output"]);
   if (!flags["--input"] || !flags["--output"]) throw new Error(usage);
-  await writeReport(await readInput(flags["--input"]), path.resolve(flags["--output"]));
+  await writeReport(
+    await readInput(flags["--input"], validateReport),
+    path.resolve(flags["--output"]),
+  );
   console.log(`Report written: ${flags["--output"]}`);
 }

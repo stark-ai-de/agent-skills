@@ -19,7 +19,9 @@ export const download = (name: string, data: Batch | Receipt) => {
   link.href = url;
   link.download = name;
   link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
 };
 
 export const downloadTemplate = (caseId: string, prompt: string) => {

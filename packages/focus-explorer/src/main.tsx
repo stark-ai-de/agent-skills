@@ -26,7 +26,13 @@ const App = () => {
       <h1 class="sr-only">Focus · Auto</h1>
       <LanguageMenu lang={lang()} select={selectLanguage} />
       <div class="graph-toolbar">
-        <DirectionControls lang={lang()} direction={direction()} select={setDirection} />
+        <DirectionControls
+          lang={lang()}
+          direction={direction()}
+          select={(next) => {
+            setDirection(next);
+          }}
+        />
         <ExampleControls lang={lang()} selection={selection} />
         <a class="workbench-link" href="./workbench.html">
           {t("Varianten vergleichen", "Compare variants")}

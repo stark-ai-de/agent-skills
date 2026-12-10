@@ -12,7 +12,14 @@ interface ViewButtonProps {
 }
 
 const ViewButton = (props: ViewButtonProps) => (
-  <button type="button" title={props.label} aria-label={props.label} onClick={props.run}>
+  <button
+    type="button"
+    title={props.label}
+    aria-label={props.label}
+    onClick={() => {
+      props.run().catch(console.error);
+    }}
+  >
     <props.icon aria-hidden="true" />
   </button>
 );
@@ -40,23 +47,23 @@ export const FlowControls = () => {
         <ViewButton
           icon={Maximize}
           label={t("Gesamtansicht", "Fit diagram")}
-          run={() => flow.fitView({ ...overviewFit, duration: motionDuration() })}
+          run={async () => await flow.fitView({ ...overviewFit, duration: motionDuration() })}
         />
         <ViewButton
           icon={ZoomIn}
           label={t("Vergrößern", "Zoom in")}
-          run={() => flow.zoomIn({ duration: motionDuration() })}
+          run={async () => await flow.zoomIn({ duration: motionDuration() })}
         />
         <ViewButton
           icon={ZoomOut}
           label={t("Verkleinern", "Zoom out")}
-          run={() => flow.zoomOut({ duration: motionDuration() })}
+          run={async () => await flow.zoomOut({ duration: motionDuration() })}
         />
         <ViewButton
           icon={RotateCcw}
           label={t("Ansicht zum Einstieg zurücksetzen", "Reset view to start")}
-          run={() =>
-            flow.fitView({
+          run={async () =>
+            await flow.fitView({
               ...openingFit(chart.direction),
               duration: motionDuration(),
             })

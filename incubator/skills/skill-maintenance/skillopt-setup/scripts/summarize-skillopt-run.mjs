@@ -1,4 +1,14 @@
 #!/usr/bin/env node
+import { redactLocalOutput as redact } from "./diagnostic-redaction.mjs";
+import { skillOptCommit as recordedCommit } from "./run-metadata.mjs";
+import { readJson } from "./file-inputs.mjs";
+import {
+  booleanOptions,
+  fail,
+  parseOptions,
+  requireOptions,
+  valueOptions,
+} from "./cli-options.mjs";
 import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -14,21 +24,20 @@ function parseArgs(argv) {
     terminal: false,
     date: new Date().toISOString().slice(0, 10),
   };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--help" || arg === "-h") {
-      printUsage();
-      process.exit(0);
-    } else if (arg === "--write") args.write = true;
-    else if (arg === "--json") args.json = true;
-    else if (arg === "--terminal" || arg === "--compact") args.terminal = true;
-    else if (arg === "--skill") args.skill = argv[++i];
-    else if (arg === "--run") args.run = argv[++i];
-    else if (arg === "--date") args.date = argv[++i];
-    else fail(`Unknown argument: ${arg}`);
-  }
-  if (!args.skill) fail("--skill is required");
-  if (!args.run) fail("--run is required");
+  Object.assign(
+    args,
+    parseOptions(
+      argv,
+      args,
+      {
+        ...valueOptions("skill", "run", "date"),
+        ...booleanOptions("write", "json", "terminal"),
+        "--compact": { terminal: true },
+      },
+      printUsage,
+    ),
+  );
+  requireOptions(args, ["skill", "run"]);
   return args;
 }
 
@@ -44,36 +53,10 @@ Options:
   --help`);
 }
 
-function fail(message) {
-  console.error(message);
-  process.exit(2);
-}
-
-function redact(text) {
-  const home = process.env.HOME ? path.resolve(process.env.HOME) : "";
-  return String(text || "")
-    .replaceAll(home, "~")
-    .replace(/sk-[A-Za-z0-9_-]{20,}/g, "[redacted-token]")
-    .replace(/[A-Za-z0-9+/=._-]{40,}/g, (token) =>
-      /[\\/]/.test(token) || /^[a-f0-9]{40,64}$/i.test(token)
-        ? token
-        : "[redacted-long-token]",
-    );
-}
-
 function sha256File(file) {
   if (!fs.existsSync(file)) return "not available";
   const hash = crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
   return `sha256:${hash}`;
-}
-
-function readJson(file, fallback) {
-  if (!fs.existsSync(file)) return fallback;
-  try {
-    return JSON.parse(fs.readFileSync(file, "utf8"));
-  } catch {
-    return fallback;
-  }
 }
 
 function readText(file, fallback = "") {
@@ -132,18 +115,11 @@ function codexVersion() {
 }
 
 function skillOptCommit() {
-  const commitFile = path.join(root, ".agents/tools/SkillOpt.commit");
-  if (fs.existsSync(commitFile)) {
-    const recorded = fs.readFileSync(commitFile, "utf8").trim();
-    if (/^[a-f0-9]{40}$/i.test(recorded)) return recorded;
-  }
-  const skillOptPath = path.join(root, ".agents/tools/SkillOpt");
-  const head = path.join(skillOptPath, ".git/HEAD");
-  if (!fs.existsSync(head)) return "not recorded";
-  const value = fs.readFileSync(head, "utf8").trim();
-  if (!value.startsWith("ref: ")) return value;
-  const refFile = path.join(skillOptPath, ".git", value.slice(5));
-  return fs.existsSync(refFile) ? fs.readFileSync(refFile, "utf8").trim() : value;
+  return recordedCommit(
+    path.join(root, ".agents/tools/SkillOpt"),
+    path.join(root, ".agents/tools/SkillOpt.commit"),
+    "not recorded",
+  );
 }
 
 const args = parseArgs(process.argv.slice(2));
@@ -172,13 +148,17 @@ const configYamlPath =
     .map((file) => path.join(workDir, "configs", file))
     .find((file) => fs.existsSync(file));
 const configYaml = configYamlPath ? readText(configYamlPath) : "";
-const executionMode = resolvedConfig.reflection_backend === "codex_cli"
-  ? "codex-cli-all"
-  : resolvedConfig.target_backend === "codex_exec" || configYaml.includes("target_backend: codex_exec")
-    ? "hybrid-codex-target"
-    : "native-provider";
-const targetBackend = resolvedConfig.target_backend || extractConfigValue(configYaml, "target_backend");
-const judgeBackend = resolvedConfig.judge_backend || extractConfigValue(configYaml, "judge_backend");
+const executionMode =
+  resolvedConfig.reflection_backend === "codex_cli"
+    ? "codex-cli-all"
+    : resolvedConfig.target_backend === "codex_exec" ||
+        configYaml.includes("target_backend: codex_exec")
+      ? "hybrid-codex-target"
+      : "native-provider";
+const targetBackend =
+  resolvedConfig.target_backend || extractConfigValue(configYaml, "target_backend");
+const judgeBackend =
+  resolvedConfig.judge_backend || extractConfigValue(configYaml, "judge_backend");
 const optimizerBackend =
   executionMode === "codex-cli-all"
     ? "adapter-managed codex_cli"
@@ -199,7 +179,8 @@ const officialParityStatus =
   manifest.data?.officialParityStatus ||
   manifest.data?.official_parity_status ||
   (executionMode === "codex-cli-all" ? "exploratory" : "not recorded");
-const officialParityGaps = manifest.data?.officialParityGaps || manifest.data?.official_parity_gaps || [];
+const officialParityGaps =
+  manifest.data?.officialParityGaps || manifest.data?.official_parity_gaps || [];
 const upstreamBehaviorBypassed =
   manifest.data?.upstreamBehaviorBypassed || manifest.data?.upstream_behavior_bypassed || [];
 const modelPins = {
@@ -426,7 +407,8 @@ if (args.json) {
   console.log(`Proof status: ${verification.proofStatus}`);
   if (verification.proofBlockers.length)
     console.log(`Proof blockers: ${verification.proofBlockers.join("; ")}`);
-  if (officialParityGaps.length) console.log(`Official-parity gaps: ${officialParityGaps.join("; ")}`);
+  if (officialParityGaps.length)
+    console.log(`Official-parity gaps: ${officialParityGaps.join("; ")}`);
   if (upstreamBehaviorBypassed.length)
     console.log(`Upstream behavior bypassed: ${upstreamBehaviorBypassed.join("; ")}`);
   console.log(
@@ -452,9 +434,13 @@ if (args.json) {
     `Expected artifacts: ${artifactStatus.map((artifact) => `${artifact.name}=${artifact.exists ? "present" : "missing"}`).join(", ")}`,
   );
   console.log(`Eval-only status: ${verification.evalOnlyStatus}`);
-  console.log(`WebUI status: ${verification.webuiStatus.status} (${verification.webuiStatus.detail})`);
+  console.log(
+    `WebUI status: ${verification.webuiStatus.status} (${verification.webuiStatus.detail})`,
+  );
   console.log(`Best skill: ${relative(bestSkill)}${fs.existsSync(bestSkill) ? "" : " (missing)"}`);
-  console.log(`Training log: ${relative(trainingLog)}${fs.existsSync(trainingLog) ? "" : " (missing)"}`);
+  console.log(
+    `Training log: ${relative(trainingLog)}${fs.existsSync(trainingLog) ? "" : " (missing)"}`,
+  );
 } else {
   if (outputPath) console.log(`Wrote ${path.relative(root, outputPath).replaceAll("\\", "/")}`);
   else console.log(markdown);

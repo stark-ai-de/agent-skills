@@ -10,7 +10,7 @@ A Python package includes maintained JavaScript release helpers and a generated 
 
 ## Deterministic Assertions
 
-- contains: AC-ADR-069
+- contains: AC-ADR-074
 - contains: JavaScript
 - contains: Python
 - contains: generated

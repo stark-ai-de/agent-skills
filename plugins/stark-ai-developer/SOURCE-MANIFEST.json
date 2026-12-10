@@ -41,6 +41,10 @@
         "source": "skills/engineering-workflows/architecture-zoom"
       },
       {
+        "name": "code-quality",
+        "source": "skills/engineering-workflows/code-quality"
+      },
+      {
         "name": "codegraph-ast-grep",
         "source": "skills/engineering-workflows/codegraph-ast-grep"
       },
@@ -66,7 +70,7 @@
       }
     ]
   },
-  "bundleHash": "2806c10676efe2d2c1d57f478ed7a6c9fc76d1dc5cc95f3a493b3351c16dd373",
+  "bundleHash": "9a52916f5d79f1b221d098ef9e6ab46599b4aff6558bbf9743cbafea1ea8edcb",
   "files": [
     {
       "byteLength": 10271,
@@ -78,7 +82,7 @@
       "byteLength": 1492,
       "mode": "0644",
       "path": "README.md",
-      "sha256": "766e1d4a5900c0268018847e90a7eb8279a15fef246d6e11280e788c1ab76536"
+      "sha256": "ac2c2c5b013ff50673df99a3a5fd16a8f433615720f5028b958b56bcecccf8fc"
     },
     {
       "byteLength": 241,
@@ -90,7 +94,7 @@
       "byteLength": 756,
       "mode": "0644",
       "path": "plugin.json",
-      "sha256": "f047091511ac1d27fa7cc6d5c63057dc1876b2164025fd75ab0d329d4d8a78f7"
+      "sha256": "f9e2cd5ae0cd431e05befb0ae3c0eca0fc56b5d3ae3ccbc14f8a50507b861cb4"
     },
     {
       "byteLength": 2128,
@@ -174,7 +178,7 @@
       "byteLength": 13030,
       "mode": "0644",
       "path": "skills/animated-readme-logo/SKILL.md",
-      "sha256": "9b7b9f43b2fe69e44f6b2b5fc6b5e0fca29b88d7d05e55f222d0d21274556790"
+      "sha256": "bd14ca1f28bd689ec7847f51526d8c0e080398f98cd17607bfcd7116e611be3c"
     },
     {
       "byteLength": 591,
@@ -267,22 +271,34 @@
       "sha256": "a83fe4174cb11c83ca602394506ee556882efdc76fbdd1ae2279dc8afa85a0d4"
     },
     {
+      "byteLength": 259,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/generated/png/png-format.mjs",
+      "sha256": "767a9c89cef330e573312d6ca7c06b8d37f067ab28747133d4a94441a765a4a7"
+    },
+    {
+      "byteLength": 227,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/generated/png/provenance.json",
+      "sha256": "3f2118d3de8790f4b1fb2af2371aced235084511e4d5abbe8c99cbbf26e67821"
+    },
+    {
       "byteLength": 4709,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/inspect-animated-image.mjs",
       "sha256": "7c2fc6a9c57ca53147358e42a6601a37e1dc71f18c77a1d281f6d97b9e6bd575"
     },
     {
-      "byteLength": 29757,
+      "byteLength": 29639,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/lib/animated-image.mjs",
-      "sha256": "6e0ed88a4cf068ec09038d6c0a8886f138d1c0ab8e12f1fdb87d74ecdf6832ef"
+      "sha256": "9e26eb6b4f0350be5729a6d381579c8f53b60a30c9bf6b4a44b3108c2181521e"
     },
     {
-      "byteLength": 16666,
+      "byteLength": 15856,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/lib/transactional-output.mjs",
-      "sha256": "acfbdbcec11a4b4d29ae362575b39f96e7ae0ad1bad154eaf3f3ceaf8e33bb94"
+      "sha256": "ee9d799918ba135c09a922526e96ede3e53522742ac00297679250b714de7f43"
     },
     {
       "byteLength": 81730,
@@ -291,10 +307,10 @@
       "sha256": "a37e1bc72c46376a710e18cf4c4f863d3a4cc90e22903df55f53f443e3c70f3f"
     },
     {
-      "byteLength": 18401,
+      "byteLength": 18858,
       "mode": "0644",
       "path": "skills/architecture-compass/SKILL.md",
-      "sha256": "74b83ab377de2cd0b4e262e4a50effa6918869d08b60588402cc4d38bfcdb001"
+      "sha256": "0e1aa45d15adb911321f09471291b4322a5852ba165735dbb596093f34753e9e"
     },
     {
       "byteLength": 692,
@@ -417,16 +433,10 @@
       "sha256": "6ae024ca4e56318b98eddd99cb7388da78624b6e2f1b866651920522ffde3bdd"
     },
     {
-      "byteLength": 17551,
+      "byteLength": 17597,
       "mode": "0644",
       "path": "skills/architecture-compass/assets/setup-report-template.md",
-      "sha256": "3d5caa2cfc90eaf0318558af7a480a8a108b5632a2ef31db849c8e7600871612"
-    },
-    {
-      "byteLength": 17103,
-      "mode": "0644",
-      "path": "skills/architecture-compass/assets/shared-quality-adoption-recipes.md",
-      "sha256": "9cd835a448fa88b0ea752c10ab61ec10372d63f969b1717c72497384799e0e58"
+      "sha256": "b0274cd551601ae54960f7d0a7110140d1023b62d65c6ddd249dbc23e7a26578"
     },
     {
       "byteLength": 6103,
@@ -531,10 +541,10 @@
       "sha256": "74f7e0fb4be9347b1edd6d461ab3534345dcf7a5cdbb02e1f2a52f0034c7c8d3"
     },
     {
-      "byteLength": 18106,
+      "byteLength": 18102,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-006-assign-workspace-ownership-and-source-roles.guide.md",
-      "sha256": "f5e1a4a8ab63513ad2d98dcf7c7075be9de11f963b79645567c7940b8e119c3c"
+      "sha256": "fa767ba22012ed870964107faf5229bc7cc5990c53cda7a5cb7dc03f8e862ae0"
     },
     {
       "byteLength": 5881,
@@ -678,7 +688,7 @@
       "byteLength": 6445,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-014-select-application-runtimes-deployment-hosts-and-additional-targets-by-evidence.guide.md",
-      "sha256": "955dbbeaded28c586b9214d52d2ec00c87be542bfb7b090eedf469c0f99d8fcf"
+      "sha256": "e794d0cb38467c97b2b8652f8a8ebb67ed8d159639607b2c4e6f26691af49491"
     },
     {
       "byteLength": 5571,
@@ -1506,7 +1516,7 @@
       "byteLength": 2493,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-060-isolate-test-execution-by-effects-and-runtime-contracts.guide.md",
-      "sha256": "22c77a61af6f9c28340a7d926e26b50165569b0be40279a00cd32b1d6f2aa391"
+      "sha256": "b7ee2fcc9b5b3442cdbd610fff62131bb1c1fb6edeef7c9126bfdf517e2ec0c8"
     },
     {
       "byteLength": 5331,
@@ -1560,7 +1570,7 @@
       "byteLength": 17233,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-063-enforce-tailwind-design-system-contracts-with-shadcn-lint.guide.md",
-      "sha256": "b457176d858fe9ceeb16c53a763b1ba42a8fe96e1038ec2e0d7776332e5f0ae3"
+      "sha256": "9518cc128d31903275e41f69b69ade978a22d369d6bcfb97325f7f4e690fd065"
     },
     {
       "byteLength": 7421,
@@ -1614,7 +1624,7 @@
       "byteLength": 27811,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-066-use-portless-for-local-development-endpoints.guide.md",
-      "sha256": "8fbf8080f83a085ec54baae76c1f566a71262333642375b1e51e9587b2a0e996"
+      "sha256": "72dbdaa868910d4bd65cd1053e931befc7035f3cd53ce3e834216cc22ac0c49f"
     },
     {
       "byteLength": 7109,
@@ -1665,40 +1675,40 @@
       "sha256": "16fba1f41aac19375ce0a32a86067e0770795c784edc2aad9e089d3a6ddbce5c"
     },
     {
-      "byteLength": 19619,
+      "byteLength": 21386,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.guide.md",
-      "sha256": "7c477250ad58cfc91a5820ad9bcafd4d8768e5d5e6cd2dd5a66aa2704230ab4f"
+      "sha256": "4daddca4696bbff1da51470ca5d355d2b4374412e6ccb1b154bdabd1c1756711"
     },
     {
-      "byteLength": 10055,
+      "byteLength": 10064,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.long.md",
-      "sha256": "1c52ec9ca7d78293044c30a6b06d86252e85042126cb875ad09f040eb249b4b6"
+      "sha256": "816c3f988e58591800843984dd42cc1439b2caf36ebe5d986b00077fa72d4667"
     },
     {
-      "byteLength": 1552,
+      "byteLength": 1561,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-069-require-shared-code-quality-with-explicit-toolchain-ownership.short.md",
-      "sha256": "9cd2fcc1ebcf734a4af286a8f33197432e1956c268699a9a2d169daa417e9fff"
+      "sha256": "039bc29e02c18217723fda884993691b1b89f330f5bd9a64f1a4f5e64c0c7c23"
     },
     {
-      "byteLength": 5373,
+      "byteLength": 5432,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-070-use-shared-quality-in-the-public-skill-repository-profile.guide.md",
-      "sha256": "4136ec5d3d0ee76cdfc60ad816a178062d106819392952f197e7a20b7f415fa5"
+      "sha256": "1c2b3a9af2dde3abed0a2b6d0c9431ac0afac46cd777445aca5ebe8b594d177f"
     },
     {
-      "byteLength": 5632,
+      "byteLength": 5641,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-070-use-shared-quality-in-the-public-skill-repository-profile.long.md",
-      "sha256": "58fd1d0c3c550561e4c6163df814e5a0adf7e9c7193562431cdbd9733a211edd"
+      "sha256": "ebda6f98d9fe647b9c8704886ba9ab33ec3b7e64830af826c1bd25e7be839a26"
     },
     {
-      "byteLength": 1342,
+      "byteLength": 1351,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-070-use-shared-quality-in-the-public-skill-repository-profile.short.md",
-      "sha256": "764285242dc5d26a08bd939e6a70e5c77a737a777e78ccdfb82d81a6c6eed1da"
+      "sha256": "78ff9671ca483b21fdbc29253ff81c2e0bffedae29075ae21e51259970ee7744"
     },
     {
       "byteLength": 18426,
@@ -1755,10 +1765,46 @@
       "sha256": "c2601e7fe01bb77c0105340028eb0167916a902136e6a34edced05e2668f7b6e"
     },
     {
-      "byteLength": 59743,
+      "byteLength": 5412,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill.guide.md",
+      "sha256": "bb46141400f0f5e19a85cb8a38fbdcb29424420c79dc9fb21b8c927b83a1231b"
+    },
+    {
+      "byteLength": 5548,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill.long.md",
+      "sha256": "aa6008f06b8c7eb44b8efd18b1029ec6c53a6837d4eb5606e4a89bd2e5f21621"
+    },
+    {
+      "byteLength": 1897,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill.short.md",
+      "sha256": "3c8ca8ac60b94523ac974acaf5b385af0ef12745f125062d13acca7aca6b9b3c"
+    },
+    {
+      "byteLength": 2269,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-075-adopt-shared-quality-in-the-public-skill-repository-profile.guide.md",
+      "sha256": "d6319240feee2020793c4cb81ccc559bf5d38bfc49bc37e94e7f82d7e35f706e"
+    },
+    {
+      "byteLength": 5807,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-075-adopt-shared-quality-in-the-public-skill-repository-profile.long.md",
+      "sha256": "a68090c32fa585bb9de5fcd5431e048eaa40ef5f8371b0a8d951c4de86c5616e"
+    },
+    {
+      "byteLength": 1776,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-075-adopt-shared-quality-in-the-public-skill-repository-profile.short.md",
+      "sha256": "3875fb6f3cefbacf57beeb5c99fec4f60c8047f9f8e4f86434f33dcd1b6f74d9"
+    },
+    {
+      "byteLength": 60913,
       "mode": "0644",
       "path": "skills/architecture-compass/references/adr-catalog.md",
-      "sha256": "cddd885c6b1b99723324fa40f0874641521c374d50ee37a733aef568c55fa5cf"
+      "sha256": "07935f470c7cc7faca24caf6aabebd7caf6916fedd06922f5d1f21a294546623"
     },
     {
       "byteLength": 6968,
@@ -1851,6 +1897,30 @@
       "sha256": "a7123c56c7528629676df7cdf8bd003bf1bcf2c8f660b0aabf5801cf56e03422"
     },
     {
+      "byteLength": 15133,
+      "mode": "0644",
+      "path": "skills/code-quality/SKILL.md",
+      "sha256": "4322187aeb2ba62312881e9b58b961a1c6fc8ce315322a5475d01767cf8fa952"
+    },
+    {
+      "byteLength": 502,
+      "mode": "0644",
+      "path": "skills/code-quality/agents/openai.yaml",
+      "sha256": "76fdd34925f786cf9d4f423275fd112c51a3626812cadff70b69c0942b3db9ef"
+    },
+    {
+      "byteLength": 8824,
+      "mode": "0644",
+      "path": "skills/code-quality/assets/openai-icon.png",
+      "sha256": "380dc0397a69b1cd0878e23e334b044b52fa4cf7e34a163167da06a7d9033737"
+    },
+    {
+      "byteLength": 422,
+      "mode": "0644",
+      "path": "skills/code-quality/assets/openai-icon.svg",
+      "sha256": "f7aae9afe28935c83700b753d5847f1b15d3df9ee24b3286d416ade236c1770f"
+    },
+    {
       "byteLength": 13285,
       "mode": "0644",
       "path": "skills/codegraph-ast-grep/SKILL.md",
@@ -1914,7 +1984,7 @@
       "byteLength": 15422,
       "mode": "0644",
       "path": "skills/codex-memory-curator/SKILL.md",
-      "sha256": "859a2099fcd6e1212051370202b56e78f17e45092cd8f5bb4aad83bd9e7fd0f7"
+      "sha256": "7fc71e40ab12b789081a7fd82546d92f58d85edf45d96e75cf2054fbd9cfe9f5"
     },
     {
       "byteLength": 575,
@@ -1989,16 +2059,232 @@
       "sha256": "8a5eda0c49fb6d340c5c4e8dfb3d49d012f4fc7325941776511da4364b5755b3"
     },
     {
-      "byteLength": 40317,
+      "byteLength": 4391,
       "mode": "0644",
       "path": "skills/codex-memory-curator/scripts/backup-memories.mjs",
-      "sha256": "8bd850aa2033b2b8c4eb188bf23f818253144fd0ea13c249043bf79d523c39e8"
+      "sha256": "99d439c568bbc02ce13832b199f17d45bc98064cc88d4f80434a510f4c347bcc"
     },
     {
-      "byteLength": 4660,
+      "byteLength": 253,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-anchored-entries.mjs",
+      "sha256": "46a6747d7cd610aeea486a6e42a58f1bd41f1e249c51e5eefe3e22592d5f3dcc"
+    },
+    {
+      "byteLength": 1578,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-arguments.mjs",
+      "sha256": "cdc1e9a1b293910211b2a1d5eb3ccf258de41c16bcd9fb9387476c0786d920d6"
+    },
+    {
+      "byteLength": 1424,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-cli-support.mjs",
+      "sha256": "760d62b7015af12a4559bb7791f4fe1a8d0e86bc29e8828ce8134f3b4a65f19d"
+    },
+    {
+      "byteLength": 2832,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-directory-traversal.mjs",
+      "sha256": "8e3a774c8d432c28b012aa94fd836ed44e10f711c2be309d95769ae9e9dc9e7d"
+    },
+    {
+      "byteLength": 2164,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-discovery.mjs",
+      "sha256": "883f48ca88b74fce68167f8c4c47280dda64cfdd93e0ded0898f1c7a140d5db7"
+    },
+    {
+      "byteLength": 2654,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-enter-directory.mjs",
+      "sha256": "693edd5b364f9e50b3a9003288d38ec7e93a4eb18e346eacfd56c10b267d6da8"
+    },
+    {
+      "byteLength": 1800,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-exclusive-file.mjs",
+      "sha256": "cb2131e6eafcac9234ebaef30afdd07a1cb68ae09c212a7defe7e5fe2a829da4"
+    },
+    {
+      "byteLength": 605,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-identity.mjs",
+      "sha256": "b37b2657a68a74d26aabff87c85f2057628b8dcf84b78755ccbcd652f5bddbd9"
+    },
+    {
+      "byteLength": 1136,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-locations.mjs",
+      "sha256": "3acb4eb5c278307aa68e08db3beab385e0aef2adba9ace89fb46c095a2b9a551"
+    },
+    {
+      "byteLength": 1168,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-manifest-publication.mjs",
+      "sha256": "adf2f88670337a705261a6bcd16a5d0eb76c92e14ef3f03657131b6597b80ab2"
+    },
+    {
+      "byteLength": 2025,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-memory-boundary.mjs",
+      "sha256": "087ebaccdeea6865a342ce0aff5b1642dbcb1b74e174e71cc54645f31f8b6f7c"
+    },
+    {
+      "byteLength": 877,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-native-flags.mjs",
+      "sha256": "9a6f443ad9cb3fab962eeaf8dfe9e63f7ec3892ef7fefc7d63149cf690e8f982"
+    },
+    {
+      "byteLength": 1774,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-operation.mjs",
+      "sha256": "af0f40f4c25c5a2195e1c5f96520b1465a9960a77024d719ba87676bac4a0c6f"
+    },
+    {
+      "byteLength": 692,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-output.mjs",
+      "sha256": "73726b80d7c17a6b696912c6c7636c3b39ecadc66cd0d7f3c7ff584a6ea56047"
+    },
+    {
+      "byteLength": 3315,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-path-checks.mjs",
+      "sha256": "19f8a48b487918a201c0a5ecb576a3510be7cf7223aceab91cec009fa9fc1f45"
+    },
+    {
+      "byteLength": 1718,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-path-snapshot.mjs",
+      "sha256": "9c93c9e491d61501933de36f02ca25306d6c92df32ae7acbd472edf1b95aa11f"
+    },
+    {
+      "byteLength": 3185,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-plan.mjs",
+      "sha256": "3eb47b63f5d97984996eba74d784e4d8fae38dc4d1c079b92f40d9bffa57c13a"
+    },
+    {
+      "byteLength": 3019,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-private-root.mjs",
+      "sha256": "5267117d96fd1256d763df8fc497a83cfea3a368afa91b7da0df403e98121f10"
+    },
+    {
+      "byteLength": 3099,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-runtime.mjs",
+      "sha256": "1ec8629ce86cde2a56bcc2f8305e00cae97bf1f31cf3de91e51989e226026c11"
+    },
+    {
+      "byteLength": 3503,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-scrub.mjs",
+      "sha256": "d7de95b3f983b2b70c45a23c20602bb4bea1e67ce68fbb85367dd5a9bb5dacc8"
+    },
+    {
+      "byteLength": 2864,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-stable-file.mjs",
+      "sha256": "95bfb02554083aad2c3d30546d64164cd334907d073656c387f1ef153b9410ab"
+    },
+    {
+      "byteLength": 2284,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-storage-boundary.mjs",
+      "sha256": "b8d738c765c655908329ae3710493050fb0b2aab7461d2371b63f9c14463d277"
+    },
+    {
+      "byteLength": 5122,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-transaction.mjs",
+      "sha256": "b55e95915fa4647375e64ee15797fdce8c1e8e0070431bb284fafb7917309727"
+    },
+    {
+      "byteLength": 3898,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-tree-reconciliation.mjs",
+      "sha256": "31ffb9092c343436162c46a65b6267e82dc3ea28bf465f38abd8476a928f55f1"
+    },
+    {
+      "byteLength": 1406,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/backup-write-verification.mjs",
+      "sha256": "4ff81d08cdbd28a7a26f4836d8a933b30c6fec06f9725fbff5c6726d947d5f0a"
+    },
+    {
+      "byteLength": 1635,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/cli-options.mjs",
+      "sha256": "7c09dbb58b2261617662465599cc09c0e7fe40bc1829cdc288d821b9ca153faa"
+    },
+    {
+      "byteLength": 438,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/cli-paths.mjs",
+      "sha256": "2e548f72fcf9ea3b5031c2044de630869169ed51678cb812c0c9bb2cd22c87cf"
+    },
+    {
+      "byteLength": 281,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/containment.mjs",
+      "sha256": "836cffec20358132265718cb6e8b0b557a0ffc4ea06854a009eb0a9bb3476772"
+    },
+    {
+      "byteLength": 323,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/file-metadata.mjs",
+      "sha256": "f0f81349953cf8b455cbe90dad7f32d7f649bdbdf849dbea00e253eb55865fed"
+    },
+    {
+      "byteLength": 4834,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/provenance.json",
+      "sha256": "51efef57383f67d349d2cb78f82d5b86479c15148fb851e0fa10ea97f98bfb0b"
+    },
+    {
+      "byteLength": 1402,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/read-only-files.mjs",
+      "sha256": "a5e45597acc6f2d52a26101457a88eeb6dc94e2ff2ebbcfe165fadb73c378468"
+    },
+    {
+      "byteLength": 645,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/reporting.mjs",
+      "sha256": "a04b786f642d71dc6c969b081ec1aa970f177a5ee1202e9e4b2953752d4fb694"
+    },
+    {
+      "byteLength": 1812,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/scan-files.mjs",
+      "sha256": "df42040f295767850fe89772108e55d599ec12243f7bcded216a51244519d21c"
+    },
+    {
+      "byteLength": 2945,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/scan-redaction.mjs",
+      "sha256": "0feb68333e90e41179f4ea5a8e9441e22b7f8925256b639e4cf93c8277dcdde0"
+    },
+    {
+      "byteLength": 1667,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/scan-risk-lines.mjs",
+      "sha256": "beb2e8245d34d466126d47cac165ca5c73cec8e1ad40a195ebb5a8f1d02b8251"
+    },
+    {
+      "byteLength": 153,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/generated/shared/common/workspace-files.mjs",
+      "sha256": "7a8fa1dadadd30386c9e0aa251d2adab0e008dd708707d4002535c70b89baeea"
+    },
+    {
+      "byteLength": 3082,
       "mode": "0644",
       "path": "skills/codex-memory-curator/scripts/inventory-memories.mjs",
-      "sha256": "6133c7cf8df3ff3f058fa8973dac02447222d8e0b0fc1603eb485363c68bd01a"
+      "sha256": "5924e8a749a6f271f6d73f145857c5ffe61353a2e5ba265e4edf9c33bb7378f1"
     },
     {
       "byteLength": 2729,
@@ -2007,16 +2293,22 @@
       "sha256": "5da766626cea162bd2309da6bd5e9fb85f4ba869bfe86830a9399b1c75b041ec"
     },
     {
-      "byteLength": 8800,
+      "byteLength": 771,
       "mode": "0644",
-      "path": "skills/codex-memory-curator/scripts/scan-memory-risks.mjs",
-      "sha256": "7751f4fe095618cd1ffed693325b4a04095fc7e18346e6699ff108c0d4cefcd3"
+      "path": "skills/codex-memory-curator/scripts/memory-options.mjs",
+      "sha256": "30d97f15f2d4058a9c40a1e8ecc34f015a6ad383adbd3b487feb620b72e401a1"
     },
     {
-      "byteLength": 8870,
+      "byteLength": 3767,
+      "mode": "0644",
+      "path": "skills/codex-memory-curator/scripts/scan-memory-risks.mjs",
+      "sha256": "316bd0c6aa1079168d27fc81bd5b58cc4139c83bf03689517e2eac65e7f8ab6c"
+    },
+    {
+      "byteLength": 9564,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/SKILL.md",
-      "sha256": "6003fbbc0f3efe99345ddc9fa64cfc0b4f00ee4edf8c77915865cace8ee4ee19"
+      "sha256": "5c15b19508542c570dab1c7fd9c52064a2d6cef63046910e0bcae479e20d5c6b"
     },
     {
       "byteLength": 470,
@@ -2025,10 +2317,10 @@
       "sha256": "7075a18e6012ff78eed81f24b225a8befa667d8ff9a054c5e73c43c9130318b4"
     },
     {
-      "byteLength": 6239,
+      "byteLength": 6448,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/assets/codex-execution-prompt.md",
-      "sha256": "dbcdad2723d347700eec2529edf98b8894d72f85438aca438fea9226adf4235a"
+      "sha256": "b4f2f2bc4d8c125756e18244feab3492fb3d269068c5e8f6f4f8ff69fba6fec3"
     },
     {
       "byteLength": 10195,
@@ -2055,46 +2347,46 @@
       "sha256": "f05339c70c0965a6ea5edaa2cd1e347bbe773cbebbf384ae64ad2ed2a51301ca"
     },
     {
-      "byteLength": 1506,
+      "byteLength": 1559,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/assets/spec-template.compact.md",
-      "sha256": "b270455efe63540c2ebe96bd5fb2c395cde970a39a7864b32c2a9e75071f2300"
+      "sha256": "78d4beba17affacd9a7d07982e7aa5b1b44ee35670ed7a53e3281b9f318378cf"
     },
     {
-      "byteLength": 4035,
+      "byteLength": 4405,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/assets/spec-template.deep.md",
-      "sha256": "1764e0f62e462ee0db13e25261925cd636cfb87dd0bd8f93fdce2a5eb878e78e"
+      "sha256": "640c548e65fe83085e15a940a487715f393644a2f4413f7f1bf68f35c63983d8"
     },
     {
-      "byteLength": 3384,
+      "byteLength": 3740,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/assets/spec-template.standard.md",
-      "sha256": "5397c2f40d84b062cf8cdad585bd2d46af8945e022d12ddd41a43bd0711d0f13"
+      "sha256": "039033d7df9ed5446454546a561a2cdf7fe57c4c7e1e95c5c0664a3252e0eae5"
     },
     {
-      "byteLength": 2776,
+      "byteLength": 2775,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/adr-gate.md",
-      "sha256": "4ee1c127452f04e96a6150bbfa3d590c1069923ad4a1f0cdf0402350c2b6499f"
+      "sha256": "4b1465aa96ba747d6f6a283b900f0875465bf097a7bb41ff77df2a81240899d9"
     },
     {
-      "byteLength": 3034,
+      "byteLength": 3027,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/artifact-destinations.md",
-      "sha256": "7d4729da14da88949a1708ac30856df3bab3ac1e98689c1e4a00e185e5703688"
+      "sha256": "ba5bf465e7089fb9768de12ec64b2451dd45047f31852fabbc02e3aaada91223"
     },
     {
-      "byteLength": 8929,
+      "byteLength": 9767,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/host-adapters.md",
-      "sha256": "0c1f37385c7d95d6e61ad7e41f4d1853fca1e5f7dea11b8869af178879c52754"
+      "sha256": "9c012483a9ab4d62cf30df815c7b9d332a37d8f4f8b974f2c928b0f9db1a88ae"
     },
     {
-      "byteLength": 2225,
+      "byteLength": 2279,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/product-planning-handoffs.md",
-      "sha256": "b6971da63263ff43e9f8ff9925b8decf036bac32347d378e498149899995e428"
+      "sha256": "3edeadcd15ac405f676384d078b5e99e691a1d11740cc1dab3faeff95bb10d3c"
     },
     {
       "byteLength": 4929,
@@ -2115,22 +2407,22 @@
       "sha256": "bfbd16d875df5fbee2aac47ddf5b2f11b7c3c6cf4b298f063eb5d5f1c8ac774b"
     },
     {
-      "byteLength": 6676,
+      "byteLength": 6975,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/spec-rubric.md",
-      "sha256": "04d92a577f3ee708f7372dbac2be1853908e1528cff8067fd5f7d34d2918457b"
+      "sha256": "2ff95220234df2ad9e463ab6fbf3554310a90d8b1556043074d97b2894e8c6a0"
     },
     {
-      "byteLength": 9213,
+      "byteLength": 11846,
       "mode": "0644",
       "path": "skills/codex-spec-interviewer/references/workflow-details.md",
-      "sha256": "fd824eda3cbe916b53ca8c746ec743b4effeb0e33564368de17275d4cd3ddbdf"
+      "sha256": "755f18995db024e8bd5744dce9c7f82c6916db80f8f155e552236f9acd550626"
     },
     {
       "byteLength": 13948,
       "mode": "0644",
       "path": "skills/drawio-diagrams/SKILL.md",
-      "sha256": "b26b0cb35aa196677d1abdea7a855f8e14cbbf67f425c58181e12d77a4dd91ed"
+      "sha256": "67c60d341a810d130a46b9481af6f0e5513a4a0dffa200cf3d12f364de08d950"
     },
     {
       "byteLength": 1308,
@@ -2313,10 +2605,40 @@
       "sha256": "6aaafdec0b1dd9b1d4f76a66e04c317d9d86761af8d31bff38f9873dc2db9d93"
     },
     {
-      "byteLength": 20646,
+      "byteLength": 1181,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/artifact-digest.mjs",
+      "sha256": "5edbe17aaf62f8e1373f364dc5876a75e766d35bd31927befcdf39d7e6347e14"
+    },
+    {
+      "byteLength": 274,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/cli-input.mjs",
+      "sha256": "b1647023aa6a1f025aad15af5b957c2327420cf5512e219b6397fcb9412f9499"
+    },
+    {
+      "byteLength": 455,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/diagnostics.mjs",
+      "sha256": "d7cf941cbff7595206c73fa48158b57a4392fb8c107f391113aefb24625054dc"
+    },
+    {
+      "byteLength": 238,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/png-layout.mjs",
+      "sha256": "7c42318b48a7d6a3647b7392e70ebb546696987edd1d82bc148193706954b069"
+    },
+    {
+      "byteLength": 259,
+      "mode": "0644",
+      "path": "skills/drawio-diagrams/scripts/lib/shared/png-format.mjs",
+      "sha256": "767a9c89cef330e573312d6ca7c06b8d37f067ab28747133d4a94441a765a4a7"
+    },
+    {
+      "byteLength": 19784,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/lib/transactional-render-output.mjs",
-      "sha256": "4fda2d3a28574db141a48bde9e614bf4af4a5ad878abe604912b6e6c3c97cca7"
+      "sha256": "eac238d3ba170942c9c8c38b03ff688df81b4be68b65ae0a568b7c7a5680ca56"
     },
     {
       "byteLength": 3075,
@@ -2325,16 +2647,16 @@
       "sha256": "af66325b1f3d3f3c7696a5adc15c4fda4f2d50743a42878fc98e55aacfc74054"
     },
     {
-      "byteLength": 2189,
+      "byteLength": 2066,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/preflight-drawio-xml.mjs",
-      "sha256": "0adcd073a61c4d7142ba5c286f8104d2634ca05513d22d50de0b082700ff87c0"
+      "sha256": "78354110266e50afbb38992f7a7ee3778b6c925cba1844025367c97c5391d691"
     },
     {
-      "byteLength": 25262,
+      "byteLength": 24924,
       "mode": "0755",
       "path": "skills/drawio-diagrams/scripts/probe-drawio-toolset.mjs",
-      "sha256": "dd6e08c98a27c86fd214abc6d5abc555def0c48c39c90c46e7d2fe6cb46b64cc"
+      "sha256": "fc7e79f264acd04cfbd915785698a4ec1c7449dd0b91f07b91157695591ee32d"
     },
     {
       "byteLength": 20807,
@@ -2343,10 +2665,10 @@
       "sha256": "9167e9655fcda2fafec4152d270041288e8478b0f47e340431a71b95b6875aa8"
     },
     {
-      "byteLength": 48776,
+      "byteLength": 46570,
       "mode": "0755",
       "path": "skills/drawio-diagrams/scripts/render-drawio.mjs",
-      "sha256": "9572ce889184daeeaa132dcc3242de18fbbb0ad04486eb40590319826e4c0c0f"
+      "sha256": "36a854c63b40520548111674c4c1caf97b0f77c901be5a269bc81c3d575f0232"
     },
     {
       "byteLength": 7162,
@@ -2355,10 +2677,10 @@
       "sha256": "b9033769854424b8a6efca08fae592f7a7e80ceed3ed020013cdcb08588601ed"
     },
     {
-      "byteLength": 36661,
+      "byteLength": 36779,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/validate-drawio-diagram-rules.mjs",
-      "sha256": "a83f2e5b4abead47db96cceb14f7d5c64fececab64bf859e7f2d71bfd9c52b70"
+      "sha256": "c154e223bfc7d9ba1ae41356bd712da302bb5e876252c1c0ed07a90d4219d9b1"
     },
     {
       "byteLength": 82242,
@@ -2502,7 +2824,7 @@
       "byteLength": 12797,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/SKILL.md",
-      "sha256": "890cb9a4042607caac0917c0030bf5fd0130a2acfe0a06c519fc9d2869dae8f4"
+      "sha256": "27c6d098bd4ef62caea0e9c9bc2dfd2f8627cdf228d095753a97c69d3d4b8d16"
     },
     {
       "byteLength": 488,
@@ -2643,16 +2965,22 @@
       "sha256": "5cd63a876031bdfab3fb277108c507adbe9af3e5a056a1ee64383f3648f527aa"
     },
     {
-      "byteLength": 15222,
+      "byteLength": 1738,
       "mode": "0644",
-      "path": "skills/karakeep-knowledge/scripts/knowledge/code-records.mjs",
-      "sha256": "cbe5efc792b9b72892186c82012765f42593913ca94fcac5d8715f03a640be34"
+      "path": "skills/karakeep-knowledge/scripts/knowledge/code-grant.mjs",
+      "sha256": "a379e883e952cc19387fd7409dd17f3f22501b1c910ffbad476fc2bbee1b5747"
     },
     {
-      "byteLength": 7517,
+      "byteLength": 13785,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/code-records.mjs",
+      "sha256": "c3e43c5fb85aff726bae5a46ef487b7be825a9bc262fb8871da637064a86f677"
+    },
+    {
+      "byteLength": 7510,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/git.mjs",
-      "sha256": "d1627b2aaac7961f357fac401fc3bfee6d25f64b7123688489c83c54078621e7"
+      "sha256": "b0e7cf6e37e2027ed94d87111fbd8ec0650b70928db5b4e82938d1331fc531b7"
     },
     {
       "byteLength": 11043,
@@ -2661,16 +2989,22 @@
       "sha256": "da9200fba5d8aa25357880eb9412a57d3c90470a0c0afb5fcb2f235d55dd7227"
     },
     {
-      "byteLength": 48648,
+      "byteLength": 48506,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/reconcile.mjs",
-      "sha256": "b2208a321b3e8b3f2a62d34e3c12322581b8a8fffadd01c470da1ed10a658fe2"
+      "sha256": "5aabf0b329436e7c7b873af1ffc06468bfef91e11ce45a67659215cb08ea840c"
     },
     {
-      "byteLength": 11030,
+      "byteLength": 209,
+      "mode": "0644",
+      "path": "skills/karakeep-knowledge/scripts/knowledge/reference-source.mjs",
+      "sha256": "f342df5f398a8768b3a9ef3cf2cd6c5a278b9fba89e7553b818d5ddcdb94efa2"
+    },
+    {
+      "byteLength": 11040,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/scripts/knowledge/state.mjs",
-      "sha256": "11fb31425eb8a20eae3d9032b9bb91eafbd5de31fd237ea208f5414bcb06601d"
+      "sha256": "edeee73e0010f865bd14446820caa5d0548b722394bea7d7d0b140d7e0e9e9b0"
     },
     {
       "byteLength": 1607,
@@ -2757,10 +3091,10 @@
       "sha256": "2457b07786dc06650691c2f4b215ca28c2a02d7cda39eb52c98a6d56bf413b3c"
     },
     {
-      "byteLength": 11772,
+      "byteLength": 11952,
       "mode": "0644",
       "path": "skills/visual-reports/SKILL.md",
-      "sha256": "869ba97eec6801b8b0773e56ed5eb629b131448d23ded685c2828a7f94c467d2"
+      "sha256": "9d932fc96dfa5f15976745c07b4d2ddc84a23309a36854080ef5d4538dd2a0ae"
     },
     {
       "byteLength": 779,
@@ -2907,16 +3241,16 @@
       "sha256": "0396d116fdb717e695adff6599fefd70e84a8e93c31c33335ee7133969370e79"
     },
     {
-      "byteLength": 2218,
+      "byteLength": 2274,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/benchmark.mjs",
-      "sha256": "fdab7787996fee727dff4edf2b70b8a88f40c7553f029c0107d5d430c7574c3c"
+      "sha256": "0c63198ba5b6472016702105ed63f26fd3c2fa001d6991f431c0df46e9c7109b"
     },
     {
-      "byteLength": 9410,
+      "byteLength": 14883,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/cache_icon.py",
-      "sha256": "194e255694a6b143e63841f5f133f12a3f768cfc8390f05f0d7c23f7cf82aa90"
+      "sha256": "8da9e5d0154fc65b63a401db1019ece2ae4a2df213832bfeb8383fab90853cac"
     },
     {
       "byteLength": 4151,
@@ -2925,16 +3259,16 @@
       "sha256": "754d7e6815b956f61558c35aebd2924cba7cd10e0863e7b4b1a266285e9a1dbd"
     },
     {
-      "byteLength": 22236,
+      "byteLength": 22135,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/blocks-v2.mjs",
-      "sha256": "b4d7b6da90a17dfc22781c7e1168539e77ecf8da4d9e245a284b9a2f88d62469"
+      "sha256": "1f26fcb2b3ddf97a71ad4ec9e058328954b6bce890798d9648eb026af4f94364"
     },
     {
-      "byteLength": 3818,
+      "byteLength": 4118,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/cli.mjs",
-      "sha256": "a0eaf0b0e68497f296a0895dba2ffcfc672f69a8a0a5183ee67307639a311fbf"
+      "sha256": "5870983a027801a607d9394a4fb453dcdcf46e09c5ed055bd705723bca10418c"
     },
     {
       "byteLength": 1684,
@@ -2949,10 +3283,10 @@
       "sha256": "f038c1928f91cedfae11ff213bb39873821e54fdbd4510f0b59f004b8180e7fc"
     },
     {
-      "byteLength": 10062,
+      "byteLength": 10023,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/markdown-input.mjs",
-      "sha256": "2d55bdecafdea35373cb4d7ffb359171a3eb90c53052b6a023b5057ee3c2e4ea"
+      "sha256": "ab35aaf6d262ee4da2b02eba561eda02341a8b6f14d91e1f5b8968f73f9eec6c"
     },
     {
       "byteLength": 4977,
@@ -2961,16 +3295,22 @@
       "sha256": "f85717a87becce1c8b064efc08a763e819e5b8d4d5b4749005d2ccd720680137"
     },
     {
-      "byteLength": 13729,
+      "byteLength": 13715,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/report-state.mjs",
-      "sha256": "2e7f0bfbeccdeef58cf89a40e2037660fc757a62454229d245bb31672e4f98a6"
+      "sha256": "ae706f758d426efb05e33d9e4a91134004ba0915f54d20eb5eceb8863e3e0ac0"
     },
     {
-      "byteLength": 7141,
+      "byteLength": 6932,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/lib/report-store.mjs",
-      "sha256": "3a83b5595f2baa92a33499064b157c2afaca0f1bad54d974c455930ef0b893b9"
+      "sha256": "f7b1abd5d639c2019a7b9f54856f461f1297226c15b737df6f31a4a45df35b77"
+    },
+    {
+      "byteLength": 441,
+      "mode": "0644",
+      "path": "skills/visual-reports/scripts/lib/store-lock.mjs",
+      "sha256": "1237df1cdf6782fa357beac49f84bc1baec1bf0660254ad54573c50fc96d31f3"
     },
     {
       "byteLength": 4771,
@@ -2979,16 +3319,16 @@
       "sha256": "a769bc45c86f966b0a078e2045f0eafd1003adf2f76e87ea2782c2e4c561642a"
     },
     {
-      "byteLength": 41009,
+      "byteLength": 41056,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/render-report.mjs",
-      "sha256": "1c3bae8dea15d6a3149c49f7693ef4c78d02c19ff12788c942de1887a4398df7"
+      "sha256": "c7e6793608f3ba83e69e2c9af7baab4400788e752e124a0ac257829329f6f141"
     },
     {
-      "byteLength": 26007,
+      "byteLength": 25633,
       "mode": "0644",
       "path": "skills/visual-reports/tests/browser-delivery.mjs",
-      "sha256": "8de2470ce21d6c3e80d455db07e132338985f26dac85203a492bd58c13e9172e"
+      "sha256": "fc47ba8449b3f8044b7af24cf94ad5007a982f542bf495e7a622b047e00407f1"
     },
     {
       "byteLength": 15887,
@@ -2997,16 +3337,22 @@
       "sha256": "d0035ec0ead44c570a1c88c39a93a7c30212c5c0cd7ec37efdaa7569553706a2"
     },
     {
-      "byteLength": 21624,
+      "byteLength": 274,
       "mode": "0644",
-      "path": "skills/visual-reports/tests/browser-topics.mjs",
-      "sha256": "3b76d891aceb06fe63e5f163877298202d844021af5011c3b8f03dc5fb6f6701"
+      "path": "skills/visual-reports/tests/browser-socket.mjs",
+      "sha256": "6141da80a80bb2537776bc9a02b6c93dbe8f67610d889338807b148dec1bf354"
     },
     {
-      "byteLength": 5077,
+      "byteLength": 21535,
+      "mode": "0644",
+      "path": "skills/visual-reports/tests/browser-topics.mjs",
+      "sha256": "4fe8e4569618599365cd3f740b13c7a73eb0e0885190004881327b23d61659d4"
+    },
+    {
+      "byteLength": 9319,
       "mode": "0644",
       "path": "skills/visual-reports/tests/cache-icon.test.mjs",
-      "sha256": "6238f4683df9b2143911103b2d8ba830392dad85e9717cfe8e98c6926ec56617"
+      "sha256": "c72f059a3ccb9aaf6303fd805fffce36ee6c1c91a2a317c4a6e875a866bc2107"
     },
     {
       "byteLength": 5604,
@@ -3021,29 +3367,35 @@
       "sha256": "1112b9b8a59c41dd2c83588d4de0e252d38fda96a03b7da1d0b07f5241a15523"
     },
     {
+      "byteLength": 503,
+      "mode": "0644",
+      "path": "skills/visual-reports/tests/report-actions.mjs",
+      "sha256": "f8de8b3a4a90fc0d6e326446c94016e69c125ac95e7762726f6e5da232b1d7c3"
+    },
+    {
       "byteLength": 11935,
       "mode": "0644",
       "path": "skills/visual-reports/tests/report-state.test.mjs",
       "sha256": "07ff065e1237a631052beb812cb863157317ad3d834bd742aab8d693814c5181"
     },
     {
-      "byteLength": 6550,
+      "byteLength": 6537,
       "mode": "0644",
       "path": "skills/visual-reports/tests/topics.test.mjs",
-      "sha256": "0083e38e1dd5de6ce3bdc8f1e0ad58e543d56a5882f2a7089d273dd1c35c1845"
+      "sha256": "37cce988e41dacc2783e133a6e395760f2abbb26c5f067bf8deecdbc81f78815"
     },
     {
-      "byteLength": 21600,
+      "byteLength": 21578,
       "mode": "0644",
       "path": "skills/visual-reports/tests/v2.test.mjs",
-      "sha256": "4a8e4b5edd9ed3abd4a36309a76c90d346bd9feff68c9ac4207f053602604593"
+      "sha256": "e66bf076d43bfc3f7d9e530e31c32714ded9b6af3fd39a4efbf45f8f98efe181"
     }
   ],
   "plugin": {
     "id": "stark-ai-developer",
-    "version": "1.25.1"
+    "version": "1.26.1"
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "30c165b4c0866544f90080b785f340a575f09cce2754627b55144cc48fa0580d"
+  "treeHash": "268d39edcd59fe2786a476395efa26f874c80db46c0befc7e095a14f23a11b52"
 }

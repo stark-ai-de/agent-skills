@@ -1,8 +1,14 @@
+import { runDiscoveryContracts } from "./discovery-contract.mjs";
+import { assertCollisionPreflight } from "./backup-assertions.mjs";
+import { readLocalScriptGraph } from "./source-graph.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
+import { runScannerContracts } from "./scan-contract.mjs";
+
+import { recordOutput } from "./child-output.mjs";
 
 const root = process.cwd();
 const errors = [];
@@ -252,21 +258,13 @@ function runBackupConcurrently(script, args, environment = {}) {
       env: { ...process.env, ...environment },
       stdio: ["ignore", "pipe", "pipe"],
     });
-    let stdout = "";
-    let stderr = "";
-    child.stdout.setEncoding("utf8");
-    child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (chunk) => {
-      stdout += chunk;
-    });
-    child.stderr.on("data", (chunk) => {
-      stderr += chunk;
-    });
+    const output = recordOutput(child);
     child.on("error", (error) => {
+      const { stdout, stderr } = output();
       resolve({ status: null, stdout, stderr: `${stderr}${error.message}` });
     });
     child.on("close", (status) => {
-      resolve({ status, stdout, stderr });
+      resolve({ status, ...output() });
     });
   });
 }
@@ -283,8 +281,7 @@ function runBackupAtCheckpoint(script, args, checkpoint, mutate, options = {}) {
       },
       stdio: ["pipe", "pipe", "pipe"],
     });
-    let stdout = "";
-    let stderr = "";
+    const output = recordOutput(child);
     let checkpointReached = false;
     let mutationError = null;
     const marker = `TEST_CHECKPOINT:${checkpoint}\n`;
@@ -292,14 +289,8 @@ function runBackupAtCheckpoint(script, args, checkpoint, mutate, options = {}) {
       mutationError ??= new Error(`checkpoint timed out: ${checkpoint}`);
       child.kill("SIGKILL");
     }, options.timeoutMs ?? 10_000);
-    child.stdout.setEncoding("utf8");
-    child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (chunk) => {
-      stdout += chunk;
-    });
-    child.stderr.on("data", (chunk) => {
-      stderr += chunk;
-      if (checkpointReached || !stderr.includes(marker)) return;
+    child.stderr.on("data", () => {
+      if (checkpointReached || !output().stderr.includes(marker)) return;
       checkpointReached = true;
       try {
         mutate();
@@ -314,7 +305,7 @@ function runBackupAtCheckpoint(script, args, checkpoint, mutate, options = {}) {
     });
     child.on("close", (status) => {
       clearTimeout(timeout);
-      resolve({ checkpointReached, mutationError, status, stderr, stdout });
+      resolve({ checkpointReached, mutationError, status, ...output() });
     });
   });
 }
@@ -481,7 +472,7 @@ function validateManifest(curator, result, expectedMode, expectedSources) {
 async function runBackupContract(curator) {
   const script = path.join(root, curator.dir, "scripts", curator.backup);
   const scriptRelative = path.relative(root, script);
-  const scriptSource = fs.readFileSync(script, "utf8");
+  const scriptSource = readLocalScriptGraph(script);
   const help = runBackup(script, ["--help"]);
   if (
     help.status !== 0 ||
@@ -993,28 +984,24 @@ async function runBackupContract(curator) {
         fail(`${scriptRelative}: post-manifest mutation must revoke manifest and scrub payload`);
       }
 
-      const rootIdentityFixture = makeFixture(temp, curator, "storage-root-identity-swap");
-      const rootIdentitySource = writeFixture(
-        path.join(rootIdentityFixture.repo, "selected.md"),
-        "trusted-root-identity\n",
-      );
+      const rootSwap = makeFixture(temp, curator, "storage-root-identity-swap");
+      const rootSource = writeFixture(path.join(rootSwap.repo, "selected.md"), "trusted\n");
       const rootIdentityResult = await runBackupAtCheckpoint(
         script,
-        curator.backupArgs(rootIdentityFixture, ["--include", rootIdentitySource]),
+        curator.backupArgs(rootSwap, ["--include", rootSource]),
         "before-backup-mkdtemp",
         () => {
-          fs.renameSync(
-            rootIdentityFixture.backupRoot,
-            `${rootIdentityFixture.backupRoot}.original`,
-          );
-          fs.mkdirSync(rootIdentityFixture.backupRoot, { recursive: true });
+          fs.renameSync(rootSwap.backupRoot, `${rootSwap.backupRoot}.original`);
+          fs.mkdirSync(rootSwap.backupRoot, { recursive: true });
         },
       );
       if (
         !rootIdentityResult.checkpointReached ||
         rootIdentityResult.mutationError ||
         rootIdentityResult.status === 0 ||
-        filesBelow(rootIdentityFixture.backupRoot).length !== 0
+        [rootSwap.backupRoot, `${rootSwap.backupRoot}.original`].some(
+          (location) => snapshotTree(location).length !== 0,
+        )
       ) {
         fail(`${scriptRelative}: directory-to-directory backup-root replacement must fail closed`);
       }
@@ -1880,12 +1867,12 @@ async function runBackupContract(curator) {
       );
       writeFixture(path.join(collisionFixture.runtimeHome, "CLAUDE.md"), "# User collision\n");
       const collision = runBackup(script, curator.backupArgs(collisionFixture, []));
-      if (collision.status === 0 || !collision.stderr.includes("destination collision")) {
-        fail(`${scriptRelative}: lossy destination collision must fail during preflight`);
-      }
-      if (backupRoots(curator, collisionFixture).length !== 0) {
-        fail(`${scriptRelative}: collision preflight must run before backup-root creation`);
-      }
+      assertCollisionPreflight(
+        collision,
+        backupRoots(curator, collisionFixture),
+        scriptRelative,
+        fail,
+      );
     }
 
     if (curator.runtime === "cursor") {
@@ -1931,12 +1918,12 @@ async function runBackupContract(curator) {
         "--memory-bank",
         collisionBank,
       ]);
-      if (collision.status === 0 || !collision.stderr.includes("destination collision")) {
-        fail(`${scriptRelative}: lossy destination collision must fail during preflight`);
-      }
-      if (backupRoots(curator, collisionFixture).length !== 0) {
-        fail(`${scriptRelative}: collision preflight must run before backup-root creation`);
-      }
+      assertCollisionPreflight(
+        collision,
+        backupRoots(curator, collisionFixture),
+        scriptRelative,
+        fail,
+      );
     }
   } finally {
     fs.rmSync(temp, { force: true, recursive: true });
@@ -2347,7 +2334,7 @@ for (const curator of curators) {
       fail(`${curator.name}: missing plan lifecycle invariant ${marker}`);
   }
   const version = skill.match(/\n  version: "([^"]+)"/)?.[1];
-  const expectedVersion = { claude: "0.2.3", codex: "0.2.5", cursor: "0.2.2" }[curator.runtime];
+  const expectedVersion = { claude: "0.2.4", codex: "0.2.6", cursor: "0.2.3" }[curator.runtime];
   if (version !== expectedVersion) {
     fail(`${skillRelative}: expected version ${expectedVersion}; found ${version ?? "none"}`);
   }
@@ -2544,6 +2531,9 @@ for (const curator of curators) {
   if (curator.runtime === "claude") runClaudeCandidateContract(curator);
   await runBackupContract(curator);
 }
+
+runScannerContracts();
+runDiscoveryContracts();
 
 if (errors.length > 0) {
   console.error("Memory curator validation failed:");

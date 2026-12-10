@@ -1,4 +1,5 @@
-import fs from "node:fs";
+import { rootArgument, profileArgument, pathArgument } from "../lib/plugin-cli-arguments.mjs";
+import { writeStderr } from "../lib/cli-output.mjs";
 import path from "node:path";
 import process from "node:process";
 
@@ -7,25 +8,15 @@ import { validateOpenAiListing } from "../lib/openai-contract.mjs";
 import { validateOpenAiProjection, withOpenAiStage } from "../lib/openai-projection.mjs";
 import { openAiProfile } from "../lib/openai-profiles.mjs";
 
-function writeStderr(lines) {
-  fs.writeSync(process.stderr.fd, `${lines.join("\n")}\n`);
-}
-
 function parseArgs(argv) {
-  const profileIndex = argv.indexOf("--profile");
-  const profile = profileIndex === -1 ? undefined : argv[profileIndex + 1];
-  if (profileIndex !== -1 && (!profile || profile.startsWith("--")))
-    throw new Error("--profile requires a profile id");
-  const rootIndex = argv.indexOf("--root");
-  const outputIndex = argv.indexOf("--output");
-  const root = rootIndex === -1 ? process.cwd() : path.resolve(argv[rootIndex + 1]);
+  const profile = profileArgument(argv);
+  const root = rootArgument(argv);
   return {
     root,
     profile,
-    output:
-      outputIndex === -1
-        ? path.join(root, openAiProfile(root, profile).archive)
-        : path.resolve(argv[outputIndex + 1]),
+    output: pathArgument(argv, "--output", () =>
+      path.join(root, openAiProfile(root, profile).archive),
+    ),
   };
 }
 

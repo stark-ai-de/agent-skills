@@ -21,7 +21,9 @@ export const DirectionControls = (props: DirectionProps) => {
         aria-label={horizontal()}
         title={horizontal()}
         aria-pressed={props.direction === "RIGHT" ? "true" : "false"}
-        onClick={() => props.select("RIGHT")}
+        onClick={() => {
+          props.select("RIGHT");
+        }}
       >
         <ArrowRight aria-hidden="true" />
       </button>
@@ -30,7 +32,9 @@ export const DirectionControls = (props: DirectionProps) => {
         aria-label={vertical()}
         title={vertical()}
         aria-pressed={props.direction === "DOWN" ? "true" : "false"}
-        onClick={() => props.select("DOWN")}
+        onClick={() => {
+          props.select("DOWN");
+        }}
       >
         <ArrowDown aria-hidden="true" />
       </button>

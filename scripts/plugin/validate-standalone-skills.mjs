@@ -1,3 +1,6 @@
+import { lstatIfPresent } from "../lib/source-walk.mjs";
+import { inspectStandaloneOutput } from "../lib/standalone-artifacts.mjs";
+import { rootArgument, pathArgument } from "../lib/plugin-cli-arguments.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -13,14 +16,8 @@ import {
 } from "../lib/plugin-projections.mjs";
 
 function parseArgs(argv) {
-  const rootIndex = argv.indexOf("--root");
-  const outputIndex = argv.indexOf("--output");
-  const root = rootIndex === -1 ? process.cwd() : path.resolve(argv[rootIndex + 1]);
-  return {
-    root,
-    output:
-      outputIndex === -1 ? path.join(root, STANDALONE_TARGET) : path.resolve(argv[outputIndex + 1]),
-  };
+  const root = rootArgument(argv);
+  return { root, output: pathArgument(argv, "--output", () => path.join(root, STANDALONE_TARGET)) };
 }
 
 function validateArchive(archivePath, entry, root) {
@@ -61,38 +58,16 @@ try {
   const bundle = loadValidatedBundle(root);
   const errors = [];
   const checksums = [];
-  const expectedNames = new Set([
-    ...bundle.skills.map((entry) => `${entry.name}.zip`),
-    "SHA256SUMS",
-  ]);
-  let outputStat = null;
-  try {
-    outputStat = fs.lstatSync(output);
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
-  if (outputStat?.isSymbolicLink()) {
-    errors.push(`standalone output is a symlink: ${path.relative(root, output)}`);
-  } else if (outputStat && !outputStat.isDirectory()) {
-    errors.push(`standalone output is not a directory: ${path.relative(root, output)}`);
-  } else if (outputStat) {
-    for (const entry of fs.readdirSync(output, { withFileTypes: true })) {
-      if (!expectedNames.has(entry.name)) {
-        errors.push(`unexpected ${path.relative(root, path.join(output, entry.name))}`);
-      } else if (!entry.isFile()) {
-        errors.push(`standalone output entry is not a regular file: ${entry.name}`);
-      }
-    }
-  }
+  const { stat: outputStat, errors: outputErrors } = inspectStandaloneOutput(
+    root,
+    output,
+    bundle.skills,
+  );
+  errors.push(...outputErrors);
   if (outputStat?.isDirectory()) {
     for (const entry of bundle.skills) {
       const archivePath = path.join(output, `${entry.name}.zip`);
-      let archiveStat = null;
-      try {
-        archiveStat = fs.lstatSync(archivePath);
-      } catch (error) {
-        if (error.code !== "ENOENT") throw error;
-      }
+      const archiveStat = lstatIfPresent(archivePath);
       if (!archiveStat) {
         errors.push(`missing ${path.relative(root, archivePath)}`);
         continue;

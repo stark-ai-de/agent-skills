@@ -1,5 +1,9 @@
 #!/usr/bin/env node
-import { createHash } from "node:crypto";
+import { pngCrc } from "./validate-drawio-diagram-rules.mjs";
+import { truncateDiagnostic } from "./lib/diagnostics.mjs";
+import { sameArtifactSnapshot, readDescriptorDigest } from "./lib/artifact-digest.mjs";
+import { PNG_BIT_DEPTHS } from "./lib/shared/png-format.mjs";
+import { PNG_CHANNELS } from "./lib/png-layout.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -16,11 +20,6 @@ import {
 } from "./lib/transactional-render-output.mjs";
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const PNG_CRC32_TABLE = Array.from({ length: 256 }, (_, value) => {
-  let crc = value;
-  for (let bit = 0; bit < 8; bit += 1) crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
-  return crc >>> 0;
-});
 const IO_BUFFER_BYTES = 64 * 1024;
 const MAX_RENDER_ARTIFACT_BYTES = 256 * 1024 * 1024;
 const MAX_PNG_DECODED_BYTES = 256 * 1024 * 1024;
@@ -32,22 +31,7 @@ const XML_DECLARATION =
   /^<\?xml[ \t\r\n]+version[ \t\r\n]*=[ \t\r\n]*(?:"1\.[0-9]+"|'1\.[0-9]+')(?:[ \t\r\n]+encoding[ \t\r\n]*=[ \t\r\n]*(?:"[Uu][Tt][Ff]-8"|'[Uu][Tt][Ff]-8'))?(?:[ \t\r\n]+standalone[ \t\r\n]*=[ \t\r\n]*(?:"(?:yes|no)"|'(?:yes|no)'))?[ \t\r\n]*\?>$/;
 const DRAWIO_SVG_DOCTYPE =
   '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">';
-const PNG_BIT_DEPTHS = new Map([
-  [0, new Set([1, 2, 4, 8, 16])],
-  [2, new Set([8, 16])],
-  [3, new Set([1, 2, 4, 8])],
-  [4, new Set([8, 16])],
-  [6, new Set([8, 16])],
-]);
-const PNG_CHANNELS = new Map([
-  [0, 1],
-  [2, 3],
-  [3, 1],
-  [4, 2],
-  [6, 4],
-]);
 const MAX_EXECUTABLE_PREFIX_BYTES = 64 * 1024;
-const MAX_DIAGNOSTIC_CHARS = 512;
 const MAX_COMMAND_OUTPUT_CHARS = 4 * 1024;
 const WINDOWS_PATH_RE = /(?:^[A-Za-z]:[\\/]|^\\\\|(?:^|[\\/])mnt[\\/]?[a-z][\\/])/i;
 const WINDOWS_EXECUTABLE_RE = /\.exe(?:$|[\\/])/i;
@@ -58,17 +42,6 @@ const WINDOWS_WRAPPER_MARKERS = [
   { pattern: /(?:^|[\\/])mnt[\\/]?[a-z][\\/]/i, label: "/mnt/<drive>" },
   { pattern: /\.exe(?:$|[\\s"'\\/])/i, label: ".exe" },
 ];
-
-function truncateDiagnostic(value, limit = MAX_DIAGNOSTIC_CHARS) {
-  const text = [...String(value ?? "")]
-    .map((character) => {
-      const codePoint = character.codePointAt(0);
-      return codePoint < 0x20 && ![0x09, 0x0a, 0x0d].includes(codePoint) ? "?" : character;
-    })
-    .join("");
-  if (text.length <= limit) return text;
-  return `${text.slice(0, Math.max(0, limit - 1))}…`;
-}
 
 function commandOutput(result, limit = MAX_COMMAND_OUTPUT_CHARS) {
   return truncateDiagnostic(
@@ -644,19 +617,6 @@ function artifactStat(file, format) {
   return stat;
 }
 
-function sameFileIdentity(left, right) {
-  return left?.dev === right?.dev && left?.ino === right?.ino;
-}
-
-function sameArtifactSnapshot(left, right) {
-  return (
-    sameFileIdentity(left, right) &&
-    left.size === right.size &&
-    left.mtimeMs === right.mtimeMs &&
-    left.ctimeMs === right.ctimeMs
-  );
-}
-
 function openArtifact(file, format) {
   const pathStat = artifactStat(file, format);
   let handle;
@@ -710,23 +670,11 @@ function descriptorDigest(handle, size, format) {
   if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_RENDER_ARTIFACT_BYTES) {
     invalidArtifact(format, "file exceeds fingerprint size limit");
   }
-  const digest = createHash("sha256");
-  const buffer = Buffer.allocUnsafe(Math.min(IO_BUFFER_BYTES, size));
-  let position = 0;
-  while (position < size) {
-    const requested = Math.min(buffer.length, size - position);
-    const bytesRead = fs.readSync(handle, buffer, 0, requested, position);
-    if (bytesRead <= 0 || bytesRead > requested) {
-      invalidArtifact(format, "file changed while its content was fingerprinted");
-    }
-    digest.update(buffer.subarray(0, bytesRead));
-    position += bytesRead;
-  }
-  const probe = Buffer.allocUnsafe(1);
-  if (fs.readSync(handle, probe, 0, 1, size) !== 0) {
-    invalidArtifact(format, "file grew while its content was fingerprinted");
-  }
-  return digest.digest("hex");
+  return readDescriptorDigest(handle, size, {
+    operations: fs,
+    integerReads: false,
+    fail: (change) => invalidArtifact(format, `file ${change} while its content was fingerprinted`),
+  });
 }
 
 function readBoundedDescriptor(handle, size, format) {
@@ -760,24 +708,19 @@ function readExact(handle, position, length) {
   return buffer;
 }
 
-function updatePngCrc(crc, bytes) {
-  for (const byte of bytes) crc = PNG_CRC32_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  return crc >>> 0;
-}
-
 function pngChunkCrc(handle, type, dataPosition, length, scratch) {
-  let crc = updatePngCrc(0xffffffff, type);
+  let crc = pngCrc.update(0xffffffff, type);
   let position = dataPosition;
   let remaining = length;
   while (remaining > 0) {
     const requested = Math.min(remaining, scratch.length);
     const bytesRead = fs.readSync(handle, scratch, 0, requested, position);
     if (bytesRead === 0) throw new Error("unexpected end of PNG chunk");
-    crc = updatePngCrc(crc, scratch.subarray(0, bytesRead));
+    crc = pngCrc.update(crc, scratch.subarray(0, bytesRead));
     position += bytesRead;
     remaining -= bytesRead;
   }
-  return (crc ^ 0xffffffff) >>> 0;
+  return pngCrc.finish(crc);
 }
 
 function invalidArtifact(format, reason) {
@@ -1047,18 +990,7 @@ export function validateSvgXml(source, { onElement = null, onText = null } = {})
 
   while (cursor < text.length) {
     const open = text.indexOf("<", cursor);
-    if (open === -1) {
-      const body = text.slice(cursor);
-      validateXmlReferences(body, "text");
-      if (stack.length === 0 && /\S/.test(body)) {
-        invalidArtifact("SVG", "text appears outside the root element");
-      }
-      if (stack.length > 0 && onText && body) {
-        onText({ text: decodeXmlReferences(body), parentName: stack.at(-1) });
-      }
-      break;
-    }
-    const body = text.slice(cursor, open);
+    const body = text.slice(cursor, open === -1 ? text.length : open);
     validateXmlReferences(body, "text");
     if (stack.length === 0 && /\S/.test(body)) {
       invalidArtifact("SVG", "text appears outside the root element");
@@ -1066,6 +998,7 @@ export function validateSvgXml(source, { onElement = null, onText = null } = {})
     if (stack.length > 0 && onText && body) {
       onText({ text: decodeXmlReferences(body), parentName: stack.at(-1) });
     }
+    if (open === -1) break;
 
     if (text.startsWith("<!--", open)) {
       const end = text.indexOf("-->", open + 4);
@@ -1189,6 +1122,20 @@ function withCommandOutput(error, result) {
   return new Error([safeDiagnostic(error.message), output].filter(Boolean).join("\n"));
 }
 
+const reportManualCandidates = (candidates) => {
+  const rawCandidates = candidates.filter(
+    (candidate) => candidateAvailable(candidate) && !supportsDescriptorAnchoredChild(candidate),
+  );
+
+  if (rawCandidates.length) {
+    const commands = rawCandidates
+      .slice(0, 3)
+      .map((candidate) => displayCommand(candidate.command));
+
+    console.error(`Raw/manual candidates retained: ${commands.join(", ")}`);
+  }
+};
+
 function main() {
   let args;
   try {
@@ -1221,17 +1168,7 @@ function main() {
       .filter(Boolean)
       .slice(0, 6);
     if (diagnostics.length) console.error(`Capability diagnostics: ${diagnostics.join("; ")}`);
-    const rawCandidates = drawioDiscovery.candidates.filter(
-      (candidate) => candidateAvailable(candidate) && !supportsDescriptorAnchoredChild(candidate),
-    );
-    if (rawCandidates.length) {
-      console.error(
-        `Raw/manual candidates retained: ${rawCandidates
-          .slice(0, 3)
-          .map((candidate) => displayCommand(candidate.command))
-          .join(", ")}`,
-      );
-    }
+    reportManualCandidates(drawioDiscovery.candidates);
     process.exit(1);
   }
   if (!supportsDescriptorAnchoredChild(drawioCandidate)) {
@@ -1241,17 +1178,7 @@ function main() {
     console.error(
       `Transactional rendering rejected the selected draw.io candidate${reasons}; use a raw/manual export plus validation on this platform.`,
     );
-    const rawCandidates = drawioDiscovery.candidates.filter(
-      (candidate) => candidateAvailable(candidate) && !supportsDescriptorAnchoredChild(candidate),
-    );
-    if (rawCandidates.length) {
-      console.error(
-        `Raw/manual candidates retained: ${rawCandidates
-          .slice(0, 3)
-          .map((candidate) => displayCommand(candidate.command))
-          .join(", ")}`,
-      );
-    }
+    reportManualCandidates(drawioDiscovery.candidates);
     process.exit(1);
   }
 

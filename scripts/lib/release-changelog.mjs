@@ -1,4 +1,4 @@
-export function changelogHeadingVersion(heading) {
+function changelogHeadingVersion(heading) {
   const normalized = heading.trim();
   return (
     /^v?(\d+\.\d+\.\d+)(?:\s|$)/.exec(normalized)?.[1] ??
@@ -7,7 +7,7 @@ export function changelogHeadingVersion(heading) {
   );
 }
 
-export function normalizeChangelogSection(text) {
+function normalizeChangelogSection(text) {
   return `${text.replace(/[ \t]+$/gm, "").trim()}\n`;
 }
 

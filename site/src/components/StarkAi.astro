@@ -1,12 +1,12 @@
 ---
-import { STARK_AI_MARK, withStarkAi } from "../lib/site";
+import { STARK_AI_NAME, withStarkAi } from "../lib/site";
 
 interface Props {
   text?: string;
 }
 
-const { text = STARK_AI_MARK } = Astro.props;
-const parts = withStarkAi(text).split(STARK_AI_MARK);
+const { text = STARK_AI_NAME } = Astro.props;
+const parts = withStarkAi(text).split(STARK_AI_NAME);
 ---
 
 {

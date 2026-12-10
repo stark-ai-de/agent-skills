@@ -39,6 +39,8 @@ const pathBetween = (start: StepId, target: StepId, blocked: StepId[]) => {
       }
     }
   }
+
+  return null;
 };
 
 export const initialPath = () => defaultEnd(["start"]);

@@ -76,5 +76,6 @@ ADR-0080	0080-consume-shared-code-quality-policy	e9337d2d99b648eb632ea8cda66049e
 ADR-0081	0081-own-bionic-reading-as-a-skill-and-versioned-package	4d4b5918b8def5c22d0310392cb5fad816130a71de667c2ff5b6009b9ab6fe46
 ADR-0082	0082-ship-focus-with-reader-and-mcp-from-the-first-release	0142438803c7ff9c98d432b4744be3fb58b94a80b0bd5042e3a45d24d765286b
 ADR-0083	0083-bundle-reviewed-focus-profile-dependencies	d776c183572e39d4660688352df6d23ded35d7ef4d6dcee524cbf2ff7a6df7f2
-ADR-0084	0084-ship-focus-explorer-with-focus-mcp	19e69e97c78e69004a068b8d1775cdfefb9f79270cb08020eb511ee5b4429574
-ADR-0085	0085-use-the-focus-auto-tree-as-routing-source	5c04c445af09b33a85a2e8da87bac1b82085e6d746da05498f69891b761a512b
+ADR-0084	0084-standardize-the-shared-code-quality-workflow	0b4795aafd4d42d165deffb11976570db2e67742eecf46edc3f0db936bb57b81
+ADR-0086	0086-ship-focus-explorer-with-focus-mcp	19e69e97c78e69004a068b8d1775cdfefb9f79270cb08020eb511ee5b4429574
+ADR-0087	0087-use-the-focus-auto-tree-as-routing-source	5c04c445af09b33a85a2e8da87bac1b82085e6d746da05498f69891b761a512b

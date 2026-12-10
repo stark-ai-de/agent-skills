@@ -1,3 +1,4 @@
+import { copyReleaseDescriptorFixture } from "./lib/release-fixture-files.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -23,7 +24,6 @@ import {
   engineRangeAdmits,
   loadReleaseDescriptorFile,
   PLUGIN_SOURCE_PATH,
-  PLUGIN_SOURCE_SCHEMA_PATH,
   pluginArtifactPaths,
   pluginIdentity,
   validateToolchainPins,
@@ -41,15 +41,7 @@ const pluginSource = JSON.parse(
 function toolchainFixtureErrors({ nodeRange, bunRange }) {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), "release-toolchain-"));
   try {
-    fs.mkdirSync(path.join(fixture, "plugins"), { recursive: true, mode: 0o755 });
-    fs.copyFileSync(
-      path.join(repositoryRoot, PLUGIN_SOURCE_PATH),
-      path.join(fixture, PLUGIN_SOURCE_PATH),
-    );
-    fs.copyFileSync(
-      path.join(repositoryRoot, PLUGIN_SOURCE_SCHEMA_PATH),
-      path.join(fixture, PLUGIN_SOURCE_SCHEMA_PATH),
-    );
+    copyReleaseDescriptorFixture(repositoryRoot, fixture);
     fs.writeFileSync(
       path.join(fixture, "package.json"),
       `${JSON.stringify(
@@ -177,13 +169,7 @@ assert.equal(Buffer.from(extracted["readme.txt"]).toString("utf8"), "hello\n");
 
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), "release-descriptor-"));
 try {
-  fs.mkdirSync(path.join(fixture, "plugins"), { recursive: true, mode: 0o755 });
-  const descriptorPath = path.join(fixture, PLUGIN_SOURCE_PATH);
-  fs.copyFileSync(path.join(repositoryRoot, PLUGIN_SOURCE_PATH), descriptorPath);
-  fs.copyFileSync(
-    path.join(repositoryRoot, PLUGIN_SOURCE_SCHEMA_PATH),
-    path.join(fixture, PLUGIN_SOURCE_SCHEMA_PATH),
-  );
+  const descriptorPath = copyReleaseDescriptorFixture(repositoryRoot, fixture);
   const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf8"));
   const activeProfile = descriptor.openai?.profiles?.[descriptor.openai.activeProfile];
   if (activeProfile?.version) activeProfile.version = "9.9.9";

@@ -1,9 +1,11 @@
 #!/usr/bin/env node
+import { writeGithubOutput } from "../lib/cli-output.mjs";
+import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
+import { argument } from "../lib/cli-arguments.mjs";
 import { spawnSync } from "node:child_process";
-import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import {
   PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS,
@@ -14,12 +16,6 @@ import { isMultiProfileReleaseTag } from "../lib/release-assets.mjs";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDirectory, "../..");
-
-function argument(argv, name) {
-  const index = argv.indexOf(name);
-  const value = index === -1 ? null : (argv[index + 1] ?? null);
-  return value && !value.startsWith("--") ? value : null;
-}
 
 function commandResult(command, args) {
   const result = spawnSync(command, args, {
@@ -110,16 +106,6 @@ function releasePleaseProvenance(repository, releaseOriginSha, expectedAppId) {
   } catch (error) {
     throw new Error(`release origin provenance returned invalid JSON: ${error.message}`);
   }
-}
-
-function writeGithubOutput(filePath, values) {
-  if (!filePath) return;
-  fs.appendFileSync(
-    filePath,
-    `${Object.entries(values)
-      .map(([name, value]) => `${name}=${value}`)
-      .join("\n")}\n`,
-  );
 }
 
 function parseReleaseVersion(packageText, manifestText) {
@@ -291,11 +277,4 @@ export function runCli(argv = process.argv.slice(2)) {
   return result;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  try {
-    runCli();
-  } catch (error) {
-    console.error(error.message);
-    process.exitCode = 1;
-  }
-}
+await runCliWhenInvoked(import.meta.url, runCli);

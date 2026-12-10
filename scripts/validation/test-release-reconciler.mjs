@@ -552,25 +552,16 @@ assert.deepEqual(
 assert.deepEqual(observationRetryWaits, [{ retry: 1, operation: "create_draft" }]);
 assert.equal(eventuallyVisibleDraft.result.status, "satisfied");
 
+const publishedRepairObservation = (options) =>
+  validObservation({
+    tagCommit: releaseSha,
+    release: release({ draft: false, zipAssetsCreatedBeforePublication: true, ...options }),
+    attestationStatus: "missing",
+  });
+
 const jsonRepairWithoutAttestationApply = applySequence([
-  validObservation({
-    tagCommit: releaseSha,
-    release: release({
-      draft: false,
-      subject: "missing",
-      zipAssetsCreatedBeforePublication: true,
-    }),
-    attestationStatus: "missing",
-  }),
-  validObservation({
-    tagCommit: releaseSha,
-    release: release({
-      draft: false,
-      metadataAssetAddedAfterPublication: true,
-      zipAssetsCreatedBeforePublication: true,
-    }),
-    attestationStatus: "missing",
-  }),
+  publishedRepairObservation({ subject: "missing" }),
+  publishedRepairObservation({ metadataAssetAddedAfterPublication: true }),
 ]);
 assert.deepEqual(jsonRepairWithoutAttestationApply.executed, [
   { type: "upload_asset", name: "release-subject.json" },
@@ -651,24 +642,8 @@ let repairConflict;
 try {
   applySequence(
     [
-      validObservation({
-        tagCommit: releaseSha,
-        release: release({
-          draft: false,
-          subject: "missing",
-          zipAssetsCreatedBeforePublication: true,
-        }),
-        attestationStatus: "missing",
-      }),
-      validObservation({
-        tagCommit: releaseSha,
-        release: release({
-          draft: false,
-          subject: "conflict",
-          zipAssetsCreatedBeforePublication: true,
-        }),
-        attestationStatus: "missing",
-      }),
+      publishedRepairObservation({ subject: "missing" }),
+      publishedRepairObservation({ subject: "conflict" }),
     ],
     { failOperations: [0] },
   );

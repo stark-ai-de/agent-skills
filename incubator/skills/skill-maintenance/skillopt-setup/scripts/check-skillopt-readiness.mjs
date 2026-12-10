@@ -1,4 +1,15 @@
 #!/usr/bin/env node
+import { renderSourceText } from "./source-rendering.mjs";
+import { createCommandTools } from "./command-tools.mjs";
+import { validateRunProfile, defaultRunProfile, skillOptCommit } from "./run-metadata.mjs";
+import {
+  section,
+  shouldTrigger,
+  bullets,
+  isNoneAssertion as isNoneBullet,
+} from "./eval-markdown.mjs";
+import { resolveSkillFrom, walk } from "./file-inputs.mjs";
+import { booleanOptions, fail, parseOptions, valueOptions } from "./cli-options.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -7,10 +18,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = process.cwd();
+const { commandResult, detectDrawioCli, commandExists, resolveUvCommand } = createCommandTools({
+  cwd: root,
+  stderr: (text) => redact(text.trim()),
+  displayPath: redact,
+  includeStatus: true,
+  passEnv: true,
+});
 const scriptPath = fileURLToPath(import.meta.url);
 const skillRoot = path.resolve(path.dirname(scriptPath), "..");
 const allowedModes = new Set(["native-provider", "hybrid-codex-target", "codex-cli-all"]);
-const runProfiles = new Set(["official-parity", "exploratory"]);
 const pythonManagers = new Set(["auto", "uv", "local"]);
 const EXPLORATORY_MIN = { positive: 10, val: 3, test: 3 };
 const OFFICIAL_RECOMMENDED = { positive: 20, val: 5, test: 5 };
@@ -242,10 +259,6 @@ for key, filename in files.items():
 print(json.dumps({"checks": checks, "errors": errors}, sort_keys=True))
 `;
 
-function defaultRunProfile(mode) {
-  return mode === "codex-cli-all" ? "exploratory" : "official-parity";
-}
-
 function parseArgs(argv) {
   const args = {
     mode: "hybrid-codex-target",
@@ -257,28 +270,23 @@ function parseArgs(argv) {
     pythonManager: "auto",
     runProfile: null,
   };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--help" || arg === "-h") {
-      printHelp();
-      process.exit(0);
-    } else if (arg === "--json") args.json = true;
-    else if (arg === "--setup-only") args.setupOnly = true;
-    else if (arg === "--strict-training-ready") args.strictTrainingReady = true;
-    else if (arg === "--codex-probe") args.codexProbe = true;
-    else if (arg === "--no-codex-probe") args.codexProbe = false;
-    else if (arg === "--skill") args.skill = argv[++i];
-    else if (arg === "--mode") args.mode = argv[++i];
-    else if (arg === "--python") args.python = argv[++i];
-    else if (arg === "--python-manager") args.pythonManager = argv[++i];
-    else if (arg === "--run-profile") args.runProfile = argv[++i];
-    else fail(`Unknown argument: ${arg}`);
-  }
+  Object.assign(
+    args,
+    parseOptions(
+      argv,
+      args,
+      {
+        ...valueOptions("skill", "mode", "python", "pythonManager", "runProfile"),
+        ...booleanOptions("json", "setupOnly", "strictTrainingReady", "codexProbe"),
+        "--no-codex-probe": { codexProbe: false },
+      },
+      printHelp,
+    ),
+  );
   if (!allowedModes.has(args.mode)) fail(`Unsupported mode: ${args.mode}`);
   if (!pythonManagers.has(args.pythonManager))
     fail(`Unsupported python manager: ${args.pythonManager}`);
-  args.runProfile ||= defaultRunProfile(args.mode);
-  if (!runProfiles.has(args.runProfile)) fail(`Unsupported run profile: ${args.runProfile}`);
+  validateRunProfile(args);
   return args;
 }
 
@@ -296,61 +304,6 @@ Options:
   --no-codex-probe
   --json
   --help`);
-}
-
-function fail(message) {
-  console.error(message);
-  process.exit(2);
-}
-
-function commandResult(command, args = [], options = {}) {
-  const result = spawnSync(command, args, {
-    cwd: options.cwd || root,
-    encoding: "utf8",
-    timeout: options.timeout || 30000,
-    env: options.env || process.env,
-  });
-  return {
-    ok: result.status === 0,
-    status: result.status,
-    stdout: (result.stdout || "").trim(),
-    stderr: redact((result.stderr || "").trim()),
-  };
-}
-
-function commandExists(command) {
-  if (process.platform === "win32") {
-    return commandResult("where", [command]).ok;
-  }
-  return commandResult("sh", ["-lc", `command -v ${command}`]).ok;
-}
-
-function commandPath(command) {
-  const result =
-    process.platform === "win32"
-      ? commandResult("where", [command])
-      : commandResult("sh", ["-lc", `command -v ${command}`]);
-  return result.ok ? result.stdout.split(/\r?\n/)[0] || null : null;
-}
-
-function detectDrawioCli() {
-  for (const command of ["drawio", "diagrams.net"]) {
-    const found = commandPath(command);
-    if (found) return { installed: true, command, path: redact(found) };
-  }
-  return { installed: false, command: null, path: null };
-}
-
-function resolveUvCommand() {
-  if (commandExists("uv")) return "uv";
-  const home = process.env.HOME || process.env.USERPROFILE;
-  const candidates = home
-    ? [
-        path.join(home, ".local", "bin", process.platform === "win32" ? "uv.exe" : "uv"),
-        path.join(home, ".cargo", "bin", process.platform === "win32" ? "uv.exe" : "uv"),
-      ]
-    : [];
-  return candidates.find((candidate) => fs.existsSync(candidate)) || null;
 }
 
 function redact(text) {
@@ -378,29 +331,8 @@ function parseFrontmatter(text) {
   return fields;
 }
 
-function walk(dir, predicate) {
-  if (!fs.existsSync(dir)) return [];
-  const found = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) found.push(...walk(full, predicate));
-    else if (predicate(full)) found.push(full);
-  }
-  return found;
-}
-
 function resolveSkill(skill) {
-  if (!skill) return null;
-  const direct = path.resolve(root, skill);
-  if (fs.existsSync(direct) && path.basename(direct) === "SKILL.md") return direct;
-  if (fs.existsSync(path.join(direct, "SKILL.md"))) return path.join(direct, "SKILL.md");
-
-  const matches = walk(root, (file) => path.basename(file) === "SKILL.md").filter((file) => {
-    const rel = path.relative(root, file).replaceAll("\\", "/");
-    if (!rel.startsWith("skills/") && !rel.startsWith("incubator/skills/")) return false;
-    return path.basename(path.dirname(file)) === skill;
-  });
-  return matches[0] || null;
+  return skill ? resolveSkillFrom(root, skill) || null : null;
 }
 
 function providerPresence() {
@@ -463,47 +395,6 @@ function readJsonArrayInfo(file) {
   }
 }
 
-function section(text, heading) {
-  const lines = text.split(/\r?\n/);
-  const start = lines.findIndex(
-    (line) => line.trim().toLowerCase() === `## ${heading}`.toLowerCase(),
-  );
-  if (start === -1) return "";
-  const collected = [];
-  for (const line of lines.slice(start + 1)) {
-    if (/^##\s+/.test(line)) break;
-    collected.push(line);
-  }
-  return collected.join("\n").trim();
-}
-
-function bullets(text) {
-  const items = [];
-  let current = null;
-  for (const line of text.split(/\r?\n/)) {
-    const bullet = line.match(/^\s*[-*]\s+(.+)$/);
-    if (bullet) {
-      if (current) items.push(current);
-      current = bullet[1].trim();
-      continue;
-    }
-    if (current && /^\s+\S/.test(line)) {
-      current = `${current} ${line.trim()}`;
-      continue;
-    }
-    if (current) {
-      items.push(current);
-      current = null;
-    }
-  }
-  if (current) items.push(current);
-  return items;
-}
-
-function isNoneBullet(value) {
-  return /^none\.?$/i.test(String(value || "").trim());
-}
-
 function visualAssertionBullets(text) {
   return bullets(text).filter((bullet) => !isNoneBullet(bullet));
 }
@@ -514,15 +405,6 @@ function hasBullets(text, heading) {
 
 function hasVisualAssertionBullets(text) {
   return visualAssertionBullets(section(text, "Visual Assertions")).length > 0;
-}
-
-function shouldTrigger(text) {
-  const value = section(text, "Should Trigger")
-    .trim()
-    .split(/\s+/)[0]
-    ?.replace(/[.]/g, "")
-    .toLowerCase();
-  return value !== "no" && value !== "false";
 }
 
 function canonicalFixturePath(value) {
@@ -1396,19 +1278,6 @@ function artifactExpectations(skillName, configInfo) {
   ].map((name) => `${outRoot.replace(/\/$/, "")}/${name}`);
 }
 
-function skillOptCommit(skillOptPath, commitPath) {
-  if (fs.existsSync(commitPath)) {
-    const recorded = fs.readFileSync(commitPath, "utf8").trim();
-    if (/^[a-f0-9]{40}$/i.test(recorded)) return recorded;
-  }
-  const head = path.join(skillOptPath, ".git/HEAD");
-  if (!fs.existsSync(head)) return null;
-  const value = fs.readFileSync(head, "utf8").trim();
-  if (!value.startsWith("ref: ")) return value;
-  const refFile = path.join(skillOptPath, ".git", value.slice(5));
-  return fs.existsSync(refFile) ? fs.readFileSync(refFile, "utf8").trim() : value;
-}
-
 function upstreamBehaviorBypassed(mode) {
   if (mode !== "codex-cli-all") return [];
   return [
@@ -1476,14 +1345,7 @@ function templateHashWarnings(manifest) {
       warnings.push(`Adapter tracked source template is missing: ${sourceRel}`);
       continue;
     }
-    let expectedText = fs.readFileSync(source, "utf8");
-    const replacements =
-      typeof sourceSpec === "object" && sourceSpec && !Array.isArray(sourceSpec)
-        ? sourceSpec.replacements || {}
-        : {};
-    for (const [from, to] of Object.entries(replacements)) {
-      expectedText = expectedText.replaceAll(from, String(to));
-    }
+    const expectedText = renderSourceText(fs.readFileSync(source, "utf8"), sourceSpec);
     const actualHash = sha256File(file);
     if (actualHash !== sha256Text(expectedText)) {
       warnings.push(`Adapter installed file differs from the current tracked template: ${rel}`);
@@ -1500,6 +1362,13 @@ function actualSkillOptCommit(skillOptPath) {
   return result.ok && /^[a-f0-9]{40}$/i.test(result.stdout) ? result.stdout : null;
 }
 
+const probeEnvironment = () =>
+  Object.fromEntries(
+    ["PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "LC_CTYPE"].flatMap((name) =>
+      process.env[name] ? [[name, process.env[name]]] : [],
+    ),
+  );
+
 function pythonAstPatchProof(skillOptPath, pythonCommand) {
   const relativeFiles = {
     registry_train: "scripts/train.py",
@@ -1514,11 +1383,7 @@ function pythonAstPatchProof(skillOptPath, pythonCommand) {
       checks: {},
     };
   }
-  const env = Object.fromEntries(
-    ["PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "LC_CTYPE"].flatMap((name) =>
-      process.env[name] ? [[name, process.env[name]]] : [],
-    ),
-  );
+  const env = probeEnvironment();
   const result = spawnSync(
     pythonCommand,
     [
@@ -1989,11 +1854,7 @@ function codexPermissionCapability(configInfo) {
     fs.mkdirSync(workspace, { mode: 0o700 });
     const missingSchemaName = "probe-output-schema-never-created.json";
     const missingSchema = path.join(workspace, missingSchemaName);
-    const env = Object.fromEntries(
-      ["PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "LC_CTYPE"].flatMap((name) =>
-        process.env[name] ? [[name, process.env[name]]] : [],
-      ),
-    );
+    const env = probeEnvironment();
     env.CODEX_HOME = codexHome;
     env.NO_COLOR = "1";
     env.TERM = "dumb";

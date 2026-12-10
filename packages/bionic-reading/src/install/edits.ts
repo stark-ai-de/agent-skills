@@ -8,8 +8,7 @@ export const readOptional = async (file: string): Promise<Buffer | null> => {
   try {
     return await readFile(file);
   } catch (error) {
-    // SAFETY: Node filesystem errors expose `code`; unexpected errors are rethrown.
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
       return null;
     }
 

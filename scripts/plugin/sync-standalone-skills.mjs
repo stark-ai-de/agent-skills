@@ -1,3 +1,7 @@
+import { lstatIfPresent } from "../lib/source-walk.mjs";
+import { inspectStandaloneOutput } from "../lib/standalone-artifacts.mjs";
+import { rootArgument, pathArgument } from "../lib/plugin-cli-arguments.mjs";
+import { writeStderr } from "../lib/cli-output.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -11,23 +15,12 @@ import {
 } from "../lib/plugin-projections.mjs";
 import { loadValidatedBundle } from "../lib/bundle-contract.mjs";
 
-function writeStderr(lines) {
-  fs.writeSync(process.stderr.fd, `${lines.join("\n")}\n`);
-}
-
 function parseArgs(argv) {
-  const rootIndex = argv.indexOf("--root");
-  const outputIndex = argv.indexOf("--output");
+  const root = rootArgument(argv);
   return {
+    root,
     check: argv.includes("--check"),
-    root: rootIndex === -1 ? process.cwd() : path.resolve(argv[rootIndex + 1]),
-    output:
-      outputIndex === -1
-        ? path.join(
-            rootIndex === -1 ? process.cwd() : path.resolve(argv[rootIndex + 1]),
-            STANDALONE_TARGET,
-          )
-        : path.resolve(argv[outputIndex + 1]),
+    output: pathArgument(argv, "--output", () => path.join(root, STANDALONE_TARGET)),
   };
 }
 
@@ -36,12 +29,7 @@ function digest(filePath) {
 }
 
 function replaceDirectory(stage, target) {
-  let existing = null;
-  try {
-    existing = fs.lstatSync(target);
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
+  const existing = lstatIfPresent(target);
   if (existing?.isSymbolicLink()) {
     throw new Error(`standalone output must not be a symlink: ${target}`);
   }
@@ -72,29 +60,8 @@ try {
   const bundle = loadValidatedBundle(root);
   const drift = [];
   const checksums = [];
-  const expectedNames = new Set([
-    ...bundle.skills.map((entry) => `${entry.name}.zip`),
-    "SHA256SUMS",
-  ]);
-  let outputStat = null;
-  try {
-    outputStat = fs.lstatSync(output);
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
-  if (check && outputStat?.isSymbolicLink()) {
-    drift.push(`standalone output is a symlink: ${path.relative(root, output)}`);
-  } else if (check && outputStat && !outputStat.isDirectory()) {
-    drift.push(`standalone output is not a directory: ${path.relative(root, output)}`);
-  } else if (check && outputStat) {
-    for (const entry of fs.readdirSync(output, { withFileTypes: true })) {
-      if (!expectedNames.has(entry.name)) {
-        drift.push(`unexpected ${path.relative(root, path.join(output, entry.name))}`);
-      } else if (!entry.isFile()) {
-        drift.push(`standalone output entry is not a regular file: ${entry.name}`);
-      }
-    }
-  }
+  const outputState = inspectStandaloneOutput(root, output, bundle.skills, { check });
+  drift.push(...outputState.errors);
   if (!check) {
     fs.mkdirSync(path.dirname(output), { recursive: true, mode: 0o755 });
   }
@@ -124,12 +91,7 @@ try {
     checksums.sort(comparePosixPaths);
     const checksumPath = path.join(output, "SHA256SUMS");
     if (check) {
-      let checksumStat = null;
-      try {
-        checksumStat = fs.lstatSync(checksumPath);
-      } catch (error) {
-        if (error.code !== "ENOENT") throw error;
-      }
+      const checksumStat = lstatIfPresent(checksumPath);
       if (!checksumStat) {
         drift.push("missing SHA256SUMS");
       } else if (!checksumStat.isFile() || checksumStat.isSymbolicLink()) {

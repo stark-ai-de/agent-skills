@@ -20,14 +20,14 @@ const useDiagram = (props: ChartProps) => {
   const [nodes, setNodes] = createNodeStore<typeof nodeTypes>(nodeData());
   const [edges, setEdges] = createEdgeStore<typeof edgeTypes>(edgeData());
 
-  createEffect(nodeData, (rows) =>
+  createEffect(nodeData, (rows) => {
     setNodes((draft) => {
       for (const [i, row] of rows.entries()) {
         Object.assign(draft[i], { ariaLabel: row.ariaLabel, domAttributes: row.domAttributes });
       }
-    }),
-  );
-  createEffect(edgeData, (rows) =>
+    });
+  });
+  createEffect(edgeData, (rows) => {
     setEdges((draft) => {
       for (const [i, row] of rows.entries()) {
         Object.assign(draft[i], {
@@ -39,37 +39,46 @@ const useDiagram = (props: ChartProps) => {
           domAttributes: row.domAttributes,
         });
       }
-    }),
-  );
+    });
+  });
 
   return { nodes, edges };
+};
+
+const selectByKeyboard = (
+  event: KeyboardEvent,
+  props: ChartProps,
+  edges: ReturnType<typeof useDiagram>["edges"],
+) => {
+  if (!(event.target instanceof Element) || !["Enter", " "].includes(event.key)) {
+    return;
+  }
+
+  const node = event.target.closest<HTMLElement>(".solid-flow__node");
+  const edge = event.target.closest<SVGElement>(".solid-flow__edge");
+
+  if (node?.dataset.id !== undefined && isStepId(node.dataset.id)) {
+    props.selection.pickStep(node.dataset.id);
+  } else if (edge) {
+    const connection = edges.find(({ id }) => id === edge.dataset.id);
+
+    if (connection) {
+      props.selection.pickEdge(connection.source, connection.target);
+    }
+  }
 };
 
 export const Graphic = (props: ChartProps) => {
   const { nodes, edges } = useDiagram(props);
 
-  const keySelect = (event: KeyboardEvent) => {
-    if (!(event.target instanceof Element) || !["Enter", " "].includes(event.key)) {
-      return;
-    }
-
-    const node = event.target.closest<HTMLElement>(".solid-flow__node");
-    const edge = event.target.closest<SVGElement>(".solid-flow__edge");
-
-    if (node?.dataset.id && isStepId(node.dataset.id)) {
-      props.selection.pickStep(node.dataset.id);
-    } else if (edge) {
-      const connection = edges.find(({ id }) => id === edge.dataset.id);
-
-      if (connection) {
-        props.selection.pickEdge(connection.source, connection.target);
-      }
-    }
-  };
-
   return (
     <ChartContext value={props}>
-      <div class="flow-chart" onKeyDown={keySelect}>
+      <div
+        class="flow-chart"
+        onKeyDown={(event) => {
+          selectByKeyboard(event, props, edges);
+        }}
+      >
         <SolidFlow
           id="focus-auto"
           nodes={nodes}
@@ -83,8 +92,12 @@ export const Graphic = (props: ChartProps) => {
           nodesDraggable={false}
           nodesConnectable={false}
           deleteKey={null}
-          onNodeClick={({ node }) => props.selection.pickStep(node.id)}
-          onEdgeClick={({ edge }) => props.selection.pickEdge(edge.source, edge.target)}
+          onNodeClick={({ node }) => {
+            props.selection.pickStep(node.id);
+          }}
+          onEdgeClick={({ edge }) => {
+            props.selection.pickEdge(edge.source, edge.target);
+          }}
         >
           <Background
             variant="dots"

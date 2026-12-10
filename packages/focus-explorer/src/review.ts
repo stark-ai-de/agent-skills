@@ -24,6 +24,8 @@ const batch = z
   })
   .strict();
 
+const legacyBatch = z.object({ version: z.literal(1) });
+
 export type Batch = z.infer<typeof batch>;
 
 export type ReviewCase = Pick<Batch["runs"][number], "caseId" | "prompt">;
@@ -63,9 +65,9 @@ export const parseBatch = (
   revisions: ReadonlyMap<string, string>,
   selected: ReviewCase,
 ) => {
-  const data = JSON.parse(json);
+  const data: unknown = JSON.parse(json);
 
-  if (data?.version === 1) {
+  if (legacyBatch.safeParse(data).success) {
     throw new LegacyBatchError("Version 1 has no per-run provenance");
   }
 

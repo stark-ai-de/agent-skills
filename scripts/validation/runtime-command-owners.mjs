@@ -15,7 +15,7 @@ export const productRootCommands = new Map([
     "validate:focus-mcp",
     {
       command:
-        "pnpm --filter @stark-ai-de/bionic-reading run build && pnpm --filter @stark-ai/focus-mcp run build && pnpm --filter @stark-ai/focus-mcp run typecheck && pnpm --filter @stark-ai/focus-mcp run test && pnpm --filter @stark-ai/focus-mcp run test:pack",
+        "pnpm --filter @stark-ai-de/bionic-reading run build && pnpm --filter @stark-ai/focus-explorer run typecheck && pnpm --filter @stark-ai/focus-explorer run test && pnpm --filter @stark-ai/focus-mcp run build && pnpm --filter @stark-ai/focus-mcp run typecheck && pnpm --filter @stark-ai/focus-mcp run test && pnpm --filter @stark-ai/focus-mcp run test:pack",
       surface: "package:root:pnpm-orchestration",
     },
   ],

@@ -1,6 +1,6 @@
 export type Direction = "RIGHT" | "DOWN";
 
-export interface NodePlacement {
+interface NodePlacement {
   id: string;
   width: number;
   height: number;
@@ -8,7 +8,7 @@ export interface NodePlacement {
   y: number;
 }
 
-export interface EdgePlacement {
+interface EdgePlacement {
   id: string;
   path: string;
   x?: number;

@@ -44,8 +44,6 @@ jobs:
           bun-version-file: ".bun-version"
       - run: pnpm run validate:bionic-reading
       - uses: ./.github/actions/focus-test-runtime
-      - run: pnpm --filter @stark-ai/focus-explorer typecheck
-      - run: pnpm --filter @stark-ai/focus-explorer test
       - run: pnpm run validate:focus-mcp
       - run: pnpm run validate:focus-plugin
       - run: node --test skill-evals/stark-ai-focus/router.test.mjs

@@ -47,7 +47,9 @@ export const AnswerCard = (props: CardProps) => {
             <select
               value={gradeValue(props.grades[check])}
               disabled={props.revealedName !== undefined}
-              onChange={(event) => props.grade(check, event.currentTarget.value)}
+              onChange={(event) => {
+                props.grade(check, event.currentTarget.value);
+              }}
             >
               <option value="">{t("Bewerten", "Rate")}</option>
               <option value="yes">{t("Ja", "Yes")}</option>

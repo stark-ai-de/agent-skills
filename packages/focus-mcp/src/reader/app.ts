@@ -9,7 +9,7 @@ import { renderSafeMarkdown } from "./render.js";
 import { permanentFailure, parseBridgeInput, parseBridgeResult } from "./validation.js";
 
 const app = new App(
-  { name: "stark AI Focus Reader", version: "1.0.4" },
+  { name: "stark AI Focus Reader", version: "1.0.5" },
   { tools: {} },
   { strict: true },
 );
@@ -20,7 +20,7 @@ const reader = new ReaderController(async ({ markdown, options }, signal) => {
     signal ? { signal } : {},
   );
 
-  if (result.isError) {
+  if (result.isError === true) {
     if (permanentFailure(result.structuredContent)) {
       throw invalidReaderRequest;
     }
@@ -91,7 +91,7 @@ app.addEventListener("toolinput", ({ arguments: args }) => {
 });
 
 app.addEventListener("toolresult", (result) => {
-  if (result.isError) {
+  if (result.isError === true) {
     if (permanentFailure(result.structuredContent)) {
       reader.reportInvalidBridgeData();
     } else {

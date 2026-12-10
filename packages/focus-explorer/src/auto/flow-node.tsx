@@ -1,7 +1,7 @@
 import { Handle, Position } from "@dschz/solid-flow";
 import type { NodeProps } from "@dschz/solid-flow";
 import { For, Show } from "solid-js";
-import { Dynamic } from "@solidjs/web";
+import { dynamic } from "@solidjs/web";
 import { chartContext } from "./flow-context";
 import { highlightedResults } from "./examples";
 import { iconFor } from "./icons";
@@ -46,6 +46,7 @@ export const FocusNode = (props: NodeProps) => {
 
   const step = steps[id];
   const vertical = chart.direction === "DOWN";
+  const Icon = dynamic(() => iconFor(id));
 
   const active = () => chart.selection.route().includes(id);
 
@@ -66,7 +67,7 @@ export const FocusNode = (props: NodeProps) => {
           class={active() ? "live-port" : ""}
         />
       </Show>
-      <Dynamic component={iconFor(id)} size={27} strokeWidth={2} aria-hidden="true" />
+      <Icon size={27} strokeWidth={2} aria-hidden="true" />
       <span class="node-title">{step.label[chart.lang]}</span>
       <SourcePorts id={id} vertical={vertical} />
     </div>

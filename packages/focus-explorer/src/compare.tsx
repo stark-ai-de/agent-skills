@@ -70,7 +70,12 @@ export const Compare = (props: ComparisonProps & { verification: boolean }) => {
       </div>
       <label>
         {t("Variante im Detail", "Inspect variant")}
-        <select value={selected()} onChange={(event) => setSelected(event.currentTarget.value)}>
+        <select
+          value={selected()}
+          onChange={(event) => {
+            setSelected(event.currentTarget.value);
+          }}
+        >
           <For each={trees}>
             {(tree) => <option value={tree.id}>{tree.name[props.lang]}</option>}
           </For>

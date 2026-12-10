@@ -33,7 +33,9 @@ export const DecisionEdge = (props: EdgeProps) => {
               transform: `translate(-50%, -50%) translate(${geometry.x ?? 0}px, ${geometry.y ?? 0}px)`,
             }}
             data-path={selected() ? "on" : undefined}
-            onClick={() => chart.selection.pickEdge(props.source, props.target)}
+            onClick={() => {
+              chart.selection.pickEdge(props.source, props.target);
+            }}
           >
             {props.label}
           </button>

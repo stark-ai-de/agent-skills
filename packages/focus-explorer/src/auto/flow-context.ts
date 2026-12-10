@@ -12,12 +12,4 @@ export interface ChartProps {
 
 export const ChartContext = createContext<ChartProps>();
 
-export const chartContext = () => {
-  const chart = useContext(ChartContext);
-
-  if (!chart) {
-    throw new Error("Missing Focus chart");
-  }
-
-  return chart;
-};
+export const chartContext = () => useContext(ChartContext);

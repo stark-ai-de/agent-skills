@@ -51,7 +51,12 @@ export const editInstructionEntry = (
   const original = parseObject(source, commented);
   const tree = parseTree(source);
   const array = tree && findNodeAtLocation(tree, ["instructions"]);
-  const previous: unknown[] = original.instructions ?? [];
+  const previous = original.instructions ?? [];
+
+  if (!Array.isArray(previous)) {
+    throw new TypeError("OpenCode instructions must be an array.");
+  }
+
   const expected = remove ? previous.filter((value) => value !== entry) : [...previous, entry];
   const edits = entryEdits(source, array, entry, remove);
   const updated = applyEdits(source, edits);

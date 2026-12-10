@@ -13,7 +13,9 @@ export const ExampleControls = (props: { lang: Language; selection: Selection })
       <select
         aria-label={t("Beispiel wählen", "Choose an example")}
         value={props.selection.exampleId()}
-        onChange={(event) => props.selection.pickExample(event.currentTarget.value)}
+        onChange={(event) => {
+          props.selection.pickExample(event.currentTarget.value);
+        }}
       >
         <option value="" disabled>
           {t("Beispiel wählen", "Choose an example")}

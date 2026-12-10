@@ -53,7 +53,7 @@ const Branch = (props: NodeProps & { matched: boolean; side?: boolean }) => {
   return (
     <div
       class="tree-branch"
-      data-side={props.side ? "true" : undefined}
+      data-side={props.side === true ? "true" : undefined}
       data-path={props.active ? "true" : undefined}
     >
       <span class="tree-edge">

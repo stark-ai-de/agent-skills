@@ -27,15 +27,21 @@ const series = [
   },
 ];
 
+/**
+ * @param {{ provenance?: { freeze_sha256?: string, binding_sha256?: string,
+ * source_sha256?: { next_skill?: Record<string, string> } },
+ * window?: { started_at?: string } }} study - Source identity from a measured study.
+ */
 export function measurementSeries(study) {
-  const entry = series.find((item) => item.freeze === study?.provenance?.freeze_sha256);
+  const provenance = study?.provenance;
+  const entry = series.find((item) => item.freeze === provenance?.freeze_sha256);
   const sources = { ...sharedSources, "jev_advisor.py": entry?.advisor };
-  const recorded = study?.provenance?.source_sha256?.next_skill;
+  const recorded = provenance?.source_sha256?.next_skill;
   if (
     !entry ||
-    study.provenance.binding_sha256 !== entry.binding ||
+    provenance.binding_sha256 !== entry.binding ||
     study.window?.started_at?.slice(0, 10) !== entry.date ||
-    !recorded ||
+    recorded === undefined ||
     Object.keys(recorded).length !== Object.keys(sources).length ||
     !Object.entries(sources).every(([file, hash]) => recorded[file] === hash)
   )

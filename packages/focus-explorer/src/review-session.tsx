@@ -35,13 +35,14 @@ const useReview = (input: Batch) => {
     return preferred() === "tie" ? "tie" : (input.runs[Number(preferred() || -1)]?.tree ?? null);
   };
 
-  const exportReview = () =>
+  const exportReview = () => {
     download("focus-review.json", {
       version: 2,
       batch: input,
       grades: input.runs.map((run, id) => ({ tree: run.tree, checks: grades()[id] })),
       preferred: preference(),
     });
+  };
 
   return {
     order,
@@ -72,7 +73,9 @@ const ReviewActions = (props: { lang: Language; review: Review }) => {
                 type="radio"
                 name="readability"
                 checked={props.review.preferred() === "tie"}
-                onChange={() => props.review.setPreferred("tie")}
+                onChange={() => {
+                  props.review.setPreferred("tie");
+                }}
               />
               {t("Gleichstand", "Tie")}
             </label>
@@ -80,7 +83,9 @@ const ReviewActions = (props: { lang: Language; review: Review }) => {
           <button
             type="button"
             disabled={props.review.qualified().length > 1 && !props.review.preferred()}
-            onClick={() => props.review.setRevealed(true)}
+            onClick={() => {
+              props.review.setRevealed(true);
+            }}
           >
             {t("Varianten aufdecken", "Reveal variants")}
           </button>
@@ -126,13 +131,11 @@ export const ReviewSession = (props: { lang: Language; input: Batch }) => {
   const t = translate(() => props.lang);
 
   const revealedName = (id: number) => {
-    if (!review.revealed()) {
-      return;
-    }
-
     const { tree } = props.input.runs[id];
 
-    return trees.find(({ id: key }) => key === tree)?.name[props.lang] ?? tree;
+    return review.revealed()
+      ? (trees.find(({ id: key }) => key === tree)?.name[props.lang] ?? tree)
+      : undefined;
   };
 
   return (
@@ -149,8 +152,12 @@ export const ReviewSession = (props: { lang: Language; input: Batch }) => {
               grades={review.grades()[id] ?? {}}
               canChoose={review.ready() && !review.revealed() && review.qualified().includes(id)}
               preferred={review.preferred() === String(id)}
-              grade={(check, choice) => review.grade(id, check, choice)}
-              choose={() => review.setPreferred(String(id))}
+              grade={(check, choice) => {
+                review.grade(id, check, choice);
+              }}
+              choose={() => {
+                review.setPreferred(String(id));
+              }}
             />
           )}
         </For>

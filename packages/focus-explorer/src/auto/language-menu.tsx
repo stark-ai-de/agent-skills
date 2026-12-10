@@ -16,7 +16,9 @@ export const LanguageMenu = (props: { lang: Language; select: (lang: Language) =
             name="language"
             aria-label={label()}
             value={props.lang}
-            onValueChange={(value) => props.select(value === "en" ? "en" : "de")}
+            onValueChange={(value) => {
+              props.select(value === "en" ? "en" : "de");
+            }}
           >
             <MenuRadioItem value="de" closeOnSelect>
               <span lang="de">Deutsch</span>

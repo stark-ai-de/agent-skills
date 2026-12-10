@@ -79,7 +79,9 @@ export const BlindReview = (props: { lang: Language; caseId: string; prompt: str
       <div class="actions">
         <button
           type="button"
-          onClick={() => downloadTemplate(props.caseId, props.prompt)}
+          onClick={() => {
+            downloadTemplate(props.caseId, props.prompt);
+          }}
           disabled={!props.prompt.trim()}
         >
           {t("Laufvorlage laden", "Download run template")}

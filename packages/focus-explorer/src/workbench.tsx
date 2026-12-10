@@ -57,6 +57,36 @@ const useCase = () => {
   return { caseId, custom, setCustom, facts, example, loadCase, setFact };
 };
 
+const WorkbenchPanels = (props: {
+  lang: Language;
+  facts: Facts;
+  caseId: string;
+  prompt: string;
+  verification: boolean;
+}) => {
+  const t = translate(() => props.lang);
+
+  return (
+    <div class="content">
+      <TabsPanel value="guide" class="pane">
+        <p class="note">
+          <a href="./">{t("Zum aktuellen Auto-Baum", "Open the current Auto tree")}</a>
+        </p>
+        <Guide tree={trees[0]} facts={props.facts} lang={props.lang} />
+        <p class="note">
+          {t("Skill-Quellrevision", "Skill source revision")} <code>{trees[0].revision}</code>
+        </p>
+      </TabsPanel>
+      <TabsPanel value="compare" keepMounted>
+        <Compare lang={props.lang} facts={props.facts} verification={props.verification} />
+        <For each={[JSON.stringify([props.caseId, props.prompt])]}>
+          {() => <BlindReview lang={props.lang} caseId={props.caseId} prompt={props.prompt} />}
+        </For>
+      </TabsPanel>
+    </div>
+  );
+};
+
 const App = () => {
   const [lang, setLang] = createSignal<Language>("de");
   const { caseId, custom, setCustom, facts, example, loadCase, setFact } = useCase();
@@ -65,7 +95,12 @@ const App = () => {
 
   return (
     <main>
-      <Header lang={lang()} setLang={setLang} />
+      <Header
+        lang={lang()}
+        setLang={(next) => {
+          setLang(next);
+        }}
+      />
       <Tabs defaultValue="guide">
         <TabsList aria-label={t("Ansicht", "View")}>
           <TabsTab value="guide">{t("Früheren Skill ansehen", "Inspect previous skill")}</TabsTab>
@@ -78,31 +113,19 @@ const App = () => {
             loadCase={loadCase}
             example={example()}
             custom={custom()}
-            setCustom={setCustom}
+            setCustom={(next) => {
+              setCustom(next);
+            }}
             facts={facts()}
             setFact={setFact}
           />
-          <div class="content">
-            <TabsPanel value="guide" class="pane">
-              <p class="note">
-                <a href="./">{t("Zum aktuellen Auto-Baum", "Open the current Auto tree")}</a>
-              </p>
-              <Guide tree={trees[0]} facts={facts()} lang={lang()} />
-              <p class="note">
-                {t("Skill-Quellrevision", "Skill source revision")} <code>{trees[0].revision}</code>
-              </p>
-            </TabsPanel>
-            <TabsPanel value="compare" keepMounted>
-              <Compare
-                lang={lang()}
-                facts={facts()}
-                verification={example()?.phase === "verification"}
-              />
-              <For each={[JSON.stringify([caseId(), prompt()])]}>
-                {() => <BlindReview lang={lang()} caseId={caseId()} prompt={prompt()} />}
-              </For>
-            </TabsPanel>
-          </div>
+          <WorkbenchPanels
+            lang={lang()}
+            facts={facts()}
+            caseId={caseId()}
+            prompt={prompt()}
+            verification={example()?.phase === "verification"}
+          />
         </div>
       </Tabs>
     </main>

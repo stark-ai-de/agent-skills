@@ -21,7 +21,7 @@ interface Slot {
   timer: NodeJS.Timeout | undefined;
 }
 
-export class FormatterWorkerPool {
+class FormatterWorkerPool {
   private nextId = 1;
   private readonly queue: Job[] = [];
   private readonly slots: Slot[] = [];
@@ -35,15 +35,13 @@ export class FormatterWorkerPool {
     }
   }
 
-  readonly format: Formatter = (markdown, options, signal) => {
-    if (signal?.aborted) {
-      return Promise.reject(new ReaderContractError("unavailable", "Request was cancelled."));
+  readonly format: Formatter = async (markdown, options, signal) => {
+    if (signal?.aborted === true) {
+      throw new ReaderContractError("unavailable", "Request was cancelled.");
     }
 
     if (this.queue.length >= this.maxQueued && this.slots.every((slot) => slot.job)) {
-      return Promise.reject(
-        new ReaderContractError("busy", "Reader is busy. Try again shortly.", 1000),
-      );
+      throw new ReaderContractError("busy", "Reader is busy. Try again shortly.", 1000);
     }
 
     const { promise, resolve, reject } = Promise.withResolvers<CoreResult>();
@@ -61,14 +59,12 @@ export class FormatterWorkerPool {
     };
 
     this.nextId += 1;
-    job.queueTimer = setTimeout(
-      () =>
-        this.cancelQueued(
-          job,
-          new ReaderContractError("timeout", "Reader queue wait timed out.", 1000),
-        ),
-      5000,
-    );
+    job.queueTimer = setTimeout(() => {
+      this.cancelQueued(
+        job,
+        new ReaderContractError("timeout", "Reader queue wait timed out.", 1000),
+      );
+    }, 5000);
     this.queue.push(job);
     job.abort = () => {
       const queued = this.queue.indexOf(job);
@@ -95,7 +91,7 @@ export class FormatterWorkerPool {
     signal?.addEventListener("abort", job.abort, { once: true });
     this.dispatch();
 
-    return promise;
+    return await promise;
   };
   private createSlot(): Slot {
     const worker = new Worker(new URL("format-worker.js", import.meta.url));
@@ -116,9 +112,9 @@ export class FormatterWorkerPool {
 
       this.dispatch();
     });
-    worker.on("error", () =>
-      this.replace(slot, new ReaderContractError("unavailable", "Formatter worker failed.")),
-    );
+    worker.on("error", () => {
+      this.replace(slot, new ReaderContractError("unavailable", "Formatter worker failed."));
+    });
     worker.on("exit", (code) => {
       if (code !== 0 && this.slots.includes(slot)) {
         this.replace(slot, new ReaderContractError("unavailable", "Formatter worker exited."));
@@ -141,11 +137,12 @@ export class FormatterWorkerPool {
 
       slot.job = job;
       slot.timer = setTimeout(
-        () =>
+        () => {
           this.replace(
             slot,
             new ReaderContractError("timeout", "Reader execution timed out.", 1000),
-          ),
+          );
+        },
         Math.min(3000, job.admitted + 8000 - Date.now()),
       );
       slot.worker.postMessage({ id: job.id, markdown: job.markdown, options: job.options }, []);

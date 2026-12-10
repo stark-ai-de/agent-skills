@@ -10,7 +10,7 @@ export const optionsFor = (request: PlanRequest): FormattingOptions =>
     ? DEFAULT_FORMATTING_OPTIONS
     : { ...DEFAULT_FORMATTING_OPTIONS, ...request.optionOverrides };
 
-export const basePlan = (
+const basePlan = (
   request: PlanRequest,
   strategy: Strategy,
   effectiveOptions: FormattingOptions | null,

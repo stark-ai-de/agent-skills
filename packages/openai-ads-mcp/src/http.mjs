@@ -19,8 +19,8 @@ export const MCP_REQUEST_BYTES = 3 * 1024 * 1024;
 export const MCP_RESPONSE_BYTES = 4 * 1024 * 1024;
 export const ADS_RESPONSE_BYTES = 1024 * 1024;
 export const REQUEST_TIMEOUT_MS = 100_000;
-export const OPERATION_TIMEOUT_MS = 80_000;
-export const LEASE_TTL_MS = 150_000;
+const OPERATION_TIMEOUT_MS = 80_000;
+const LEASE_TTL_MS = 150_000;
 
 function deadline(milliseconds, parentSignal) {
   const controller = new AbortController();
