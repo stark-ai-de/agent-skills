@@ -38,12 +38,6 @@ const publicPublisher = function publicPublisher(listing) {
   return publisher;
 };
 
-const inline = function inline(value) {
-  return String(value ?? "")
-    .replaceAll(/\r?\n/gu, " ")
-    .trim();
-};
-
 export const openAiIssueMarker = function openAiIssueMarker(pluginName, pluginVersion) {
   return `<!-- openai-plugin-release:${pluginName}@${pluginVersion} -->`;
 };
@@ -71,7 +65,7 @@ const publicListingLines = (listing) => {
             ? "- ChatGPT plugin: pending verified publication; retain the existing listing separately."
             : `- ChatGPT plugin: ${plugin.urls.chatgptPlugin}`,
         ]),
-    `- Release notes: ${inline(releaseNotes)}`,
+    `- Release notes: ${String(releaseNotes ?? "").replaceAll(/\r?\n/gu, " ").trim()}`,
     "",
     "## Capabilities",
     "",
@@ -109,30 +103,54 @@ const checklistLines = (openaiAssetName) => [
   "",
 ];
 
-const portalAssetLines = (firstPublicationUrl) => [
-  "## Portal asset handoff",
-  "",
-  "1. Verify the packaged skill icons. If the portal ignores package icon metadata, restore the reviewed portal glyph for each skill.",
-  "2. Verify both Plugin Info logos against the packaged logo and logoDark images.",
-  `3. Follow the [Composer icon handoff](${firstPublicationUrl}) to verify composerIcon and composerIconDark. Use manual restoration only for older archives or incomplete imports; do not use Plugin Info logos for these fields.`,
-  "4. After propagation, verify light and dark rendering plus the public directory identity.",
-  "",
-];
+const routeLines = (profile, repository, releaseSha, firstPublicationUrl) => {
+  const selected = profile ?? {};
+
+  return [
+    "## Portal asset handoff",
+    "",
+    "1. Verify the packaged skill icons. If the portal ignores package icon metadata, restore the reviewed portal glyph for each skill.",
+    "2. Verify both Plugin Info logos against the packaged logo and logoDark images.",
+    `3. Follow the [Composer icon handoff](${firstPublicationUrl}) to verify composerIcon and composerIconDark. Use manual restoration only for older archives or incomplete imports; do not use Plugin Info logos for these fields.`,
+    "4. After propagation, verify light and dark rendering plus the public directory identity.",
+    "",
+    "## Route and transport",
+    "",
+    `- Selected profile: ${selected.profile ?? "existing-skills-only"}`,
+    `- Transport: ${selected.transport ?? "none"}`,
+    ...(selected.url ? [`- MCP endpoint: ${listing.submissionProfile.url}`] : []),
+    selected.listingUrl
+      ? "- Update this existing listing using the specified profile and archive; do not create or migrate another listing."
+      : "- Check A0 existing skills-only update first; use A1 only with confirmed migration permission, then B new remote, C allowlisted desktop, D direct-install bridge.",
+    "- An in-progress review or repairable package, permission, DNS or service error does not trigger fallback. Resolve product review findings on the same route.",
+    "- Keep private eligibility and portal observations in the maintainer workflow. Do not wait for support before an otherwise permitted new submission.",
+    ...reviewSteps(profile, repository, releaseSha),
+    "",
+  ];
+};
+
+const releaseOptions = ({
+  repository = "stark-ai-de/agent-skills",
+  releaseSha = "release-commit",
+  openaiAssetName = "openai.zip",
+  openaiSha256 = "sha256-pending",
+  ...options
+} = {}) => ({ repository, releaseSha, openaiAssetName, openaiSha256, ...options });
 
 export const renderOpenAiSubmissionChecklist = function renderOpenAiSubmissionChecklist(
   listing,
-  {
-    repository = "stark-ai-de/agent-skills",
-    tag = `v${listing?.plugin?.version ?? "0.0.0"}`,
-    releaseSha = "release-commit",
-    releaseUrl = `https://github.com/${repository}/releases/tag/${tag}`,
-    openaiAssetUrl = `${releaseUrl}/download/openai.zip`,
-    openaiAssetName = "openai.zip",
-    openaiSha256 = "sha256-pending",
-    firstPublicationUrl = `https://github.com/${repository}/blob/${releaseSha}/docs/listing/openai/${listing?.plugin?.name ?? "stark-ai-developer"}-first-publication.md#composer-icon-handoff`,
-  } = {},
+  options,
 ) {
   const { plugin } = listing;
+
+  const {
+    repository, releaseSha, openaiAssetName, openaiSha256,
+    tag = `v${plugin.version ?? "0.0.0"}`,
+    releaseUrl = `https://github.com/${repository}/releases/tag/${tag}`,
+    openaiAssetUrl = `${releaseUrl}/download/openai.zip`,
+    firstPublicationUrl = `https://github.com/${repository}/blob/${releaseSha}/docs/listing/openai/${plugin.name ?? "stark-ai-developer"}-first-publication.md#composer-icon-handoff`,
+  } = releaseOptions(options);
+
   publicPublisher(listing);
 
   const lines = [
@@ -153,19 +171,7 @@ export const renderOpenAiSubmissionChecklist = function renderOpenAiSubmissionCh
     `- OpenAI archive SHA-256: \`${openaiSha256}\``,
     "",
     ...publicListingLines(listing),
-    ...portalAssetLines(firstPublicationUrl),
-    "## Route and transport",
-    "",
-    `- Selected profile: ${listing.submissionProfile?.profile ?? "existing-skills-only"}`,
-    `- Transport: ${listing.submissionProfile?.transport ?? "none"}`,
-    ...(listing.submissionProfile?.url ? [`- MCP endpoint: ${listing.submissionProfile.url}`] : []),
-    listing.submissionProfile?.listingUrl
-      ? "- Update this existing listing using the specified profile and archive; do not create or migrate another listing."
-      : "- Check A0 existing skills-only update first; use A1 only with confirmed migration permission, then B new remote, C allowlisted desktop, D direct-install bridge.",
-    "- An in-progress review or repairable package, permission, DNS or service error does not trigger fallback. Resolve product review findings on the same route.",
-    "- Keep private eligibility and portal observations in the maintainer workflow. Do not wait for support before an otherwise permitted new submission.",
-    ...reviewSteps(listing.submissionProfile, repository, releaseSha),
-    "",
+    ...routeLines(listing.submissionProfile, repository, releaseSha, firstPublicationUrl),
     ...checklistLines(openaiAssetName),
   ];
 
