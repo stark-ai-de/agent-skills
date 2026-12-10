@@ -45,6 +45,43 @@ export const listingForProfile = function listingForProfile(root, listing, profi
   return listingForOpenAiIdentity(listing, profile);
 };
 
+const stdioPackageFiles = (root) => {
+  const packageRoot = path.join(root, "packages/skill-metadata-mcp");
+  const manifestPath = path.join(packageRoot, "dist/BUILD-MANIFEST-stdio.json");
+
+  if (!fs.existsSync(manifestPath)) {
+    throw new Error("Build the metadata MCP stdio bundle before desktop packaging.");
+  }
+
+  const built = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
+
+  if (
+    built.inputDigest !== buildInputDigest(packageRoot) ||
+    built.sha256 !== digest(fs.readFileSync(path.join(packageRoot, "dist/index.mjs"))) ||
+    built.noticesSha256 !==
+      digest(fs.readFileSync(path.join(packageRoot, "dist/THIRD-PARTY-NOTICES.txt")))
+  ) {
+    throw new Error("Metadata MCP stdio build is stale or modified; rebuild before packaging.");
+  }
+
+  return [
+    ["index.mjs", "index.mjs"],
+    ["THIRD-PARTY-NOTICES.txt", "THIRD-PARTY-NOTICES.txt"],
+    ["BUILD-MANIFEST.json", "BUILD-MANIFEST-stdio.json"],
+  ].map(([name, file]) => {
+    const source = path.join(root, "packages/skill-metadata-mcp/dist", file);
+
+    if (
+      !fs.existsSync(source) ||
+      !fs.lstatSync(source).isFile()
+    ) {
+      throw new Error("Build the metadata MCP stdio bundle before desktop packaging.");
+    }
+
+    return { path: `server/dist/${name}`, content: fs.readFileSync(source) };
+  });
+};
+
 export const profilePackageFiles = function profilePackageFiles(root, profile) {
   if (!profile || profile.transport === "none") {
     return [];
@@ -63,41 +100,7 @@ export const profilePackageFiles = function profilePackageFiles(root, profile) {
   ];
 
   if (profile.transport === "stdio") {
-    const packageRoot = path.join(root, "packages/skill-metadata-mcp");
-    const manifestPath = path.join(packageRoot, "dist/BUILD-MANIFEST-stdio.json");
-
-    if (!fs.existsSync(manifestPath)) {
-      throw new Error("Build the metadata MCP stdio bundle before desktop packaging.");
-    }
-
-    const built = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
-
-    if (
-      built.inputDigest !== buildInputDigest(packageRoot) ||
-      built.sha256 !== digest(fs.readFileSync(path.join(packageRoot, "dist/index.mjs"))) ||
-      built.noticesSha256 !==
-        digest(fs.readFileSync(path.join(packageRoot, "dist/THIRD-PARTY-NOTICES.txt")))
-    ) {
-      throw new Error("Metadata MCP stdio build is stale or modified; rebuild before packaging.");
-    }
-
-    for (const [name, file] of [
-      ["index.mjs", "index.mjs"],
-      ["THIRD-PARTY-NOTICES.txt", "THIRD-PARTY-NOTICES.txt"],
-      ["BUILD-MANIFEST.json", "BUILD-MANIFEST-stdio.json"],
-    ]) {
-      const source = path.join(root, "packages/skill-metadata-mcp/dist", file);
-
-      if (
-        !fs.existsSync(source) ||
-        !fs.lstatSync(source).isFile() ||
-        fs.lstatSync(source).isSymbolicLink()
-      ) {
-        throw new Error("Build the metadata MCP stdio bundle before desktop packaging.");
-      }
-
-      files.push({ path: `server/dist/${name}`, content: fs.readFileSync(source) });
-    }
+    files.push(...stdioPackageFiles(root));
   }
 
   return files;

@@ -48,39 +48,10 @@ export const openAiIssueMarker = function openAiIssueMarker(pluginName, pluginVe
   return `<!-- openai-plugin-release:${pluginName}@${pluginVersion} -->`;
 };
 
-export const renderOpenAiSubmissionChecklist = function renderOpenAiSubmissionChecklist(
-  listing,
-  {
-    repository = "stark-ai-de/agent-skills",
-    tag = `v${listing?.plugin?.version ?? "0.0.0"}`,
-    releaseSha = "release-commit",
-    releaseUrl = `https://github.com/${repository}/releases/tag/${tag}`,
-    openaiAssetUrl = `${releaseUrl}/download/openai.zip`,
-    openaiAssetName = "openai.zip",
-    openaiSha256 = "sha256-pending",
-    firstPublicationUrl = `https://github.com/${repository}/blob/${releaseSha}/docs/listing/openai/${listing?.plugin?.name ?? "stark-ai-developer"}-first-publication.md#composer-icon-handoff`,
-  } = {},
-) {
-  const { plugin, publisher, releaseNotes, skills } = listing;
-  publicPublisher(listing);
+const publicListingLines = (listing) => {
+  const { plugin, publisher, releaseNotes, skills, submissionProfile } = listing;
 
-  const lines = [
-    openAiIssueMarker(plugin.name, plugin.version),
-    `# Release OpenAI Plugin: ${plugin.displayName}`,
-    "",
-    "This issue is the public handoff for an update prepared from a published GitHub release.",
-    "Complete the checklist manually and close the issue after publication.",
-    "It confirms the GitHub release only; it does not assert an OpenAI upload, approval, or public portal state.",
-    "",
-    "## Release",
-    "",
-    `- Package name: \`${plugin.name}\``,
-    `- Version: \`${plugin.version}\``,
-    `- Release: [${tag}](${releaseUrl})`,
-    `- Source commit: \`${releaseSha}\``,
-    `- OpenAI archive: [${openaiAssetName}](${openaiAssetUrl})`,
-    `- OpenAI archive SHA-256: \`${openaiSha256}\``,
-    "",
+  return [
     "## Public listing",
     "",
     `- Display name: ${plugin.displayName}`,
@@ -92,11 +63,11 @@ export const renderOpenAiSubmissionChecklist = function renderOpenAiSubmissionCh
     `- Terms: ${plugin.urls.termsOfService}`,
     `- Support: ${plugin.urls.support}`,
     `- Security: ${plugin.urls.security}`,
-    ...(listing.submissionProfile?.listingUrl
-      ? [`- ChatGPT plugin: ${listing.submissionProfile.listingUrl}`]
+    ...(submissionProfile?.listingUrl
+      ? [`- ChatGPT plugin: ${submissionProfile.listingUrl}`]
       : [
-          listing.submissionProfile?.profile &&
-          ["new-remote", "desktop-local"].includes(listing.submissionProfile.profile)
+          submissionProfile?.profile &&
+          ["new-remote", "desktop-local"].includes(submissionProfile.profile)
             ? "- ChatGPT plugin: pending verified publication; retain the existing listing separately."
             : `- ChatGPT plugin: ${plugin.urls.chatgptPlugin}`,
         ]),
@@ -121,6 +92,43 @@ export const renderOpenAiSubmissionChecklist = function renderOpenAiSubmissionCh
         `- \`${skill.name}\`: ${skill.products.join(", ")}; implicit invocation ${skill.allowImplicitInvocation ? "enabled" : "disabled"}; portal glyph \`${skill.portalGlyph}\``,
     ),
     "",
+  ];
+};
+
+export const renderOpenAiSubmissionChecklist = function renderOpenAiSubmissionChecklist(
+  listing,
+  {
+    repository = "stark-ai-de/agent-skills",
+    tag = `v${listing?.plugin?.version ?? "0.0.0"}`,
+    releaseSha = "release-commit",
+    releaseUrl = `https://github.com/${repository}/releases/tag/${tag}`,
+    openaiAssetUrl = `${releaseUrl}/download/openai.zip`,
+    openaiAssetName = "openai.zip",
+    openaiSha256 = "sha256-pending",
+    firstPublicationUrl = `https://github.com/${repository}/blob/${releaseSha}/docs/listing/openai/${listing?.plugin?.name ?? "stark-ai-developer"}-first-publication.md#composer-icon-handoff`,
+  } = {},
+) {
+  const { plugin } = listing;
+  publicPublisher(listing);
+
+  const lines = [
+    openAiIssueMarker(plugin.name, plugin.version),
+    `# Release OpenAI Plugin: ${plugin.displayName}`,
+    "",
+    "This issue is the public handoff for an update prepared from a published GitHub release.",
+    "Complete the checklist manually and close the issue after publication.",
+    "It confirms the GitHub release only; it does not assert an OpenAI upload, approval, or public portal state.",
+    "",
+    "## Release",
+    "",
+    `- Package name: \`${plugin.name}\``,
+    `- Version: \`${plugin.version}\``,
+    `- Release: [${tag}](${releaseUrl})`,
+    `- Source commit: \`${releaseSha}\``,
+    `- OpenAI archive: [${openaiAssetName}](${openaiAssetUrl})`,
+    `- OpenAI archive SHA-256: \`${openaiSha256}\``,
+    "",
+    ...publicListingLines(listing),
     "## Portal asset handoff",
     "",
     "1. Verify the packaged skill icons. If the portal ignores package icon metadata, restore the reviewed portal glyph for each skill.",
