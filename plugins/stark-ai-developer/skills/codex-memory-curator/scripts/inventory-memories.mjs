@@ -110,31 +110,22 @@ const classifyKind = function classifyKind(file, memoriesDir) {
   const relative = path.relative(memoriesDir, file).replaceAll("\\", "/").toLowerCase();
   const name = path.basename(relative);
 
-  if (relative.includes("rollout_summaries/") || relative.includes("session")) {
-    return "generated-evidence";
+  const classification = [
+    ["generated-evidence", ["rollout_summaries/", "session"]],
+    ["raw-input", ["raw", "candidate", "recent"]],
+    ["update-note", ["extensions/", "ad_hoc/notes/"]],
+    ["skill-memory", ["skills/"]],
+  ].find(([, markers]) => markers.some((marker) => relative.includes(marker)));
+
+  if (classification) {
+    return classification[0];
   }
 
-  if (relative.includes("raw") || relative.includes("candidate") || relative.includes("recent")) {
-    return "raw-input";
-  }
-
-  if (relative.includes("extensions/") || relative.includes("ad_hoc/notes/")) {
-    return "update-note";
-  }
-
-  if (relative.includes("skills/")) {
-    return "skill-memory";
-  }
-
-  if (name === "memory_summary.md" || name === "memory.md" || name.includes("summary")) {
+  if (name === "memory.md" || name.includes("summary")) {
     return "curated-summary";
   }
 
-  if (relative.includes("backup")) {
-    return "backup";
-  }
-
-  return "unknown";
+  return relative.includes("backup") ? "backup" : "unknown";
 };
 
 const printJson = function printJson(payload) {
