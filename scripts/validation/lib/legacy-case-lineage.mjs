@@ -104,32 +104,13 @@ export const sourceMaterialFingerprints = function sourceMaterialFingerprints(ma
 };
 
 export const validateLegacyCaseLineage = function validateLegacyCaseLineage(options) {
-  const {
-    root,
-    manifestRelative,
-    expectedSourceCommit,
-    expectedSources,
-    expectedBaselineDirectory,
-    runtimeDirectory,
-    activeTargetRoots,
-    forbiddenEvidenceRoots,
-    testOnlyReadPhaseHook = null,
-  } = options;
-
   const errors = [];
   const directoryWitnesses = [];
   const readWitnesses = new Map();
 
   const context = {
-    root,
-    manifestRelative,
-    expectedSourceCommit,
-    expectedSources,
-    expectedBaselineDirectory,
-    runtimeDirectory,
-    activeTargetRoots,
-    forbiddenEvidenceRoots,
-    testOnlyReadPhaseHook,
+    testOnlyReadPhaseHook: null,
+    ...options,
     errors,
     directoryWitnesses,
     readWitnesses,
