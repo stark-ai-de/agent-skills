@@ -80,6 +80,52 @@ class StandaloneTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "symlink"):
             self.prepare(apply=True)
 
+    def test_nested_negation_blocks_preview_and_apply(self):
+        ignore = self.repo / "nested/.grepaiignore"
+        ignore.parent.mkdir()
+        original = b"# existing scope\n!.env.private.py\n"
+        ignore.write_bytes(original)
+
+        for apply in (False, True):
+            with self.subTest(apply=apply):
+                with self.assertRaisesRegex(ValueError, r"nested/\.grepaiignore"):
+                    self.prepare(apply=apply, executable="must-not-run")
+
+        self.assertEqual(ignore.read_bytes(), original)
+        self.assertFalse((self.repo / ".grepai").exists())
+
+    @unittest.skipUnless(shutil.which("grepai"), "native GrepAI installation is needed")
+    def test_apply_rechecks_ignores_after_native_init(self):
+        ignore = self.repo / "nested/.grepaiignore"
+        run = subprocess.run
+
+        def run_with_new_rule(command, *args, **kwargs):
+            result = run(command, *args, **kwargs)
+            if command[:2] == ["grepai", "init"]:
+                ignore.parent.mkdir()
+                ignore.write_text("!.env.private.py\n")
+            return result
+
+        with patch.object(standalone.subprocess, "run", side_effect=run_with_new_rule):
+            with self.assertRaisesRegex(ValueError, r"nested/\.grepaiignore"):
+                self.prepare(apply=True)
+
+        self.assertTrue(ignore.exists())
+        self.assertFalse((self.repo / ".grepai").exists())
+        self.assertEqual(list(self.repo.glob(".grepai-setup-*")), [])
+
+    def test_linked_directory_is_outside_scan_and_linked_ignore_requires_review(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        ignore = outside / ".grepaiignore"
+        ignore.write_text("!.env.private.py\n")
+        (self.repo / "linked").symlink_to(outside, target_is_directory=True)
+        self.assertEqual(self.prepare()["status"], "planned")
+
+        (self.repo / ".grepaiignore").symlink_to(ignore)
+        with self.assertRaisesRegex(ValueError, r"inspect.*\.grepaiignore"):
+            self.prepare()
+
     def test_negations_and_orphan_index_are_not_overwritten(self):
         (self.repo / ".grepaiignore").write_text("!.env.private.py\n")
         with self.assertRaisesRegex(ValueError, "negations"):

@@ -60,8 +60,10 @@ metadata:
    the conflict and preserve its contents. Start the watcher and model only in
    the later steps that qualify them.
 3. Verify the model digest and actual 1024-dimensional output before authorized
-   indexing. Review exclusions, nested roots and symlinks; newly created file
-   symlinks are an upstream limitation. Start only the adopted root's watcher.
+   indexing. Preview and apply report nested `.grepaiignore` negations or unreadable
+   rules for owner review. Recheck exclusions, nested roots and symlinks before
+   starting the adopted root's watcher. Newly created symlinks and rule changes
+   can affect what the watcher indexes.
 4. Add the documented root-bound native MCP entry through the client owner and
    verify a fresh client session. Qualify retrieval, source lines, changes,
    deletions and exclusions in a disposable fixture before indexing private code.
@@ -85,9 +87,27 @@ metadata:
 
 ### Doctor
 
-1. Resolve the workspace and exact project. Inspect configuration, registered paths, index metadata, and provider and watcher status through known read-only routes. Symbol availability and watcher liveness do not establish vector freshness.
-2. Treat each MCP, sandbox CLI and host CLI route separately. Before an active search, verify that the installed version, effective backend and permissions prevent store initialization, schema migrations, index changes and local persistent writes. GrepAI workspace search in qualified 1.1.x and observed 1.2.0 can initialize Qdrant or PostgreSQL. A successful collection GET or a small query limit does not establish safety. If the route is unverified or read-only access rejects initialization, skip the search and report its readiness as unverified. Route initialization and repairs to the workspace owner.
-3. For a proven non-mutating route only, use a non-sensitive query with a limit of 1–3. Select the exact workspace and project ID with MCP `workspace`/`projects` or CLI `--workspace`/`--project`. Omit MCP `root` overrides. Compare a returned path and line with the current source. Local-mode provider errors and sandbox loopback refusal are separate from host search readiness.
+Use the exact Git root and report what each access route establishes.
+
+| Symptom                           | Read-only check                                                                                       | Next step                                                                                               |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Wrong checkout or mode            | Compare the Git root and linked-worktree identity with the CLI working directory or MCP registration. | Use the intended checkout and access route.                                                             |
+| Workspace membership missing      | Read workspace and project lists. Compare the registered path and assigned project ID.                | Route verified absence or exclusion to the workspace owner. A failed list leaves membership unverified. |
+| Ollama endpoint or model missing  | Inspect the effective endpoint and query its `/api/tags` on a known local Ollama route.               | Ask the owner to restore the endpoint or configured model.                                              |
+| Index or watcher evidence missing | Read file metadata, existing logs and process identity through the owner.                             | Report missing evidence and name the owner who can qualify indexing.                                    |
+| CLI and MCP disagree              | Compare their target, registration and reachability independently.                                    | Report the route that works and the specific route that needs attention.                                |
+
+Avoid `status --no-ui`, `watch --status`, MCP `grepai_index_status` and active
+search until the exact version, backend, route and permissions prove the
+operation leaves the store, locks, usage stats and watcher state unchanged.
+GOB status can create locks. Watcher status can clean stale markers. Network
+stores can initialize on access.
+
+Report search and freshness as unverified when only metadata is available.
+When a search route is proven read-only, use a small non-sensitive query for
+the exact workspace/project or standalone root. Verify the returned source
+path and line. Keep local-mode provider errors separate from a sandbox
+loopback refusal or an unavailable host route.
 
 ## Safety rules
 

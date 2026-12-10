@@ -26,6 +26,8 @@
 - Run `python3 -B -m unittest discover -s skill-evals/grepai-repo-setup -p "test_*.py"` for preparation/ownership checks.
 - Run `python3 -B skill-evals/grepai-repo-setup/qualify_standalone.py` with GrepAI 1.1.0 for native initialization, retrieval, update, deletion and private exclusions in a disposable repository.
 - It uses a loopback embedding stub and an owned temporary watcher, with no production index or model call.
+- With native GrepAI 1.1.0 and 1.2.0, a preexisting nested negation blocked preparation before embedding. A negation added during initialization blocked publication. The normal fixture still returned the expected source and excluded the private marker.
+- The Doctor fixture verified workspace listing, a model inventory request and local metadata reads while the watcher was active. Configuration and index bytes stayed identical and the watcher remained live. GOB lock creation from `status --no-ui` was observed separately in isolated diagnostic probes for both versions.
 - Each propagation check has a 90-second deadline so deletion near the previous 30-second deadline can be observed.
 - This qualifies the native pipeline, not semantic quality, an Ubuntu clean install or a fresh Codex client.
 

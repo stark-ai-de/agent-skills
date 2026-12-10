@@ -2,7 +2,9 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import tempfile
@@ -18,6 +20,45 @@ EXCLUSIONS = [".env", ".env.*", "*.pem", "*.key", "id_rsa", "id_ed25519", ".code
 class ConfigurationCollision(ValueError):
     """Another setup created the destination before installation."""
 
+
+
+class IgnoreReviewRequired(ValueError):
+    """The setup cannot confirm the repository's ignore rules."""
+
+
+def review_ignore_rules(repo, staging=None):
+    is_junction = getattr(os.path, "isjunction", lambda path: False)
+    open_flags = getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+
+    def report_walk_error(error):
+        directory = Path(error.filename).relative_to(repo)
+        raise IgnoreReviewRequired(
+            f"Could not inspect .grepaiignore rules under {directory.as_posix()}."
+        ) from error
+
+    for directory, children, files in os.walk(repo, followlinks=False, onerror=report_walk_error):
+        root = Path(directory)
+        rule = root / ".grepaiignore"
+        has_rule = rule.name in files or rule.name in children
+        children[:] = [
+            name for name in sorted(children)
+            if name != ".git" and root / name != staging and not is_junction(root / name)
+        ]
+        if not has_rule:
+            continue
+
+        relative = rule.relative_to(repo).as_posix()
+        try:
+            if not stat.S_ISREG(rule.lstat().st_mode):
+                raise OSError("Expected a regular ignore file")
+            with open(rule, encoding="utf-8", opener=lambda name, flags: os.open(name, flags | open_flags)) as stream:
+                if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                    raise OSError("Expected a regular ignore file")
+                has_negation = any(line.strip().startswith("!") for line in stream)
+        except (OSError, UnicodeError) as error:
+            raise IgnoreReviewRequired(f"Could not inspect {relative} as a regular ignore file.") from error
+        if has_negation:
+            raise IgnoreReviewRequired(f"Review {relative} negations before enforcing exclusions.")
 
 def prepare(repo, apply=False, executable="grepai", workspace_file=None):
     repo = Path(repo).resolve(strict=True)
@@ -44,9 +85,7 @@ def prepare(repo, apply=False, executable="grepai", workspace_file=None):
         return {"status": "existing", "reason": "Existing configuration preserved; use its owner to qualify it."}
     if directory.exists():
         raise ValueError("Existing GrepAI state has no configuration; recover it through its owner")
-    ignores = repo / ".grepaiignore"
-    if ignores.exists() and any(line.strip().startswith("!") for line in ignores.read_text().splitlines()):
-        raise ValueError("Review .grepaiignore negations before enforcing exclusions")
+    review_ignore_rules(repo)
     command = [executable, "init", "--provider", "ollama", "--model", MODEL, "--backend", "gob", "--yes"]
     if not apply:
         return {"status": "planned", "command": command, "cwd": str(repo),
@@ -69,6 +108,7 @@ def prepare(repo, apply=False, executable="grepai", workspace_file=None):
         staged_config.chmod(0o600)
         (staged_directory / ".gitignore").write_text("*\n")
 
+        review_ignore_rules(repo, staging=stage)
         move = subprocess.run(
             ["mv", "-T", "--no-clobber", "--", str(staged_directory), str(directory)],
             capture_output=True,
@@ -91,7 +131,7 @@ def main():
     try:
         print(json.dumps(prepare(args.repo, args.apply)))
         return 0
-    except ConfigurationCollision as error:
+    except (ConfigurationCollision, IgnoreReviewRequired) as error:
         print(json.dumps({"status": "attention", "reason": str(error)}))
         return 1
     except (OSError, ValueError, TypeError, KeyError, AttributeError, yaml.YAMLError, subprocess.SubprocessError):
