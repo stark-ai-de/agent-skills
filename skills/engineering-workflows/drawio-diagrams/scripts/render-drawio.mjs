@@ -17,16 +17,12 @@ import {
 
 import { parseRenderArgs, renderUsage } from "./lib/render-cli-arguments.mjs";
 import {
-  displayArtifact,
-  displayCommand,
-} from "./lib/render-command.mjs";
-import {
   candidateAvailable,
 } from "./lib/render-executable-permissions.mjs";
 import { classifyExecutable } from "./lib/render-executable-classification.mjs";
 import { discoverCandidates } from "./lib/render-discovery.mjs";
 import { reportUnavailableRenderer } from "./lib/render-discovery-diagnostics.mjs";
-import { renderAndCommit } from "./lib/render-publication.mjs";
+import { renderAndCommit, renderOutputPaths, printRenderOutputs } from "./lib/render-publication.mjs";
 
 export const supportsDescriptorAnchoredChild = function supportsDescriptorAnchoredChild(drawio) {
   const candidate = drawio !== null && Object(drawio) === drawio
@@ -94,11 +90,8 @@ const readRenderRequest = () => {
 
 const main = function main() {
   const { args, inputPath, drawio } = readRenderRequest();
-  const lightPng = `${inputPath}.png`;
-  const darkSvg = `${inputPath.replace(/\.drawio$/iu, "")}.dark.svg`;
-  const pageArgs = args.pageIndex ? ["--page-index", String(args.pageIndex)] : [];
-  const stagedPngName = path.basename(lightPng);
-  const stagedSvgName = path.basename(darkSvg);
+  const { lightPng, darkSvg, pageArgs, stagedPngName, stagedSvgName } = renderOutputPaths(inputPath, args);
+
   let parentBinding;
   let stagingBinding;
   let cleanupAttempted = false;
@@ -127,13 +120,7 @@ const main = function main() {
       onCleanup: () => { cleanupAttempted = true; },
     });
 
-    console.log(`draw.io CLI: ${displayCommand(drawio)}`);
-    console.log(`light PNG: ${displayArtifact(lightPng)}`);
-    console.log(`dark SVG: ${displayArtifact(darkSvg)}`);
-
-    if (commitResult.recoveryDirectory) {
-      console.log(`replacement recovery directory: ${stagingBinding.lexicalPath}`);
-    }
+    printRenderOutputs({ drawio, lightPng, darkSvg }, commitResult, stagingBinding);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

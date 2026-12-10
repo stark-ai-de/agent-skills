@@ -1,7 +1,7 @@
 import { ok } from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { runDrawio, withCommandOutput } from "./render-command.mjs";
+import { displayArtifact, displayCommand, runDrawio, withCommandOutput } from "./render-command.mjs";
 import { verifyRenderDirectoryBinding } from "./render-directory-binding.mjs";
 import { commitRenderArtifacts, removeRenderStagingDirectory, verifyCommittedRenderArtifacts } from "./transactional-render-output.mjs";
 import { validatePng } from "./render-png.mjs";
@@ -116,4 +116,24 @@ export const renderAndCommit = ({
   });
 
   return commitResult;
+};
+
+export const renderOutputPaths = (inputPath, args) => {
+  const lightPng = `${inputPath}.png`;
+  const darkSvg = `${inputPath.replace(/\.drawio$/iu, "")}.dark.svg`;
+  const pageArgs = args.pageIndex ? ["--page-index", String(args.pageIndex)] : [];
+  const stagedPngName = path.basename(lightPng);
+  const stagedSvgName = path.basename(darkSvg);
+
+  return { lightPng, darkSvg, pageArgs, stagedPngName, stagedSvgName };
+};
+
+export const printRenderOutputs = ({ drawio, lightPng, darkSvg }, commitResult, stagingBinding) => {
+  console.log(`draw.io CLI: ${displayCommand(drawio)}`);
+  console.log(`light PNG: ${displayArtifact(lightPng)}`);
+  console.log(`dark SVG: ${displayArtifact(darkSvg)}`);
+
+  if (commitResult.recoveryDirectory) {
+    console.log(`replacement recovery directory: ${stagingBinding.lexicalPath}`);
+  }
 };

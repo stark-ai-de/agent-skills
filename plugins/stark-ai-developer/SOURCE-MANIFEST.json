@@ -2967,10 +2967,10 @@
       "sha256": "a5fb4e5b79519dcbd6389fef11826402dedc7420340035c33753acb8792aa0c2"
     },
     {
-      "byteLength": 4094,
+      "byteLength": 4952,
       "mode": "0644",
       "path": "skills/drawio-diagrams/scripts/lib/render-publication.mjs",
-      "sha256": "8604fae4b8578e0ddf82da27722a83d155a39370106e950a9c6b881f0c90c6a2"
+      "sha256": "d9fc02edc1bb1505f1c98aecb046bdf9af36e10ee9fdcffb9d74d9752d747267"
     },
     {
       "byteLength": 3327,
@@ -3087,10 +3087,10 @@
       "sha256": "80898f717e434344a854277d4a6de4114ac81edff43924f7c01df916dcf44189"
     },
     {
-      "byteLength": 5137,
+      "byteLength": 4690,
       "mode": "0755",
       "path": "skills/drawio-diagrams/scripts/render-drawio.mjs",
-      "sha256": "4726d077f427db461eb1d5d83445c555544f8a09902bdbc7d55d43cb9e9881fa"
+      "sha256": "df157cd0bbbccf02d05429c480b93e2c0a1b4c3b3da4a90f8ea9c987e4a64b12"
     },
     {
       "byteLength": 3132,
@@ -4299,5 +4299,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "de53cd180da1e3ff0ee2fb6202b8c899c47422cb519ebbbda6cb2e8b0d145125"
+  "treeHash": "ddaf880e965ccdd174dd22cccc31faedd679e7e83f65a1a38e5d61f9eb56668a"
 }
