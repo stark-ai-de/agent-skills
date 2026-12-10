@@ -75,7 +75,7 @@
       "id": "projections",
       "command": "pnpm run validate:projections",
       "owner": "scripts/validation/test-plugin-projections.mjs",
-      "proof": "Portable plugin and MCP schemas, target-selected portable/Claude runtime inventories, OpenAI skills-only boundary, canonical byte identity and safety fixtures; complete three-platform archive comparison contract. Shared standalone runtime byte/provenance drift, deterministic regeneration, file/directory transitions and refusal of linked outputs or path ancestors.",
+      "proof": "Portable plugin and MCP schemas, target-selected portable/Claude runtime inventories, OpenAI skills-only boundary, canonical byte identity and safety fixtures; complete three-platform archive comparison contract. Shared runtime byte/provenance drift, complete ownership of artifact-excluded skill scripts, scanned canonical owners, deterministic regeneration, input preflight and refusal of linked outputs or path ancestors. The aggregate's memory-curator gate additionally executes isolated skill/plugin trees and missing-runtime negative cases.",
       "cadence": "every aggregate run"
     },
     {

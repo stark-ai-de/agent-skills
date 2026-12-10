@@ -64,7 +64,7 @@
     "release:reconcile": "bun --bun scripts/release/reconcile-github-release.mjs",
     "release:manage": "bun --bun scripts/release/manage-release.mjs",
     "validate:skills": "bun exec \"bun --bun scripts/catalog/validate-skills.mjs && bun --bun scripts/validation/test-skill-invocation-token.mjs\"",
-    "validate:memory-curators": "node scripts/validation/memory-curators/validate.mjs",
+    "validate:memory-curators": "node scripts/validation/memory-curators/validate.mjs && node --test scripts/validation/skill-runtime-portability.test.mjs",
     "validate:adrs": "bun --bun scripts/validation/adrs/validate.mjs",
     "validate:runtime-matrix": "bun --bun scripts/validation/test-runtime-evidence-matrix.mjs",
     "validate:ownership": "bun --bun scripts/validation/test-validation-ownership.mjs",

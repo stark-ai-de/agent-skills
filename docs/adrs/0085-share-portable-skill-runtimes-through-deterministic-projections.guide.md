@@ -29,14 +29,19 @@ Run `pnpm run sync:agent-plugin` to synchronize both runtime copies and the port
 
 ## Verification
 
-Run `pnpm run validate:projections`, plus the owning behavioral gates such as `pnpm run validate:memory-curators`, `pnpm run validate:drawio` and `pnpm run validate:animated-readme-logo`. Projection fixtures check deterministic copies, source changes, stale-file cleanup, file/directory transitions, regular path ancestors and refusal to overwrite linked output targets. Memory fixtures exercise each host's CLI; its relative runtime imports remain within the independently installable skill tree.
+Run `pnpm run validate:projections`, plus the owning behavioral gates such as `pnpm run validate:memory-curators`, `pnpm run validate:drawio` and `pnpm run validate:animated-readme-logo`. Projection fixtures check deterministic copies, source changes, stale-file cleanup, file/directory transitions, regular path ancestors, ownership of artifact-excluded skill scripts and canonical source coverage. A later invalid input must fail before an earlier consumer changes.
+
+The memory-curator command also runs actual copied-tree portability tests under Node. Each memory/image skill is copied alone outside the repository; the portable plugin is copied as its own package. Inventory, redacted scanning, exact backups and PNG inspection must succeed from an unrelated working directory without root dependencies. Removing a required Common, Context or PNG module must fail without a source-repository fallback. These tests do not replace archive qualification or native-client acceptance.
 
 Run the existing shared quality commands on maintained sources. A generated runtime directory is a distribution projection of an independently checked canonical implementation; it is not a place to relocate unresolved duplicate implementations.
+
+Report canonical-source findings and retained distribution copies separately. The evaluated architecture keeps the current Git skill and marketplace installation commands; do not advertise unpublished standalone archive URLs or assume an installer runs repository build steps. Long contains the alternative designs and release-contract consequences.
 
 ## Current references
 
 - [Canonical projection map and synchronization](../../scripts/lib/skill-runtime-projections.mjs).
 - [Projection drift fixtures](../../scripts/validation/skill-runtimes.test.mjs).
+- [Isolated copied-tree runtime tests](../../scripts/validation/skill-runtime-portability.test.mjs).
 - [ADR-0084: shared code-quality workflow](0084-standardize-the-shared-code-quality-workflow.long.md).
 
 ## Revisit

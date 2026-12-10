@@ -123,7 +123,20 @@ The canonical directories and consumer groups are declared in
 [`scripts/lib/skill-runtime-projections.mjs`](../scripts/lib/skill-runtime-projections.mjs).
 `sync:agent-plugin` synchronizes these helpers before copying the portable plugin;
 `pnpm run sync:skill-runtimes --check` inspects byte and provenance drift without writing.
-The maintained source is checked by the unchanged shared quality policy.
+The inventory rejects artifact-excluded JavaScript under public skill scripts unless it
+belongs to one declared projection. Canonical JavaScript owners must remain inside
+the configured source roots and outside provider and consumer ignore patterns.
+Every source and destination is inspected before synchronization writes a consumer.
+The maintained source is checked by the unchanged shared quality policy; generated
+distribution copies are still physically present and excluded from duplicate counts.
+
+`pnpm run validate:memory-curators` also runs
+[`skill-runtime-portability.test.mjs`](../scripts/validation/skill-runtime-portability.test.mjs)
+under Node. It copies each actual memory/image skill and the portable plugin into
+isolated temporary directories, runs inventory, redacted scanning, exact backups
+and PNG inspection, and verifies that removing required runtime modules fails
+without falling back to repository files. These are isolated copied-tree tests;
+archive and native-client acceptance remain the separate gates below.
 See [ADR-0085](adrs/0085-share-portable-skill-runtimes-through-deterministic-projections.short.md) ([Long, canonical](adrs/0085-share-portable-skill-runtimes-through-deterministic-projections.long.md) · [Guide](adrs/0085-share-portable-skill-runtimes-through-deterministic-projections.guide.md))
 for the proposed ownership and portability contract.
 

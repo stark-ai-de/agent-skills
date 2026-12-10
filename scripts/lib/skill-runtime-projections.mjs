@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 
+import { runtimeInventoryErrors } from "./skill-runtime-inventory.mjs";
 import { runtimeTree, writeRuntimeTree } from "./skill-runtime-tree.mjs";
 
 const runtimeGroups = [
@@ -62,15 +63,27 @@ const runtimeDrift = (destination, expected, actual) => {
 };
 
 export const syncSkillRuntimes = (root, { check = false } = {}) => {
+  const projections = runtimeGroups.map(({ source, destinations }) => ({
+    source,
+    destinations,
+    expected: expectedRuntime(root, source),
+    outputs: destinations.map((destination) => ({
+      destination,
+      directory: path.join(root, destination),
+      actual: runtimeTree(path.join(root, destination), root),
+    })),
+  }));
+
+  const inventoryErrors = runtimeInventoryErrors(root, projections);
+
+  if (inventoryErrors.length > 0) {
+    throw new Error(`Shared runtime inventory is invalid:\n${inventoryErrors.join("\n")}`);
+  }
+
   const errors = [];
 
-  for (const { source, destinations } of runtimeGroups) {
-    const expected = expectedRuntime(root, source);
-
-    for (const destination of destinations) {
-      const directory = path.join(root, destination);
-      const actual = runtimeTree(directory, root);
-
+  for (const { expected, outputs } of projections) {
+    for (const { destination, directory, actual } of outputs) {
       if (check) {
         errors.push(...runtimeDrift(destination, expected, actual));
       } else {

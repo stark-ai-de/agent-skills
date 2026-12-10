@@ -27,10 +27,12 @@ Declare source and destination groups in `scripts/lib/skill-runtime-projections.
 
 Synchronize runtimes before portable plugin projection and verify both in the existing projection gate. Preserve supported runtime versions, CLI contracts, backup custody and recovery behavior. Keep the shared quality scope, duplicate threshold and lint baseline unchanged: maintained common implementations remain scanned and tested, and distribution copies use the provider's existing generated-file classification. This decision introduces no exception to ADR-0084 and supersedes no accepted decision.
 
+Require a complete owner inventory for artifact-excluded JavaScript under public skill scripts. Each such path belongs to exactly one declared projection; each canonical JavaScript owner remains inside the configured duplicate-scan roots and outside provider and consumer ignore patterns. Inspect all source and destination trees before writing any consumer. Reject undeclared outputs, ambiguous ownership and unsafe paths. Execute actual independently copied skill and plugin trees in the mandatory validation aggregate, including missing-runtime cases that must not fall back to repository files.
+
 ## Context
 
-Shared helper implementations must remain consistent without making separately installed skills depend on sibling directories or repository files.
+Shared helper implementations must remain consistent without making separately installed skills depend on sibling directories or repository files. The reviewed comparison retains checked copies: removing about 195 KiB of repeated runtime code from the checkout would require new installation channels and a release-contract migration, while Git already reuses the same canonical code blobs. Long records the measurements and alternatives.
 
 ## Consequences
 
-Fixes have one maintained owner while standalone skills retain their own required files. Generated copies stay reviewable, reproducible and protected by drift validation.
+Fixes have one maintained owner while standalone skills retain their own required files. Generated copies stay reviewable, reproducible and protected by ownership, drift and isolated-execution checks. Zero maintained-source duplicate findings does not mean zero physical distribution copies.

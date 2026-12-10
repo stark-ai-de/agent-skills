@@ -121,9 +121,10 @@
       "winner": "node",
       "evidenceRefs": [
         "scripts/validation/memory-curators/validate.mjs",
+        "scripts/validation/skill-runtime-portability.test.mjs",
         "pnpm run validate:memory-curators"
       ],
-      "rationale": "Bun 1.4.0 fails three fail-closed backup-root replacement fixtures before their temporary-directory boundary; Node.js 24.18.0 preserves the required security behavior.",
+      "rationale": "Bun 1.4.0 fails three fail-closed backup-root replacement fixtures before their temporary-directory boundary; Node.js 24.18.0 preserves the required security behavior. The same Node gate executes actual isolated memory/image skill and portable-plugin trees, including required-module deletion cases without repository fallback.",
       "fallbackOrder": ["node"],
       "revisit": "Re-test on a Bun release that changes filesystem replacement behavior or after an independently justified fixture-boundary change."
     },
