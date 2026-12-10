@@ -179,3 +179,35 @@ export const installOutputs = ({ operations, state, assertDirectoryBindings, reg
 
   assertDirectoryBindings(operations, state);
 };
+
+export const outputFailure = ({ replace, state, collision, recoveryRequired, TransactionalOutputError }) => {
+  if (replace && state.some((item) => item.backedUp || item.installed)) {
+    // A path-based check followed by unlink or rename would introduce another TOCTOU
+    // window. Once replacement has mutated any destination, retain the complete recovery
+    // state rather than touching a path whose ownership and bytes cannot be proved.
+    return recoveryRequired(
+      "output replacement was interrupted; current destinations, staged files, and backups were retained for manual recovery",
+    );
+  }
+
+  if (!replace && state.some((item) => item.installed)) {
+    // Once a public hard link exists, another process may have modified that inode in place.
+    // Retaining every link is the only rollback policy that cannot discard concurrent data.
+    return recoveryRequired(
+      "output commit was interrupted; partial linked outputs and staged files were retained for manual recovery",
+    );
+  }
+
+  if (collision) {
+    return new TransactionalOutputError(
+      "OUTPUT_EXISTS",
+      "one or more declared outputs appeared before commit; no existing output was replaced",
+      { category: "validation" },
+    );
+  }
+
+  return new TransactionalOutputError(
+    "OUTPUT_REPLACEMENT_FAILED",
+    "validated outputs could not replace their destinations",
+  );
+};
