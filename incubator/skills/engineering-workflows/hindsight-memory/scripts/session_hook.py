@@ -8,12 +8,35 @@ import fcntl
 import json
 import os
 from pathlib import Path
-import re
 import sys
 import tempfile
 
-from project_scope import project_directory
-from session_parser import SESSION_ID, read_header, timestamp
+from project_scope import private_read, project_directory
+from session_parser import PI_ENTRY_ID, SESSION_ID, pi_abort_leaves, read_header, timestamp
+
+
+def prior_pi_aborts(state, queue_path, session_id, mapping):
+    previous = json.loads(private_read(queue_path)) if queue_path.exists() else {}
+    if not isinstance(previous, dict):
+        raise ValueError("prior pi checkpoint metadata")
+    if previous and (previous.get("session_id") != session_id
+                     or previous.get("repository") != mapping or previous.get("source") != "pi"):
+        raise ValueError("prior pi checkpoint identity")
+    checkpoint = {}
+    ledger_path = state / "imported.json"
+    # Current queue metadata already includes the acknowledged history. Consult
+    # the ledger for consumed queues and legacy records that predate this field.
+    if "aborted_leaf_ids" not in previous and ledger_path.exists():
+        ledger = json.loads(private_read(ledger_path, max_bytes=None))
+        if not isinstance(ledger, dict):
+            raise ValueError("prior pi intake metadata")
+        imported = ledger.get(queue_path.stem)
+        if isinstance(imported, dict):
+            if (imported.get("session_id") != session_id or imported.get("repository") != mapping
+                    or imported.get("bankId") != mapping["bankId"]):
+                raise ValueError("prior pi intake identity")
+            checkpoint = imported.get("checkpoint", {})
+    return pi_abort_leaves(previous, checkpoint)
 
 
 def queue_session(event, home, policy_path=None, workspace_policy_path=None):
@@ -90,7 +113,7 @@ def queue_session(event, home, policy_path=None, workspace_policy_path=None):
                       enabled_at=cutoff.isoformat(), checkpoint_at=checkpoint_at.isoformat(),
                       completion_status=event.get("completion_status", "checkpoint"))
         if source == "pi" and event.get("leaf_id") is not None:
-            if not isinstance(event["leaf_id"], str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", event["leaf_id"]):
+            if not isinstance(event["leaf_id"], str) or not PI_ENTRY_ID.fullmatch(event["leaf_id"]):
                 return False
             record["leaf_id"] = event["leaf_id"]
         if mapping:
@@ -105,12 +128,16 @@ def queue_session(event, home, policy_path=None, workspace_policy_path=None):
     with os.fdopen(fd, "a") as lock:
         os.chmod(lock.name, 0o600)
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        queue_path = queue / f"{queue_id}.json"
+        if source == "pi":
+            record["aborted_leaf_ids"] = prior_pi_aborts(state, queue_path, session_id, mapping)
+            record["aborted_leaf_ids"] = pi_abort_leaves(record)
         fd, temporary = tempfile.mkstemp(prefix=".queue-", dir=queue)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as stream:
                 json.dump(record, stream)
                 stream.write("\n")
-            os.replace(temporary, queue / f"{queue_id}.json")
+            os.replace(temporary, queue_path)
         finally:
             if os.path.exists(temporary):
                 os.unlink(temporary)

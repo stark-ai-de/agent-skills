@@ -176,7 +176,8 @@ raw = snapshot(record["transcript_path"], record["byte_length"])
 assert len(raw) == record["byte_length"], "reader must honor the queued byte cutoff"
 _, outcomes = parse(raw,
     record["session_id"], record["source"], record["leaf_id"],
-    completion_status=record["completion_status"], checkpoint_at=record["checkpoint_at"])
+    completion_status=record["completion_status"], checkpoint_at=record["checkpoint_at"],
+    aborted_leaf_ids=record.get("aborted_leaf_ids"))
 print(json.dumps([json.loads(item["content"])["outcome"] for item in outcomes]))
 `;
 
@@ -270,4 +271,106 @@ test("an empty Pi root does not queue the latest persisted alternative", (t) => 
   handlers.get("session_shutdown")({}, ctx);
   assert.deepEqual(queueFiles(), [queued]);
   assert.equal(readFileSync(queued, "utf-8"), earlier);
+});
+
+test("reloading Pi does not turn an aborted settled result into a completed outcome", (t) => {
+  const { ctx, handlers, queueFiles } = fixture(t);
+
+  handlers.get("agent_settled")({ aborted: true }, ctx);
+  handlers.get("session_shutdown")({}, ctx);
+  const [queued] = queueFiles();
+
+  assert.deepEqual(readOutcomes(JSON.parse(readFileSync(queued, "utf-8"))), []);
+  const reloaded = new Map();
+
+  register({ on: (name, handler) => reloaded.set(name, handler) });
+  reloaded.get("session_start")({ reason: "reload" }, ctx);
+  reloaded.get("session_shutdown")({}, ctx);
+
+  assert.deepEqual(readOutcomes(JSON.parse(readFileSync(queued, "utf-8"))), []);
+});
+
+const runIntake = (checkpoint, policyFile, queued) => {
+  const program = `import json, sys
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+sys.path.insert(0, sys.argv[1])
+import weekly, worker, workspace_scope
+from session_parser import timestamp
+record = json.load(sys.stdin)
+queued = Path(sys.argv[3])
+original = queued.read_bytes()
+jobs, retained = [], []
+
+def request(endpoint, body=None):
+    assert queued.read_bytes() == original, "queue must survive until retain and readback succeed"
+    if endpoint == "/memories":
+        assert body["async"] is False
+        retained.extend(json.loads(item["content"])["outcome"] for item in body["items"])
+        return {"success": True, "async": False}
+    assert endpoint.startswith("/documents/outcome-")
+    return {"id": endpoint.removeprefix("/documents/"), "memory_unit_count": 1}
+
+def dispatch(args, token, action, extra, transcript=None):
+    assert action == "ingest"
+    jobs.append(args.memory_job)
+    return worker.ingest(transcript, record["session_id"], job=args.memory_job)
+
+args = SimpleNamespace(workspace_policy=Path(sys.argv[2]), policy=None,
+    docker="unused", compose="unused", worker="unused", mode="intake",
+    max_sessions=8, max_seconds=20)
+with patch.object(workspace_scope, "active", return_value=timestamp(record["enabled_at"])), \\
+     patch.object(weekly, "call_worker", side_effect=dispatch), \\
+     patch.object(worker, "request", side_effect=request):
+    result = weekly.run(args)
+print(json.dumps({"result": result, "jobs": jobs, "retained": retained}))
+`;
+
+  return JSON.parse(
+    run("python3", ["-B", "-c", program, scripts, policyFile, queued], JSON.stringify(checkpoint)),
+  );
+};
+
+test("production intake admits a delayed selected Pi leaf and acknowledges only its outcomes", (t) => {
+  const { ctx, handlers, records, saveTranscript, transcript, policy, policyFile, queueFiles } =
+    fixture(t);
+
+  records.splice(2);
+  saveTranscript();
+  handlers.get("agent_settled")({ aborted: false }, ctx);
+  const [queued] = queueFiles();
+  const checkpoint = JSON.parse(readFileSync(queued, "utf-8"));
+
+  assert.equal(checkpoint.leaf_id, "selected");
+  records.push(
+    message("selected", "request", "assistant", "A delayed approved outcome."),
+    message("alternative", "request", "assistant", "An unselected outcome."),
+    {
+      ...message("future", "selected", "assistant", "An uncaptured future outcome."),
+      timestamp: new Date(Date.parse(checkpoint.checkpoint_at) + 60_000).toISOString(),
+    },
+  );
+  saveTranscript();
+  const persistedBytes = statSync(transcript).size;
+
+  assert.ok(persistedBytes > checkpoint.byte_length);
+  writeFileSync(policy.runtimeEnv, "HINDSIGHT_API_TENANT_API_KEY=synthetic-token\n", {
+    mode: 0o600,
+  });
+  const intake = runIntake(checkpoint, policyFile, queued);
+
+  assert.equal(intake.result.status, "complete");
+  assert.equal(intake.result.retained_outcomes, 1);
+  assert.deepEqual(
+    intake.jobs.map((job) => [
+      job.byte_length,
+      job.checkpoint_at,
+      job.leaf_id,
+      job.completion_status,
+    ]),
+    [[persistedBytes, checkpoint.checkpoint_at, checkpoint.leaf_id, checkpoint.completion_status]],
+  );
+  assert.deepEqual(intake.retained, ["A delayed approved outcome."]);
+  assert.deepEqual(queueFiles(), []);
 });

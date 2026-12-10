@@ -34,7 +34,7 @@ qualify the installed client version before enabling capture.
    }
    text = (skill / "assets/compose.yaml").read_text()
    for marker, value in replacements.items():
-       text = text.replace(f'"{marker}"', json.dumps(value))
+       text = text.replace(f'"{marker}"', json.dumps(value.replace("$", "$$")))
    with output.open("x") as stream:
        stream.write(text)
    output.chmod(0o600)
@@ -87,7 +87,8 @@ python3 /absolute/installed/hindsight-memory/scripts/session_hook.py \
 In pi, load the installed example explicitly. It listens to `agent_settled` and
 `session_shutdown` and queues only policy-bound, persisted TUI sessions with a
 selected history. Tree navigation resets the prior turn's completion status;
-an empty selected root leaves any earlier checkpoint unchanged.
+an empty selected root leaves any earlier checkpoint unchanged. Recorded abort
+metadata survives reloads and later checkpoints in the private queue and ledger.
 
 ```bash
 HINDSIGHT_PROJECT_MEMORY_WORKSPACE_POLICY="$workspace_policy" \

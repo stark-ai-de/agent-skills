@@ -14,6 +14,7 @@ MAX_OUTCOMES = 16
 MAX_OUTCOME_CHARS = 6000
 MAX_CONTENT_CHARS = 24000
 SESSION_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
+PI_ENTRY_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 INJECTED = re.compile(r"<(?:hindsight_memories|hindsight_pages|user_feedback|environment_context|recommended_plugins)(?:\s|>)", re.I)
 
 
@@ -130,7 +131,44 @@ def pi_branch(entries, leaf_id):
     return list(reversed(branch))
 
 
-def parse(raw, session_id, source=None, leaf_id=None, known_outcomes=(), completion_status=None, checkpoint_at=None):
+def pi_abort_leaves(*checkpoints):
+    leaves = set()
+    for checkpoint in checkpoints:
+        if not isinstance(checkpoint, dict):
+            raise ValueError("pi checkpoint metadata")
+        saved = checkpoint.get("aborted_leaf_ids", [])
+        if not isinstance(saved, list):
+            raise ValueError("pi abort metadata")
+        if checkpoint.get("completion_status") == "aborted":
+            saved = [*saved, checkpoint.get("leaf_id")]
+        for leaf in saved:
+            if not isinstance(leaf, str) or not PI_ENTRY_ID.fullmatch(leaf):
+                raise ValueError("pi abort leaf")
+            leaves.add(leaf)
+    return sorted(leaves)
+
+
+def pi_aborted_entries(entries, leaf_ids):
+    by_id = {entry["id"]: entry for entry in entries if isinstance(entry.get("id"), str)}
+    excluded = set()
+    for cursor in leaf_ids:
+        seen = set()
+        while cursor is not None:
+            if cursor in seen or cursor not in by_id:
+                raise ValueError("invalid pi abort branch")
+            seen.add(cursor)
+            entry = by_id[cursor]
+            if entry.get("type") == "message":
+                role = entry.get("message", {}).get("role")
+                if role == "user":
+                    break
+                if role == "assistant":
+                    excluded.add(cursor)
+            cursor = entry.get("parentId")
+    return excluded
+
+
+def parse(raw, session_id, source=None, leaf_id=None, known_outcomes=(), completion_status=None, checkpoint_at=None, aborted_leaf_ids=None):
     if len(raw) > MAX_TRANSCRIPT_BYTES:
         raise ValueError("transcript size bound")
     entries = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
@@ -142,6 +180,9 @@ def parse(raw, session_id, source=None, leaf_id=None, known_outcomes=(), complet
     source = meta["source"]
     started = timestamp(meta["timestamp"])
     records = pi_branch(entries[1:], leaf_id) if source == "pi" else entries[1:]
+    excluded = pi_aborted_entries(entries[1:], pi_abort_leaves(
+        {"aborted_leaf_ids": [] if aborted_leaf_ids is None else aborted_leaf_ids}
+    )) if source == "pi" else set()
     if checkpoint_at is not None:
         checkpoint = timestamp(checkpoint_at)
         if checkpoint < started:
@@ -180,7 +221,7 @@ def parse(raw, session_id, source=None, leaf_id=None, known_outcomes=(), complet
                     raise ValueError("invalid pi context edit")
                 payload = {**payload, "content": replacement["content"]}
             role = payload.get("role")
-            if role == "assistant" and (payload.get("stopReason") != "stop"
+            if role == "assistant" and (entry.get("id") in excluded or payload.get("stopReason") != "stop"
                     or any(c.get("type") == "toolCall" for c in payload.get("content", []) if isinstance(c, dict))):
                 continue
         else:
