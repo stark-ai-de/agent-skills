@@ -14,6 +14,7 @@ const requireCondition = (ok, message, errors) => {
 
 const validator = new Ajv2020();
 const isRecord = validator.compile({ type: "object" });
+
 const isReleaseApproval = validator.compile({
   type: "object",
   properties: {
