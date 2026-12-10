@@ -148,38 +148,7 @@ const waitForMcpExit = async (mcp, readStderr) => {
   await exit.promise;
 };
 
-test("standalone artifact starts authenticated daemon and viewer without producer or Mechas", async (t) => {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ssh-artifact-standalone-"));
-  const runtime = path.join(directory, "isolated-runtime");
-  copyRuntimeArtifact({ root, output: runtime });
-  assert.equal(fs.existsSync(path.join(directory, "node_modules")), false);
-  const cli = path.join(runtime, "cli.mjs");
-  const state = path.join(directory, "state");
-
-  const run = (...args) =>
-    execFileSync(process.execPath, [cli, ...args, "--state-directory", state], {
-      cwd: directory,
-      encoding: "utf-8",
-      timeout: 20_000,
-    });
-
-  assert.match(run("help"), /ssh-management start/u);
-  t.after(async () => {
-    try {
-      run("stop");
-    } finally {
-      // Windows releases the daemon's working directory after the stop response.
-      await fs.promises.rm(directory, {
-        recursive: true,
-        force: true,
-        maxRetries: 10,
-        retryDelay: 100,
-      });
-    }
-  });
-  const started = JSON.parse(run("start"));
-  await checkDaemonAccess(started.url, state);
-
+const checkMcpStartup = async (t, { runtime, state, directory }) => {
   const mcp = spawn(process.execPath, [path.join(runtime, "mcp.mjs"), "--state-directory", state], {
     cwd: directory,
     stdio: ["pipe", "pipe", "pipe"],
@@ -228,6 +197,43 @@ test("standalone artifact starts authenticated daemon and viewer without produce
   await initialization.promise;
   mcp.stdin.end();
   await waitForMcpExit(mcp, () => stderr);
+
+  return /protocolVersion/u.test(stdout);
+};
+
+test("standalone artifact starts authenticated daemon and viewer without producer or Mechas", async (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ssh-artifact-standalone-"));
+  const runtime = path.join(directory, "isolated-runtime");
+  copyRuntimeArtifact({ root, output: runtime });
+  assert.equal(fs.existsSync(path.join(directory, "node_modules")), false);
+  const cli = path.join(runtime, "cli.mjs");
+  const state = path.join(directory, "state");
+
+  const run = (...args) =>
+    execFileSync(process.execPath, [cli, ...args, "--state-directory", state], {
+      cwd: directory,
+      encoding: "utf-8",
+      timeout: 20_000,
+    });
+
+  assert.match(run("help"), /ssh-management start/u);
+  t.after(async () => {
+    try {
+      run("stop");
+    } finally {
+      // Windows releases the daemon's working directory after the stop response.
+      await fs.promises.rm(directory, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 100,
+      });
+    }
+  });
+  const started = JSON.parse(run("start"));
+  await checkDaemonAccess(started.url, state);
+
+  const initialized = await checkMcpStartup(t, { runtime, state, directory });
   const { status } = await fetch(started.url);
-  assert.deepEqual([/protocolVersion/u.test(stdout), status], [true, 200]);
+  assert.deepEqual([initialized, status], [true, 200]);
 });
