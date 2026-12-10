@@ -7,9 +7,10 @@ import type { Conflict } from "../install/plan-types.js";
 import { z } from "zod/v4";
 import { CorruptStateError } from "../install/corrupt-state-error.js";
 
-const priorSetting = z
-  .object({ present: z.boolean().optional(), value: z.json().optional() })
-  .optional();
+const priorSetting = z.discriminatedUnion("present", [
+  z.object({ present: z.literal(false) }),
+  z.object({ present: z.literal(true), value: z.json() }),
+]);
 
 const isPriorSetting = (value: unknown): value is z.infer<typeof priorSetting> =>
   priorSetting.safeParse(value).success;
@@ -23,7 +24,7 @@ export const parsePriorClaudeValue = (
     throw new CorruptStateError("The recorded Claude setting cannot be safely restored.");
   }
 
-  return value?.present === true ? value.value : undefined;
+  return value.present ? value.value : undefined;
 };
 
 export const valueDigest = (value: JsonValue | undefined): string => {

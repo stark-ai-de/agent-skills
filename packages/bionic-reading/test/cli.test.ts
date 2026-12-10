@@ -5,6 +5,11 @@ import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { applyInstallation } from "../src/install/installer.js";
+import { statePath } from "../src/install/state-paths.js";
+import { readState } from "../src/install/state.js";
+import type { Target } from "../src/install/target-types.js";
+import { planInstallation } from "./fixtures/qualified-planner.js";
 
 const run = (argv: string[], env = process.env) => {
   const entrypoint = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
@@ -196,3 +201,55 @@ test(
     }
   },
 );
+
+for (const [label, prior] of [
+  ["invalid presence type", { present: "yes", value: "default" }],
+  ["missing presence", { value: "default" }],
+  ["missing prior value", { present: true }],
+  ["missing restoration record", undefined],
+] as const) {
+  test(`Claude doctor and uninstall report ${label} as a state conflict`, async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "bionic-cli-claude-state-"));
+
+    try {
+      const target: Target = {
+        agent: "claude-code",
+        version: "2.1.334",
+        configRoot: root,
+        scope: "user",
+        evidence: ["explicit"],
+      };
+
+      await writeFile(path.join(root, "settings.json"), '{"outputStyle":"default","other":true}\n');
+      const setup = await applyInstallation(await planInstallation({ workflow: "setup", target }));
+      assert.equal(setup.status, "configured");
+      const file = statePath(target);
+      const state = await readState(target);
+      assert.ok(state);
+      const setting = state.effects.find((effect) => effect.kind === "json-value");
+      assert.ok(setting);
+      setting.beforeValue = prior;
+      await writeFile(file, `${JSON.stringify(state)}\n`);
+      const before = await Promise.all(setup.changedPaths.map((changed) => readFile(changed)));
+
+      for (const command of ["doctor", "uninstall"]) {
+        const result = run([command, "--agent", "claude-code", "--config-root", root, "--json"], {
+          ...process.env,
+          PATH: root,
+        });
+        const receipt = JSON.parse(result.stdout);
+        assert.equal(result.status, 4, result.stdout);
+        assert.equal(receipt.status, "conflict");
+        assert.equal(receipt.conflicts[0]?.code, "corrupt-state");
+        assert.equal(receipt.conflicts[0]?.target, file);
+        assert.deepEqual(receipt.changedPaths, []);
+        assert.deepEqual(
+          await Promise.all(setup.changedPaths.map((changed) => readFile(changed))),
+          before,
+        );
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+}

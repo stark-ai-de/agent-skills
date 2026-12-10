@@ -1,6 +1,8 @@
 import path from "node:path";
 import { digest, readOptional } from "../install/edits.js";
 import { parseObject, setJsonProperty } from "../install/json.js";
+import { CorruptStateError } from "../install/corrupt-state-error.js";
+import { statePath } from "../install/state-paths.js";
 import type { PreparedInstallation } from "../install/operation-types.js";
 import type { PlanRequest } from "../install/plan-types.js";
 import type { InstallationState, OwnedEffect } from "../install/state-types.js";
@@ -84,7 +86,21 @@ const planUninstall = (
   styleEffect: OwnedEffect | undefined,
 ) => {
   if (settingEffect) {
-    restoreSetting(prepared, context, settingEffect);
+    try {
+      restoreSetting(prepared, context, settingEffect);
+    } catch (error) {
+      if (!(error instanceof CorruptStateError)) {
+        throw error;
+      }
+
+      prepared.publicPlan.conflicts.push({
+        code: "corrupt-state",
+        target: statePath(prepared.request.target),
+        message: error.message,
+      });
+
+      return;
+    }
   }
 
   if (styleEffect && context.styleBefore) {
