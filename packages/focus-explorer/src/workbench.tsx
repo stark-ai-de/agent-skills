@@ -92,7 +92,7 @@ const App = () => {
                 {t("Skill-Quellrevision", "Skill source revision")} <code>{trees[0].revision}</code>
               </p>
             </TabsPanel>
-            <TabsPanel value="compare">
+            <TabsPanel value="compare" keepMounted>
               <Compare
                 lang={lang()}
                 facts={facts()}
