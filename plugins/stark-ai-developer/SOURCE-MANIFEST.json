@@ -2757,10 +2757,10 @@
       "sha256": "2457b07786dc06650691c2f4b215ca28c2a02d7cda39eb52c98a6d56bf413b3c"
     },
     {
-      "byteLength": 11772,
+      "byteLength": 11952,
       "mode": "0644",
       "path": "skills/visual-reports/SKILL.md",
-      "sha256": "869ba97eec6801b8b0773e56ed5eb629b131448d23ded685c2828a7f94c467d2"
+      "sha256": "7ac49653edc418b5bf9593959039f8c6662d3e480f6d6f74ec9e59a49720251f"
     },
     {
       "byteLength": 779,
@@ -2913,10 +2913,10 @@
       "sha256": "fdab7787996fee727dff4edf2b70b8a88f40c7553f029c0107d5d430c7574c3c"
     },
     {
-      "byteLength": 9410,
+      "byteLength": 14883,
       "mode": "0644",
       "path": "skills/visual-reports/scripts/cache_icon.py",
-      "sha256": "194e255694a6b143e63841f5f133f12a3f768cfc8390f05f0d7c23f7cf82aa90"
+      "sha256": "8da9e5d0154fc65b63a401db1019ece2ae4a2df213832bfeb8383fab90853cac"
     },
     {
       "byteLength": 4151,
@@ -3003,10 +3003,10 @@
       "sha256": "3b76d891aceb06fe63e5f163877298202d844021af5011c3b8f03dc5fb6f6701"
     },
     {
-      "byteLength": 5077,
+      "byteLength": 9211,
       "mode": "0644",
       "path": "skills/visual-reports/tests/cache-icon.test.mjs",
-      "sha256": "6238f4683df9b2143911103b2d8ba830392dad85e9717cfe8e98c6926ec56617"
+      "sha256": "d55193cbc10c2c8249f5dac761ae49c82ae9c34510c57861fa9e2b01f121df4e"
     },
     {
       "byteLength": 5604,
@@ -3045,5 +3045,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "30c165b4c0866544f90080b785f340a575f09cce2754627b55144cc48fa0580d"
+  "treeHash": "787c9a20efe0c36ad062bbc0cb0ddc3be5031f9e3d495e9f639c9c232fdf82ff"
 }
