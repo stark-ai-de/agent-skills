@@ -8,6 +8,25 @@ import { authorizationContext, connect, fixture, principal } from "./helpers/sto
 
 const { resource, redirectUri, verifier, authorization } = authorizationContext;
 
+const assertEncryptedRows = async (f, code, tokens) => {
+  const dump = await dumpStore(f);
+
+  for (const secret of [
+    authorization.apiKey,
+    code,
+    tokens.access_token,
+    tokens.refresh_token,
+    "pending-key-secret",
+    "csrf-secret",
+    "issued-secret",
+    "browser-session-secret",
+  ]) {
+    assert.equal(dump.includes(secret), false, "secret absent from persisted SQL rows");
+  }
+
+  assert.ok(dump.includes(tokenDigest(tokens.access_token)));
+};
+
 test("encrypted grants, flows and handoffs survive restart; no raw keys or tokens reach persisted rows", async (t) => {
   const f = await fixture(t);
   const { code, tokens } = await connect(f.store);
@@ -43,22 +62,7 @@ test("encrypted grants, flows and handoffs survive restart; no raw keys or token
     ],
   );
 
-  const dump = await dumpStore(f);
-
-  for (const secret of [
-    authorization.apiKey,
-    code,
-    tokens.access_token,
-    tokens.refresh_token,
-    "pending-key-secret",
-    "csrf-secret",
-    "issued-secret",
-    "browser-session-secret",
-  ]) {
-    assert.equal(dump.includes(secret), false, "secret absent from persisted SQL rows");
-  }
-
-  assert.ok(dump.includes(tokenDigest(tokens.access_token)));
+  await assertEncryptedRows(f, code, tokens);
   assert.equal(
     await f.store.authenticate({
       token: tokens.access_token,

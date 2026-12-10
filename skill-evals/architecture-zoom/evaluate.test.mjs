@@ -11,17 +11,8 @@ import { hashBytes as digest } from "../../scripts/lib/canonical-json.mjs";
 // Synthetic records exercise the checker only. They are never stored as promotion receipts.
 const current = snapshot(process.cwd());
 
-const fixture = function fixture() {
-  const files = new Map();
-
-  const artifact = (label) => {
-    const content = Buffer.from(`SYNTHETIC CHECKER UNIT FIXTURE: ${label}`);
-    files.set(label, content);
-
-    return { path: label, sha256: digest(content) };
-  };
-
-  const runs = current.cases.flatMap((scenario) =>
+const observedRuns = (artifact) =>
+  current.cases.flatMap((scenario) =>
     ["baseline", "candidate"].map((arm) => ({
       caseId: scenario.id,
       arm,
@@ -42,6 +33,16 @@ const fixture = function fixture() {
     })),
   );
 
+const fixture = function fixture() {
+  const files = new Map();
+
+  const artifact = (label) => {
+    const content = Buffer.from(`SYNTHETIC CHECKER UNIT FIXTURE: ${label}`);
+    files.set(label, content);
+
+    return { path: label, sha256: digest(content) };
+  };
+
   const report = {
     schemaVersion: 1,
     kind: "observed-agent-evaluation",
@@ -49,7 +50,7 @@ const fixture = function fixture() {
     casesFingerprint: current.casesFingerprint,
     captureMethod: "SYNTHETIC CHECKER TEST ONLY",
     claimedHosts: ["synthetic-test-host"],
-    runs,
+    runs: observedRuns(artifact),
     hostEvidence: ["discovery-install", "fresh-session-routing", "negative-authority"].map(
       (type) => ({ host: "synthetic-test-host", type, observed: true, artifact: artifact(type) }),
     ),
