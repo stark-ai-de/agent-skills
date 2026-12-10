@@ -78,3 +78,33 @@ export const readEvidence = function readEvidence(base, relative) {
 
   return fs.readFileSync(resolved);
 };
+
+export const artifactVerifier = (read, need) => {
+  const evidenceDigests = new Set();
+
+  return (artifact, label, unique = false) => {
+    if (!artifact || !hasText(artifact.path) || !/^[a-f0-9]{64}$/u.test(artifact.sha256)) {
+      need(false, `${label}: missing evidence path/digest`);
+
+      return;
+    }
+
+    try {
+      const bytes = read(artifact.path);
+      need(
+        bytes.length > 0 && digest(bytes) === artifact.sha256,
+        `${label}: missing, empty or changed evidence`,
+      );
+
+      if (unique) {
+        need(
+          !evidenceDigests.has(artifact.sha256),
+          `${label}: reused transcript instead of a separate observed run`,
+        );
+        evidenceDigests.add(artifact.sha256);
+      }
+    } catch (error) {
+      need(false, `${label}: ${error.message}`);
+    }
+  };
+};

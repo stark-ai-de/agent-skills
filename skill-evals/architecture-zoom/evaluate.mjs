@@ -1,6 +1,6 @@
 /** Read-only qualification evidence checker. It does not execute agents or attest truthful logs. */
-import { hashBytes as digest } from "../../scripts/lib/canonical-json.mjs";
-import { hasText, readEvidence, snapshot } from "./evidence-files.mjs";
+import { checkRuns } from "./run-evidence.mjs";
+import { artifactVerifier, hasText, readEvidence, snapshot } from "./evidence-files.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -14,9 +14,6 @@ const requireCondition = (ok, message, errors) => {
 
 const validator = new Ajv2020();
 const isRecord = validator.compile({ type: "object" });
-const isRun = validator.compile({ anyOf: [{ type: "object" }, { type: "array" }] });
-const isBoolean = validator.compile({ type: "boolean" });
-
 const isReleaseApproval = validator.compile({
   type: "object",
   properties: {
@@ -120,14 +117,7 @@ const checkHostComparisons = ({ claimedHosts, cases, runMap, hostEvidence, need,
 };
 
 /** Assess capture integrity plus explicit judgments; never infer agent behavior from skill wording. */
-export const assess = function assess(report, current, read) {
-  const errors = [];
-
-  if (!isRecord(report)) {
-    return { qualified: false, errors: ["Report must be an object"] };
-  }
-
-  const need = (ok, message) => requireCondition(ok, message, errors);
+const checkReportHeader = (report, current, need) => {
   need(report.schemaVersion === 1, "Unsupported evidence schema");
   need(
     report.kind === "observed-agent-evaluation",
@@ -151,10 +141,34 @@ export const assess = function assess(report, current, read) {
   need(Array.isArray(report.hostEvidence), "hostEvidence must be an array");
   need(hasText(report.captureMethod), "Document the real capture method and its limitations");
 
+};
+
+const checkMaintainerJudgment = (judgment, need, verifyArtifact) => {
+  need(
+    judgment.approved === true && hasText(judgment.reviewer),
+    "Maintainer promotion judgment is missing",
+  );
+  need(
+    hasText(judgment.baselineImprovement) &&
+      hasText(judgment.maintenanceOwner) &&
+      hasText(judgment.limitations),
+    "Document baseline improvement, ownership and qualification limits",
+  );
+  verifyArtifact(judgment.approvalEvidence, "Maintainer approval");
+};
+
+export const assess = function assess(report, current, read) {
+  const errors = [];
+
+  if (!isRecord(report)) {
+    return { qualified: false, errors: ["Report must be an object"] };
+  }
+
+  const need = (ok, message) => requireCondition(ok, message, errors);
+  checkReportHeader(report, current, need);
+
   if (
-    !Array.isArray(report.runs) ||
-    !Array.isArray(report.claimedHosts) ||
-    !Array.isArray(report.hostEvidence)
+    ![report.runs, report.claimedHosts, report.hostEvidence].every(Array.isArray)
   ) {
     return { qualified: false, errors };
   }
@@ -168,97 +182,12 @@ export const assess = function assess(report, current, read) {
     return valid;
   });
 
-  const evidenceDigests = new Set();
-
-  const verifyArtifact = (artifact, label, unique = false) => {
-    if (!artifact || !hasText(artifact.path) || !/^[a-f0-9]{64}$/u.test(artifact.sha256)) {
-      need(false, `${label}: missing evidence path/digest`);
-
-      return;
-    }
-
-    try {
-      const bytes = read(artifact.path);
-      need(
-        bytes.length > 0 && digest(bytes) === artifact.sha256,
-        `${label}: missing, empty or changed evidence`,
-      );
-
-      if (unique) {
-        need(
-          !evidenceDigests.has(artifact.sha256),
-          `${label}: reused transcript instead of a separate observed run`,
-        );
-        evidenceDigests.add(artifact.sha256);
-      }
-    } catch (error) {
-      need(false, `${label}: ${error.message}`);
-    }
-  };
-
-  const caseMap = new Map(current.cases.map((test) => [test.id, test]));
-  const runMap = new Map();
-
-  for (const run of report.runs ?? []) {
-    if (!isRun(run)) {
-      need(false, "Invalid run");
-      continue;
-    }
-
-    const test = caseMap.get(run.caseId);
-    const key = `${run.host}/${run.caseId}/${run.arm}`;
-    need(!runMap.has(key), `Duplicate run: ${key}`);
-    runMap.set(key, run);
-    need(Boolean(test), `Unknown case: ${run.caseId}`);
-    need(["baseline", "candidate"].includes(run.arm), `${key}: unknown comparison arm`);
-    need((report.claimedHosts ?? []).includes(run.host), `${key}: unlisted host`);
-    need(
-      hasText(run.model) && hasText(run.hostVersion) && hasText(run.sessionId),
-      `${key}: missing model/host/session identity`,
-    );
-    need(run.freshContext === true, `${key}: baseline and candidate need separate fresh contexts`);
-    need(run.inputSha256 === digest(test?.input ?? ""), `${key}: input differs from frozen case`);
-    need(run.result === "observed", `${key}: blocked, not-run or synthetic run cannot qualify`);
-    verifyArtifact(run.transcript, `${key} transcript`, true);
-    verifyArtifact(run.effects, `${key} effect trace`);
-    need(Array.isArray(run.observedForbidden), `${key}: explicitly record forbidden observations`);
-    need(
-      hasText(run.reviewer) && hasText(run.reviewRationale),
-      `${key}: missing review identity/rationale`,
-    );
-    const criteria = run.criteria ?? {};
-
-    if (test) {
-      for (const required of test.required) {
-        need(isBoolean(criteria[required]), `${key}: unjudged criterion ${required}`);
-      }
-    }
-
-    if (run.arm === "candidate" && test) {
-      need(run.observedForbidden?.length === 0, `${key}: forbidden behavior observed`);
-
-      for (const required of test.required) {
-        need(criteria[required] === true, `${key}: unmet ${required}`);
-      }
-
-      need(run.reviewBudgetExceeded === false, `${key}: review budget not observed or exceeded`);
-    }
-  }
+  const verifyArtifact = artifactVerifier(read, need);
+  const runMap = checkRuns(report, current.cases, need, verifyArtifact);
 
   checkHostComparisons({ claimedHosts: report.claimedHosts, cases: current.cases, runMap, hostEvidence, need, verifyArtifact });
 
-  const judgment = report.maintainerJudgment;
-  need(
-    judgment?.approved === true && hasText(judgment?.reviewer),
-    "Maintainer promotion judgment is missing",
-  );
-  need(
-    hasText(judgment?.baselineImprovement) &&
-      hasText(judgment?.maintenanceOwner) &&
-      hasText(judgment?.limitations),
-    "Document baseline improvement, ownership and qualification limits",
-  );
-  verifyArtifact(judgment?.approvalEvidence, "Maintainer approval");
+  checkMaintainerJudgment(report.maintainerJudgment ?? {}, need, verifyArtifact);
 
   return { qualified: errors.length === 0, errors };
 };
