@@ -88,3 +88,36 @@ export const appendCandidateExcerpts = (item, content, { limits, candidates, omi
     });
   }
 };
+
+export const enumerateCollectionPaths = (git, base, target, includePath) => {
+  const baseModes = new Map();
+  const targetModes = new Map();
+
+  const tree = function tree(ref, modes) {
+    return git(["ls-tree", "-rz", ref])
+      .split("\0")
+      .filter(Boolean)
+      .map((entry) => {
+        const tab = entry.indexOf("\t");
+        const file = entry.slice(tab + 1);
+        modes.set(file, entry.slice(0, 6));
+
+        return file;
+      });
+  };
+
+  const beforePaths = tree(base, baseModes);
+
+  const afterPaths =
+    target === "WORKTREE"
+      ? git(["ls-files", "--cached", "--others", "--exclude-standard", "-z"])
+          .split("\0")
+          .filter(Boolean)
+      : tree(target, targetModes);
+
+  const paths = [...new Set([...beforePaths, ...afterPaths])]
+    .toSorted()
+    .filter(includePath);
+
+  return { paths, baseModes, targetModes };
+};

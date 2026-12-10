@@ -1,6 +1,6 @@
 import { excluded, inScope, readWorktreeFile } from "./worktree-file.mjs";
 import fs from "node:fs";
-import { appendCandidateExcerpts, collectionGit, contentOmission, validateCollectedEvidence } from "./collection-input.mjs";
+import { appendCandidateExcerpts, collectionGit, contentOmission, enumerateCollectionPaths, validateCollectedEvidence } from "./collection-input.mjs";
 import { createHash } from "node:crypto";
 
 import { integer, relative, requireValue, text } from "./input-contract.mjs";
@@ -59,6 +59,31 @@ const validateContracts = (contracts) => {
   }
 };
 
+const collectionReader = ({ root, git, base, target, baseModes, targetModes, limits }) => (file, side) => {
+  const ref = side === "before" ? base : target;
+  const modes = side === "before" ? baseModes : targetModes;
+
+  if (ref !== "WORKTREE") {
+    if (!modes.has(file)) {
+      return null;
+    }
+
+    if (!modes.get(file).startsWith("100")) {
+      throw new Error("non-regular-file");
+    }
+
+    const size = Number(git(["cat-file", "-s", `${ref}:${file}`]).trim());
+
+    if (size > limits.maxFileBytes) {
+      throw new Error("large-file");
+    }
+
+    return git(["cat-file", "blob", `${ref}:${file}`], null);
+  }
+
+  return readWorktreeFile(root, file, limits.maxFileBytes);
+};
+
 export const collect = function collect(input) {
   requireValue(Object(input) === input, "Expected collection request");
   const root = fs.realpathSync(text(input.root, "repository root"));
@@ -91,45 +116,22 @@ export const collect = function collect(input) {
   );
   const scopes = suppliedScopes.map(relative);
 
+  const requestedLimits = input.limits ?? {};
+
   const limits = {
-    maxFiles: integer(input.limits?.maxFiles, 500, 2000),
-    maxFileBytes: integer(input.limits?.maxFileBytes, 65_536, 262_144),
-    maxTotalBytes: integer(input.limits?.maxTotalBytes, 1_048_576, 8_388_608),
-    maxCandidates: integer(input.limits?.maxCandidates, 400, 2000),
-    chunkLines: integer(input.limits?.chunkLines, 40, 120),
+    maxFiles: integer(requestedLimits.maxFiles, 500, 2000),
+    maxFileBytes: integer(requestedLimits.maxFileBytes, 65_536, 262_144),
+    maxTotalBytes: integer(requestedLimits.maxTotalBytes, 1_048_576, 8_388_608),
+    maxCandidates: integer(requestedLimits.maxCandidates, 400, 2000),
+    chunkLines: integer(requestedLimits.chunkLines, 40, 120),
   };
 
   const { contracts } = input;
   validateContracts(contracts);
 
-  const baseModes = new Map();
-  const targetModes = new Map();
-
-  const tree = function tree(ref, modes) {
-    return git(["ls-tree", "-rz", ref])
-      .split("\0")
-      .filter(Boolean)
-      .map((entry) => {
-        const tab = entry.indexOf("\t");
-        const file = entry.slice(tab + 1);
-        modes.set(file, entry.slice(0, 6));
-
-        return file;
-      });
-  };
-
-  const beforePaths = tree(base, baseModes);
-
-  const afterPaths =
-    target === "WORKTREE"
-      ? git(["ls-files", "--cached", "--others", "--exclude-standard", "-z"])
-          .split("\0")
-          .filter(Boolean)
-      : tree(target, targetModes);
-
-  const paths = [...new Set([...beforePaths, ...afterPaths])]
-    .toSorted()
-    .filter((file) => inScope(file, scopes));
+  const { paths, baseModes, targetModes } = enumerateCollectionPaths(
+    git, base, target, (file) => inScope(file, scopes),
+  );
 
   const manifest = [];
   const omissions = [];
@@ -137,34 +139,11 @@ export const collect = function collect(input) {
   const documents = new Map();
   let totalBytes = 0;
 
-  const read = function read(file, side) {
-    const ref = side === "before" ? base : target;
-    const modes = side === "before" ? baseModes : targetModes;
-
-    if (ref !== "WORKTREE") {
-      if (!modes.has(file)) {
-        return null;
-      }
-
-      if (!modes.get(file).startsWith("100")) {
-        throw new Error("non-regular-file");
-      }
-
-      const size = Number(git(["cat-file", "-s", `${ref}:${file}`]).trim());
-
-      if (size > limits.maxFileBytes) {
-        throw new Error("large-file");
-      }
-
-      return git(["cat-file", "blob", `${ref}:${file}`], null);
-    }
-
-    return readWorktreeFile(root, file, limits.maxFileBytes);
-  };
+  const read = collectionReader({ root, git, base, target, baseModes, targetModes, limits });
 
   let eligibleFiles = 0;
 
-  for (const file of paths) {
+  const readEligible = (file) => {
     let reason;
 
     try {
@@ -182,22 +161,24 @@ export const collect = function collect(input) {
 
     eligibleFiles += Number(eligible);
 
-    if (reason) {
-      manifest.push({ path: file, excluded: reason });
-      omissions.push({ path: file, reason });
-      continue;
-    }
-
     let after;
     let before;
 
-    try {
-      before = read(file, "before");
-      after = read(file, "after");
-    } catch (error) {
-      const known = ["non-regular-file", "large-file", "symlink", "external-path"];
-      reason = known.includes(error.message) ? error.message : "unreadable-or-changing";
+    if (!reason) {
+      try {
+        before = read(file, "before");
+        after = read(file, "after");
+      } catch (error) {
+        const known = ["non-regular-file", "large-file", "symlink", "external-path"];
+        reason = known.includes(error.message) ? error.message : "unreadable-or-changing";
+      }
     }
+
+    return { before, after, reason };
+  };
+
+  for (const file of paths) {
+    const { before, after, reason } = readEligible(file);
 
     if (reason) {
       manifest.push({ path: file, excluded: reason });
