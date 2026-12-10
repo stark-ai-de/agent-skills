@@ -90,3 +90,64 @@ test("the pi adapter preserves the settled outcome across shutdown", async (t) =
   assert.equal(finalCheckpoint.hook_event_name, "SessionEnd");
   assert.equal(finalCheckpoint.completion_status, "aborted");
 });
+
+test("tree navigation does not carry an aborted outcome into the selected branch", async (t) => {
+  const { ctx, handlers, output } = await fixture(t);
+
+  handlers.get("agent_settled")({ aborted: true }, ctx);
+  ctx.sessionManager.getLeafId = () => "earlier-completed-branch";
+  handlers.get("session_tree")({}, ctx);
+  handlers.get("session_shutdown")({}, ctx);
+
+  const checkpoint = JSON.parse(readFileSync(output, "utf-8"));
+
+  assert.equal(checkpoint.leaf_id, "earlier-completed-branch");
+  assert.equal(checkpoint.completion_status, "checkpoint");
+});
+
+test("an empty selected root neither creates nor replaces a checkpoint", async (t) => {
+  const { ctx, handlers, output } = await fixture(t);
+
+  ctx.sessionManager.getLeafId = () => null;
+  handlers.get("session_shutdown")({}, ctx);
+  assert.equal(existsSync(output), false);
+
+  ctx.sessionManager.getLeafId = () => "completed-leaf";
+  handlers.get("agent_settled")({ aborted: false }, ctx);
+  const previous = readFileSync(output, "utf-8");
+
+  assert.equal(JSON.parse(previous).completion_status, "complete");
+  ctx.sessionManager.getLeafId = () => null;
+  handlers.get("session_tree")({}, ctx);
+  handlers.get("session_shutdown")({}, ctx);
+  assert.equal(readFileSync(output, "utf-8"), previous);
+});
+
+test("appended metadata keeps the aborted outcome until history navigation", async (t) => {
+  const { ctx, handlers, output } = await fixture(t);
+
+  handlers.get("agent_settled")({ aborted: true }, ctx);
+  ctx.sessionManager.getLeafId = () => "extension-metadata";
+  handlers.get("session_shutdown")({}, ctx);
+  assert.equal(JSON.parse(readFileSync(output, "utf-8")).completion_status, "aborted");
+});
+
+test("session startup starts with a neutral checkpoint outcome", async (t) => {
+  const { ctx, handlers, output } = await fixture(t);
+
+  handlers.get("agent_settled")({ aborted: true }, ctx);
+  handlers.get("session_start")({}, ctx);
+  handlers.get("session_shutdown")({}, ctx);
+  assert.equal(JSON.parse(readFileSync(output, "utf-8")).completion_status, "checkpoint");
+});
+
+test("a missing Python executable reports failure without throwing into pi", async (t) => {
+  const { ctx, handlers, output } = await fixture(t);
+  const stderr = t.mock.method(process.stderr, "write", () => true);
+
+  process.env.HINDSIGHT_PROJECT_MEMORY_PYTHON = path.join(ctx.cwd, "missing-python");
+  assert.doesNotThrow(() => handlers.get("agent_settled")({ aborted: false }, ctx));
+  assert.equal(existsSync(output), false);
+  assert.equal(stderr.mock.calls.length, 1);
+  assert.equal(stderr.mock.calls[0].arguments[0], "Hindsight pi checkpoint could not run.\n");
+});

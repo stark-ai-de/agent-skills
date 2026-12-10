@@ -147,8 +147,8 @@ jobs:
       - name: 🧠 Test Hindsight memory helpers
         run: python3 -B -m unittest discover -s skill-evals/hindsight-memory -p 'test_*.py' -v
 
-      - name: 🧠 Test the pi session checkpoint adapter
-        run: node --test skill-evals/hindsight-memory/pi-session-checkpoint.test.mjs
+      - name: 🧠 Test pi checkpoints and local helper integration
+        run: node --test skill-evals/hindsight-memory/*.test.mjs
 
       - name: ✅ Validate repository contracts
         env:

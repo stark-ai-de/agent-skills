@@ -4,11 +4,16 @@ Use this route for a fresh, local installation with Docker Compose, Python 3.11+
 Git, Ollama and [sparfenyuk/mcp-proxy](https://github.com/sparfenyuk/mcp-proxy/tree/v0.10.0).
 Run the client and service inside Linux or WSL with Docker host networking in that environment. Review any existing service or
 port owner before starting a new instance.
+Ollama must already be running with the approved generative model and `bge-m3`
+available. Resolve missing models through the existing owner before continuing.
+The pi commands and extension events below were reviewed against
+[pi 1.5.2](https://github.com/earendil-works/pi/tree/v1.5.2/packages/coding-agent);
+qualify the installed client version before enabling capture.
 
 ## Prepare a private service
 
 1. From a checkout, copy the incubator skill into the host’s local skills directory.
-2. Run the following in a shell, with `skill_dir` and `model` set. The initializer creates mode-0600 settings and refuses to replace an existing environment. The Compose file uses durable named volumes and a loopback listener. The replacement for `@CODEX@` is a file for the unused optional login profile.
+2. Set `skill_dir` to the absolute installed skill directory and `model` to the approved local generative model, then run the following in a shell. The initializer creates mode-0600 settings and refuses to replace an existing environment. The Compose file uses durable named volumes and a loopback listener. The replacement for `@CODEX@` is a file for the unused optional login profile.
 
    ```bash
    python3 "$skill_dir/scripts/initialize.py" --provider ollama --model "$model"
@@ -20,7 +25,7 @@ port owner before starting a new instance.
    import sys
    from pathlib import Path
 
-   skill, runtime, output = map(Path, sys.argv[1:])
+   skill, runtime, output = (Path(value).expanduser().resolve() for value in sys.argv[1:])
    replacements = {
        "@COMPOSE_PROJECT@": "hindsight-memory",
        "@RUNTIME_ENV@": str(runtime),
@@ -60,9 +65,13 @@ pi mcp add hindsight-memory -- "$python_path" \
 For one manually enabled project, use `--policy "$project_policy"` instead. Where
 an MCP server of the chosen name already exists, confirm the owner and preserve
 the existing entry or use a distinct name. The launcher supplies the credential
-to the proxy from the private environment file. In a fresh interactive client,
-call the connected bank's read tool and verify the result belongs to this project.
-Run an explicitly approved synthetic synchronous retain and read it back.
+to the proxy from the private environment file. Workspace startup creates a
+missing empty bank; verify its project binding with a read in a fresh interactive
+client, then perform an explicitly approved synthetic synchronous retain and
+read it back. The single-project launcher does not create a missing bank. For
+that route, use an existing approved bank or perform the approved initial
+synthetic retain before expecting successful reads. A missing-bank error alone
+does not establish a connection failure.
 
 ## Opt in to compact session capture
 
@@ -76,7 +85,9 @@ python3 /absolute/installed/hindsight-memory/scripts/session_hook.py \
 ```
 
 In pi, load the installed example explicitly. It listens to `agent_settled` and
-`session_shutdown` and queues only policy-bound, persisted TUI sessions.
+`session_shutdown` and queues only policy-bound, persisted TUI sessions with a
+selected history. Tree navigation resets the prior turn's completion status;
+an empty selected root leaves any earlier checkpoint unchanged.
 
 ```bash
 HINDSIGHT_PROJECT_MEMORY_WORKSPACE_POLICY="$workspace_policy" \

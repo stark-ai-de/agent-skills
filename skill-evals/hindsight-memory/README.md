@@ -1,19 +1,30 @@
 # Hindsight Project Memory evaluation
 
-The [incubator skill](../../incubator/skills/engineering-workflows/hindsight-memory/SKILL.md)
-was selected by the maintainer under ADR-0065 as a standalone Linux/WSL release.
-The accepted scope includes setup, doctor, enable, use, and optional compact
-session intake for Codex CLI and pi. This admission decision is separate from
-observed native behavior.
+The [incubator candidate](../../incubator/skills/engineering-workflows/hindsight-memory/SKILL.md)
+covers Linux/WSL setup, doctor, enable, use and optional compact session intake
+for Codex CLI and pi. Native qualification and public admission under ADR-0065
+remain separate steps; this PR does not add the skill to the public catalog or
+Developer bundles.
 
 ## Owning checks
 
 ```bash
 python3 -B -m unittest discover -s skill-evals/hindsight-memory -p 'test_*.py'
-node --test skill-evals/hindsight-memory/pi-session-checkpoint.test.mjs
-pnpm run validate
-pnpm run smoke:install
+node --test skill-evals/hindsight-memory/*.test.mjs
+pnpm run validate:skills
+pnpm run quality:check
 ```
+
+The Node suite covers lifecycle resets, empty selected roots, opt-out and local
+failure handling. Its integration fixture invokes the real Python hook and
+reader using a temporary Git repository, private synthetic workspace policy,
+activation record and Pi transcript. It checks private metadata-only queue
+records, repeated checkpoints, selected-branch outcomes, byte cutoffs and
+rejected scopes. No live client, Docker service or model is involved.
+
+Hosted Validate is the integrated PR gate. Public release preparation additionally
+requires the local `pnpm run validate` aggregate and `pnpm run smoke:install`,
+plus the admission and native evidence for the actual public payload.
 
 ## Native acceptance
 
