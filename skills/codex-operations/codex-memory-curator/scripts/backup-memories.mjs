@@ -1,10 +1,9 @@
-import { scrubOwnedLeaf } from "./backup-scrub-leaf.mjs";
+import { recoverBackupFailure } from "./backup-scrub-leaf.mjs";
 import { encodeBackupManifest } from "./backup-manifest.mjs";
-import { reconcileBackupTree, scanAnchoredBackupTree } from "./backup-tree-reconciliation.mjs";
+import { reconcileBackupTree } from "./backup-tree-reconciliation.mjs";
 import {
   enterDirectory,
   restoreOriginalWorkingDirectory,
-  visitScrubDirectory,
 } from "./backup-directory-entry.mjs";
 import { assertStorageCustody, createBackupDirectory, ensurePrivateBackupRoot, rejectBackupRootWithinMemories } from "./backup-root-boundaries.mjs";
 import {
@@ -140,56 +139,6 @@ const ascendToBackupRoot = function ascendToBackupRoot(directoryStack, backup) {
   }
 };
 
-const scrubTaskOwnedFiles = function scrubTaskOwnedFiles(taskOwnedFiles) {
-  const ownedIdentities = new Set(
-    [...taskOwnedFiles.values()].map((observation) => observation.identity),
-  );
-
-  const sensitiveHashes = new Set(
-    taskOwnedFiles
-      .values()
-      .filter((observation) => observation.size > 0)
-      .map((observation) => observation.sha256),
-  );
-
-  const visit = function visit() {
-    const parentStat = fs.statSync(".", { bigint: true });
-
-    const entries = fs
-      .readdirSync(".", { withFileTypes: true })
-      .toSorted((left, right) => left.name.localeCompare(right.name));
-
-    for (const entry of entries) {
-      const before = fs.lstatSync(entry.name, { bigint: true });
-
-      if (before.isSymbolicLink()) {
-        continue;
-      }
-
-      if (before.isDirectory()) {
-        visitScrubDirectory(entry.name, { before, parentStat }, visit);
-
-        continue;
-      }
-
-      if (!before.isFile() || !ownedIdentities.has(statIdentity(before))) {
-        continue;
-      }
-
-      scrubOwnedLeaf(entry.name, before);
-    }
-  };
-
-  visit();
-  const remaining = scanAnchoredBackupTree();
-
-  for (const file of remaining.files.values()) {
-    if (ownedIdentities.has(file.identity) || sensitiveHashes.has(file.sha256)) {
-      throw new Error("sensitive task-owned payload remained after scrub");
-    }
-  }
-};
-
 const writePayload = (plan, custody) => {
   const { storage, repo, backup, directoryObservations, directoryStack, taskOwnedFiles } = custody;
 
@@ -279,16 +228,11 @@ const createBackup = function createBackup(
 
     result = publishBackup({ storageLocatorRoot, mode, plan }, custody);
   } catch (error) {
-    failure = error;
-
-    if (backup) {
-      try {
-        ascendToBackupRoot(directoryStack, backup);
-        scrubTaskOwnedFiles(taskOwnedFiles);
-      } catch (scrubError) {
-        failure = new Error(`${error.message}; anchored scrub failed: ${scrubError.message}`);
-      }
-    }
+    failure = recoverBackupFailure(error, {
+      backup,
+      taskOwnedFiles,
+      returnToRoot: () => ascendToBackupRoot(directoryStack, backup),
+    });
   } finally {
     try {
       restoreOriginalWorkingDirectory(storage);
