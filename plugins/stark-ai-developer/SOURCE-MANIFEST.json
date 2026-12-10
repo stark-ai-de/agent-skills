@@ -651,10 +651,16 @@
       "sha256": "f1e1152c20355d19f9bf630d575feac5e2542181a7a82e5eac37e71b2cac79c4"
     },
     {
-      "byteLength": 12797,
+      "byteLength": 4149,
+      "mode": "0644",
+      "path": "skills/animated-readme-logo/scripts/lib/transactional-output-recovery.mjs",
+      "sha256": "b428ad720fa9a8adf7158fa9b614e9a73519f18618568a2553e7e8b8f04a2c4a"
+    },
+    {
+      "byteLength": 9427,
       "mode": "0644",
       "path": "skills/animated-readme-logo/scripts/lib/transactional-output.mjs",
-      "sha256": "317dc3d1edfdde411153bc9f4ae10bbba1e787d72bb789a21efea375c23e9a51"
+      "sha256": "f72654ceecac2b2ca4569f6141d90cc71fe1a1713b415765f9ec58480e091d55"
     },
     {
       "byteLength": 81730,
@@ -4281,10 +4287,10 @@
       "sha256": "2736544eab18693a65d012b4bd94e0dec4470efe2a7a431a2c9333c359d1c8fc"
     },
     {
-      "byteLength": 13213,
+      "byteLength": 13097,
       "mode": "0644",
       "path": "skills/visual-reports/tests/v2.test.mjs",
-      "sha256": "570aefc308e806c7a3d42c7b315bd1543c87a9780f1932a6bee62f1b7c769322"
+      "sha256": "c1cf09ce81f300f2ddefbca3c1eefde1d548717ad484442576ef44e0a0c7a014"
     }
   ],
   "plugin": {
@@ -4293,5 +4299,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "a8784253b11a60c5ad403788e98c70f59c94bffe56aaee8c01e174a91652393a"
+  "treeHash": "bb11429bd8cd3a5b054d3e8bda824038b2d67e89498757787fdcb9b56d4ce948"
 }

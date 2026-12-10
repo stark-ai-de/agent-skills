@@ -1,0 +1,113 @@
+const retainReplacement = ({ operations, state, assertDirectoryBindings, regularFileSnapshot, sameSnapshot, verifyOutputPair, recoveryRequired }) => {
+  const verifyRecoveryBackups = () => {
+    for (const item of state) {
+      if (!item.backedUp) {
+        continue;
+      }
+
+      const backupSnapshot = regularFileSnapshot(operations, item.backupPath);
+
+      if (!sameSnapshot(backupSnapshot, item.backupSnapshot)) {
+        throw new Error("replacement backup changed before recovery retention");
+      }
+    }
+  };
+
+  // Replacement recovery is intentionally durable. There is no safe verify-then-unlink
+  // sequence for a backup whose inode may still be writable through another process's
+  // open descriptor, so successful --replace commits retain both staged links and every
+  // prior-output backup for deliberate operator cleanup.
+  try {
+    assertDirectoryBindings(operations, state);
+
+    verifyRecoveryBackups();
+
+    assertDirectoryBindings(operations, state);
+    // Backup reads can execute arbitrary filesystem work and therefore come first. The
+    // final operation before return is one complete public+staged digest pass, so a write
+    // to an early public hard link during a later backup read cannot escape validation.
+
+    for (const item of state) {
+      verifyOutputPair(
+        item,
+        [item.destinationPath, item.stagedPath],
+        "replacement output changed before recovery retention",
+      );
+    }
+  } catch {
+    throw recoveryRequired(
+      "outputs were installed, but replacement recovery content changed; all remaining recovery files were retained",
+    );
+  }
+
+  return { preserveStageDirectories: true, retainedRecovery: true };
+};
+
+const removeStagedLinks = ({ operations, state, assertDirectoryBindings, verifyOutputPair, recoveryRequired }) => {
+  // Preflight all installed links before deletion. Transactions with backups returned above.
+  try {
+    assertDirectoryBindings(operations, state);
+
+    for (const item of state) {
+      verifyOutputPair(
+        item,
+        [item.stagedPath, item.destinationPath],
+        "installed output content changed before staged-link cleanup",
+      );
+    }
+  } catch {
+    throw recoveryRequired(
+      "outputs were installed, but recovery content changed before cleanup; all recovery links were retained",
+    );
+  }
+
+  // Recheck immediately before each removal as well. Any mismatch or filesystem error
+  // retains the paths that remain for deliberate manual recovery.
+  for (const item of state) {
+    try {
+      assertDirectoryBindings(operations, state);
+      verifyOutputPair(
+        item,
+        [item.stagedPath, item.destinationPath],
+        "installed output content changed during staged-link cleanup",
+      );
+
+      operations.rmSync(item.stagedPath, { force: true });
+      assertDirectoryBindings(operations, state);
+    } catch {
+      throw recoveryRequired(
+        "outputs were installed, but staged files could not be safely removed; remaining recovery files were retained",
+      );
+    }
+  }
+};
+
+const verifyInstalledLinks = ({ operations, state, assertDirectoryBindings, regularFileSnapshot, sameSnapshot, recoveryRequired }) => {
+  // A mutation through a public hard link during cleanup is still a failed commit, even
+  // though the inode identity remains unchanged.
+  for (const item of state) {
+    try {
+      assertDirectoryBindings(operations, state);
+      const installedSnapshot = regularFileSnapshot(operations, item.destinationPath);
+
+      if (!sameSnapshot(installedSnapshot, item.stagedSnapshot)) {
+        throw new Error("installed output content changed during cleanup");
+      }
+    } catch {
+      throw recoveryRequired(
+        "outputs were installed, but their validated bytes changed during cleanup; remaining recovery files were retained",
+      );
+    }
+  }
+};
+
+export const finalizeOutputs = (transaction, replace) => {
+  if (replace && transaction.state.some((item) => item.backedUp)) {
+    return retainReplacement(transaction);
+  }
+
+  removeStagedLinks(transaction);
+  verifyInstalledLinks(transaction);
+
+  return { preserveStageDirectories: false, retainedRecovery: false };
+};
