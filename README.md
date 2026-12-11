@@ -49,17 +49,20 @@ npx skills@latest add stark-ai-de/agent-skills --list
 npx skills@latest add stark-ai-de/agent-skills --skill architecture-compass
 ```
 
+For a complete host-specific set, see [install the full public catalog](plugin-sources/stark-ai-developer/docs/guide.md#install-the-full-public-catalog-for-one-host).
+
 See [installation and update scopes](skills/README.md#install-a-skill) and [Search, orchestration and memory](docs/search-orchestration-memory.md) for the separate GrepAI, Greppy and Hindsight roles.
 
 ## Repository map
 
-| Path                                                     | Owner                                                  |
-| -------------------------------------------------------- | ------------------------------------------------------ |
-| [plugin-sources/](plugin-sources/README.md)              | Editable plugin family descriptors, artwork and guides |
-| [skills/](skills/README.md) and [incubator/](incubator/) | Canonical public skills and candidate skills           |
-| [packages/](docs/services.md)                            | Runtime, UI and deployment owners                      |
-| [plugins/](plugins/README.md)                            | Generated portable installation target                 |
-| [site/](site/)                                           | Astro catalog and documentation                        |
+| Path                                                                   | Owner                                                  |
+| ---------------------------------------------------------------------- | ------------------------------------------------------ |
+| [plugin-sources/](plugin-sources/README.md)                            | Editable plugin family descriptors, artwork and guides |
+| [skills/](skills/README.md) and [incubator/skills/](incubator/skills/) | Canonical public skills and candidate skills           |
+| [packages/](docs/services.md)                                          | Runtime, UI and deployment owners                      |
+| [plugins/](plugins/README.md)                                          | Generated portable installation target                 |
+| [skill-evals/](skill-evals/README.md)                                  | Evaluation and promotion evidence                      |
+| [site/](site/)                                                         | Astro catalog and documentation                        |
 
 ## Contributing and maintenance
 

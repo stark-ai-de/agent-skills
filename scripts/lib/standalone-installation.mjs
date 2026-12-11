@@ -13,6 +13,23 @@ export const piSkillRoutes = [
   },
 ];
 
+const globalBundle = (host, names) =>
+  `npx skills@latest add stark-ai-de/agent-skills --skill ${names.join(" ")} -g -a ${host} -y`;
+
+export const fullCatalogInstallCommand = (host, portableNames) => {
+  const runtime = { codex: "codex", cursor: "cursor", "claude-code": "claude" }[host];
+
+  if (!runtime) {
+    throw new Error(`Unsupported full catalog host: ${host}`);
+  }
+
+  return globalBundle(host, [
+    `${runtime}-memory-curator`,
+    `${runtime}-spec-interviewer`,
+    ...portableNames,
+  ]);
+};
+
 export const developerBundleCommand = (host, canonicalNames) => {
   if (!["codex", "cursor", "claude-code"].includes(host)) {
     throw new Error(`Unsupported Developer standalone host: ${host}`);
@@ -26,7 +43,7 @@ export const developerBundleCommand = (host, canonicalNames) => {
           ...canonicalNames.filter((name) => !name.startsWith("codex-")),
         ];
 
-  return `npx skills@latest add stark-ai-de/agent-skills --skill ${skills.join(" ")} -g -a ${host} -y`;
+  return globalBundle(host, skills);
 };
 
 export const standaloneSkillInstallCommand = (host, skill, scope = "project") => {

@@ -1,6 +1,7 @@
 import { walkFiles } from "../lib/source-walk.mjs";
 import { validateSkillFile } from "./skill-file-validation.mjs";
 import { validateCategoryReadmes, validateScripts } from "./catalog-content-validation.mjs";
+import { publicPortableSkills } from "./public-portable-skills.mjs";
 import { validatePortableInstallSets } from "./portable-install-validation.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -114,14 +115,8 @@ for (const skillRoot of skillRoots) {
 const publicSkillFiles = walkFiles(publicSkillsDir, (file) => path.basename(file) === "SKILL.md");
 const publicSkillNames = new Set(publicSkillFiles.map((file) => path.basename(path.dirname(file))));
 
-const portableSkillNames = publicSkillFiles
-  .filter((file) => {
-    const [category] = path.relative(publicSkillsDir, path.dirname(file)).split(path.sep);
-
-    return !category.endsWith("-operations");
-  })
-  .map((file) => path.basename(path.dirname(file)))
-  .toSorted();
+const portableSkillNames = publicPortableSkills(publicSkillsDir, publicSkillFiles);
+const installGuide = "plugin-sources/stark-ai-developer/docs/guide.md";
 
 const readmePath = path.join(root, "README.md");
 
@@ -144,25 +139,23 @@ if (fs.existsSync(readmePath)) {
     warnings.push("README.md should explain the skill-evals proof root");
   }
 
-  validatePortableInstallSets(readme, "README.md", {
-    errors,
-    portableSkillNames,
-    publicSkillNames,
-  });
+  if (!readme.includes(`${installGuide}#install-the-full-public-catalog-for-one-host`)) {
+    errors.push("README.md must link the full public catalog install guide");
+  }
 } else {
   errors.push("README.md missing");
 }
 
-const publishingPath = path.join(root, "docs", "publishing.md");
+const guidePath = path.join(root, installGuide);
 
-if (fs.existsSync(publishingPath)) {
-  validatePortableInstallSets(fs.readFileSync(publishingPath, "utf-8"), "docs/publishing.md", {
+if (fs.existsSync(guidePath)) {
+  validatePortableInstallSets(fs.readFileSync(guidePath, "utf-8"), installGuide, {
     errors,
     portableSkillNames,
     publicSkillNames,
   });
 } else {
-  errors.push("docs/publishing.md missing");
+  errors.push(`${installGuide} missing`);
 }
 
 errors.push(...validateInterviewerContracts(root));

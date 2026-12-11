@@ -104,6 +104,20 @@ npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator ani
 
 <!-- /plugin-facts:claude-bundle -->
 
+### Install the full public catalog for one host
+
+These commands include every public portable skill and the named host's runtime workflows. Choose the line for your host. Omit `-g` to install in the current project.
+
+<!-- plugin-facts:full-catalog -->
+
+```bash
+npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator codex-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory jev-capability-advisor karakeep-knowledge openai-advertiser-api telegram-serverless visual-reports -g -a codex -y
+npx skills@latest add stark-ai-de/agent-skills --skill cursor-memory-curator cursor-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory jev-capability-advisor karakeep-knowledge openai-advertiser-api telegram-serverless visual-reports -g -a cursor -y
+npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator claude-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory jev-capability-advisor karakeep-knowledge openai-advertiser-api telegram-serverless visual-reports -g -a claude-code -y
+```
+
+<!-- /plugin-facts:full-catalog -->
+
 ## Update or remove
 
 Manage directory installs in ChatGPT. In Codex, use the plugin manager to update or disable the marketplace plugin. Claude's source-built route loads the plugin for one session. Start a new session without the plugin directory to stop loading it. Follow the [standalone update guide](../../../skills/README.md#update-a-skill) for individual skills.

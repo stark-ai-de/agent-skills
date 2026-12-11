@@ -1,6 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-import { developerBundleCommand } from "../lib/standalone-installation.mjs";
+import { publicPortableSkills } from "../catalog/public-portable-skills.mjs";
+import {
+  developerBundleCommand,
+  fullCatalogInstallCommand,
+} from "../lib/standalone-installation.mjs";
 import { loadPluginCatalog } from "../lib/plugin-catalog.mjs";
 import { developerLocalRoutes, installHosts } from "../lib/plugin-installation.mjs";
 
@@ -99,6 +103,7 @@ for (const { family, identities } of catalog) {
 const [developerFamily] = catalog;
 const [developer, tools] = developerFamily.identities;
 const skills = developer.skillRefs.map(({ name }) => name);
+const portable = publicPortableSkills(path.join(root, "skills"));
 
 sync(developerFamily.guidePath, {
   "developer-directory": `[View the Developer listing](${developer.listingUrl})`,
@@ -108,4 +113,7 @@ sync(developerFamily.guidePath, {
   "codex-bundle": fence([developerBundleCommand("codex", skills)]),
   "cursor-bundle": fence([developerBundleCommand("cursor", skills)]),
   "claude-bundle": fence([developerBundleCommand("claude-code", skills)]),
+  "full-catalog": fence(
+    ["codex", "cursor", "claude-code"].map((host) => fullCatalogInstallCommand(host, portable)),
+  ),
 });

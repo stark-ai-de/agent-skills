@@ -43,33 +43,9 @@ release-management
 adr
 ```
 
-Use:
+For installation, see the [standalone skill guide](../skills/README.md#install-a-skill) or the [complete public catalog commands](../plugin-sources/stark-ai-developer/docs/guide.md#install-the-full-public-catalog-for-one-host).
 
-```bash
-npx skills@latest add stark-ai-de/agent-skills --list
-npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator codex-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a codex -y
-npx skills@latest add stark-ai-de/agent-skills --skill cursor-memory-curator cursor-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a cursor -y
-npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator claude-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a claude-code -y
-npx skills@latest add stark-ai-de/agent-skills --skill codegraph-ast-grep visual-reports -g -a codex
-npx skills@latest add stark-ai-de/agent-skills --skill codex-spec-interviewer visual-reports -g -a codex
-npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator visual-reports -g -a codex
-npx skills@latest add stark-ai-de/agent-skills --skill architecture-compass visual-reports -g -a codex
-npx skills@latest add stark-ai-de/agent-skills --skill architecture-compass visual-reports -g -a cursor
-npx skills@latest add stark-ai-de/agent-skills --skill drawio-diagrams visual-reports -g -a codex
-npx skills@latest add stark-ai-de/agent-skills --skill drawio-diagrams visual-reports -g -a cursor
-npx skills@latest add stark-ai-de/agent-skills --skill drawio-diagrams visual-reports -g -a claude-code
-npx skills@latest add stark-ai-de/agent-skills --skill animated-readme-logo visual-reports -g -a codex
-npx skills@latest add stark-ai-de/agent-skills --skill animated-readme-logo visual-reports -g -a cursor
-```
-
-The Codex release bundle is an explicit, ordered allowlist in [`plugin-sources/stark-ai-developer/source.json`](../plugin-sources/stark-ai-developer/source.json); category membership and directory discovery do not add skills implicitly. The standalone commands above remain individually scoped so runtime-specific skills are never selected by inference.
-
-Install Claude Code public skills project-locally or globally with the skills CLI:
-
-```bash
-npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator claude-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams telegram-serverless karakeep-knowledge jev-capability-advisor -a claude-code -y
-npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator claude-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a claude-code -y
-```
+The Developer release bundle uses the explicit, ordered allowlist in [its source descriptor](../plugin-sources/stark-ai-developer/source.json).
 
 Avoid `--skill '*'` scoped to one runtime: the wildcard also selects runtime-specific skills for the other runtime, such as `cursor-spec-interviewer` and `claude-spec-interviewer` for Codex.
 
