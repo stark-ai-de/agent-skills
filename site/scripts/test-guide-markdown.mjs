@@ -3,6 +3,7 @@ import { renderGuideMarkdown } from "../src/lib/guide-markdown.mjs";
 import { rebaseCatalogLink } from "../src/lib/product-routes.mjs";
 
 const guidePath = "plugin-sources/example/docs/guide.md";
+
 const markdown = `# Title
 
 ## Install
@@ -29,14 +30,15 @@ const markdown = `# Title
 `;
 
 const base = "/agent-skills-preview/pr-999999/";
+
 const config = {
   guidePath,
   sectionId: "install",
   idPrefix: "codex-example",
-  guideRoutes: {
-    [guidePath]: "/plugins/example/guide/",
-    "plugin-sources/example/docs/other.md": "/docs/other/",
-  },
+  guideRoutes: new Map([
+    [guidePath, "/plugins/example/guide/"],
+    ["plugin-sources/example/docs/other.md", "/docs/other/"],
+  ]),
   siteRoute: (href) => rebaseCatalogLink(href, base.slice(0, -1)),
   repoLink: (file) => `https://github.com/example/repo/blob/test/${file}`,
 };
@@ -59,6 +61,7 @@ for (const expected of [
 }
 
 assert.doesNotMatch(html, /<h1|id="updates"/u);
+
 assert.throws(
   () => renderGuideMarkdown(markdown, { ...config, sectionId: "unknown" }),
   /does not exist/u,

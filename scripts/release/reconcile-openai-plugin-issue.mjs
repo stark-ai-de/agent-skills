@@ -205,6 +205,7 @@ const readHandoffListing = function readHandoffListing(options, releases) {
     options.releaseSha,
     "stark-ai-developer",
   );
+
   const listingPath = listingArtifactPaths(listingIdentityFromSource(releaseSource)).listing;
 
   const listing = listingForOpenAiIdentity(

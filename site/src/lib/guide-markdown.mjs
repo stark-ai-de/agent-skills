@@ -1,19 +1,26 @@
 import path from "node:path";
 import { Marked } from "marked";
+/** @typedef {import("marked").Token} Token */
+/** @typedef {import("marked").Tokens.Heading} Heading */
+/** @typedef {{guidePath: string, sectionId?: string, idPrefix?: string, guideRoutes: ReadonlyMap<string, string>, siteRoute: (href: string) => string, repoLink: (file: string) => string}} GuideOptions */
+
 import { sanitizeMarkdownHtml } from "./sanitize-markdown.mjs";
 
+/** @param {string} text Markdown heading text. */
 const headingSlug = (text) =>
   text
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}_ -]/gu, "")
+    .replaceAll(/[^\p{L}\p{N}_ -]/gu, "")
     .trim()
-    .replace(/ +/gu, "-") || "section";
+    .replaceAll(/ +/gu, "-") || "section";
 
+/** @param {Token[]} tokens Lexed document. */
 const headingIds = (tokens) => {
+  /** @type {Map<Token, string>} */
   const ids = new Map();
   const claimed = new Set();
 
-  for (const token of tokens.filter(({ type }) => type === "heading")) {
+  for (const token of tokens.filter(isHeading)) {
     const slug = headingSlug(token.text);
     let id = slug;
     let suffix = 0;
@@ -30,9 +37,13 @@ const headingIds = (tokens) => {
   return ids;
 };
 
+/** @param {Token} token @returns {token is Heading} */
+const isHeading = (token) => token.type === "heading";
+
+/** @param {Token[]} tokens @param {Map<Token, string>} ids @param {string | undefined} sectionId */
 const sectionTokens = (tokens, ids, sectionId) => {
-  if (!sectionId) {
-    return tokens.filter(({ type, depth }) => type !== "heading" || depth !== 1);
+  if (sectionId === undefined) {
+    return tokens.filter((token) => !isHeading(token) || token.depth !== 1);
   }
 
   const start = tokens.findIndex((token) => ids.get(token) === sectionId);
@@ -41,58 +52,75 @@ const sectionTokens = (tokens, ids, sectionId) => {
     throw new Error(`Guide section does not exist: ${sectionId}`);
   }
 
+  const section = tokens[start];
+
+  if (!isHeading(section)) {
+    throw new Error(`Expected heading for ${sectionId}`);
+  }
+
   const end = tokens.findIndex(
-    (token, index) =>
-      index > start && token.type === "heading" && token.depth <= tokens[start].depth,
+    (token, index) => index > start && isHeading(token) && token.depth <= section.depth,
   );
 
   return tokens.slice(start, end === -1 ? undefined : end);
 };
 
-export const resolveGuideLink = (
-  href,
-  guidePath,
-  { guideRoutes, siteRoute, repoLink, fragments },
-) => {
+/** @param {string} href @param {string} guidePath @param {Pick<GuideOptions, "guideRoutes" | "siteRoute" | "repoLink"> & {fragments: Map<string, string>}} context */
+const resolveGuideLink = (href, guidePath, { guideRoutes, siteRoute, repoLink, fragments }) => {
+  const canonical = guideRoutes.get(guidePath);
+
   if (href.startsWith("#")) {
-    return fragments.get(href.slice(1)) ?? `${siteRoute(guideRoutes[guidePath])}${href}`;
+    const destination = canonical === undefined ? "" : siteRoute(canonical);
+
+    return fragments.get(href.slice(1)) ?? `${destination}${href}`;
   }
 
   if (/^(?:[a-z][a-z0-9+.-]*:|\/)/iu.test(href)) {
     return siteRoute(href);
   }
 
-  const hash = href.indexOf("#");
-  const target = hash === -1 ? href : href.slice(0, hash);
-  const fragment = hash === -1 ? "" : href.slice(hash);
-  const relative = path.posix.normalize(path.posix.join(path.posix.dirname(guidePath), target));
-  const route = guideRoutes[relative];
-
-  if (relative === guidePath && fragments.has(fragment.slice(1))) {
-    return fragments.get(fragment.slice(1));
-  }
-
-  return route ? `${siteRoute(route)}${fragment}` : `${repoLink(relative)}${fragment}`;
+  return relativeGuideLink(href, guidePath, { guideRoutes, siteRoute, repoLink, fragments });
 };
 
+/** @param {string} href Destination. @param {string} guidePath Markdown source. @param {Pick<GuideOptions, "guideRoutes" | "siteRoute" | "repoLink"> & {fragments: Map<string, string>}} context Link context. */
+const relativeGuideLink = (href, guidePath, { guideRoutes, siteRoute, repoLink, fragments }) => {
+  const [target, anchor = ""] = href.split("#", 2);
+  const fragment = anchor === "" ? "" : `#${anchor}`;
+  const relative = path.posix.normalize(path.posix.join(path.posix.dirname(guidePath), target));
+  const route = guideRoutes.get(relative);
+
+  const destination = route === undefined ? repoLink(relative) : siteRoute(route);
+
+  return relative === guidePath
+    ? (fragments.get(anchor) ?? `${destination}${fragment}`)
+    : `${destination}${fragment}`;
+};
+
+/** @param {Token} token @returns {token is import("marked").Tokens.Link | import("marked").Tokens.Image} */
+const isLinkToken = (token) => token.type === "link" || token.type === "image";
+
+/** @param {string} markdown @param {GuideOptions} options */
 export const renderGuideMarkdown = (markdown, { guidePath, sectionId, idPrefix, ...links }) => {
   const parser = new Marked({ gfm: true });
   const tokens = parser.lexer(markdown);
   const ids = headingIds(tokens);
   const selected = sectionTokens(tokens, ids, sectionId);
-  const fragments = new Map(
-    selected
-      .filter((token) => ids.has(token))
-      .map((token) => {
-        const id = ids.get(token);
-        return [id, `#${idPrefix ? `${idPrefix}-` : ""}${id}`];
-      }),
-  );
-  const firstHeading = selected.find(({ type }) => type === "heading");
-  const offset = idPrefix && firstHeading ? 3 - firstHeading.depth : 0;
 
-  parser.walkTokens(selected, (token) => {
-    if (token.type === "link" || token.type === "image") {
+  const fragments = new Map(
+    selected.flatMap((token) => {
+      const id = ids.get(token);
+
+      return id === undefined
+        ? []
+        : [[id, `#${idPrefix === undefined ? "" : `${idPrefix}-`}${id}`]];
+    }),
+  );
+
+  const firstHeading = selected.find(isHeading);
+  const offset = idPrefix !== undefined && firstHeading !== undefined ? 3 - firstHeading.depth : 0;
+
+  void parser.walkTokens(selected, (token) => {
+    if (isLinkToken(token)) {
       token.href = resolveGuideLink(token.href, guidePath, { ...links, fragments });
     }
   });
@@ -103,7 +131,8 @@ export const renderGuideMarkdown = (markdown, { guidePath, sectionId, idPrefix, 
         const slug = ids.get(token) ?? headingSlug(token.text);
         const id = fragments.get(slug)?.slice(1);
         const depth = Math.min(6, Math.max(2, token.depth + offset));
-        return `<h${depth}${id ? ` id="${id}"` : ""}>${this.parser.parseInline(token.tokens)}</h${depth}>`;
+
+        return `<h${depth}${id === undefined ? "" : ` id="${id}"`}>${this.parser.parseInline(token.tokens)}</h${depth}>`;
       },
       html() {
         return "";

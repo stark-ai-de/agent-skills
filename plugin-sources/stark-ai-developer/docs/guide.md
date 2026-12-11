@@ -8,9 +8,21 @@ Choose the distribution and host below. For a single workflow, see [install a sk
 
 ### Install with ChatGPT
 
+<!-- plugin-facts:developer-directory -->
+
+[View the Developer listing](https://chatgpt.com/plugins/plugins_6a85d98a7bc48191879aedd91610271e)
+
+<!-- /plugin-facts:developer-directory -->
+
 Open the Developer listing and use the installation controls shown for your account. Check that ChatGPT identifies the installed listing as **stark AI Developer**. Start a chat and ask it to use Architecture Compass to outline a read-only repository review. The directory observation covers the listing only.
 
 ### Developer Tools
+
+<!-- plugin-facts:tools-directory -->
+
+[View the Developer Tools listing](https://chatgpt.com/plugins/plugin_asdk_app_6ad281cbc9a481919d8d5e123985ddc8)
+
+<!-- /plugin-facts:tools-directory -->
 
 Open the **stark AI Developer Tools** listing in ChatGPT. Check the name in the installed plugin controls and confirm that the metadata connection is present. Try “Validate the skill metadata I provide” with a small sample you are comfortable sending. The publisher-operated metadata service processes the metadata you explicitly supply. It performs deterministic checks without uploading your repository.
 

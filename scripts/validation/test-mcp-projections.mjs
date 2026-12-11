@@ -1,3 +1,4 @@
+import { copyFixtureFiles } from "./lib/release-fixture-files.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -60,19 +61,14 @@ try {
   // Overlay the current candidate contract, including a new schema before it is
   // committed. The user's index is never changed by this disposable fixture.
 
-  for (const relative of [
+  copyFixtureFiles(repositoryRoot, root, [
     "plugin-sources/registry.json",
     PLUGIN_SOURCE_PATH,
     "plugin-sources/stark-ai-developer/source.schema.json",
     "package.json",
     "docs/listing/openai/stark-ai-developer.json",
     "docs/assets/chatgpt-plugin-badge.svg",
-  ]) {
-    const target = path.join(root, relative);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.copyFileSync(path.join(repositoryRoot, relative), target);
-  }
-
+  ]);
   fs.cpSync(
     path.join(repositoryRoot, "plugin-sources/stark-ai-developer/assets"),
     path.join(root, "plugin-sources/stark-ai-developer/assets"),

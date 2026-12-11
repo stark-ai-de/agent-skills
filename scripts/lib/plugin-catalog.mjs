@@ -18,6 +18,7 @@ const developerIdentities = (read, source) => {
   return source.openai.releaseProfiles.map((profile) => {
     const identity = openAiIdentityFromSource(source, profile);
     const { plugin } = listingForOpenAiIdentity(listingData, identity);
+
     const sectionId =
       profile === "existing-skills-only" ? "install-with-chatgpt" : "developer-tools";
 
@@ -77,7 +78,7 @@ const optionalIdentity = (read, source) => {
   };
 };
 
-export const loadPluginFamily = (root, family) => {
+const loadPluginFamily = (root, family) => {
   const read = readPluginSourceFile(root);
   const { descriptor, source } = readPluginSource(read, family);
   const schemaPath = path.posix.join(path.posix.dirname(descriptor), source.$schema);

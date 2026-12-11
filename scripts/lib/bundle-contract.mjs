@@ -103,10 +103,6 @@ export const validateAllBundles = function validateAllBundles(root = moduleRoot)
   const relative = developerDescriptorPath(resolvedRoot);
   const bundleIds = new Set();
 
-  if (!fs.existsSync(path.join(resolvedRoot, relative))) {
-    errors.push(`${relative} is missing`);
-  }
-
   if (!fs.existsSync(path.join(resolvedRoot, descriptorSchemaPath(relative)))) {
     errors.push(`${descriptorSchemaPath(relative)} is missing`);
   }

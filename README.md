@@ -11,6 +11,10 @@ Reusable skills and plugins for development workflows, focused reading and OpenA
 
 [Explore plugins](https://stark-ai-de.github.io/agent-skills/plugins/) · [Browse skills](https://stark-ai-de.github.io/agent-skills/skills/) · [Releases](https://github.com/stark-ai-de/agent-skills/releases)
 
+[![Release](https://img.shields.io/github/v/release/stark-ai-de/agent-skills?color=brightgreen)](https://github.com/stark-ai-de/agent-skills/releases)
+[![Validate](https://github.com/stark-ai-de/agent-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/stark-ai-de/agent-skills/actions/workflows/validate.yml)
+[![skills.sh](https://skills.sh/b/stark-ai-de/agent-skills)](https://www.skills.sh/stark-ai-de/agent-skills)
+
 ## Choose a plugin
 
 <!-- plugin-facts:products -->

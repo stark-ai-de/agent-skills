@@ -7,10 +7,13 @@ import { validatePageGraph } from "./seo-page-graph.mjs";
 const titleOwners = new Map();
 
 const validateRenderedMarkdown = function validateRenderedMarkdown(html, relativePath) {
-  const regions = Array.from(
-    html.matchAll(/<div\b[^>]*\bdata-markdown-region="([^"]+)"[^>]*>([\s\S]*?)<\/div>/gu),
-  );
-  const declared = Array.from(html.matchAll(/<[^>]+\bdata-markdown-region=/gu));
+  const regions = [
+    ...html.matchAll(
+      /<div\b[^>]*\bdata-markdown-region="(?<name>[^"]+)"[^>]*>(?<content>[\s\S]*?)<\/div>/gu,
+    ),
+  ];
+
+  const declared = [...html.matchAll(/<[^>]+\bdata-markdown-region=/gu)];
   assert(
     regions.length === declared.length,
     `${relativePath}: every declared Markdown region must be validated`,
@@ -20,6 +23,7 @@ const validateRenderedMarkdown = function validateRenderedMarkdown(html, relativ
   for (const [, name, content] of regions) {
     assert(!ids.has(name), `${relativePath}: duplicate Markdown region ${name}`);
     ids.add(name);
+
     for (const [tag] of content.matchAll(/<[^>]+>/gu)) {
       assert(
         !/^<(?:script|h1)\b|\son[a-z]+\s*=|(?:href|src)="javascript:/iu.test(tag),
@@ -46,7 +50,7 @@ const validatePageIdentity = function validatePageIdentity({ title, relativePath
     `${relativePath}: page must contain exactly one h1`,
   );
 
-  const ids = [...html.matchAll(/<[a-z][^>]*\sid="([^"]+)"/giu)].map((match) => match[1]);
+  const ids = [...html.matchAll(/<[a-z][^>]*\sid="(?<id>[^"]+)"/giu)].map((match) => match[1]);
   assert(ids.length === new Set(ids).size, `${relativePath}: duplicate document IDs`);
 
   const expectedLanguage = relativePath === "plugins/stark-ai-focus/modi/index.html" ? "de" : "en";

@@ -11,8 +11,10 @@ import { readPluginSourceFile } from "../lib/plugin-source-reader.mjs";
 import { assertInside } from "../lib/projection-paths.mjs";
 
 export const ADS_PLUGIN_SOURCE = "plugin-sources/stark-ai-ads/source.json";
+
 export const adsDescriptorPath = (root) =>
   pluginSourcePath(readPluginSourceFile(root), "stark-ai-ads");
+
 const validator = new Ajv2020({ allErrors: true, strict: true });
 const validateSchema = validator.compile(sourceSchema);
 const validatePathText = validator.compile({ type: "string" });

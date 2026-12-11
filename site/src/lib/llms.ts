@@ -1,10 +1,20 @@
-import { hosts, products } from "./product-catalog";
+import { hostEntries as hosts } from "../../../scripts/lib/plugin-installation.mjs";
+import { products } from "./product-catalog";
 import { familyGuidePath, hostPath, productPath } from "./product-routes.mjs";
 import type { CatalogSkill } from "./skill-catalog-types";
 import { absoluteSiteUrl, toSeoDescription, withStarkAi } from "./site";
 import { siteContent } from "./site-content";
 
 const { PUBLIC_POLICY_PAGES, SITE_DESCRIPTION, SITE_TITLE } = siteContent;
+
+const productLinks = () =>
+  products.flatMap((product) => [
+    `- [${product.displayName}](${absoluteSiteUrl(productPath(product.pluginId))}): ${product.shortDescription}.`,
+    `- [${product.displayName} guide](${absoluteSiteUrl(familyGuidePath(product.family))}${product.profile === "new-remote" ? "#developer-tools" : ""}): Canonical instructions.`,
+    ...(product.listingUrl === undefined
+      ? []
+      : [`- [View ${product.displayName} listing](${product.listingUrl}).`]),
+  ]);
 
 export const renderLlmsTxt = function renderLlmsTxt({
   skills,
@@ -24,13 +34,7 @@ export const renderLlmsTxt = function renderLlmsTxt({
     `- [Public skills](${absoluteSiteUrl("/skills/")}): Promoted, installable Agent Skills.`,
     `- [Plugins](${absoluteSiteUrl("/plugins/")}): Compare products and distributions.`,
     `- [Install](${absoluteSiteUrl("/install/")}): Choose a host.`,
-    ...products.flatMap((product) => [
-      `- [${product.displayName}](${absoluteSiteUrl(productPath(product.pluginId))}): ${product.shortDescription}.`,
-      `- [${product.displayName} guide](${absoluteSiteUrl(familyGuidePath(product.family))}${product.profile === "new-remote" ? "#developer-tools" : ""}): Canonical instructions.`,
-      ...(product.listingUrl
-        ? [`- [View ${product.displayName} listing](${product.listingUrl}).`]
-        : []),
-    ]),
+    ...productLinks(),
     ...hosts.map(
       ([host, label]) => `- [Install with ${label}](${absoluteSiteUrl(hostPath(host))})`,
     ),

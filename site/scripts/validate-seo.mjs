@@ -125,6 +125,7 @@ const validateLlmsTxt = function validateLlmsTxt() {
         existsSync(path.join(distRoot, relative, "index.html")),
         `Missing ${identity.pluginId} page`,
       );
+
       if (identity.listingUrl) {
         assert(
           content.includes(identity.listingUrl),
@@ -132,6 +133,7 @@ const validateLlmsTxt = function validateLlmsTxt() {
         );
       }
     }
+
     assert(
       existsSync(path.join(distRoot, "plugins", family, "guide/index.html")),
       `Missing ${family} canonical guide`,

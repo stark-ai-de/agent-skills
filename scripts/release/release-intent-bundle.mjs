@@ -21,8 +21,7 @@ const versionLabel = (document) => document?.version ?? "(missing)";
 const checkDescriptorVersion = (
   base,
   current,
-  profileOnlyChange,
-  descriptor,
+  { profileOnlyChange, descriptor },
   { errors, reasons },
 ) => {
   if (!profileOnlyChange && !increasesVersion(base, current)) {
@@ -41,9 +40,11 @@ const checkDescriptorVersion = (
 export const validateBundledPlugin = (files, { baseRef, headRef }, { errors, reasons }) => {
   const root = process.cwd();
   const previous = readPluginSourceRevision(root, baseRef, family);
+
   const target = headRef
     ? readPluginSourceRevision(root, headRef, family)
     : readPluginSource(readPluginSourceFile(root), family);
+
   const { descriptor, source: current } = target;
   const { source: base } = previous;
   const repointed = previous.descriptor !== descriptor;
@@ -59,7 +60,8 @@ export const validateBundledPlugin = (files, { baseRef, headRef }, { errors, rea
 
   const profileOnlyChange =
     !repointed && !bundledChanged && isOpenAiProfileOnlyChange(base, current);
-  checkDescriptorVersion(base, current, profileOnlyChange, descriptor, { errors, reasons });
+
+  checkDescriptorVersion(base, current, { profileOnlyChange, descriptor }, { errors, reasons });
   validateOpenAiProfileVersions(base, current, {
     bundledChanged: bundledChanged || repointed,
     errors,

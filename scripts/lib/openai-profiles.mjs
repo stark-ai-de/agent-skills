@@ -1,10 +1,11 @@
 import { listingForOpenAiIdentity } from "./openai-profile-presentation.mjs";
-export { listingForOpenAiIdentity } from "./openai-profile-presentation.mjs";
 import fs from "node:fs";
 import { buildInputDigest, digest } from "./metadata-mcp-build.mjs";
 import path from "node:path";
 import { openAiIdentityFromSource } from "./openai-listing-identity.mjs";
 import { loadValidatedPluginSource } from "./release-descriptor.mjs";
+
+export { listingForOpenAiIdentity } from "./openai-profile-presentation.mjs";
 
 export const openAiProfile = function openAiProfile(root, profileId) {
   return openAiIdentityFromSource(loadValidatedPluginSource(root), profileId);

@@ -5,6 +5,7 @@ import process from "node:process";
 import { normalizeReleaseSubject } from "./release-subject.mjs";
 
 import { developerDescriptorPath } from "./plugin-source-reader.mjs";
+
 const PACKAGE_JSON_PATH = "package.json";
 
 export const readJson = function readJson(filePath) {

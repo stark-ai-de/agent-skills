@@ -1,4 +1,4 @@
-import { standaloneSkillInstallCommand } from "../../../scripts/lib/plugin-installation.mjs";
+import { standaloneSkillInstallCommand } from "../../../scripts/lib/standalone-installation.mjs";
 import type { CatalogSkill, SkillKind } from "./skill-catalog-types";
 import type {
   SkillInstallCommand,

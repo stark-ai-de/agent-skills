@@ -3486,3 +3486,18 @@ main {
 .product-inline {
   margin-inline-start: 0.5rem;
 }
+
+.product-family {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.product-home-mark {
+  max-width: min(20rem, 100%);
+}
+
+.product-home-mark .hero-brand__logo {
+  width: 100%;
+  height: auto;
+}

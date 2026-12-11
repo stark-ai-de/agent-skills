@@ -7,12 +7,12 @@ const legacyPaths = {
 };
 
 const validPointer = (value) =>
-  typeof value === "string" &&
+  Object.prototype.toString.call(value) === "[object String]" &&
   /^[a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)*\.json$/u.test(value) &&
   !value.split("/").some((segment) => segment === "." || segment === "..") &&
   value !== pluginRegistryPath;
 
-const object = (value) => value && typeof value === "object" && !Array.isArray(value);
+const object = (value) => Object.prototype.toString.call(value) === "[object Object]";
 
 export const pluginSourcePointers = (read) => {
   const raw = read(pluginRegistryPath);

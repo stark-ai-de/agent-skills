@@ -80,6 +80,7 @@ const loadPluginSourceFile = function loadPluginSourceFile(root = moduleRoot) {
   }
 
   assertPluginSourceOwner(source, "stark-ai-developer");
+
   return { source, errors: releaseDescriptorErrors(source) };
 };
 

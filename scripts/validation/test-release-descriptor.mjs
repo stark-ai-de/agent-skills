@@ -1,3 +1,4 @@
+import { SOURCE_TREE_HASH_RECIPE } from "../lib/release-input-paths.mjs";
 import "./canonical-json-contract-cases.mjs";
 import { copyReleaseDescriptorFixture } from "./lib/release-fixture-files.mjs";
 import assert from "node:assert/strict";
@@ -11,11 +12,7 @@ import { encodeZipStoreV1, inspectZipStoreV1 } from "../lib/reproducible-archive
 import { assertNoPathCollisions, assertSafeArchivePath } from "../lib/archive-paths.mjs";
 import { hashBytes } from "../lib/canonical-json.mjs";
 import { validateContractSnapshots } from "../lib/contract-snapshots.mjs";
-import {
-  SOURCE_TREE_HASH_RECIPE,
-  sourceTreeEntries,
-  sourceTreeSha256,
-} from "../lib/release-input-digest.mjs";
+import { sourceTreeEntries, sourceTreeSha256 } from "../lib/release-input-digest.mjs";
 import { loadReleaseDescriptorFile, pluginIdentity } from "../lib/release-descriptor.mjs";
 import { pluginArtifactPaths } from "../lib/release-plugin-artifacts.mjs";
 import { PLUGIN_SOURCE_PATH } from "../lib/release-descriptor-paths.mjs";

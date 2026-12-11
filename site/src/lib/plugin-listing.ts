@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { findRepoRoot } from "./repo-root";
 
-import type { CatalogSkill } from "./skill-catalog-types";
 import { isListing, isListingIdentity } from "./listing-validation";
 import {
   githubRepositorySlug,
@@ -53,20 +52,6 @@ export function getStarkAiDeveloperListing(): StarkAiDeveloperListing {
   }
 
   return listing;
-}
-
-export function resolvePluginCatalogSkills(
-  listing: StarkAiDeveloperListing,
-  publicSkills: CatalogSkill[],
-): CatalogSkill[] {
-  const listingRelative = getListingSourcePath(findRepoRoot());
-  return listing.skills.map((entry) => {
-    const skill = publicSkills.find((item) => item.name === entry.name);
-    if (!skill) {
-      throw new Error(`${listingRelative}: skill ${entry.name} is missing from the public catalog`);
-    }
-    return skill;
-  });
 }
 
 export function pluginMarketplaceSource(repoRoot = findRepoRoot()): string {

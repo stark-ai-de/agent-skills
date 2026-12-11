@@ -1,7 +1,7 @@
 import { pluginMarketplaceSource } from "./plugin-listing";
 import { SITE_BUILD } from "./site-build.mjs";
 
-export const REPO_NAME = pluginMarketplaceSource();
+const REPO_NAME = pluginMarketplaceSource();
 const REPO_SOURCE_URL = `https://github.com/${REPO_NAME}`;
 const REPO_REF = SITE_BUILD.isPreview ? SITE_BUILD.sha : "main";
 export const REPO_BLOB_URL = `${REPO_SOURCE_URL}/blob/${REPO_REF}`;

@@ -93,7 +93,6 @@ const writePluginSource = (root) => {
         "existing-skills-only": { transport: "none", listingUrl: "https://example.invalid/skills" },
         "new-remote": {
           pluginId: "stark-ai-developer-tools",
-          pluginId: "stark-ai-developer",
           version: "1.0.0",
           transport: "http",
           url: "https://example.invalid/mcp",

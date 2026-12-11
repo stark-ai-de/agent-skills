@@ -4,7 +4,7 @@ import { assertPluginSourceOwner, pluginSourcePath } from "./plugin-source-path.
 
 export const readPluginSourceFile = (root) => (relative) => {
   try {
-    return fs.readFileSync(path.join(root, relative), "utf8");
+    return fs.readFileSync(path.join(root, relative), "utf-8");
   } catch (error) {
     if (error.code !== "ENOENT") {
       throw error;

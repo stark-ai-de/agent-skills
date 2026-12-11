@@ -14,16 +14,20 @@ export const selectAvailability = (records, scope) => {
       record.accountScope === scope.accountScope &&
       (scope.observedVersion === undefined || record.observedVersion === scope.observedVersion),
   );
+
   const latest = matches
     .map(({ observedAt }) => observedAt)
     .toSorted()
     .at(-1);
+
   const current = matches.filter(({ observedAt }) => observedAt === latest);
+
   const comparable = new Set(
     current.map(({ outcome, observedVersion, serviceRevision }) =>
       JSON.stringify([outcome, observedVersion, serviceRevision]),
     ),
   );
+
   const evidenceRefs = [...new Set(current.map(({ evidenceRef }) => evidenceRef))];
 
   if (comparable.size !== 1) {

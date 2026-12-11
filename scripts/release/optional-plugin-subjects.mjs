@@ -14,9 +14,11 @@ import { previousSubjects } from "./previous-plugin-subjects.mjs";
 
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
-const readSource = ({ family }) => readPluginSourceRevision(process.cwd(), "HEAD", family).source;
+const readDescriptor = (key) => {
+  const { readSource, family } = products[key];
 
-const readDescriptor = (key) => (products[key].readSource ?? readSource)(products[key]);
+  return readSource ? readSource() : readPluginSourceRevision(process.cwd(), "HEAD", family).source;
+};
 
 const eligibleProducts = () =>
   Object.keys(products).filter((key) => {

@@ -11,7 +11,7 @@ import {
 import { PORTABLE_TARGET, syncPortableProjection } from "./plugin-projections.mjs";
 import { loadValidatedBundle } from "./bundle-contract.mjs";
 import { OPENAI_EPHEMERAL_PROJECTION_PATH, withOpenAiStage } from "./openai-projection.mjs";
-import { sourceTreeInputs } from "./release-input-digest.mjs";
+import { sourceTreeInputs } from "./release-input-paths.mjs";
 import { pluginIdentity } from "./release-descriptor.mjs";
 import { withClaudeStage } from "./claude-projection.mjs";
 import { copyTrackedPrefixes } from "./git-source-files.mjs";

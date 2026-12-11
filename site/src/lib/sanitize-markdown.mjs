@@ -43,6 +43,7 @@ const markdownOptions = {
   allowProtocolRelative: false,
 };
 
+/** @param {string} html Rendered Markdown before sanitization. */
 export const sanitizeMarkdownHtml = function sanitizeMarkdownHtml(html) {
   return sanitizeHtml(html, markdownOptions);
 };

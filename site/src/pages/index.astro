@@ -1,4 +1,5 @@
 ---
+import HeroLogo from "../components/hero-logo.astro";
 import HostChoices from "../components/host-choices.astro";
 import ProductChoices from "../components/product-choices.astro";
 import ProductLayout from "../layouts/product-layout.astro";
@@ -8,6 +9,7 @@ import { siteContent } from "../lib/site-content";
 
 <ProductLayout title="Agent Skills Catalog" description="Reusable skills and plugins for engineering, focused reading and Ads operations." canonicalPath="/">
   <section class="product-hero">
+    <div class="product-home-mark" aria-hidden="true"><HeroLogo /></div>
     <h1>Skills and plugins for work with AI</h1>
     <p>Choose a setup for development, focused reading or advertising operations. Install a complete plugin or start with one reusable skill.</p>
     <div class="hero-actions">

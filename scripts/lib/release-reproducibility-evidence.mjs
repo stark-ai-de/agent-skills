@@ -9,7 +9,7 @@ import { loadValidatedBundle } from "./bundle-contract.mjs";
 import { LISTING_PATH, readOpenAiListing } from "./openai-listing.mjs";
 import { developerDescriptorPath } from "./plugin-source-reader.mjs";
 import { pluginIdentity } from "./release-descriptor.mjs";
-import { SOURCE_TREE_HASH_RECIPE } from "./release-input-digest.mjs";
+import { SOURCE_TREE_HASH_RECIPE } from "./release-input-paths.mjs";
 
 export const hash = function hash(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");

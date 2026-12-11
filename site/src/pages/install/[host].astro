@@ -1,13 +1,14 @@
 ---
+import { hostEntries as hosts } from "../../../../scripts/lib/plugin-installation.mjs";
 import CommandBlock from "../../components/command-block.astro";
 import HostChoices from "../../components/host-choices.astro";
 import InstallRoute from "../../components/install-route.astro";
 import ProductLayout from "../../layouts/product-layout.astro";
-import { hosts, products } from "../../lib/product-catalog";
+import { products } from "../../lib/product-catalog";
 import { hostPath } from "../../lib/product-routes.mjs";
 import { getPublicSkills } from "../../lib/skills";
 import { withBase } from "../../lib/site";
-import { piSkillRoutes, standaloneSkillInstallCommand } from "../../../../scripts/lib/plugin-installation.mjs";
+import { piSkillRoutes, standaloneSkillInstallCommand } from "../../../../scripts/lib/standalone-installation.mjs";
 
 export const getStaticPaths = () => hosts.map(([host, label]) => ({ params: { host }, props: { host, label } }));
 

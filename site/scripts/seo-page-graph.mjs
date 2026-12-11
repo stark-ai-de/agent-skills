@@ -3,7 +3,26 @@ import { assert } from "./seo-validation-context.mjs";
 
 const SITE_URL_PREFIX = `${SITE_ORIGIN}${SITE_BASE_PATH}/`;
 
-const validateSpecializedGraph = function validateSpecializedGraph(graph, relativePath, html) {
+const validateHowTo = (graph, relativePath, html) => {
+  const howTo = graph.find((node) => node["@type"] === "HowTo");
+
+  if (relativePath === "install/codex/index.html") {
+    assert(howTo?.step?.length, `${relativePath}: missing HowTo schema`);
+  }
+
+  if (howTo) {
+    const visible = html.replaceAll(/<script\b[^>]*>[\s\S]*?<\/script>/giu, "");
+
+    for (const step of howTo.step) {
+      assert(
+        visible.includes(step.text),
+        `${relativePath}: HowTo step is absent from the rendered page`,
+      );
+    }
+  }
+};
+
+const validateSpecializedGraph = function validateSpecializedGraph(graph, relativePath) {
   const product = /^plugins\/stark-ai-(?:developer(?:-tools)?|focus|ads)\/index\.html$/u.test(
     relativePath,
   );
@@ -15,20 +34,6 @@ const validateSpecializedGraph = function validateSpecializedGraph(graph, relati
       ),
       `${relativePath}: missing product SoftwareApplication schema`,
     );
-  }
-
-  const howTo = graph.find((node) => node["@type"] === "HowTo");
-  if (relativePath === "install/codex/index.html") {
-    assert(howTo?.step?.length, `${relativePath}: missing HowTo schema`);
-  }
-
-  if (howTo) {
-    for (const step of howTo.step) {
-      assert(
-        html.includes(step.text),
-        `${relativePath}: HowTo step is absent from the rendered page`,
-      );
-    }
   }
 
   if (relativePath === "support/index.html") {
@@ -77,5 +82,6 @@ export const validatePageGraph = function validatePageGraph(jsonLdBlocks, relati
     `${relativePath}: Organization logo must be hosted on this catalog`,
   );
 
-  validateSpecializedGraph(graph, relativePath, html);
+  validateHowTo(graph, relativePath, html);
+  validateSpecializedGraph(graph, relativePath);
 };

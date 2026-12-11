@@ -106,6 +106,7 @@ const validateRuns = (repository, sha, filter) =>
 const candidateFiles = ({ repository, releaseOriginSha, candidateSha }) => {
   const registryAt = (ref) =>
     repositoryFile(repository, pluginRegistryPath, ref, { allowNotFound: true });
+
   const originRegistry = registryAt(releaseOriginSha);
   const candidateRegistry = registryAt(candidateSha);
   const originPath = pluginSourcePath(() => originRegistry?.text, "stark-ai-developer");
@@ -120,6 +121,7 @@ const candidateFiles = ({ repository, releaseOriginSha, candidateSha }) => {
   const fixedPaths = PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS.filter(
     (file) => !file.endsWith("stark-ai-developer.source.json"),
   );
+
   const paths = [...fixedPaths, originPath];
 
   return paths.map((relativePath) => {

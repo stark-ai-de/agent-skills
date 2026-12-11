@@ -63,7 +63,8 @@ const validateReadme = function validateReadme(root, bundle) {
 
   const guideRelative = "plugin-sources/stark-ai-developer/docs/guide.md";
   const guidePath = path.join(root, guideRelative);
-  if (!fs.readFileSync(readmePath, "utf8").includes(guideRelative)) {
+
+  if (!fs.readFileSync(readmePath, "utf-8").includes(guideRelative)) {
     return ["README.md must link the canonical Developer guide"];
   }
 

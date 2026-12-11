@@ -22,6 +22,7 @@ on:
       - plugin-sources/**
       - docs/listing/openai/stark-ai-developer.json
       - scripts/lib/plugin-*.mjs
+      - scripts/lib/standalone-installation.mjs
       - scripts/lib/plugin-*.json
       - scripts/lib/openai-*-identity.mjs
       - scripts/lib/openai-profile-presentation.mjs

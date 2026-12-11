@@ -1,6 +1,7 @@
 ---
+import { hostEntries as hosts } from "../../../../../scripts/lib/plugin-installation.mjs";
 import ProductLayout from "../../../layouts/product-layout.astro";
-import { catalogLink, hosts, products } from "../../../lib/product-catalog";
+import { catalogLink, products } from "../../../lib/product-catalog";
 import { familyGuidePath, hostPath, productPath } from "../../../lib/product-routes.mjs";
 import { repoUrl } from "../../../lib/repository-links";
 import { absoluteSiteUrl, withBase } from "../../../lib/site";
@@ -13,6 +14,7 @@ const focus = product.family === "stark-ai-focus";
 const tools = product.pluginId === "stark-ai-developer-tools";
 const guide = `${familyGuidePath(product.family)}${tools ? "#developer-tools" : ""}`;
 const hostLabels = Object.fromEntries(hosts);
+
 const policies = [
   ["Support", product.policies.support],
   ["Privacy", product.policies.privacyPolicy],

@@ -6,7 +6,6 @@ import ThemeToggle from "../components/ThemeToggle.astro";
 import { absoluteSiteUrl, toSeoDescription, toSeoTitle, withBase, withStarkAi } from "../lib/site";
 import { siteContent } from "../lib/site-content";
 import { robotsDirective } from "../lib/site-robots";
-import { mainNavigation } from "../lib/product-routes.mjs";
 import { SITE_BUILD } from "../lib/site-build.mjs";
 import { baseStructuredData } from "../lib/seo";
 import type { JsonLdNode } from '../lib/seo';
@@ -62,6 +61,13 @@ const schema = {
   "@context": "https://schema.org",
   "@graph": [...baseStructuredData(), ...structuredData]
 };
+
+const mainNavigation = [
+  ["Plugins", "/plugins/"],
+  ["Skills", "/skills/"],
+  ["Install", "/install/"],
+  ["Docs", "/docs/"],
+];
 
 const isCatalogHome = canonicalPath === "/";
 const isPublicRoute = canonicalPath === "/skills/" || canonicalPath.startsWith("/skills/");

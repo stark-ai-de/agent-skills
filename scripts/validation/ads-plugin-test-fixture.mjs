@@ -1,3 +1,4 @@
+import { copyFixtureFiles } from "./lib/release-fixture-files.mjs";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -15,17 +16,13 @@ export const fixture = function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ads-plugin-contract-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
 
-  for (const relative of [
+  copyFixtureFiles(repositoryRoot, root, [
     "plugin-sources/registry.json",
     ADS_PLUGIN_SOURCE,
     "plugin-sources/stark-ai-ads/source.schema.json",
     ...themeAssets.map(([, asset]) => `plugin-sources/stark-ai-ads/assets/${asset}`),
     "LICENSE",
-  ]) {
-    const target = path.join(root, relative);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.copyFileSync(path.join(repositoryRoot, relative), target);
-  }
+  ]);
 
   const skill = path.join(root, skillSource);
   fs.mkdirSync(path.join(skill, "agents"), { recursive: true });

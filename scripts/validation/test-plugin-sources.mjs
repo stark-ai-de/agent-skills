@@ -12,7 +12,7 @@ import {
 import { readPluginSource, readPluginSourceFile } from "../lib/plugin-source-reader.mjs";
 
 const family = "stark-ai-developer";
-const legacy = pluginSourcePath(() => undefined, family);
+const legacy = pluginSourcePath(() => ({}).absent, family);
 const pointers = pluginSourcePointers(readPluginSourceFile(process.cwd()));
 const target = "plugin-sources/stark-ai-developer/repointed.json";
 const source = JSON.stringify({ pluginId: family });
@@ -20,16 +20,21 @@ const registry = JSON.stringify({ sources: { ...pointers, [family]: target } });
 const read = (file) => ({ [pluginRegistryPath]: registry, [target]: source })[file];
 
 assert.equal(readPluginSource(read, family).descriptor, target);
+
 assert.notEqual(legacy, target);
+
 assert.throws(
   () => readPluginSource((file) => (file === pluginRegistryPath ? registry : undefined), family),
   /Missing plugin source/u,
 );
+
 assert.throws(
   () => pluginSourcePath(() => '{"sources":{}}', family),
   /Invalid plugin source registry/u,
 );
+
 assert.throws(() => pluginSourcePath(() => "invalid", family), SyntaxError);
+
 assert.throws(
   () =>
     pluginSourcePath(
@@ -38,26 +43,31 @@ assert.throws(
     ),
   /Invalid plugin source registry/u,
 );
+
 assert.throws(
   () => readPluginSource((file) => (file === target ? '{"name":"wrong"}' : read(file)), family),
   /owner/u,
 );
 
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), "plugin-source-revisions-"));
+
 const git = (...args) =>
   execFileSync("git", args, {
     cwd: fixture,
-    encoding: "utf8",
+    encoding: "utf-8",
     stdio: ["ignore", "pipe", "pipe"],
   }).trim();
+
 const write = (file, content) => {
   const absolute = path.join(fixture, file);
   fs.mkdirSync(path.dirname(absolute), { recursive: true });
   fs.writeFileSync(absolute, content);
 };
+
 const commit = (message) => {
   git("add", "--", ".");
   git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "commit", "-m", message);
+
   return git("rev-parse", "HEAD");
 };
 
