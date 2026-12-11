@@ -243,7 +243,7 @@ assert.ok(
 assert.match(SOURCE_TREE_HASH_RECIPE, /package\.json/u);
 
 for (const theme of ["light", "dark"]) {
-  const image = `docs/listing/openai/assets/chatgpt-composer-icon-${theme}.png`;
+  const image = `plugin-sources/stark-ai-developer/assets/chatgpt-composer-icon-${theme}.png`;
   assert.ok(
     digestEntries.some((entry) => entry.path === image),
     `${theme} Composer image must participate in release-input hashing`,

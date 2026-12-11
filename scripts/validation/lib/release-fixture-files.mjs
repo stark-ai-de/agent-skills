@@ -1,3 +1,4 @@
+import { developerDescriptorPath } from "../../lib/plugin-source-reader.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
@@ -26,7 +27,7 @@ export const copyReleaseDescriptorFixture = (repositoryRoot, fixture) => {
 };
 
 export const updateRemoteProfile = (root, description, { commonVersion } = {}) => {
-  const descriptorPath = path.join(root, "plugin-sources/stark-ai-developer/source.json");
+  const descriptorPath = path.join(root, developerDescriptorPath(root));
   const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
 
   if (commonVersion) {

@@ -62,9 +62,20 @@ export const ghApiPages = (endpoint) => {
   return pages.flatMap((page) => (Array.isArray(page) ? page : []));
 };
 
-export const repositoryFile = (repository, relativePath, revision) => {
+export const repositoryFile = (
+  repository,
+  relativePath,
+  revision,
+  { allowNotFound = false } = {},
+) => {
   const encodedPath = relativePath.split("/").map(encodeURIComponent).join("/");
-  const response = ghApiJson(`repos/${repository}/contents/${encodedPath}?ref=${revision}`);
+  const response = ghApiJson(`repos/${repository}/contents/${encodedPath}?ref=${revision}`, {
+    allowNotFound,
+  });
+
+  if (response === null && allowNotFound) {
+    return null;
+  }
   const { type, sha, encoding, content } = response ?? {};
 
   if (

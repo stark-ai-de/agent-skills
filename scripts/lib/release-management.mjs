@@ -33,8 +33,6 @@ export const PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS = Object.freeze([
   "CHANGELOG.md",
   "package.json",
   "plugins/stark-ai-developer.source.json",
-  "plugin-sources/registry.json",
-  "plugin-sources/stark-ai-developer/source.json",
 ]);
 
 const COMMIT_SHA = /^[0-9a-f]{40}$/u;
@@ -195,6 +193,7 @@ export const prePublicationRecoveryErrors = function prePublicationRecoveryError
   releasePullRequestFiles,
   releasePullRequestValidateRuns,
   immutableFiles,
+  immutablePaths = PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS,
   releaseExists,
   tagExists,
 } = {}) {
@@ -219,7 +218,7 @@ export const prePublicationRecoveryErrors = function prePublicationRecoveryError
     },
     errors,
   );
-  checkImmutableFiles(immutableFiles, PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS, errors);
+  checkImmutableFiles(immutableFiles, immutablePaths, errors);
 
   if (releaseExists !== false) {
     errors.push("target-version GitHub Release is not proven absent");

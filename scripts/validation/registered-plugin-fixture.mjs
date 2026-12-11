@@ -24,7 +24,7 @@ const register = (directory) => {
   fs.writeFileSync(descriptorPath, JSON.stringify(descriptor));
 
   optionalProducts.fixture = {
-    descriptor: descriptorPath,
+    readSource: () => JSON.parse(fs.readFileSync(descriptorPath, "utf8")),
     archive: name,
     endpoint,
     inputs: () => [],

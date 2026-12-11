@@ -60,5 +60,9 @@ export const validateBundledPlugin = (files, { baseRef, headRef }, { errors, rea
   const profileOnlyChange =
     !repointed && !bundledChanged && isOpenAiProfileOnlyChange(base, current);
   checkDescriptorVersion(base, current, profileOnlyChange, descriptor, { errors, reasons });
-  validateOpenAiProfileVersions(base, current, { bundledChanged, errors, reasons });
+  validateOpenAiProfileVersions(base, current, {
+    bundledChanged: bundledChanged || repointed,
+    errors,
+    reasons,
+  });
 };

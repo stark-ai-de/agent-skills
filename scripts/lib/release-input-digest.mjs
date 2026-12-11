@@ -45,7 +45,7 @@ export const sourceTreeInputs = (root) => {
   ];
 };
 
-export const SOURCE_TREE_HASH_RECIPE = `For each Git-tracked blob under the selected Developer input paths in bytewise lexicographic path order: relative path, NUL, Git-normalized mode 0644 or 0755, NUL, file SHA-256, NUL; then SHA-256. Untracked and ignored files under those roots are rejected.`;
+export const SOURCE_TREE_HASH_RECIPE = `For each Git-tracked blob under the registry, selected Developer descriptor and schema, and ${sharedInputs.join(", ")} in bytewise lexicographic path order: relative path, NUL, Git-normalized mode 0644 or 0755, NUL, file SHA-256, NUL; then SHA-256. Untracked and ignored files under those roots are rejected.`;
 
 const fileSha256 = function fileSha256(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
