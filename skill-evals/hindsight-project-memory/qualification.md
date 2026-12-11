@@ -4,7 +4,7 @@
 
 Reviewed on December 11, 2026 (Europe/Berlin), as part of PR #244.
 The public v0.4.0 skill contains 24 source files with payload SHA-256
-`b7e50e6c4748f5f5d23dbf15527733761f9cab07bf8023b8e35d7bdb60dc6d0b`.
+`2abf35d2427d00fbf3f4663472aa4ba6018f8d9e3e32eadb59b1d59cb8fd2752`.
 The hash uses each sorted skill-relative source path, NUL, that file's lowercase
 hexadecimal SHA-256, and a newline; generated Python caches are not source files.
 
@@ -22,6 +22,12 @@ an explicit move and skips superseded banks before or after registry refresh.
 Regressions verify unchanged historical ledger bytes, continued processing of
 other eligible banks, and rejection of missing or conflicting persistent IDs.
 Existing private-file and malformed-registry checks remain blocking.
+
+The usage clarification distinguishes GrepAI search, optional Greppy orchestration
+and Hindsight memory, including their separate workspace configurations and state.
+Legacy activation and public initialization messages now identify the actual
+session source and enablement workflow. Existing namespaces, bank defaults, worker
+identifiers and runtime behavior are preserved.
 
 The native observations below belong to their two earlier payload hashes. They
 are historical evidence, not proof for this changed payload. No live Hindsight,

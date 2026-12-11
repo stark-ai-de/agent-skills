@@ -4,6 +4,7 @@ For a new installation, start with the [Linux quickstart](linux-quickstart.md).
 
 ## Contents
 
+- [Tool roles and workspaces](#tool-roles-and-workspaces)
 - [Upgrade from the incubator skill](#upgrade-from-the-incubator-skill)
 - [Workspace scope](#workspace-scope)
 - [Repository status](#repository-status)
@@ -18,8 +19,26 @@ For a new installation, start with the [Linux quickstart](linux-quickstart.md).
 - Use the host's existing package/service owner.
 - On NixOS, package immutable helper artifacts and render service configuration declaratively.
 - On standard Linux, use Python 3.11+, Docker Engine with Compose, and the pinned upstream image in `assets/compose.yaml`.
-- No Greppy installation is required.
+- Hindsight setup works independently of the optional Greppy workspace orchestrator.
 - Native Windows is outside the initial profile; use the Linux/WSL environment.
+
+## Tool roles and workspaces
+
+GrepAI provides semantic code search. Greppy optionally coordinates repository
+discovery, shared search and readiness. Hindsight stores and retrieves approved
+project context; this skill owns its enablement, session capture and reflection.
+Codex CLI and pi are the session sources, not Greppy.
+
+| Configuration                  | Controls                                                             | Owning tool or skill              |
+| ------------------------------ | -------------------------------------------------------------------- | --------------------------------- |
+| GrepAI workspace               | Search membership and indexes                                        | `grepai` and `grepai-repo-setup`  |
+| Greppy workspace configuration | Adopted discovery, orchestration and optional reuse assessment       | `greppy` and `greppy-workspace`   |
+| Hindsight workspace policy     | Memory consent, repository-to-bank mappings and source session roots | This skill's `workspace_scope.py` |
+
+Files named `workspace.json` are not interchangeable. Keep their configuration
+and state separate, even when the tools cover the same repositories. Search
+registration and a Greppy readiness report do not enable Hindsight capture; use
+this skill's qualified `enable` workflow for the accepted memory scope.
 
 ## Prepare without changing an existing installation
 
@@ -80,6 +99,19 @@ records are not automatically backfilled; preserve and review them separately.
 Never copy an old receipt or timestamp to suppress requalification. Legacy
 `hindsight-greppy` paths and explicit `--namespace hindsight-memory` remain valid
 for their existing owners and do not need a blanket rename.
+
+The legacy pilot uses the `~/dev/greppy` project root, `hindsight-greppy`
+configuration/state directories and the `greppy` bank. These are compatibility
+identifiers, not a Greppy installation requirement or a separate session format.
+The public initializer CLI defaults to `hindsight-project-memory`; its Python
+function retains the legacy namespace for existing callers. `activate.py` is
+only for that legacy pilot. New installations use the project/workspace policy
+and enablement commands below.
+
+The Compose template also retains `HINDSIGHT_API_WORKER_ID: hindsight-greppy`
+for fresh installations. This names a Hindsight worker and does not invoke
+Greppy. The memory policy selects the bank separately. Preserve deployed worker
+and storage identifiers when updating the skill.
 
 ## Workspace scope
 

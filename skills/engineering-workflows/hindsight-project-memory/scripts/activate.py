@@ -61,7 +61,8 @@ def main():
     except (OSError, ValueError, KeyError, TypeError):
         print("Pilot not activated: evidence, permissions or thresholds need review.", file=sys.stderr)
         return 1
-    print("Pilot activated. Only new eligible Greppy CLI sessions will be queued.")
+    print("Legacy Hindsight pilot activated. Configured legacy hooks can queue new "
+          "eligible Codex CLI session references for ~/dev/greppy.")
     return 0
 
 

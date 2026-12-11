@@ -30,6 +30,7 @@ def read_key(path):
     return value
 
 
+# Preserve the legacy Python-call default; main() supplies the public CLI namespace.
 def initialize(home, provider, model, base_url=None, key_file=None, embeddings="ollama", *, namespace="hindsight-greppy", embedding_model="bge-m3", accepted_http_base_url=None):
     home = Path(home)
     if not namespace or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for c in namespace):
@@ -101,7 +102,7 @@ def main(accepted_http_base_url=None):
     except (OSError, ValueError):
         print("Hindsight initialization failed; check private paths, selected provider, and existing configuration.", file=sys.stderr)
         return 1
-    print("Private Hindsight configuration created. Qualify the model and embedding before activating the pilot.")
+    print("Private Hindsight configuration created. Qualify the selected project or workspace before enabling memory.")
     return 0
 
 

@@ -34,6 +34,11 @@
 
 ## Public release qualification
 
+The observations below belong to the admitted v0.2.1 candidate. The v0.2.2
+follow-up clarifies GrepAI/Greppy ownership and standalone/shared routing; its
+runtime helper is unchanged. No new native qualification is claimed for that
+documentation update.
+
 - An isolated Ubuntu 24.04.5 LTS amd64 container ran GrepAI 1.1.0, Ollama 0.40.3,
   and the pinned BGE-M3 manifest. Release checksums matched. A local embed
   call returned a finite, nonzero 1024-dimensional vector.

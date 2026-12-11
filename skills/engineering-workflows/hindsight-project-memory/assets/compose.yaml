@@ -23,6 +23,7 @@ services:
       HINDSIGHT_API_LOG_LEVEL: warning
       HINDSIGHT_API_LLM_DEBUG_DUMP_4XX: "false"
       HINDSIGHT_API_FAIL_ON_EXTRACTION_ERRORS: "true"
+      # Retained Hindsight worker identifier; it does not require the Greppy package.
       HINDSIGHT_API_WORKER_ID: hindsight-greppy
     volumes:
       - hindsight-data:/home/hindsight/.pg0

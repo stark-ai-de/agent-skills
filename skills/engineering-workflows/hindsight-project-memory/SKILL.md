@@ -13,9 +13,9 @@ metadata:
 
 ## Goal
 
-- Use Hindsight independently for approved project memory.
+- Use Hindsight for approved project memory.
 - Reuse an accepted workspace scope for normal in-scope repositories; do not repeat enrollment interviews.
-- Greppy may display its readiness, but is not a runtime requirement.
+- Greppy is an optional workspace orchestrator that can display Hindsight readiness. This skill owns memory setup, enablement and capture; see [tool roles and workspace boundaries](references/setup.md#tool-roles-and-workspaces).
 
 ## When to use
 
@@ -123,7 +123,7 @@ metadata:
 - Diagnose with known read-only routes. Do not use the LLM health endpoint for
   routine diagnosis: it can make a real provider call.
 - Legacy helper defaults exist only for a reviewed compatibility migration; new
-  setups always use an explicit project policy and namespace.
+  setups always use an explicit project or workspace policy and namespace.
 
 - Report setup, qualification, enablement, real trigger and observed usefulness separately.
 - A healthy endpoint or old activation marker is not complete readiness.

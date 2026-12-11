@@ -1,6 +1,6 @@
 # Fresh standalone Linux setup
 
-- This path works without Greppy, Qdrant, a sibling source checkout or personal dotfiles.
+- This route uses the native GrepAI CLI, local Ollama embeddings and GOB storage. When a repository already belongs to shared search, use its existing workspace owner, such as Greppy where adopted.
 - This guide covers NixOS/WSL2 and Ubuntu 24.04 x86-64. Verify the pinned versions and project-scoped search on the target environment before indexing private code.
 
 ## Install through the host owner

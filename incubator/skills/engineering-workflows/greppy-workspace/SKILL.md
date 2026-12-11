@@ -13,7 +13,7 @@ metadata:
 
 ## Goal
 
-- Find reusable code across actual local repositories and maintain source-bound private records through the existing knowledge owner.
+- Coordinate repository discovery, indexing and readiness for an adopted shared GrepAI search workspace. Add source-bound private records through the existing Karakeep knowledge owner when requested.
 
 ## When to use
 
@@ -40,6 +40,7 @@ metadata:
 - Inspect the host, actual Git roots, protected working trees, package and service owners, GrepAI, and the selected agent context.
 - Shared search works independently of its companions.
 - Load only the companion needed for the requested capability: `codegraph-ast-grep` owns per-root graph and structural tooling, and `karakeep-knowledge` owns knowledge access and writes.
+- `hindsight-project-memory` independently owns project memory, bank binding, capture policy, intake and reflection.
 - Search registration, graph indexing, project-document sync, and bounded code-record publication each have their own scope.
 - The Karakeep project check and the collection's `codeRecords` grant answer different questions.
 - A missing project policy does not invalidate an adopted collection grant.
@@ -83,7 +84,7 @@ metadata:
 - Its component pointers are separate from shared workspace configuration.
 - It verifies installation/configuration/health and current owner grants; client usability and index freshness need current qualified evidence.
 - It never installs, repairs, indexes or invokes models.
-- Memory remains project opt-in through `hindsight-project-memory` or `karakeep-knowledge`.
+- Hindsight project memory and Karakeep knowledge records have separate owners and grants. Enable each only for its requested capability; shared search alone needs neither.
 - Local index changes invalidate matching readiness receipts; shared Qdrant freshness remains unverified until its generation adapter is qualified.
 
 - Run `greppy workspace-doctor --config /absolute/private/workspace.json`.
