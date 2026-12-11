@@ -10,10 +10,35 @@ observed native behavior.
 
 ```bash
 python3 -B -m unittest discover -s skill-evals/hindsight-project-memory -p 'test_*.py'
-node --test skill-evals/hindsight-project-memory/pi-session-checkpoint.test.mjs
-pnpm run validate
-pnpm run smoke:install
+bun --bun test skill-evals/hindsight-project-memory/*.test.mjs
+pnpm run validate:skills
+pnpm run quality:check
 ```
+
+The Pi suite covers lifecycle resets, empty selected roots, opt-out and local
+failure handling. Its integration fixtures invoke the real Python hook and
+reader using a temporary Git repository, private synthetic workspace policy,
+activation record and Pi transcript. They check private metadata-only queue
+records, repeated checkpoints, selected-branch outcomes, reload after abort and
+rejected scopes. A production-path fixture runs `weekly.run` and `worker.ingest`
+with only activation qualification, container dispatch and HTTP mocked. It
+verifies delayed selected-leaf persistence, the latest complete prefix, checkpoint
+filtering and queue removal after synchronous retain/readback. The separate
+queued-byte assertion checks the reader utility's explicit-size option; production
+intake uses the latest complete prefix. No live client, Docker service or model is involved.
+
+Python regressions cover recorded aborts after queue consumption, branch
+reselection, later completed turns, successful siblings and legacy checkpoint
+metadata. Invalid or incomplete abort evidence remains pending.
+
+The hosted gate uses the repository's Bun runtime. The same 13 tests also passed
+under Node 24.18.0; use `node --test skill-evals/hindsight-project-memory/*.test.mjs` for
+that separate compatibility check. Both are local helper evidence, not native Pi
+or Hindsight-service qualification.
+
+Hosted Validate is the integrated PR gate. Public release preparation additionally
+requires the local `pnpm run validate` aggregate and `pnpm run smoke:install`,
+plus the admission and native evidence for the actual public payload.
 
 ## Native acceptance
 

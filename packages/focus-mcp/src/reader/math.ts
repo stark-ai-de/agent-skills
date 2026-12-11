@@ -1,11 +1,11 @@
-import type { TokenizerExtension } from "marked";
+import type { TokenizerExtension, Tokens } from "marked";
 
-const dollarEnd = (source: string) => {
+const dollarEnd = (source: string): number | undefined => {
   const runs = source.matchAll(/\$+/gu);
   const opening = runs.next().value;
 
   if (!opening) {
-    return;
+    return undefined;
   }
 
   for (const run of runs) {
@@ -13,9 +13,11 @@ const dollarEnd = (source: string) => {
       return run.index + run[0].length;
     }
   }
+
+  return undefined;
 };
 
-const inlineEnd = (source: string) => {
+const inlineEnd = (source: string): number | undefined => {
   if (source.startsWith("$")) {
     return dollarEnd(source);
   }
@@ -28,6 +30,8 @@ const inlineEnd = (source: string) => {
       return index + 2;
     }
   }
+
+  return undefined;
 };
 
 // Emit ordinary code tokens so neither HTML nor Markdown inside math is interpreted.
@@ -35,11 +39,11 @@ export const inlineMath: TokenizerExtension = {
   name: "readerInlineMath",
   level: "inline",
   start: (source) => source.search(/\$|\\[[(]/u),
-  tokenizer(source) {
+  tokenizer(source): Tokens.Codespan | undefined {
     const end = inlineEnd(source);
 
     if (end === undefined) {
-      return;
+      return undefined;
     }
 
     const raw = source.slice(0, end);
@@ -51,14 +55,14 @@ export const inlineMath: TokenizerExtension = {
 const displayFence = /^ {0,3}(?:\\\[|(?<dollars>\${2,})[^$\n]*(?:\n|$))/u;
 
 const displayEnd = (rest: string, dollars: string | undefined) => {
-  if (!dollars) {
+  if (dollars === undefined || dollars === "") {
     const index = rest.indexOf("\\]");
 
     return index === -1 ? rest.length : index + 2;
   }
 
   for (const close of rest.matchAll(/^ {0,3}(?<dollars>\${2,})[\t ]*$/gmu)) {
-    if (close.groups?.dollars?.startsWith(dollars)) {
+    if (close.groups?.dollars?.startsWith(dollars) === true) {
       return close.index + close[0].length;
     }
   }
@@ -69,18 +73,20 @@ const displayEnd = (rest: string, dollars: string | undefined) => {
 export const displayMath: TokenizerExtension = {
   name: "readerDisplayMath",
   level: "block",
-  start(source) {
+  start(source): number | undefined {
     const next = /\n(?= {0,3}(?:\\\[|\${2,}[^$\n]*(?:\n|$)))/u.exec(source);
 
     if (next) {
       return next.index + 1;
     }
+
+    return undefined;
   },
-  tokenizer(source) {
+  tokenizer(source): Tokens.Code | undefined {
     const open = displayFence.exec(source);
 
     if (!open) {
-      return;
+      return undefined;
     }
 
     const end = displayEnd(source.slice(open[0].length), open.groups?.dollars);

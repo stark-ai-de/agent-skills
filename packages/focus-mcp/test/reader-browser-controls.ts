@@ -128,7 +128,7 @@ const resetAfterCopy = async (reader: Reader) => {
   );
 };
 
-export const exerciseControls = async () => {
+export const exerciseControls = async (): Promise<void> => {
   const reader = await openReader();
 
   try {

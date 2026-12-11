@@ -1,12 +1,9 @@
-import { resolveOptions } from "../contracts.js";
-import type { ReaderInput, ReaderOptions, ReaderResult } from "../contracts.js";
+import { resolveOptions } from "../reader-options.js";
+import type { ReaderInput, ReaderOptions, ReaderResult } from "../reader-options.js";
 
-type Caller = (
-  args: { markdown: string; options: ReaderOptions },
-  signal?: AbortSignal,
-) => Promise<ReaderResult>;
+import type * as Contract from "./controller-contract.js";
 
-export const invalidReaderRequest = Symbol("invalid Reader request");
+export const invalidReaderRequest = new Error("invalid Reader request");
 
 const sameOptions = (left: ReaderOptions, right: ReaderOptions) =>
   left.enabled === right.enabled &&
@@ -14,7 +11,7 @@ const sameOptions = (left: ReaderOptions, right: ReaderOptions) =>
   left.minWordLength === right.minWordLength;
 
 export class ReaderController {
-  private readonly call: Caller | undefined;
+  private readonly call: Contract.Caller | undefined;
   private readonly timeoutMs: number;
   private original?: string;
   private options: ReaderOptions = { enabled: true, prefixRatio: 0.5, minWordLength: 3 };
@@ -24,11 +21,35 @@ export class ReaderController {
   private revision = 0;
   private active = false;
   private pending = false;
-  constructor(call?: Caller, timeoutMs = 10_000) {
+  constructor(call?: Contract.Caller, timeoutMs = 10_000) {
     this.call = call;
     this.timeoutMs = timeoutMs;
   }
-  receiveInput(input: ReaderInput) {
+  receive(action: Contract.ReaderNotification): void {
+    if (action.kind === "input") {
+      this.receiveInput(action.input);
+    } else if (action.kind === "result") {
+      this.receiveResult(action.result);
+    } else if (this.revision === 0 && !this.result) {
+      this.fail(action.kind === "invalid");
+    }
+  }
+
+  edit(action: Contract.ReaderEdit): void {
+    if (action.kind === "enabled") {
+      this.setEnabled(action.enabled);
+    } else if (action.kind === "ratio") {
+      this.setRatio(action.prefixRatio);
+    } else if (action.kind === "minimum") {
+      this.setMinWordLength(action.minWordLength);
+    } else if (action.kind === "source") {
+      this.applySource(action.markdown);
+    } else {
+      this.reset();
+    }
+  }
+
+  private receiveInput(input: ReaderInput): void {
     const options = resolveOptions(input.options);
     this.opening ??= { ...options };
 
@@ -51,7 +72,7 @@ export class ReaderController {
       this.status = this.result ? this.resultStatus() : "Ready";
     }
   }
-  receiveResult(result: ReaderResult) {
+  private receiveResult(result: ReaderResult): void {
     // Opening notifications have no refresh revision. Late defaults still belong to Reset.
     this.opening ??= { ...result.options };
 
@@ -73,7 +94,7 @@ export class ReaderController {
         ? "Paste the original passage or reopen Reader to recompute."
         : this.resultStatus();
   }
-  setEnabled(enabled: boolean) {
+  private setEnabled(enabled: boolean): void {
     this.options.enabled = enabled;
     this.revision += 1;
 
@@ -81,42 +102,32 @@ export class ReaderController {
       this.status = "Original";
     }
   }
-  setRatio(prefixRatio: number) {
+  private setRatio(prefixRatio: number): void {
     if (this.options.prefixRatio !== prefixRatio) {
       this.options.prefixRatio = prefixRatio;
       this.revision += 1;
     }
   }
-  setMinWordLength(minWordLength: number) {
+  private setMinWordLength(minWordLength: number): void {
     if (this.options.minWordLength !== minWordLength) {
       this.options.minWordLength = minWordLength;
       this.revision += 1;
     }
   }
-  applySource(markdown: string) {
+  private applySource(markdown: string): void {
     this.original = markdown;
     this.result = undefined;
     this.revision += 1;
     this.status = this.options.enabled ? "Refresh required" : "Original";
   }
-  reportUnavailable() {
-    if (this.revision === 0 && !this.result) {
-      this.fail(false);
-    }
-  }
-  reportInvalidBridgeData() {
-    if (this.revision === 0 && !this.result) {
-      this.fail(true);
-    }
-  }
-  reset() {
+  private reset(): void {
     if (this.opening) {
       this.options = { ...this.opening };
     }
 
     this.revision += 1;
   }
-  async refresh() {
+  async refresh(): Promise<void> {
     const context = this.refreshContext();
 
     if (!context) {
@@ -153,7 +164,7 @@ export class ReaderController {
       }
     }
   }
-  snapshot() {
+  snapshot(): Contract.ReaderSnapshot {
     const hasSource = this.original !== undefined;
 
     return {
@@ -182,7 +193,7 @@ export class ReaderController {
       return "Original shown because the Markdown cannot be formatted safely.";
     }
 
-    return this.result?.changed ? "Formatted" : "Unchanged";
+    return this.result?.changed === true ? "Formatted" : "Unchanged";
   }
 
   private displayMarkdown() {
@@ -196,19 +207,19 @@ export class ReaderController {
     return this.original ?? "";
   }
 
-  private refreshContext(): { call: Caller; source: string } | undefined {
+  private refreshContext(): { call: Contract.Caller; source: string } | undefined {
     if (this.original === undefined) {
-      return;
+      return undefined;
     }
 
     if (!this.options.enabled || this.matchesResult()) {
       this.status = this.resultStatus();
 
-      return;
+      return undefined;
     }
 
     if (!this.call) {
-      return;
+      return undefined;
     }
 
     return { call: this.call, source: this.original };

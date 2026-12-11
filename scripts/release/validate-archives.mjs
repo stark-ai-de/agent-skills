@@ -4,10 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
-const root = process.cwd();
-const stage = fs.mkdtempSync(path.join(os.tmpdir(), "agent-skills-archive-validation-"));
-
-function run(script, args = []) {
+const run = function run(script, args = []) {
   const result = spawnSync(
     process.execPath,
     [path.join(root, "scripts", "plugin", script), ...args],
@@ -16,10 +13,14 @@ function run(script, args = []) {
       stdio: "inherit",
     },
   );
+
   if (result.status !== 0) {
     throw new Error(`${script} failed with exit code ${result.status ?? "unknown"}`);
   }
-}
+};
+
+const root = process.cwd();
+const stage = fs.mkdtempSync(path.join(os.tmpdir(), "agent-skills-archive-validation-"));
 
 try {
   const portableArchive = path.join(stage, "portable.zip");

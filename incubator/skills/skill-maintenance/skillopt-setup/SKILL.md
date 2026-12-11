@@ -7,7 +7,7 @@ metadata:
   author: stark-ai-de
   category: skill-maintenance
   internal: true
-  version: "0.1.1"
+  version: "0.1.3"
 ---
 
 # SkillOpt Setup
@@ -53,8 +53,10 @@ Guide the user through setup as a short wizard. Ask one decision at a time unles
 3. If the user chooses cleanup, run `setup-skillopt-local.mjs --cleanup-only --approved` yourself before setup. Do not present cleanup as a copy-paste command.
 4. When the user asks to move prior `.agents/` learnings into the skill, run `audit-skillopt-local-artifacts.mjs` first. Promote only sanitized scripts, references, templates, eval cases, or curated summaries; never promote raw clones, installed skill copies, data splits, run outputs, transcripts, or readiness diagnostics.
 5. Wizard step: setup goal. Explain the recommended branches:
-  - easiest no-provider path: `codex-cli-all`, exploratory, uses Codex CLI login for rollouts, semantic judging, and adapter-managed reflection; keep slow update and meta skill disabled in this mode because those upstream epoch-boundary mechanisms call the provider-backed optimizer path,
-  - best official-parity path: `hybrid-codex-target` or `native-provider`, provider-backed optimizer/reflection, requires credentials and model pins.
+
+- easiest no-provider path: `codex-cli-all`, exploratory, uses Codex CLI login for rollouts, semantic judging, and adapter-managed reflection; keep slow update and meta skill disabled in this mode because those upstream epoch-boundary mechanisms call the provider-backed optimizer path,
+- best official-parity path: `hybrid-codex-target` or `native-provider`, provider-backed optimizer/reflection, requires credentials and model pins.
+
 6. Wizard step: Python. Prefer `uv`. If `uv` is missing, ask whether to install `uv` or explicitly use compatible local Python 3.10+.
 7. Wizard step: data quality. Run readiness or split preparation early enough to report positive, validation, and test counts. Official-parity proof needs at least 20 positive cases, 5 validation cases, and 5 test cases; otherwise classify the run as exploratory or blocked for proof.
 8. Wizard step: execution and visual readiness. Require the bounded strict-config capability probe for every active Codex target, judge, or reflection role, including text-only cases. If any cases declare `visual_assertions`, also check `visualArtifactReadiness`, generated `tool_rollout_for_visual_assertions`, and `visual_eval_policy`. Visual Codex cases may use bounded file edits and shell commands only under the enforced read-isolated rollout permission profile, for copied helper scripts, draw.io XML, validation, and requested PNG/SVG exports; non-visual Codex rollouts remain text-only with no workspace read or write grant. If draw.io CLI is missing, use the generated `data-text-only` split and report that full visual proof still requires the renderer. Native-provider `auto` mode must also select `data-text-only` because provider chat targets cannot create local artifacts.

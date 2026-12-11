@@ -25,7 +25,8 @@ const invoke = async (operation: ProcessOperation, compensate: boolean) => {
     },
   );
 
-  const [code] = await once(child, "exit");
+  await once(child, "exit");
+  const code = child.exitCode;
 
   if (code !== 0) {
     throw new Error(`${operation.executable} exited ${code ?? "unknown"}`);
@@ -36,7 +37,7 @@ export const runProcess = async (
   operation: ProcessOperation,
   changedPaths: string[],
   compensate = false,
-) => {
+): Promise<void> => {
   const file = piSettingsPath(operation.cwd);
   const conflict = await checkDestination(file, operation.cwd);
 

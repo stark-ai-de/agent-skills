@@ -30,8 +30,7 @@ const parseConfig = (
   commented: boolean,
 ): OpenCodeDocument | null => {
   try {
-    // SAFETY: parseObject establishes an object before this property-only view.
-    return parseObject(source, commented) as OpenCodeDocument;
+    return parseObject(source, commented);
   } catch (error) {
     const duplicate = error instanceof Error && error.message.startsWith("duplicate-key");
     conflict(
@@ -193,7 +192,7 @@ const planInstall = (
 
   const drift = installationDrift(context, effects, document.instructions ?? []);
 
-  if (drift) {
+  if (drift !== null) {
     conflict(
       prepared,
       "owned-content-drift",

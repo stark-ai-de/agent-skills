@@ -75,7 +75,7 @@ const inventory = JSON.parse(
   await readFile(path.resolve(root, "resources/retained.json"), "utf-8"),
 );
 
-const currentUri = "ui://stark-ai-focus/reader/1.0.4.html";
+const currentUri = "ui://stark-ai-focus/reader/1.0.6.html";
 
 if (!Object.hasOwn(inventory, currentUri)) {
   throw new Error("The current Reader is missing from the immutable resource inventory.");

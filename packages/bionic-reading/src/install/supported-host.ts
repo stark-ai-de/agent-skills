@@ -35,14 +35,14 @@ const distributionId = (): string => {
   }
 };
 
-export const currentPlatform = (): HostPlatform => ({
+const currentPlatform = (): HostPlatform => ({
   platform: process.platform,
   arch: process.arch,
   distribution: process.platform === "linux" ? distributionId() : "",
   wsl: process.platform === "linux" && /microsoft/iu.test(release()),
 });
 
-export const supportsHost = (target: Target, host = currentPlatform()) => {
+export const supportsHost = (target: Target, host = currentPlatform()): boolean => {
   const matchesVersion = (row: { agent: string; version: string }) =>
     row.agent === target.agent && row.version === target.version;
 

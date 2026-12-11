@@ -2,7 +2,7 @@
 name: bionic-reading
 metadata:
   internal: true
-  version: "0.1.4"
+  version: "0.1.5"
 description: Enable, update, diagnose, or remove Bionic Reading prefix emphasis. Use when the user requests this reading preference for a supported coding agent or the current ChatGPT conversation through stark AI Focus.
 ---
 
@@ -47,6 +47,8 @@ In ChatGPT Chat or Work with Focus available, apply [the packaged prompt](assets
 For conversational setup, use the requested ratio and minimum length, defaulting to 50% and three characters. Show a short prose preview. On update, change only the requested options and use them in the examples. On doctor, report the current mode, options and exclusions, and show a prose sample alongside an unchanged exact quotation. If earlier activation is no longer visible, report the mode as uncertain. On uninstall, end the conversation override and preserve the other Focus preferences.
 
 For Pi, Codex CLI, Claude Code, or OpenCode on the connected local machine, consult [supported agents](references/supported-agents.md) and follow [the workflows](references/workflows.md). If the requested machine is not connected, or the host is unknown, provide the prompt and a precise manual handoff; report `manual-required` and do not claim settings changed.
+
+Keep reusable documents, including handoffs drafted in chat, in ordinary Markdown. For a requested Bionic Reading version, retain the source and save a separate reading copy only if the user asks for a formatted file.
 
 Preserve unrelated reading preferences. Exact/plain-output requests take precedence per response.
 

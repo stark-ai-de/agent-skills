@@ -1,18 +1,11 @@
 #!/usr/bin/env node
-import path from "node:path";
+import { rootArgument } from "../lib/plugin-cli-arguments.mjs";
 import process from "node:process";
 
 import { verifyOpenAiDirectory } from "../lib/openai-directory.mjs";
 
-function parseArgs(argv) {
-  const rootIndex = argv.indexOf("--root");
-  return {
-    root: rootIndex === -1 ? process.cwd() : path.resolve(argv[rootIndex + 1]),
-  };
-}
-
 try {
-  const { root } = parseArgs(process.argv.slice(2));
+  const root = rootArgument(process.argv.slice(2));
   const result = await verifyOpenAiDirectory({ root });
   console.log(
     JSON.stringify(
@@ -30,9 +23,14 @@ try {
       2,
     ),
   );
+
   if (result.errors.length > 0) {
     console.error("ChatGPT directory identity check failed:");
-    for (const error of result.errors) console.error(`- ${error}`);
+
+    for (const error of result.errors) {
+      console.error(`- ${error}`);
+    }
+
     process.exitCode = 1;
   } else {
     console.error(

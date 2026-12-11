@@ -30,7 +30,7 @@ const copySelection = (
   }
 };
 
-export const bindCopyActions = (reader: ReaderController) => {
+export const bindCopyActions = (reader: ReaderController): ((state: Snapshot) => void) => {
   const original = buttonElement("copy-original");
   const formatted = buttonElement("copy-formatted");
   const manual = $("manual-copy");
@@ -55,7 +55,7 @@ export const bindCopyActions = (reader: ReaderController) => {
     requested = current;
 
     try {
-      if (navigator.clipboard?.writeText) {
+      if (navigator.clipboard?.writeText !== undefined) {
         await navigator.clipboard.writeText(text);
 
         return;
@@ -72,9 +72,15 @@ export const bindCopyActions = (reader: ReaderController) => {
     }
   };
 
-  original.addEventListener("click", () => copy("original"));
-  formatted.addEventListener("click", () => copy("formatted"));
-  field.addEventListener("copy", (event) => copySelection(event, field, requested?.text));
+  original.addEventListener("click", () => {
+    void copy("original");
+  });
+  formatted.addEventListener("click", () => {
+    void copy("formatted");
+  });
+  field.addEventListener("copy", (event) => {
+    copySelection(event, field, requested?.text);
+  });
 
   return (state: Snapshot) => {
     original.disabled = !state.canCopyOriginal;

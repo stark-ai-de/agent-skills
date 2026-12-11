@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "kind": "maintainer-directed-public-release",
+  "skill": "grepai-repo-setup",
+  "status": "Accepted",
+  "decision": "ADR-0065",
+  "acceptedOn": "2026-12-10",
+  "approval": {
+    "approved": true,
+    "authority": "Maintainer selected standalone distribution and end-to-end qualification, then approved the implementation plan.",
+    "scope": "Prepare independent catalog availability and the normal protected release handoff."
+  },
+  "acceptedSpecification": "GrepAI Repository Setup 0.2.1, with standalone setup, shared workspace onboarding and read-only diagnosis.",
+  "nativeHostQualification": "observed",
+  "claimedQualifiedHosts": ["Ubuntu 24.04 amd64 container with Codex CLI 0.174.0"],
+  "qualityAssessment": "Scope setup to one exact Git root, route managed workspace requests to their owner and keep doctor read-only. The native helper uses a no-clobber move to protect existing settings. The small Linux dependency footprint and isolated lifecycle checks make maintenance local to the skill.",
+  "maintenanceOwner": "stark-ai-de",
+  "limitations": "The fixture observes one pinned local model and one Codex app-server route. Model-mediated routing, real-machine installation, semantic quality across repositories and other native hosts are outside this run."
+}

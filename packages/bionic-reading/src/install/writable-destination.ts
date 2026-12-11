@@ -24,7 +24,7 @@ const writable = async (location: string, directory: boolean): Promise<boolean> 
     return true;
   } catch (error) {
     if (error instanceof Error && missing(error)) {
-      return !directory || writableParent(location);
+      return !directory || (await writableParent(location));
     }
 
     return false;
@@ -37,7 +37,7 @@ const writableParent = async (location: string): Promise<boolean> => {
   return parent !== location && (await writable(parent, true));
 };
 
-export const writableDestination = async (file: string) => {
+export const writableDestination = async (file: string): Promise<boolean> => {
   const permissions = await Promise.all([
     writable(file, false),
     writable(path.dirname(file), true),

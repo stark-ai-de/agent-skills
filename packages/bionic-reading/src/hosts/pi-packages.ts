@@ -4,7 +4,7 @@ import { parseObject } from "../install/json.js";
 import { readOptional } from "../install/edits.js";
 
 export const PI_PACKAGE = "@stark-ai-de/bionic-reading";
-export const piSettingsPath = (directory: string) => path.join(directory, "settings.json");
+export const piSettingsPath = (directory: string): string => path.join(directory, "settings.json");
 const ownedName = /^npm:@stark-ai(?:-de)?\/bionic-reading(?:@|$)/u;
 
 const entry = z.union([
@@ -14,7 +14,7 @@ const entry = z.union([
 
 const settings = z.object({ packages: z.array(entry).default([]) });
 
-export const selectedPiSource = async (directory: string) => {
+export const selectedPiSource = async (directory: string): Promise<string | null> => {
   const bytes = await readOptional(piSettingsPath(directory));
 
   if (!bytes) {
@@ -25,7 +25,7 @@ export const selectedPiSource = async (directory: string) => {
   const matches = parsed.packages.filter((item) => ownedName.test(item.source));
   const [selected] = matches;
 
-  if (matches.length > 1 || selected?.customized) {
+  if (matches.length > 1 || selected?.customized === true) {
     throw new Error("Ambiguous or user-customized Pi package declaration.");
   }
 

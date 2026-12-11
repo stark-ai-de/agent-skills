@@ -7,10 +7,16 @@ try {
   const rootIndex = args.indexOf("--root");
   const archiveIndex = args.indexOf("--archive");
   const root = rootIndex === -1 ? process.cwd() : path.resolve(args[rootIndex + 1]);
+
   const archive =
     archiveIndex === -1 ? claudeArchivePath(root) : path.resolve(args[archiveIndex + 1]);
+
   const { errors } = validateClaudeArchive({ root, archive });
-  if (errors.length) throw new Error(errors.join("\n"));
+
+  if (errors.length) {
+    throw new Error(errors.join("\n"));
+  }
+
   console.log(`Validated Claude archive offline: ${archive}`);
   console.log("Native claude plugin validate remains a manual merge acceptance gate.");
 } catch (error) {

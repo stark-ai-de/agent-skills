@@ -1,46 +1,47 @@
-import fs from "node:fs";
+import { writeStderr } from "../lib/cli-output.mjs";
+import { rootArgument } from "../lib/plugin-cli-arguments.mjs";
 import path from "node:path";
 import process from "node:process";
 
-import { compareTrees } from "../lib/plugin-projections.mjs";
+import { compareTrees } from "../lib/projection-tree-comparison.mjs";
 import { validateOpenAiListing } from "../lib/openai-contract.mjs";
-import {
-  assertWritableOpenAiTarget,
-  readOpenAiListing,
-  validateOpenAiProjection,
-  withOpenAiStage,
-} from "../lib/openai-projection.mjs";
+import { readOpenAiListing } from "../lib/openai-listing.mjs";
+import { assertWritableOpenAiTarget } from "../lib/openai-projection-target.mjs";
+import { validateOpenAiProjection, withOpenAiStage } from "../lib/openai-projection.mjs";
 
-function writeStderr(lines) {
-  fs.writeSync(process.stderr.fd, `${lines.join("\n")}\n`);
-}
-
-function parseArgs(argv) {
-  const rootIndex = argv.indexOf("--root");
+const parseArgs = function parseArgs(argv) {
+  const root = rootArgument(argv);
   const targetIndex = argv.indexOf("--target");
-  const root = rootIndex === -1 ? process.cwd() : path.resolve(argv[rootIndex + 1]);
+
   return {
     root,
     target: targetIndex === -1 ? undefined : path.resolve(root, argv[targetIndex + 1]),
   };
-}
+};
 
 try {
   const { root, target } = parseArgs(process.argv.slice(2));
-  if (target) assertWritableOpenAiTarget(root, target);
+
+  if (target) {
+    assertWritableOpenAiTarget(root, target);
+  }
+
   const listingResult = validateOpenAiListing(root);
   const errors = [...listingResult.errors];
   const listing = listingResult.listing ?? readOpenAiListing(root);
-  const bundle = listingResult.bundle;
+  const { bundle } = listingResult;
   withOpenAiStage(root, (staged) => {
     const targetRoot = target ?? staged.stage;
+
     const validation = validateOpenAiProjection({
       root,
       targetRoot,
       bundle,
       listing,
     });
+
     errors.push(...validation.errors);
+
     if (target) {
       errors.push(
         ...compareTrees(staged.stage, target).map((item) => `OpenAI adapter drift: ${item}`),

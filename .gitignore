@@ -53,3 +53,4 @@ packages/focus-mcp/public/
 
 # Public configuration template; all real environment files stay ignored.
 !/packages/openai-ads-mcp/.env.example
+.grepai/

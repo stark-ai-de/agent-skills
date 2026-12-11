@@ -1,292 +1,28 @@
 #!/usr/bin/env node
-import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { skillOptCommit as recordedSkillOptCommit, defaultRunName } from "./run-metadata.mjs";
+import { walk } from "./file-inputs.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { readOptions, resolveRunProfile, validateOption } from "./skillopt-cli-options.mjs";
+import { SAFE_MODEL_ENV_PLACEHOLDERS } from "./readiness-python-patch-probe.mjs";
+import { findCodexExec } from "./readiness-file-inputs.mjs";
+import { generatedSplitStats } from "./readiness-split-counts.mjs";
+import { createReadinessPlatform } from "./readiness-platform.mjs";
+import { sha256 } from "./readiness-adapter-manifest.mjs";
+import { extractYamlLeafValue } from "./readiness-config-values.mjs";
+import { selectVisualPolicy } from "./setup-visual-policy.mjs";
+
+import { CODEX_CLI_BYPASSES } from "./readiness-official-parity.mjs";
 
 const root = process.cwd();
-const scriptPath = fileURLToPath(import.meta.url);
-const skillRoot = path.resolve(path.dirname(scriptPath), "..");
+const { detectDrawioCli } = createReadinessPlatform(root, { redactPaths: false });
+const skillRoot = path.resolve(import.meta.dirname, "..");
 const assetRoot = path.join(skillRoot, "assets/agent-skills-benchmark");
 const allowedModes = new Set(["native-provider", "hybrid-codex-target", "codex-cli-all"]);
-const runProfiles = new Set(["official-parity", "exploratory"]);
 const visualEvalPolicies = new Set(["auto", "full", "text-only"]);
-const safeModelEnvPlaceholders = [
-  "SKILLOPT_OPTIMIZER_MODEL",
-  "SKILLOPT_TARGET_MODEL",
-  "SKILLOPT_JUDGE_MODEL",
-  "SKILLOPT_REFLECTION_MODEL",
-];
+const excludedDirectories = [".git", ".venv", "node_modules", "__pycache__"];
 
-function defaultRunProfile(mode) {
-  return mode === "codex-cli-all" ? "exploratory" : "official-parity";
-}
-
-function defaultRunName() {
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "Z");
-  return `run-${stamp}`;
-}
-
-function parseArgs(argv) {
-  const args = {
-    skillopt: ".agents/tools/SkillOpt",
-    mode: "hybrid-codex-target",
-    runName: defaultRunName(),
-    runProfile: null,
-    visualEvalPolicy: "auto",
-    json: false,
-  };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--help" || arg === "-h") {
-      printUsage();
-      process.exit(0);
-    } else if (arg === "--json") args.json = true;
-    else if (arg === "--skillopt") args.skillopt = argv[++i];
-    else if (arg === "--skill") args.skill = argv[++i];
-    else if (arg === "--mode") args.mode = argv[++i];
-    else if (arg === "--run-name") args.runName = argv[++i];
-    else if (arg === "--run-profile") args.runProfile = argv[++i];
-    else if (arg === "--visual-eval-policy") args.visualEvalPolicy = argv[++i];
-    else fail(`Unknown argument: ${arg}`);
-  }
-  if (!allowedModes.has(args.mode)) fail(`Unsupported mode: ${args.mode}`);
-  if (!visualEvalPolicies.has(args.visualEvalPolicy)) {
-    fail(`Unsupported visual eval policy: ${args.visualEvalPolicy}`);
-  }
-  args.runProfile ||= defaultRunProfile(args.mode);
-  if (!runProfiles.has(args.runProfile)) fail(`Unsupported run profile: ${args.runProfile}`);
-  if (args.mode === "codex-cli-all" && args.runProfile === "official-parity") {
-    fail("codex-cli-all is exploratory only; choose --run-profile exploratory");
-  }
-  return args;
-}
-
-function printUsage() {
-  console.log(`Usage: node prepare-local-skillopt-adapter.mjs --skill <skill> [options]
-
-Options:
-  --skillopt <path>
-  --mode <native-provider|hybrid-codex-target|codex-cli-all>
-  --run-profile <official-parity|exploratory>
-  --visual-eval-policy <auto|full|text-only>
-  --run-name <name>
-  --json
-  --help`);
-}
-
-function fail(message) {
-  console.error(message);
-  process.exit(2);
-}
-
-function walk(dir, predicate) {
-  if (!fs.existsSync(dir)) return [];
-  const files = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if ([".git", ".venv", "node_modules", "__pycache__"].includes(entry.name)) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...walk(full, predicate));
-    else if (predicate(full)) files.push(full);
-  }
-  return files;
-}
-
-function copyFile(src, dest) {
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.copyFileSync(src, dest);
-}
-
-function sha256File(file) {
-  return createHash("sha256").update(fs.readFileSync(file)).digest("hex");
-}
-
-function relativeRoot(file) {
-  return path.relative(root, file).replaceAll("\\", "/");
-}
-
-function commandResult(command, args = [], options = {}) {
-  const result = spawnSync(command, args, {
-    cwd: options.cwd || root,
-    encoding: "utf8",
-    timeout: options.timeout || 30000,
-  });
-  return {
-    ok: result.status === 0,
-    stdout: (result.stdout || "").trim(),
-    stderr: (result.stderr || "").trim(),
-  };
-}
-
-function commandPath(command) {
-  const result =
-    process.platform === "win32"
-      ? commandResult("where", [command])
-      : commandResult("sh", ["-lc", `command -v ${command}`]);
-  return result.ok ? result.stdout.split(/\r?\n/)[0] || null : null;
-}
-
-function detectDrawioCli() {
-  for (const command of ["drawio", "diagrams.net"]) {
-    const found = commandPath(command);
-    if (found) return { installed: true, command, path: found };
-  }
-  return { installed: false, command: null, path: null };
-}
-
-function readJsonArray(file) {
-  if (!fs.existsSync(file)) return [];
-  try {
-    const data = JSON.parse(fs.readFileSync(file, "utf8"));
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
-}
-
-function generatedSplitStats(skill, dirName) {
-  const base = path.join(root, ".agents/skillopt-work", skill, dirName);
-  const splits = ["train", "val", "test"].flatMap((split) =>
-    readJsonArray(path.join(base, split, "items.json")),
-  );
-  return {
-    exists: fs.existsSync(base),
-    positive: splits.length,
-    visual_assertion_cases: splits.filter((item) =>
-      (item.visual_assertions || []).some((assertion) => String(assertion || "").trim()),
-    ).length,
-  };
-}
-
-function effectiveVisualSplit(skill, requestedPolicy, mode) {
-  const drawioCli = detectDrawioCli();
-  const full = generatedSplitStats(skill, "data");
-  const textOnly = generatedSplitStats(skill, "data-text-only");
-  let effectivePolicy = requestedPolicy;
-  let splitDir = `.agents/skillopt-work/${skill}/data`;
-  let reason = "full split selected";
-
-  if (requestedPolicy === "text-only") {
-    effectivePolicy = "text-only";
-    splitDir = `.agents/skillopt-work/${skill}/data-text-only`;
-    reason = "text-only split requested";
-  } else if (requestedPolicy === "auto") {
-    if (full.visual_assertion_cases > 0 && mode === "native-provider" && textOnly.exists) {
-      effectivePolicy = "text-only";
-      splitDir = `.agents/skillopt-work/${skill}/data-text-only`;
-      reason = "provider chat targets cannot create artifacts; using generated text-only split";
-    } else if (full.visual_assertion_cases > 0 && !drawioCli.installed && textOnly.exists) {
-      effectivePolicy = "text-only";
-      splitDir = `.agents/skillopt-work/${skill}/data-text-only`;
-      reason = "draw.io Desktop CLI missing; using generated text-only split";
-    } else {
-      effectivePolicy = "full";
-      reason = drawioCli.installed
-        ? "draw.io Desktop CLI available; using full split"
-        : "no generated text-only fallback was available; using full split";
-    }
-  }
-
-  return {
-    requested_policy: requestedPolicy,
-    effective_policy: effectivePolicy,
-    split_dir: splitDir,
-    drawio_cli: drawioCli,
-    full,
-    text_only: textOnly,
-    reason,
-  };
-}
-
-function copyText(src, dest, replacements = {}) {
-  let text = fs.readFileSync(src, "utf8");
-  for (const [from, to] of Object.entries(replacements)) {
-    text = text.replaceAll(from, to);
-  }
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.writeFileSync(dest, text, "utf8");
-}
-
-function detectCodexExec(skillOptPath) {
-  const files = walk(skillOptPath, (file) => /\.(py|ya?ml|md|toml|json)$/.test(file)).slice(
-    0,
-    3000,
-  );
-  for (const file of files) {
-    const text = fs.readFileSync(file, "utf8");
-    if (text.includes("codex_exec")) return path.relative(skillOptPath, file).replaceAll("\\", "/");
-  }
-  return null;
-}
-
-function writeWorkBaseConfig(skillOptPath, skill, installedFiles) {
-  const dest = path.join(root, ".agents/skillopt-work", skill, "_base_/default.yaml");
-  const source = path.join(skillOptPath, "configs/_base_/default.yaml");
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-  if (fs.existsSync(source)) {
-    fs.copyFileSync(source, dest);
-  } else {
-    fs.writeFileSync(dest, "{}\n", "utf8");
-  }
-  installedFiles.push(path.relative(root, dest).replaceAll("\\", "/"));
-  return {
-    file: path.relative(root, dest).replaceAll("\\", "/"),
-    source: fs.existsSync(source)
-      ? path.relative(root, source).replaceAll("\\", "/")
-      : "generated-empty-base",
-  };
-}
-
-function patchRegistryFile(skillOptPath, relativeFile) {
-  const file = path.join(skillOptPath, relativeFile);
-  const display = relativeFile.replaceAll("\\", "/");
-  if (!fs.existsSync(file)) return { file: display, status: "not_found" };
-
-  const text = fs.readFileSync(file, "utf8");
-  if (/_ENV_REGISTRY\[['"]agent_skills['"]\]/.test(text)) {
-    return { file: display, status: "already_patched" };
-  }
-
-  const patch = [
-    "    try:",
-    "        from skillopt.envs.agent_skills.adapter import AgentSkillsAdapter",
-    '        _ENV_REGISTRY["agent_skills"] = AgentSkillsAdapter',
-    "    except ImportError:",
-    "        pass",
-    "",
-  ].join("\n");
-
-  const anchor = /\n\n(def get_adapter\(cfg(?:: dict)?\):)/;
-  if (!text.includes("def _register_builtins()") || !anchor.test(text)) {
-    return { file: display, status: "unknown_shape", action: "manual_registry_review_required" };
-  }
-
-  const updated = text.replace(anchor, `\n${patch}\n$1`);
-  fs.writeFileSync(file, updated, "utf8");
-  return { file: display, status: "patched", action: "inserted_agent_skills_registry" };
-}
-
-function patchConfigEnvExpansion(skillOptPath) {
-  const relativeFile = "skillopt/config.py";
-  const file = path.join(skillOptPath, relativeFile);
-  const display = relativeFile.replaceAll("\\", "/");
-  if (!fs.existsSync(file)) return { file: display, status: "not_found" };
-
-  const text = fs.readFileSync(file, "utf8");
-  if (hasCompleteConfigEnvExpansion(text)) {
-    return { file: display, status: "already_patched" };
-  }
-  if (!text.includes("_STRUCTURED_SECTIONS = frozenset({") || !text.includes("cfg = yaml.safe_load(f) or {}")) {
-    return { file: display, status: "unknown_shape", action: "manual_config_review_required" };
-  }
-
-  const withAllowlist = ensureConfigEnvAllowlist(text);
-  if (withAllowlist === text && !text.includes("_ENV_PLACEHOLDER_ALLOWLIST")) {
-    return { file: display, status: "unknown_shape", action: "manual_config_review_required" };
-  }
-
-  const helper = `
+const safeEnvExpansionHelper = `
 def _expand_safe_env_placeholders(value: Any) -> Any:
     """Expand allowlisted \${ENV} strings without materializing secrets."""
     if isinstance(value, dict):
@@ -301,73 +37,201 @@ def _expand_safe_env_placeholders(value: Any) -> Any:
 
 `;
 
-  let withHelper = withAllowlist;
-  if (!withHelper.includes("def _expand_safe_env_placeholders")) {
-    withHelper = withHelper.replace(
-      /\n\n# ── YAML loading with _base_ inheritance/,
-      `\n\n${helper}# ── YAML loading with _base_ inheritance`,
-    );
-  }
-  if (!withHelper.includes("def _expand_safe_env_placeholders")) {
-    return { file: display, status: "unknown_shape", action: "manual_config_review_required" };
+const usage = `Usage: node prepare-local-skillopt-adapter.mjs --skill <skill> [options]
+
+Options:
+  --skillopt <path>
+  --mode <native-provider|hybrid-codex-target|codex-cli-all>
+  --run-profile <official-parity|exploratory>
+  --visual-eval-policy <auto|full|text-only>
+  --run-name <name>
+  --json
+  --help`;
+
+const flags = new Map([["--json", ["json", true]]]);
+
+const valueOptions = new Map([
+  ["--skillopt", "skillopt"],
+  ["--skill", "skill"],
+  ["--mode", "mode"],
+  ["--run-name", "runName"],
+  ["--run-profile", "runProfile"],
+  ["--visual-eval-policy", "visualEvalPolicy"],
+]);
+
+const fail = function fail(message) {
+  console.error(message);
+  process.exit(2);
+};
+
+const parseArgs = function parseArgs(argv) {
+  const args = {
+    skillopt: ".agents/tools/SkillOpt",
+    mode: "hybrid-codex-target",
+    runName: defaultRunName(),
+    runProfile: null,
+    visualEvalPolicy: "auto",
+    json: false,
+  };
+
+  readOptions(args, argv, { flags, values: valueOptions, usage });
+  validateOption(allowedModes, args.mode, "mode");
+  validateOption(visualEvalPolicies, args.visualEvalPolicy, "visual eval policy");
+  args.runProfile = resolveRunProfile(args);
+
+  if (args.mode === "codex-cli-all" && args.runProfile === "official-parity") {
+    fail("codex-cli-all is exploratory only; choose --run-profile exploratory");
   }
 
-  let updated = withHelper;
-  if (!updated.includes("cfg = _expand_safe_env_placeholders(cfg)")) {
-    updated = updated.replace(
-      "    with open(abs_path) as f:\n        cfg = yaml.safe_load(f) or {}\n",
-      "    with open(abs_path) as f:\n        cfg = yaml.safe_load(f) or {}\n\n    cfg = _expand_safe_env_placeholders(cfg)\n",
-    );
+  return args;
+};
+
+const relativeRoot = function relativeRoot(file) {
+  return path.relative(root, file).replaceAll("\\", "/");
+};
+
+const readPatchFile = (skillOptPath, relativeFile) => {
+  const file = path.join(skillOptPath, relativeFile);
+  const display = relativeFile.replaceAll("\\", "/");
+
+  return fs.existsSync(file)
+    ? { file, display, text: fs.readFileSync(file, "utf-8") }
+    : { file: display, status: "not_found" };
+};
+
+const patchRegistryFile = function patchRegistryFile(skillOptPath, relativeFile) {
+  const loaded = readPatchFile(skillOptPath, relativeFile);
+
+  if (loaded.status === "not_found") {
+    return loaded;
   }
-  if (!hasCompleteConfigEnvExpansion(updated)) {
-    return { file: display, status: "unknown_shape", action: "manual_config_review_required" };
+
+  const { file, display, text } = loaded;
+
+  if (/_ENV_REGISTRY\[['"]agent_skills['"]\]/u.test(text)) {
+    return { file: display, status: "already_patched" };
   }
 
-  fs.writeFileSync(file, updated, "utf8");
-  return { file: display, status: "patched", action: "inserted_safe_model_env_expansion" };
-}
+  const patch = [
+    "    try:",
+    "        from skillopt.envs.agent_skills.adapter import AgentSkillsAdapter",
+    '        _ENV_REGISTRY["agent_skills"] = AgentSkillsAdapter',
+    "    except ImportError:",
+    "        pass",
+    "",
+  ].join("\n");
 
-function hasCompleteConfigEnvExpansion(text) {
-  return (
-    text.includes("_ENV_PLACEHOLDER_ALLOWLIST") &&
-    safeModelEnvPlaceholders.every((name) => text.includes(JSON.stringify(name))) &&
-    text.includes("def _expand_safe_env_placeholders") &&
-    text.includes("env_name in _ENV_PLACEHOLDER_ALLOWLIST") &&
-    text.includes("os.environ[env_name]") &&
-    text.includes("cfg = _expand_safe_env_placeholders(cfg)")
-  );
-}
+  const anchor = /\n\n(?<definition>def get_adapter\(cfg(?:: dict)?\):)/u;
 
-function ensureConfigEnvAllowlist(text) {
+  if (!text.includes("def _register_builtins()") || !anchor.test(text)) {
+    return { file: display, status: "unknown_shape", action: "manual_registry_review_required" };
+  }
+
+  const updated = text.replace(anchor, `\n${patch}\n$1`);
+  fs.writeFileSync(file, updated, "utf-8");
+
+  return { file: display, status: "patched", action: "inserted_agent_skills_registry" };
+};
+
+const requiredEnvMarkers = [
+  "_ENV_PLACEHOLDER_ALLOWLIST",
+  ...SAFE_MODEL_ENV_PLACEHOLDERS.map((name) => JSON.stringify(name)),
+  "def _expand_safe_env_placeholders",
+  "env_name in _ENV_PLACEHOLDER_ALLOWLIST",
+  "os.environ[env_name]",
+  "cfg = _expand_safe_env_placeholders(cfg)",
+];
+
+const ensureConfigEnvAllowlist = function ensureConfigEnvAllowlist(text) {
   const block = `
 _ENV_PLACEHOLDER_ALLOWLIST = frozenset({
-${safeModelEnvPlaceholders.map((name) => `    ${JSON.stringify(name)},`).join("\n")}
+${SAFE_MODEL_ENV_PLACEHOLDERS.map((name) => `    ${JSON.stringify(name)},`).join("\n")}
 })
 `;
+
   const existingAllowlist =
-    /^_ENV_PLACEHOLDER_ALLOWLIST\s*=\s*frozenset\(\s*(?:\{[\s\S]*?\}\s*)?\)\r?\n?/m;
+    /^_ENV_PLACEHOLDER_ALLOWLIST\s*=\s*frozenset\(\s*(?:\{[\s\S]*?\}\s*)?\)\r?\n?/mu;
+
   if (existingAllowlist.test(text)) {
     return text.replace(existingAllowlist, block);
   }
+
   return text.replace(
-    /(_STRUCTURED_SECTIONS = frozenset\(\{\n[\s\S]*?\n\}\)\n)/,
+    /(?<sections>_STRUCTURED_SECTIONS = frozenset\(\{\n[\s\S]*?\n\}\)\n)/u,
     `$1${block}`,
   );
-}
+};
 
-function patchTrainerStepOverride(skillOptPath) {
-  const relativeFile = "skillopt/engine/trainer.py";
+const patchConfigEnvExpansion = function patchConfigEnvExpansion(skillOptPath) {
+  const relativeFile = "skillopt/config.py";
   const file = path.join(skillOptPath, relativeFile);
   const display = relativeFile.replaceAll("\\", "/");
-  if (!fs.existsSync(file)) return { file: display, status: "not_found" };
+  const manualReview = {
+    file: display,
+    status: "unknown_shape",
+    action: "manual_config_review_required",
+  };
 
-  const text = fs.readFileSync(file, "utf8");
+  if (!fs.existsSync(file)) {
+    return { file: display, status: "not_found" };
+  }
+
+  const text = fs.readFileSync(file, "utf-8");
+
+  if (requiredEnvMarkers.every((marker) => text.includes(marker))) {
+    return { file: display, status: "already_patched" };
+  }
+
+  if (
+    !["_STRUCTURED_SECTIONS = frozenset({", "cfg = yaml.safe_load(f) or {}"].every((marker) =>
+      text.includes(marker),
+    )
+  ) {
+    return manualReview;
+  }
+
+  const withAllowlist = ensureConfigEnvAllowlist(text);
+
+  const withHelper = withAllowlist.includes("def _expand_safe_env_placeholders")
+    ? withAllowlist
+    : withAllowlist.replace(
+        /\n\n# ── YAML loading with _base_ inheritance/u,
+        `\n\n${safeEnvExpansionHelper}# ── YAML loading with _base_ inheritance`,
+      );
+
+  const updated = withHelper.includes("cfg = _expand_safe_env_placeholders(cfg)")
+    ? withHelper
+    : withHelper.replace(
+        "    with open(abs_path) as f:\n        cfg = yaml.safe_load(f) or {}\n",
+        "    with open(abs_path) as f:\n        cfg = yaml.safe_load(f) or {}\n\n    cfg = _expand_safe_env_placeholders(cfg)\n",
+      );
+
+  if (!requiredEnvMarkers.every((marker) => updated.includes(marker))) {
+    return manualReview;
+  }
+
+  fs.writeFileSync(file, updated, "utf-8");
+
+  return { file: display, status: "patched", action: "inserted_safe_model_env_expansion" };
+};
+
+const patchTrainerStepOverride = function patchTrainerStepOverride(skillOptPath) {
+  const relativeFile = "skillopt/engine/trainer.py";
+  const loaded = readPatchFile(skillOptPath, relativeFile);
+
+  if (loaded.status === "not_found") {
+    return loaded;
+  }
+
+  const { file, display, text } = loaded;
+
   if (text.includes('requested_steps_per_epoch = int(cfg.get("steps_per_epoch", 0) or 0)')) {
     return { file: display, status: "already_patched" };
   }
 
   const before =
-    /        train_size = _resolve_train_size\(cfg, dataloader\)\r?\n        steps_per_epoch = math\.ceil\(train_size \/ \(batch_size \* accumulation\)\)\r?\n        batches_per_epoch = steps_per_epoch \* accumulation\r?\n        total_steps = num_epochs \* steps_per_epoch/;
+    / {8}train_size = _resolve_train_size\(cfg, dataloader\)\r?\n {8}steps_per_epoch = math\.ceil\(train_size \/ \(batch_size \* accumulation\)\)\r?\n {8}batches_per_epoch = steps_per_epoch \* accumulation\r?\n {8}total_steps = num_epochs \* steps_per_epoch/u;
+
   const after = [
     "        train_size = _resolve_train_size(cfg, dataloader)",
     '        requested_steps_per_epoch = int(cfg.get("steps_per_epoch", 0) or 0)',
@@ -376,107 +240,35 @@ function patchTrainerStepOverride(skillOptPath) {
     "        batches_per_epoch = steps_per_epoch * accumulation",
     "        total_steps = num_epochs * steps_per_epoch",
   ].join("\n");
+
   if (!before.test(text)) {
     return { file: display, status: "unknown_shape", action: "manual_trainer_review_required" };
   }
 
   let updated = text.replace(before, after);
+
   const printBefore =
-    /        print\(f"\\n  \[config\] epochs=\{num_epochs\} steps\/epoch=\{steps_per_epoch\} "\r?\n              f"\(auto\) accum=\{accumulation\} batch_size=\{batch_size\}"\)/;
+    / {8}print\(f"\\n {2}\[config\] epochs=\{num_epochs\} steps\/epoch=\{steps_per_epoch\} "\r?\n {14}f"\(auto\) accum=\{accumulation\} batch_size=\{batch_size\}"\)/u;
+
   const printAfter = [
     '        steps_source = "configured" if requested_steps_per_epoch > 0 else "auto"',
     '        print(f"\\n  [config] epochs={num_epochs} steps/epoch={steps_per_epoch} "',
     '              f"({steps_source}) accum={accumulation} batch_size={batch_size}")',
   ].join("\n");
+
   if (!printBefore.test(updated)) {
     return { file: display, status: "unknown_shape", action: "manual_trainer_review_required" };
   }
 
   updated = updated.replace(printBefore, printAfter);
-  fs.writeFileSync(file, updated, "utf8");
+  fs.writeFileSync(file, updated, "utf-8");
+
   return { file: display, status: "patched", action: "honored_train_steps_per_epoch" };
-}
-
-function registryPatchStatus(skillOptPath) {
-  const files = [
-    ...["scripts/train.py", "scripts/eval_only.py"].map((file) =>
-      patchRegistryFile(skillOptPath, file),
-    ),
-    patchConfigEnvExpansion(skillOptPath),
-    patchTrainerStepOverride(skillOptPath),
-  ];
-  const status = files.every((file) =>
-    ["patched", "already_patched"].includes(file.status),
-  )
-    ? "ready"
-    : "review_required";
-  return { status, files };
-}
-
-function upstreamBehaviorBypassed(mode) {
-  if (mode !== "codex-cli-all") return [];
-  return [
-    "provider-backed target rollout",
-    "provider-backed semantic judging",
-    "provider-backed reflection",
-    "provider-backed patch aggregation",
-    "provider-backed patch ranking",
-    "provider-backed slow update (keep optimizer.use_slow_update disabled in codex-cli-all)",
-    "provider-backed meta skill (keep optimizer.use_meta_skill disabled in codex-cli-all)",
-  ];
-}
-
-function skillOptCommit(skillOptPath) {
-  const commitFile = path.join(root, ".agents/tools/SkillOpt.commit");
-  if (fs.existsSync(commitFile)) {
-    const recorded = fs.readFileSync(commitFile, "utf8").trim();
-    if (/^[a-f0-9]{40}$/i.test(recorded)) return recorded;
-  }
-  const head = path.join(skillOptPath, ".git/HEAD");
-  if (!fs.existsSync(head)) return null;
-  const value = fs.readFileSync(head, "utf8").trim();
-  if (!value.startsWith("ref: ")) return value;
-  const refFile = path.join(skillOptPath, ".git", value.slice(5));
-  return fs.existsSync(refFile) ? fs.readFileSync(refFile, "utf8").trim() : value;
-}
-
-function extractYamlValue(text, key) {
-  const matches = [...text.matchAll(new RegExp(`^[ \\t]+${key}:[ \\t]*(.*?)[ \\t]*$`, "gm"))];
-  return matches.at(-1)?.[1]?.trim().replace(/^["']|["']$/g, "") || "";
-}
-
-function modelPins(mode) {
-  const text = fs.readFileSync(path.join(assetRoot, `config.${mode}.yaml`), "utf8");
-  return {
-    optimizer: extractYamlValue(text, "optimizer"),
-    target: extractYamlValue(text, "target"),
-    judge: extractYamlValue(text, "codex_cli_judge_model"),
-    reflection: extractYamlValue(text, "codex_cli_reflection_model"),
-  };
-}
-
-function officialParityStatus(mode, runProfile) {
-  if (mode === "codex-cli-all") return "exploratory";
-  return runProfile === "official-parity" ? "setup_generated" : "exploratory";
-}
-
-function officialParityGaps(mode, runProfile) {
-  const gaps = [];
-  if (mode === "codex-cli-all") {
-    gaps.push("codex-cli-all is provider-free exploratory mode, not upstream-native optimizer parity");
-  }
-  if (runProfile !== "official-parity") {
-    gaps.push("run profile is exploratory");
-  }
-  if (mode === "hybrid-codex-target") {
-    gaps.push("target rollouts use Codex CLI instead of provider-backed direct chat");
-    gaps.push("hybrid profile scales batch size/workers down for local Codex execution");
-  }
-  return gaps;
-}
+};
 
 const args = parseArgs(process.argv.slice(2));
 const skillOptPath = path.resolve(root, args.skillopt);
+
 if (!fs.existsSync(skillOptPath)) {
   fail(`SkillOpt path does not exist: ${path.relative(root, skillOptPath)}`);
 }
@@ -488,6 +280,27 @@ const installedFiles = [];
 const templateHashes = {};
 const templateSources = {};
 
+const installTemplate = function installTemplate(src, dest, replacements = null) {
+  if (replacements) {
+    let text = fs.readFileSync(src, "utf-8");
+
+    for (const [from, to] of Object.entries(replacements)) {
+      text = text.replaceAll(from, to);
+    }
+
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, text, "utf-8");
+  } else {
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(src, dest);
+  }
+
+  const relDest = relativeRoot(dest);
+  installedFiles.push(relDest);
+  templateHashes[relDest] = sha256(fs.readFileSync(dest));
+  templateSources[relDest] = { source: relativeRoot(src), ...(replacements && { replacements }) };
+};
+
 for (const template of [
   "adapter.py.template",
   "dataloader.py.template",
@@ -495,47 +308,104 @@ for (const template of [
   "evaluator.py.template",
   "codex_cli_reflector.py.template",
 ]) {
-  const dest = path.join(envDir, template.replace(/\.template$/, ""));
+  const dest = path.join(envDir, template.replace(/\.template$/u, ""));
   const src = path.join(assetRoot, template);
-  copyFile(src, dest);
-  const relDest = relativeRoot(dest);
-  installedFiles.push(relDest);
-  templateHashes[relDest] = sha256File(dest);
-  templateSources[relDest] = { source: relativeRoot(src) };
+  installTemplate(src, dest);
 }
 
 const initPath = path.join(envDir, "__init__.py");
+
 fs.mkdirSync(path.dirname(initPath), { recursive: true });
-fs.writeFileSync(initPath, "from .adapter import AgentSkillsAdapter\n", "utf8");
+
+fs.writeFileSync(initPath, "from .adapter import AgentSkillsAdapter\n", "utf-8");
+
 installedFiles.push(relativeRoot(initPath));
 
-for (const prompt of walk(path.join(assetRoot, "prompts"), (file) => file.endsWith(".md"))) {
+for (const prompt of walk(
+  path.join(assetRoot, "prompts"),
+  (file) => file.endsWith(".md"),
+  excludedDirectories,
+)) {
   const dest = path.join(promptDir, path.basename(prompt));
-  copyFile(prompt, dest);
-  const relDest = relativeRoot(dest);
-  installedFiles.push(relDest);
-  templateHashes[relDest] = sha256File(dest);
-  templateSources[relDest] = { source: relativeRoot(prompt) };
+  installTemplate(prompt, dest);
 }
 
 for (const config of ["native-provider", "hybrid-codex-target", "codex-cli-all"]) {
   const src = path.join(assetRoot, `config.${config}.yaml`);
   const dest = path.join(configDir, `${config}.yaml`);
-  copyFile(src, dest);
-  const relDest = relativeRoot(dest);
-  installedFiles.push(relDest);
-  templateHashes[relDest] = sha256File(dest);
-  templateSources[relDest] = { source: relativeRoot(src) };
+  installTemplate(src, dest);
 }
 
 let workBaseConfig = null;
+let visualSplit = null;
+
 if (args.skill) {
-  workBaseConfig = writeWorkBaseConfig(skillOptPath, args.skill, installedFiles);
+  const baseDestination = path.join(
+    root,
+    ".agents/skillopt-work",
+    args.skill,
+    "_base_/default.yaml",
+  );
+  const baseSource = path.join(skillOptPath, "configs/_base_/default.yaml");
+  const baseSourceExists = fs.existsSync(baseSource);
+  fs.mkdirSync(path.dirname(baseDestination), { recursive: true });
+
+  if (baseSourceExists) {
+    fs.copyFileSync(baseSource, baseDestination);
+  } else {
+    fs.writeFileSync(baseDestination, "{}\n", "utf-8");
+  }
+
+  const relativeBaseDestination = relativeRoot(baseDestination);
+  installedFiles.push(relativeBaseDestination);
+  workBaseConfig = {
+    file: relativeBaseDestination,
+    source: baseSourceExists ? relativeRoot(baseSource) : "generated-empty-base",
+  };
+
   const workConfigDir = path.join(root, ".agents/skillopt-work", args.skill, "configs");
-  const visualSplit = effectiveVisualSplit(args.skill, args.visualEvalPolicy, args.mode);
+  const drawioCli = detectDrawioCli();
+  const full = generatedSplitStats(root, args.skill, "data");
+  const textOnly = generatedSplitStats(root, args.skill, "data-text-only");
+
+  const effectivePolicy = selectVisualPolicy({
+    requestedPolicy: args.visualEvalPolicy,
+    visualCases: full.visual_assertion_cases,
+    mode: args.mode,
+    textOnlyAvailable: textOnly.exists,
+    drawioInstalled: drawioCli.installed,
+  });
+
+  const splitDir = `.agents/skillopt-work/${args.skill}/${effectivePolicy === "text-only" ? "data-text-only" : "data"}`;
+  let reason = "full split selected";
+
+  if (args.visualEvalPolicy === "text-only") {
+    reason = "text-only split requested";
+  } else if (args.visualEvalPolicy === "auto" && effectivePolicy === "text-only") {
+    reason =
+      args.mode === "native-provider"
+        ? "provider chat targets cannot create artifacts; using generated text-only split"
+        : "draw.io Desktop CLI missing; using generated text-only split";
+  } else if (args.visualEvalPolicy === "auto") {
+    reason = drawioCli.installed
+      ? "draw.io Desktop CLI available; using full split"
+      : "no generated text-only fallback was available; using full split";
+  }
+
+  visualSplit = {
+    requested_policy: args.visualEvalPolicy,
+    effective_policy: effectivePolicy,
+    split_dir: splitDir,
+    drawio_cli: drawioCli,
+    full,
+    text_only: textOnly,
+    reason,
+  };
+
   for (const config of ["native-provider", "hybrid-codex-target", "codex-cli-all"]) {
     const src = path.join(assetRoot, `config.${config}.yaml`);
     const dest = path.join(workConfigDir, `agent-skills.${config}.yaml`);
+
     const replacements = {
       "<skill>": args.skill,
       "<run-name>": args.runName,
@@ -543,46 +413,89 @@ if (args.skill) {
       "<split-dir>": visualSplit.split_dir,
       "<visual-eval-policy>": visualSplit.effective_policy,
     };
-    copyText(src, dest, {
-      ...replacements,
-    });
-    const relDest = relativeRoot(dest);
-    installedFiles.push(relDest);
-    templateHashes[relDest] = sha256File(dest);
-    templateSources[relDest] = { source: relativeRoot(src), replacements };
+
+    installTemplate(src, dest, replacements);
   }
 }
 
 const targetManifestPath = args.skill
   ? path.join(root, ".agents/skillopt-work", args.skill, "adapter-manifest.json")
   : null;
+
 const legacyManifestPath = path.join(root, ".agents/skillopt-work/adapter-manifest.json");
-const codexExecSupport = detectCodexExec(skillOptPath);
-const registryPatch = registryPatchStatus(skillOptPath);
+const codexExecSupport = findCodexExec(skillOptPath, excludedDirectories);
+
+const patchFiles = [
+  ...["scripts/train.py", "scripts/eval_only.py"].map((file) =>
+    patchRegistryFile(skillOptPath, file),
+  ),
+  patchConfigEnvExpansion(skillOptPath),
+  patchTrainerStepOverride(skillOptPath),
+];
+
+const registryPatch = {
+  status: patchFiles.every((file) => ["patched", "already_patched"].includes(file.status))
+    ? "ready"
+    : "review_required",
+  files: patchFiles,
+};
+
+const commit = recordedSkillOptCommit(
+  skillOptPath,
+  path.join(root, ".agents/tools/SkillOpt.commit"),
+);
+
+const parityStatus =
+  args.mode === "codex-cli-all" || args.runProfile !== "official-parity"
+    ? "exploratory"
+    : "setup_generated";
+
+const parityGaps = [];
+
+if (args.mode === "codex-cli-all") {
+  parityGaps.push(
+    "codex-cli-all is provider-free exploratory mode, not upstream-native optimizer parity",
+  );
+}
+
+if (args.runProfile !== "official-parity") {
+  parityGaps.push("run profile is exploratory");
+}
+
+if (args.mode === "hybrid-codex-target") {
+  parityGaps.push(
+    "target rollouts use Codex CLI instead of provider-backed direct chat",
+    "hybrid profile scales batch size/workers down for local Codex execution",
+  );
+}
+
+const bypassed = args.mode === "codex-cli-all" ? [...CODEX_CLI_BYPASSES] : [];
+const localPatches = registryPatch.files.filter((file) => file.status === "patched");
+const modelConfig = fs.readFileSync(path.join(assetRoot, `config.${args.mode}.yaml`), "utf-8");
+
+const models = {
+  optimizer: extractYamlLeafValue(modelConfig, "optimizer"),
+  target: extractYamlLeafValue(modelConfig, "target"),
+  judge: extractYamlLeafValue(modelConfig, "codex_cli_judge_model"),
+  reflection: extractYamlLeafValue(modelConfig, "codex_cli_reflection_model"),
+};
+
 const manifest = {
   created_at: new Date().toISOString(),
   skillopt_path: path.relative(root, skillOptPath).replaceAll("\\", "/"),
-  skillopt_commit: skillOptCommit(skillOptPath),
-  skilloptCommit: skillOptCommit(skillOptPath),
+  skillopt_commit: commit,
+  skilloptCommit: commit,
   selected_mode: args.mode,
   mode: args.mode,
   run_profile: args.runProfile,
   runProfile: args.runProfile,
   visual_eval_policy_requested: args.visualEvalPolicy,
   visualEvalPolicyRequested: args.visualEvalPolicy,
-  visual_eval_policy: args.skill
-    ? effectiveVisualSplit(args.skill, args.visualEvalPolicy, args.mode).effective_policy
-    : args.visualEvalPolicy,
-  visualEvalPolicy: args.skill
-    ? effectiveVisualSplit(args.skill, args.visualEvalPolicy, args.mode).effective_policy
-    : args.visualEvalPolicy,
-  visual_split: args.skill
-    ? effectiveVisualSplit(args.skill, args.visualEvalPolicy, args.mode)
-    : null,
-  visualSplit: args.skill
-    ? effectiveVisualSplit(args.skill, args.visualEvalPolicy, args.mode)
-    : null,
-  models: modelPins(args.mode),
+  visual_eval_policy: visualSplit?.effective_policy ?? args.visualEvalPolicy,
+  visualEvalPolicy: visualSplit?.effective_policy ?? args.visualEvalPolicy,
+  visual_split: visualSplit,
+  visualSplit,
+  models,
   proof_target: args.skill || null,
   proofTarget: args.skill || null,
   dataset_thresholds: {
@@ -593,12 +506,12 @@ const manifest = {
     exploratoryMinimum: { positive: 10, val: 3, test: 3 },
     officialRecommended: { positive: 20, val: 5, test: 5 },
   },
-  official_parity_status: officialParityStatus(args.mode, args.runProfile),
-  officialParityStatus: officialParityStatus(args.mode, args.runProfile),
-  official_parity_gaps: officialParityGaps(args.mode, args.runProfile),
-  officialParityGaps: officialParityGaps(args.mode, args.runProfile),
-  upstream_behavior_bypassed: upstreamBehaviorBypassed(args.mode),
-  upstreamBehaviorBypassed: upstreamBehaviorBypassed(args.mode),
+  official_parity_status: parityStatus,
+  officialParityStatus: parityStatus,
+  official_parity_gaps: parityGaps,
+  officialParityGaps: parityGaps,
+  upstream_behavior_bypassed: bypassed,
+  upstreamBehaviorBypassed: bypassed,
   target_skill: args.skill || null,
   codex_exec_support: codexExecSupport
     ? { detected: true, evidence_file: codexExecSupport }
@@ -608,8 +521,8 @@ const manifest = {
   templateHashes,
   template_sources: templateSources,
   templateSources,
-  local_patches: registryPatch.files.filter((file) => file.status === "patched"),
-  localPatches: registryPatch.files.filter((file) => file.status === "patched"),
+  local_patches: localPatches,
+  localPatches,
   registry_patch_scope: "ignored local SkillOpt clone only",
   work_base_config: args.skill ? workBaseConfig : null,
   installed_files: installedFiles,
@@ -626,11 +539,14 @@ const manifest = {
 
 if (targetManifestPath) {
   fs.mkdirSync(path.dirname(targetManifestPath), { recursive: true });
-  fs.writeFileSync(targetManifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  fs.writeFileSync(targetManifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf-8");
   installedFiles.push(path.relative(root, targetManifestPath).replaceAll("\\", "/"));
 }
+
 fs.mkdirSync(path.dirname(legacyManifestPath), { recursive: true });
-fs.writeFileSync(legacyManifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+
+fs.writeFileSync(legacyManifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf-8");
+
 installedFiles.push(path.relative(root, legacyManifestPath).replaceAll("\\", "/"));
 
 if (registryPatch.status !== "ready") {
@@ -641,6 +557,7 @@ if (registryPatch.status !== "ready") {
       `Adapter manifest written for review: ${path.relative(root, targetManifestPath || legacyManifestPath).replaceAll("\\", "/")}`,
     );
   }
+
   fail(
     `Local SkillOpt registry/config patch status is ${registryPatch.status}; inspect adapter-manifest.json before training.`,
   );

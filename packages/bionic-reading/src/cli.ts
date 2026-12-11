@@ -4,7 +4,9 @@ import { isProjectProfile, resolveTarget } from "./hosts/resolve.js";
 import { localAgents, parseArguments } from "./cli-arguments.js";
 import { manualHandoff } from "./manual-handoff.js";
 import type { Parsed } from "./cli-arguments.js";
-import { applyInstallation, inspectInstallation, planInstallation } from "./install/installer.js";
+import { applyInstallation } from "./install/apply.js";
+import { inspectInstallation } from "./install/installer.js";
+import { planInstallation } from "./install/planner.js";
 import { RUNTIME_VERSION } from "./install/state.js";
 import type { PlanRequest } from "./install/plan-types.js";
 import type { OperationReceipt } from "./install/state-types.js";
@@ -227,11 +229,11 @@ const cli = {
     command === "setup" || command === "update" || command === "doctor" || command === "uninstall",
 
   routeTarget: async (parsed: Parsed): Promise<number> => {
-    if (!parsed.agent) {
+    if (parsed.agent === undefined || parsed.agent === "") {
       return cli.targetRequired(parsed);
     }
 
-    if (parsed.scope && parsed.scope !== "user") {
+    if (parsed.scope !== undefined && parsed.scope !== "" && parsed.scope !== "user") {
       return cli.unsupportedScope(parsed, parsed.agent);
     }
 

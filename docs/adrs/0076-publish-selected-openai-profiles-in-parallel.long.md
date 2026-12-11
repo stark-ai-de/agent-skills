@@ -2,7 +2,7 @@
 
 ID: ADR-0076
 Title: Publish selected OpenAI profiles in parallel
-Status: Accepted
+Status: Superseded
 Date: 2026-10-28
 Owner: stark-ai-de
 Scope: repository
@@ -13,7 +13,7 @@ Adoptable: false
 Variant: Long
 Canonical variant: Long
 Supersedes: ADR-0071
-Superseded by: None
+Superseded by: ADR-0086
 Guide verified: 2026-10-28
 Gist: One canonical source publishes two independently identified OpenAI profiles in each stable release.
 

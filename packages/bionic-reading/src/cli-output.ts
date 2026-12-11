@@ -1,8 +1,9 @@
 import type { InstallationPlan } from "./install/plan-types.js";
 import type { Verification } from "./install/state-types.js";
-import type { Target } from "./install/target-types.js";
+import type { FormattingOptions, Target } from "./install/target-types.js";
 
 export interface HumanOutput {
+  schemaVersion?: number;
   operation?: string | null;
   status?: string;
   prompt?: string;
@@ -14,6 +15,8 @@ export interface HumanOutput {
   plan?: InstallationPlan;
   verification?: Verification;
   nextActions?: readonly string[];
+  options?: Partial<FormattingOptions>;
+  requestedAgent?: string | null;
 }
 
 const details = (result: HumanOutput) => [
@@ -33,7 +36,7 @@ const human = (result: HumanOutput): string => {
 
   const lines = [heading(result)];
 
-  if (result.message) {
+  if (result.message !== undefined && result.message !== "") {
     lines.push(result.message);
   }
 
@@ -41,7 +44,7 @@ const human = (result: HumanOutput): string => {
     lines.push(`Personal profile: ${result.target.agent} at ${result.target.configRoot}`);
   }
 
-  if (result.strategy) {
+  if (result.strategy !== undefined && result.strategy !== "") {
     lines.push(`Strategy: ${result.strategy}`);
   }
 
@@ -55,6 +58,6 @@ const human = (result: HumanOutput): string => {
   return [...lines, ...details(result)].join("\n");
 };
 
-export const print = <Result extends HumanOutput>(result: Result, json: boolean): void => {
+export const print = (result: HumanOutput, json: boolean): void => {
   process.stdout.write(json ? `${JSON.stringify(result)}\n` : `${human(result)}\n`);
 };

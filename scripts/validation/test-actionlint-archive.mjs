@@ -27,10 +27,12 @@ try {
     assert.equal(installed.getEntries()[0].entryName, entryName);
     installed.extractAllTo(destination, true);
     assert.deepEqual(fs.readFileSync(path.join(destination, entryName)), contents);
-    passed++;
+    passed += 1;
   }
 
-  if (process.platform !== "win32") {
+  if (process.platform === "win32") {
+    console.log("Actionlint ZIP symlink guard not exercised on Windows.");
+  } else {
     const destination = path.join(fixture, "symlink-destination");
     const outside = path.join(fixture, "protected");
     fs.mkdirSync(destination);
@@ -41,10 +43,8 @@ try {
     const archive = new AdmZip();
     archive.addFile("linked/actionlint.exe", contents);
     assert.throws(() => new AdmZip(archive.toBuffer()).extractAllTo(destination, true));
-    assert.equal(fs.readFileSync(protectedFile, "utf8"), "protected fixture");
-    passed++;
-  } else {
-    console.log("Actionlint ZIP symlink guard not exercised on Windows.");
+    assert.equal(fs.readFileSync(protectedFile, "utf-8"), "protected fixture");
+    passed += 1;
   }
 } finally {
   fs.rmSync(fixture, { recursive: true, force: true });

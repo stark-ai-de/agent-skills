@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { load as parseYaml } from "js-yaml";
-import { listTrackedSourceFiles } from "../lib/git-index.mjs";
+import { listTrackedSourceFiles } from "../lib/git-source-files.mjs";
 import { validateOpenAiYaml } from "../lib/openai-contract.mjs";
-import { assertSafeArchivePath } from "../lib/reproducible-archive.mjs";
+import { assertSafeArchivePath } from "../lib/archive-paths.mjs";
 
 const profilePayload =
   /^(?:THIRD_PARTY_NOTICES\.md|licenses\/[A-Za-z0-9_.-]+\.(?:txt|md)|references\/profiles\/(?:i-have-adhd|caveman|ultracave|megacave|ponytail)\.md|references\/profiles\/manifest\.json)$/u;

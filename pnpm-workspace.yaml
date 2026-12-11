@@ -5,7 +5,9 @@ packages:
   - "packages/openai-ads-mcp"
   - "packages/bionic-reading"
   - "packages/focus-mcp"
+  - "packages/focus-explorer"
   - "scripts/release/forward-release-tool"
+enablePrePostScripts: true
 overrides:
   vite: 8.3.6
   # github-actionlint still requests adm-zip 0.5; 0.6.1 fixes its archive advisories.
@@ -22,9 +24,22 @@ strictDepBuilds: true
 blockExoticSubdeps: true
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
+minimumReleaseAgeExclude:
+  - "@servrox/code-quality"
 trustPolicy: no-downgrade
+update:
+  ignoreDeps:
+    # Keep the reviewed Vercel versions until newer releases pass the trust policy.
+    - "@vercel/functions"
+    - "@vercel/routing-utils"
 allowBuilds:
   esbuild: true
   # Its postinstall only warns about dependent version syntax.
   protobufjs: false
   sharp: true
+
+# Dependency Cruiser needs the JavaScript compiler API. The site keeps its own TypeScript.
+packageExtensions:
+  "dependency-cruiser@18.9.0":
+    dependencies:
+      typescript: "6.0.3"

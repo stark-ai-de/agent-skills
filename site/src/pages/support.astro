@@ -1,23 +1,16 @@
 ---
-import ChatGptLink from "../components/ChatGptLink.astro";
-import CommandBlock from "../components/CommandBlock.astro";
-import PolicyPage from "../components/PolicyPage.astro";
-import BaseLayout from "../layouts/BaseLayout.astro";
-import {
-  getStarkAiDeveloperListing,
-  pluginAddCommand,
-  pluginMarketplaceAddCommand,
-  standaloneSkillsInstallCommand,
-} from "../lib/plugin-listing";
-import { breadcrumbStructuredData, faqStructuredData, webPageStructuredData } from "../lib/seo";
-import {
-  absoluteSiteUrl,
-  GITHUB_ISSUES_URL,
-  GITHUB_REPO_URL,
-  PLUGIN_PATH,
-  SUPPORT_EMAIL,
-  withBase,
-} from "../lib/site";
+import ChatGptLink from "../components/chat-gpt-link.astro";
+import CommandBlock from "../components/command-block.astro";
+import PolicyPage from "../components/policy-page.astro";
+import BaseLayout from "../layouts/base-layout.astro";
+import { getStarkAiDeveloperListing } from "../lib/plugin-listing";
+import { pluginAddCommand, pluginMarketplaceAddCommand, standaloneSkillsInstallCommand } from "../lib/plugin-commands";
+import { breadcrumbStructuredData, webPageStructuredData } from "../lib/seo";
+import { faqStructuredData } from "../lib/seo-plugin";
+import { absoluteSiteUrl, withBase } from "../lib/site";
+import { siteContent } from "../lib/site-content";
+
+const { GITHUB_ISSUES_URL, GITHUB_REPO_URL, PLUGIN_PATH, SUPPORT_EMAIL } = siteContent;
 
 const listing = getStarkAiDeveloperListing();
 const marketplaceAddCommand = pluginMarketplaceAddCommand();
@@ -26,6 +19,7 @@ const skillsCliCommand = standaloneSkillsInstallCommand(listing);
 const canonicalPath = "/support/";
 const canonicalUrl = absoluteSiteUrl(canonicalPath);
 const title = "Support";
+
 const description =
   "Install help and issue reporting for the OpenAI plugin and this catalog. Do not include secrets in reports.";
 ---

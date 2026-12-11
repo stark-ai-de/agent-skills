@@ -2,21 +2,12 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import {
-  componentIdentity,
-  readAttestedReceipt,
-} from "../../packages/focus-mcp/scripts/component-receipt.mjs";
-import { validateHandoff } from "../plugin/prepare-focus-release.mjs";
+import { readAttestedReceipt } from "../../packages/focus-mcp/scripts/component-receipt.mjs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 import manifestSchema from "../vendor/agent-plugins/1.0.0/plugin.schema.json" with { type: "json" };
 import mcpSchema from "../vendor/agent-plugins/1.0.0/mcp.schema.json" with { type: "json" };
-import {
-  buildFocusEntries,
-  qualifiedUrl,
-  packageFocus,
-  validateQualificationRecord,
-} from "../plugin/package-focus-plugin.mjs";
+import { buildFocusEntries, qualifiedUrl, packageFocus } from "../plugin/package-focus-plugin.mjs";
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 import {
   assertFocusListing,
@@ -57,7 +48,6 @@ const assertDescriptors = (files, endpoint) => {
 };
 
 test("the test fixture selects both skills and exactly one anonymous Reader", async () => {
-  // In-memory structural fixture. The public deployment gate is exercised separately.
   const options = { endpoint: "https://fixture.focus.invalidhost.dev/mcp" };
   const entries = await buildFocusEntries(options);
   const bytes = encodeZipStoreV1(entries);
@@ -103,7 +93,6 @@ test("reject non-deployable endpoint, target and channel inputs", async () => {
     buildFocusEntries({ channel: "release-now", endpoint: "https://foo.org" }),
     /channel/u,
   );
-  await assert.rejects(packageFocus({ evidence: "absent-qualification-receipt.json" }), /ENOENT/u);
 });
 
 const retiredReaderDigest = "679394b610c6aeef46b95ec3fc4698b3de088caf591d24038142367da7e03d22";
@@ -127,129 +116,6 @@ const qualification = {
   tools: ["format_text", "open_reader"],
 };
 
-test("accept exact typed Reader qualification contract", () => {
-  assert.deepEqual(validateQualificationRecord(qualification), {
-    endpoint: qualification.endpoint,
-  });
-});
-
-test("accept the current Reader and immutable Vercel deployment suffix", () => {
-  const endpoint = "https://focus-mcp.stark-ai.de/mcp";
-
-  const record = {
-    ...qualification,
-    endpoint,
-    deploymentUrl: "https://stark-ai-focus-je47hfqw8-servrox-solutions.vercel.app",
-    resourceUri: "ui://stark-ai-focus/reader/1.0.4.html",
-    resourceDigest: "sha256:1b1bbc61cc87df194472d20fb0fa14d27feba7c52b30b02ea4190b2aa0613824",
-  };
-
-  assert.deepEqual(validateQualificationRecord(record), { endpoint });
-});
-
-test("reject drifted Reader URI and non-exact tool membership", () => {
-  for (const patch of [
-    { resourceUri: "ui://stark-ai-focus/reader/2.0.0.html" },
-    { resourceUri: "ui://other/reader/1.0.0.html" },
-    { resourceDigest: `sha256:${"b".repeat(64)}` },
-    { deploymentUrl: "https://other-project.vercel.app" },
-    { tools: ["format_text"] },
-    { tools: ["format_text", "open_reader", "set_preference"] },
-    { tools: ["format_text", "format_text"] },
-  ]) {
-    assert.throws(
-      () => validateQualificationRecord({ ...qualification, ...patch }),
-      /qualification evidence/u,
-    );
-  }
-});
-
-test("reject untyped versions and non-canonical MCP endpoint", () => {
-  for (const patch of [
-    { serviceVersion: 1 },
-    { formatterVersion: {} },
-    { protocolVersion: true },
-    { protocolVersion: "latest" },
-    { protocolVersion: "2025-99-99" },
-    { toolSchemaVersion: "1" },
-    { endpoint: "https://FOCUS.stark-ai.de/mcp" },
-    { endpoint: "https://focus.stark-ai.de/mcp/" },
-    { endpoint: "https://focus.stark-ai.de/readyz" },
-  ]) {
-    assert.throws(
-      () => validateQualificationRecord({ ...qualification, ...patch }),
-      /qualification evidence/u,
-    );
-  }
-});
-
-const handoff = () => {
-  const component = { ...qualification, observedAt: "2025-05-01T10:00:00Z" };
-  const identity = componentIdentity(component);
-  const zipSha256 = "a".repeat(64);
-  const observedAt = "2025-05-02T10:00:00Z";
-
-  const nativeObservations = ["Chat", "Work"].map((host) => ({
-    host,
-    hostVersion: "fixture",
-    protocolVersion: "2025-03-26",
-    reader: true,
-    observedAt,
-    zipSha256,
-    ...identity,
-  }));
-
-  return {
-    component,
-    version: "1.5.0",
-    zipSha256,
-    native: { pluginVersion: "1.5.0", nativeObservations },
-    rollback: {
-      kind: "rollback",
-      observedAt,
-      zipSha256,
-      candidate: identity,
-      target: { ...identity, deploymentId: "dpl_old" },
-    },
-  };
-};
-
-test("bind both dated native observations and rollback to the independent service release", () => {
-  assert.doesNotThrow(() => validateHandoff(handoff()));
-
-  for (const fields of [
-    { serviceDigest: `sha256:${"f".repeat(64)}` },
-    { sourceRevision: "9".repeat(40) },
-    { deploymentId: "dpl_changed" },
-    { resourceDigest: `sha256:${"7".repeat(64)}` },
-  ]) {
-    const replay = handoff();
-    Object.assign(replay.component, fields);
-    assert.throws(() => validateHandoff(replay));
-    const oldRollback = handoff();
-    Object.assign(oldRollback.rollback.candidate, fields);
-    assert.throws(() => validateHandoff(oldRollback));
-  }
-
-  for (const change of [
-    { observedAt: undefined },
-    { observedAt: "2024-02-31T12:00:00Z" },
-    { zipSha256: "f".repeat(64) },
-    { hostVersion: "" },
-  ]) {
-    const replay = handoff();
-    Object.assign(replay.native.nativeObservations[1], change);
-    assert.throws(() => validateHandoff(replay));
-  }
-
-  const missing = handoff();
-  missing.native.nativeObservations.pop();
-  assert.throws(() => validateHandoff(missing), /Work/u);
-  const wrongZip = handoff();
-  wrongZip.rollback.zipSha256 = "0".repeat(64);
-  assert.throws(() => validateHandoff(wrongZip));
-});
-
 const assertPinnedComponent = (calls) => {
   const args = readFileSync(calls, "utf-8").trim().split("\n");
   const value = (name) => args[args.indexOf(name) + 1];
@@ -263,7 +129,7 @@ const assertPinnedComponent = (calls) => {
   assert.equal(value("--signer-digest"), qualification.sourceRevision);
 };
 
-test("qualification verifier pins the service workflow, component tag and service source; signature failure stops packaging", async (t) => {
+test("qualification verifier pins the service workflow, component tag and service source; signature failure stops service rollback", (t) => {
   const directory = mkdtempSync(path.join(tmpdir(), "focus-receipt-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const record = path.join(directory, "focus-mcp-qualification.json");
@@ -286,7 +152,22 @@ test("qualification verifier pins the service workflow, component tag and servic
   assert.deepEqual(readAttestedReceipt(record, "deployment"), qualification);
   assertPinnedComponent(calls);
   process.env.FOCUS_TEST_STATUS = "1";
-  await assert.rejects(
-    packageFocus({ evidence: record, output: path.join(directory, "must-not-exist.zip") }),
-  );
+  assert.throws(() => readAttestedReceipt(record, "deployment"));
+});
+
+test("the OpenAI ZIP can be built directly from the Focus sources", async (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), "focus-package-"));
+
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+
+  const output = path.join(directory, "focus-plugin.zip");
+
+  const entries = await buildFocusEntries({
+    target: "openai",
+    endpoint: "https://focus-mcp.stark-ai.de/mcp",
+  });
+
+  await packageFocus({ output, target: "openai" });
+
+  assert.deepEqual(readFileSync(output), encodeZipStoreV1(entries));
 });

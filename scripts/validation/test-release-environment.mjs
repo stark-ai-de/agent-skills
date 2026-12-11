@@ -16,7 +16,9 @@ const validEnvironment = {
     custom_branch_policies: true,
   },
 };
+
 const protectedMain = { name: "main", protected: true };
+
 const mainOnlyPolicy = {
   total_count: 1,
   branch_policies: [{ id: 1, name: "main", type: "branch" }],
@@ -25,14 +27,14 @@ const mainOnlyPolicy = {
 assert.deepEqual(validateReleaseEnvironment(validEnvironment, protectedMain, mainOnlyPolicy), []);
 
 for (const [fixture, expected] of [
-  [{ ...validEnvironment, protection_rules: [] }, /required reviewer/],
-  [{ ...validEnvironment, can_admins_bypass: true }, /bypass/],
+  [{ ...validEnvironment, protection_rules: [] }, /required reviewer/u],
+  [{ ...validEnvironment, can_admins_bypass: true }, /bypass/u],
   [
     {
       ...validEnvironment,
       deployment_branch_policy: { protected_branches: true, custom_branch_policies: false },
     },
-    /custom branch policies/,
+    /custom branch policies/u,
   ],
 ]) {
   assert.match(
@@ -40,14 +42,16 @@ for (const [fixture, expected] of [
     expected,
   );
 }
+
 assert.match(
   validateReleaseEnvironment(
     validEnvironment,
     { name: "main", protected: false },
     mainOnlyPolicy,
   ).join("; "),
-  /must exist and be protected/,
+  /must exist and be protected/u,
 );
+
 for (const policies of [
   { total_count: 0, branch_policies: [] },
   { total_count: 1, branch_policies: [{ id: 1, name: "release/*", type: "branch" }] },
@@ -62,7 +66,7 @@ for (const policies of [
 ]) {
   assert.match(
     validateReleaseEnvironment(validEnvironment, protectedMain, policies).join("; "),
-    /exactly one custom branch policy named main/,
+    /exactly one custom branch policy named main/u,
   );
 }
 

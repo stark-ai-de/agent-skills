@@ -1,22 +1,7 @@
+import { escape, fields, hidden } from "./auth-html.mjs";
 import { randomBytes } from "node:crypto";
 import { browserFormSecurityHeaders } from "./http-utils.mjs";
 
-const escape = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (char) =>
-      ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;",
-      })[char],
-  );
-const hidden = (name, value) =>
-  `<input type="hidden" name="${escape(name)}" value="${escape(value)}">`;
-const fields = (flow, stage) =>
-  hidden("flow", flow.id) + hidden("csrf", flow.csrf) + hidden("stage", stage);
 const secretInput = `<label for="api-key">Advertiser API key</label><input id="api-key" name="api_key" type="password" required maxlength="4096" autocomplete="off" spellcheck="false" autocapitalize="none">`;
 
 // Call only with the transaction's redirect URI after exact client-allowlist validation.
@@ -24,41 +9,58 @@ const secretInput = `<label for="api-key">Advertiser API key</label><input id="a
 // The stable ChatGPT callback relays Platform connections to platform.openai.com.
 // This is a fixed additional CSP origin for that exact callback, not a redirect URI
 // or an origin derived from client-supplied state.
-export function oauthFormAction(redirectUri) {
+export const oauthFormAction = function oauthFormAction(redirectUri) {
   const callback = new URL(redirectUri);
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(callback.hostname);
+  const allowedProtocols = loopback ? ["https:", "http:"] : ["https:"];
+
   if (
-    (callback.protocol !== "https:" && !(callback.protocol === "http:" && loopback)) ||
+    !allowedProtocols.includes(callback.protocol) ||
     callback.username ||
     callback.password ||
     callback.hash ||
-    /[\s;*'\\]/.test(callback.origin)
-  )
+    /[\s;*'\\]/u.test(callback.origin)
+  ) {
     throw new Error("OAuth callback must have one explicit safe origin.");
-  const sources = ["'self'", callback.origin];
-  if (callback.href === "https://chatgpt.com/connector_platform_oauth_redirect")
-    sources.push("https://platform.openai.com");
-  return sources.join(" ");
-}
+  }
 
-function page(title, body, { status = 200, cookie, origin } = {}, formAction = "'self'") {
+  const sources = ["'self'", callback.origin];
+
+  if (callback.href === "https://chatgpt.com/connector_platform_oauth_redirect") {
+    sources.push("https://platform.openai.com");
+  }
+
+  return sources.join(" ");
+};
+
+const page = function page(
+  title,
+  body,
+  { status = 200, cookie, origin } = {},
+  formAction = "'self'",
+) {
   const nonce = randomBytes(16).toString("base64url");
+
   const headers = {
     ...browserFormSecurityHeaders,
     "content-type": "text/html; charset=utf-8",
     pragma: "no-cache",
     "content-security-policy": `default-src 'none'; style-src 'nonce-${nonce}'; form-action ${formAction}; base-uri 'none'; frame-ancestors 'none'`,
   };
-  if (cookie) headers["set-cookie"] = cookie;
+
+  if (cookie) {
+    headers["set-cookie"] = cookie;
+  }
+
   return new Response(
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)} · Ads API by stark AI</title><style nonce="${nonce}">
   :root{color-scheme:light dark;font-family:system-ui,sans-serif;background:#10201d;color:#edf6f1}body{margin:0;padding:3rem 1.25rem}main{max-width:38rem;margin:auto}header{color:#9ed0b5;font-weight:650;margin-bottom:2.5rem}h1{font-size:1.8rem;line-height:1.2}p,li{line-height:1.6}label{display:block;font-weight:650;margin-top:1.5rem}input[type=password]{box-sizing:border-box;width:100%;padding:.85rem;margin:.5rem 0 1rem;background:#192d27;color:inherit;border:1px solid #78998a;border-radius:.4rem}button{font:inherit;font-weight:650;padding:.8rem 1.1rem;border:0;border-radius:.4rem;cursor:pointer;background:#b8f2cb;color:#10201d;margin:.5rem .5rem .5rem 0}button.secondary{background:#243c32;color:#eef7f2;border:1px solid #78998a}.box{padding:1rem 1.25rem;margin:1rem 0;border:1px solid #486457;border-radius:.5rem;overflow-wrap:anywhere}.notice{color:#f2d99d}.muted{color:#b3c6bd;font-size:.9rem}dt{margin-top:.6rem;font-weight:650}dd{margin:0}.check{font-weight:400;line-height:1.5}a{color:#b8f2cb}code{overflow-wrap:anywhere}
   </style></head><body><main><header>Ads API by stark AI</header><h1>${escape(title)}</h1>${body}<p class="muted">Connection service: ${escape(origin ?? "")}<br><a href="/connections">Manage or disconnect your connections</a></p></main></body></html>`,
     { status, headers },
   );
-}
+};
 
-export function keyPage(flow, options = {}) {
+export const keyPage = function keyPage(flow, options = {}) {
   return page(
     "Connect your Ads account",
     `
@@ -69,11 +71,12 @@ export function keyPage(flow, options = {}) {
   `,
     options,
   );
-}
+};
 
-export function consentPage(flow, options = {}) {
-  const account = flow.account;
+export const consentPage = function consentPage(flow, options = {}) {
+  const { account } = flow;
   const writes = flow.scopes.includes("ads:write");
+
   return page(
     "Review this connection",
     `
@@ -89,9 +92,9 @@ export function consentPage(flow, options = {}) {
     options,
     oauthFormAction(flow.redirectUri),
   );
-}
+};
 
-export function connectionsPage(flow, grants, options = {}) {
+export const connectionsPage = function connectionsPage(flow, grants, options = {}) {
   return page(
     "Manage your connections",
     `
@@ -102,12 +105,12 @@ export function connectionsPage(flow, grants, options = {}) {
   `,
     options,
   );
-}
+};
 
-export function errorPage(message, options = {}) {
+export const errorPage = function errorPage(message, options = {}) {
   return page(
     "Connection could not continue",
     `<p role="alert">${escape(message)}</p><p>Return to ChatGPT and start the connection again.</p>`,
     options,
   );
-}
+};

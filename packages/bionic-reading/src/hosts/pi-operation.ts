@@ -17,8 +17,9 @@ const replacement = (
   kind: "process",
   executable: "pi",
   cwd,
-  args: desired ? ["install", desired] : ["remove", String(current)],
-  compensateArgs: current ? ["install", current] : ["remove", String(desired)],
+  args: desired !== null && desired !== "" ? ["install", desired] : ["remove", String(current)],
+  compensateArgs:
+    current !== null && current !== "" ? ["install", current] : ["remove", String(desired)],
   beforeSource: current,
   afterSource: desired,
 });

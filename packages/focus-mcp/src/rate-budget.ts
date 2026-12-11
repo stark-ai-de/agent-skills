@@ -40,7 +40,9 @@ export const createFormattingBudget = (
   const settings = config.safeParse(env);
 
   if (!settings.success) {
-    return () => Promise.reject(unavailable());
+    return async () => {
+      await Promise.reject(unavailable());
+    };
   }
 
   const { data } = settings;

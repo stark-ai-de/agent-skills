@@ -166,8 +166,8 @@ alias. A failed or interrupted run may have completed earlier naming changes;
 inspect current names before retrying. No rollback deletes an alias.
 
 Updating bundled helpers changes the qualification fingerprint. Have the host
-owner install the matching helper payload and repeat the existing qualification
-and enablement flow before applying names; do not invent replacement evidence.
+owner follow [requalification after a change](#requalify-after-a-change) before
+applying names; do not invent replacement evidence.
 
 ## Project enablement
 
@@ -266,7 +266,7 @@ bank initialization runs in the hook, doctor, repository discovery, or legacy an
 single-project launcher interfaces. Real retention already creates its bank.
 
 Installing changed Python helpers changes the qualification fingerprint. Run the
-real synthetic checks and reviewed enablement again for that payload before using
+[requalification sequence](#requalify-after-a-change) for that payload before using
 it; never copy a prior success receipt or rewrite its activation marker. Verify an
 actual bank read in a fresh native client, not only initialization and tools/list.
 
@@ -283,8 +283,8 @@ Codex Stop always receives `{}` on stdout and never requests continuation.
 suppresses capture. Skip pi noninteractive child clients in the host adapter.
 Missing, disabled or invalid explicit policies never fall back to the pilot path.
 
-The hook reads only local consent, activation time, transcript header and exact Git
-identity. Registry/queue locks are nonblocking. It neither invokes Docker nor reads
+The hook reads only local consent, activation time, transcript header, exact Git
+identity and previous private checkpoint metadata. Registry/queue locks are nonblocking. It neither invokes Docker nor reads
 model metadata. The worker checks the full effective route immediately before each
 outbound dispatch, including after a policy change during a running batch.
 
@@ -321,10 +321,10 @@ tool discovery and invocation against the running service. In a disposable bank
 verify that a denied write and admin call fail and the fixture remains intact.
 
 The operator owns changes to the service's private environment. Before changing
-an existing configuration, check all clients that use the instance. Restart
-only the owned service through its existing manager. For a managed project or
-workspace, run `doctor` and requalify the resulting route before enabling intake
-again where required by the changed binding. This is separate from the
+an existing configuration, check all clients that use the instance. For a managed
+project or workspace, follow [requalification after a change](#requalify-after-a-change):
+disable the existing grant before changing the binding, restart only the owned
+service when needed, then qualify and enable the new route. This is separate from the
 [manual workflow](use.md) and its operation-level approval.
 
 A bank-bound MCP route limits which bank its tools address. Server-wide tool
@@ -343,7 +343,13 @@ retains the relevant user request and completed final assistant outcomes, with
 source/session identity, timestamp and pi entry IDs. System/developer messages,
 reasoning, commentary, tool inputs/outputs, injected recall blocks and compaction
 summaries are excluded. Pi traversal follows the supplied leaf and applies native
-context edits/retractions. Fork entries older than the new session header are
+context edits/retractions. Recorded Pi abort leaves persist in the existing private
+queue and intake ledger. The reader excludes assistant entries between each abort
+leaf and its nearest preceding user message, including through appended metadata.
+Reloading, selecting an ancestor or completing another turn cannot erase that
+evidence; completed sibling branches and newer outcomes remain eligible. Missing
+abort ancestry keeps the record pending. This does not retract memories already
+retained or recover abort evidence discarded by older helpers. Fork entries older than the new session header are
 excluded; fork provenance is retained and is not counted as independent recurrence
 evidence. Corrections do not automatically delete memories imported earlier.
 
@@ -370,7 +376,7 @@ or a permanent exclusion interval.
 
 An incomplete last line, a later append or a newer queue update keeps the record
 pending. Pi's explicit leaf still selects the branch. The ledger records checkpoint,
-leaf and completion status alongside the transcript digest so a later checkpoint
+leaf, completion status and recorded abort leaves alongside the transcript digest so a later checkpoint
 can admit eligible outcomes even if its transcript bytes are unchanged. These rules
 reduce shutdown-flush races; forced termination without any checkpoint is not
 guaranteed capture and needs actual client lifecycle qualification.
@@ -488,6 +494,53 @@ native client.
 - Preserve original package/service references and database volumes for rollback.
 - Do not downgrade a migrated database implicitly.
 - Review raw transcripts before admitting them: pattern-based secret rejection is useful but cannot guarantee detection of every credential format.
+
+### Requalify after a change
+
+An existing activation cannot be replaced by `enable` when its fingerprint no
+longer matches. Remove it through `disable`, preserving memories, pending queue
+entries and database volumes. Merely setting `enabled: false` leaves the old
+activation marker in place.
+
+1. Disable the affected grant and disconnect its MCP clients. Run only the command
+   for the applicable scope:
+
+   ```sh
+   # Workspace scope:
+   python3 "$skill_dir/scripts/workspace_scope.py" disable --workspace-policy "$workspace_policy" --apply
+   # Single-project scope:
+   python3 "$skill_dir/scripts/project_scope.py" disable --policy "$project_policy" --apply
+   ```
+
+2. Apply the authorized helper, policy or runtime change. Restart only the owned
+   service through its existing manager when the change requires it.
+3. Keep the accepted policy enabled and run the matching `doctor` command to
+   obtain the changed route's fingerprint:
+
+   ```sh
+   # Workspace scope:
+   python3 "$skill_dir/scripts/workspace_scope.py" doctor --workspace-policy "$workspace_policy"
+   # Single-project scope:
+   python3 "$skill_dir/scripts/project_scope.py" doctor --policy "$project_policy"
+   ```
+
+4. Repeat the [synthetic qualification](#qualify-before-activation), record actual
+   results against that fingerprint in private mode-0600 evidence, and preview
+   enablement for the matching scope:
+
+   ```sh
+   # Workspace scope:
+   python3 "$skill_dir/scripts/workspace_scope.py" enable --workspace-policy "$workspace_policy" --evidence "$evidence"
+   # Single-project scope:
+   python3 "$skill_dir/scripts/project_scope.py" enable --policy "$project_policy" --evidence "$evidence"
+   ```
+
+   After reviewing the matching result, repeat only that command with `--apply`.
+   Reconnect the affected clients and verify an actual bank read.
+
+Reactivation creates a new cutoff. Sessions begun before it, including pending
+sessions, remain ineligible for automatic intake; preserve and review them
+separately. Do not copy the old timestamp or manufacture a matching receipt.
 
 - Sources: [upstream Hindsight](https://github.com/vectorize-io/hindsight), its pinned 1.2.1 coding-agent parser and configuration interfaces;
   [bank HTTP contract](https://github.com/vectorize-io/hindsight/blob/v1.2.1/hindsight-api-slim/hindsight_api/api/http.py)

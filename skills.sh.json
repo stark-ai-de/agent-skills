@@ -23,7 +23,8 @@
         "animated-readme-logo",
         "architecture-compass",
         "codegraph-ast-grep",
-        "drawio-diagrams"
+        "drawio-diagrams",
+        "grepai-repo-setup"
       ]
     }
   ]

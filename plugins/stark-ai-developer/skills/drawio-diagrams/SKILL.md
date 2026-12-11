@@ -5,7 +5,7 @@ license: Apache-2.0
 metadata:
   author: stark-ai-de
   category: engineering-workflows
-  version: "0.7.5"
+  version: "0.7.7"
 ---
 
 # drawio-diagrams

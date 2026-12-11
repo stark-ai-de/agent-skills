@@ -20,7 +20,7 @@ port owner before starting a new instance.
    import sys
    from pathlib import Path
 
-   skill, runtime, output = map(Path, sys.argv[1:])
+   skill, runtime, output = (Path(value).expanduser().resolve() for value in sys.argv[1:])
    replacements = {
        "@COMPOSE_PROJECT@": "hindsight-project-memory",
        "@RUNTIME_ENV@": str(runtime),
@@ -29,7 +29,7 @@ port owner before starting a new instance.
    }
    text = (skill / "assets/compose.yaml").read_text()
    for marker, value in replacements.items():
-       text = text.replace(f'"{marker}"', json.dumps(value))
+       text = text.replace(f'"{marker}"', json.dumps(value.replace("$", "$$")))
    with output.open("x") as stream:
        stream.write(text)
    output.chmod(0o600)
@@ -60,9 +60,13 @@ pi mcp add hindsight-project-memory -- "$python_path" \
 For one manually enabled project, use `--policy "$project_policy"` instead. Where
 an MCP server of the chosen name already exists, confirm the owner and preserve
 the existing entry or use a distinct name. The launcher supplies the credential
-to the proxy from the private environment file. In a fresh interactive client,
-call the connected bank's read tool and verify the result belongs to this project.
-Run an explicitly approved synthetic synchronous retain and read it back.
+to the proxy from the private environment file. Workspace startup creates a
+missing empty bank; verify its project binding with a read in a fresh interactive
+client, then perform an explicitly approved synthetic synchronous retain and
+read it back. The single-project launcher does not create a missing bank. For
+that route, use an existing approved bank or perform the approved initial
+synthetic retain before expecting successful reads. A missing-bank error alone
+does not establish a connection failure.
 
 ## Opt in to compact session capture
 
@@ -76,7 +80,10 @@ python3 /absolute/installed/hindsight-project-memory/scripts/session_hook.py \
 ```
 
 In pi, load the installed example explicitly. It listens to `agent_settled` and
-`session_shutdown` and queues only policy-bound, persisted TUI sessions.
+`session_shutdown` and queues only policy-bound, persisted TUI sessions with a
+selected history. Tree navigation resets the prior turn's completion status;
+an empty selected root leaves any earlier checkpoint unchanged. Recorded abort
+metadata survives reloads and later checkpoints in the private queue and ledger.
 
 ```bash
 HINDSIGHT_PROJECT_MEMORY_WORKSPACE_POLICY="$workspace_policy" \

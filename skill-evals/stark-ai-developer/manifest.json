@@ -596,6 +596,10 @@
   ],
   "listingMappings": [
     {
+      "skill": "code-quality",
+      "capability": "Set up, repair, update, or diagnose shared JavaScript and TypeScript quality checks."
+    },
+    {
       "skill": "codex-memory-curator",
       "capability": "Curate durable Codex memory with explicit safety boundaries."
     },

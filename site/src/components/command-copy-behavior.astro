@@ -1,0 +1,96 @@
+<script is:inline>
+  {
+    const layoutDocument = document.documentElement.ownerDocument;
+    const resetTimers = new WeakMap();
+
+    const copyWithFallback = async (text) => {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+
+        return;
+      }
+
+      const textArea = layoutDocument.createElement("textarea");
+      textArea.value = text;
+      textArea.setAttribute("readonly", "");
+      textArea.style.position = "fixed";
+      textArea.style.inset = "0 auto auto -9999px";
+      layoutDocument.body.append(textArea);
+      textArea.select();
+
+      try {
+        layoutDocument.execCommand("copy");
+      } finally {
+        textArea.remove();
+      }
+    };
+
+    const showCopyFeedback = (button, copied) => {
+      const block = button.closest("[data-command-block]");
+      const status = block?.querySelector("[data-copy-status]");
+      const buttonLabel = button.querySelector("[data-copy-button-label]");
+
+      if (status) {
+        status.textContent = copied
+          ? "Copied to clipboard."
+          : "Copy failed. Select the text and copy it manually.";
+      }
+
+      if (buttonLabel) {
+        buttonLabel.textContent = copied ? "Copied" : "Retry";
+      }
+
+      resetTimers.set(
+        button,
+        window.setTimeout(() => {
+          delete button.dataset.copied;
+          delete button.dataset.copyFailed;
+
+          if (status) {
+            status.textContent = "";
+          }
+
+          if (buttonLabel) {
+            buttonLabel.textContent = "Copy";
+          }
+        }, 1800)
+      );
+    };
+
+    document.addEventListener("click", async (event) => {
+      const {target} = event;
+
+      if (!(target instanceof Element)) {
+        return;
+      }
+
+      const button = target.closest("[data-copy-command]");
+
+      if (!(button instanceof HTMLButtonElement)) {
+        return;
+      }
+
+      const command = button.dataset.copyCommand;
+
+      if (!command) {
+        return;
+      }
+
+      clearTimeout(resetTimers.get(button));
+      delete button.dataset.copyFailed;
+
+      let copied = false;
+
+      try {
+        await copyWithFallback(command);
+        button.dataset.copied = "true";
+        copied = true;
+      } catch {
+        delete button.dataset.copied;
+        button.dataset.copyFailed = "true";
+      }
+
+      showCopyFeedback(button, copied);
+    });
+  }
+</script>

@@ -1,0 +1,94 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "node scripts/build-mcp-hosting.mjs",
+  "outputDirectory": "dist/mcp-hosting",
+  "functions": {
+    "api/focus/*.ts": {
+      "maxDuration": 15,
+      "includeFiles": "packages/focus-mcp/dist/{reader-*.html,format-worker.js,provenance.json}"
+    },
+    "api/developer/*.mjs": {
+      "maxDuration": 10
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/mcp",
+      "destination": "/api/focus/mcp",
+      "has": [
+        {
+          "type": "host",
+          "value": "focus-mcp.stark-ai.de"
+        }
+      ]
+    },
+    {
+      "source": "/readyz",
+      "destination": "/api/focus/readyz",
+      "has": [
+        {
+          "type": "host",
+          "value": "focus-mcp.stark-ai.de"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/openai-apps-challenge",
+      "destination": "/api/focus/challenge",
+      "has": [
+        {
+          "type": "host",
+          "value": "focus-mcp.stark-ai.de"
+        }
+      ]
+    },
+    {
+      "source": "/mcp",
+      "destination": "/api/developer/mcp",
+      "has": [
+        {
+          "type": "host",
+          "value": "skills-mcp.stark-ai.de"
+        }
+      ]
+    },
+    {
+      "source": "/health",
+      "destination": "/api/developer/health",
+      "has": [
+        {
+          "type": "host",
+          "value": "skills-mcp.stark-ai.de"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/openai-apps-challenge",
+      "destination": "/api/developer/challenge",
+      "has": [
+        {
+          "type": "host",
+          "value": "skills-mcp.stark-ai.de"
+        }
+      ]
+    },
+    {
+      "source": "/focus/mcp",
+      "destination": "/api/focus/mcp"
+    },
+    {
+      "source": "/focus/readyz",
+      "destination": "/api/focus/readyz"
+    },
+    {
+      "source": "/developer/mcp",
+      "destination": "/api/developer/mcp"
+    },
+    {
+      "source": "/developer/health",
+      "destination": "/api/developer/health"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+name: Memory Curator Portability
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  memory-curator-portability:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: useblacksmith/checkout@v1
+
+      - name: Set up standalone compatibility runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.20.2
+
+      - name: Select standalone compatibility executable
+        run: node -e 'console.log("MEMORY_CURATOR_NODE=" + process.execPath)' >> "$GITHUB_ENV"
+
+      - name: Set up repository harness runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.18.0
+
+      - name: Validate standalone memory curators on Node 20
+        run: node scripts/validation/memory-curators/validate.mjs

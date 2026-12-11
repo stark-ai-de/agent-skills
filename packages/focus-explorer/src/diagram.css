@@ -1,0 +1,210 @@
+.diagram {
+  margin: 20px 0;
+  --tree-line: #9daea5;
+  --tree-active: #24724e;
+  --tree-gap: 12px;
+}
+
+.tree-key {
+  color: var(--quiet);
+  font-size: 0.875rem;
+  margin-bottom: 12px;
+}
+
+.tree-key span {
+  color: var(--tree-active);
+  font-weight: 750;
+}
+
+.tree-decision {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  column-gap: var(--tree-gap);
+}
+
+.tree-question,
+.tree-outcome {
+  min-width: 0;
+  border: 1px solid var(--tree-line);
+  border-radius: 7px;
+  padding: 8px 11px;
+  overflow-wrap: anywhere;
+}
+
+.tree-question {
+  grid-area: 1 / 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  font-weight: 640;
+  background: #f5f7f5;
+}
+
+.tree-outcome {
+  align-self: start;
+  background: #f5f6f5;
+  font-size: 0.9rem;
+}
+
+.tree-outcome:is([data-profile="caveman"], [data-profile="ultracave"]) {
+  background: #fff0df;
+}
+
+.tree-outcome:is([data-profile="standard"], [data-profile="detail"]) {
+  background: #e8f4e9;
+}
+
+.tree-outcome:is([data-profile="reader"], [data-profile="reader-text"]) {
+  background: #e9f2ff;
+}
+
+.tree-question[data-path="true"],
+.tree-outcome[data-path="true"] {
+  border-color: var(--tree-active);
+  box-shadow: inset 0 0 0 1px var(--tree-active);
+}
+
+.tree-question[data-path="true"] {
+  background: #e6f4ea;
+}
+
+.tree-branch {
+  grid-area: 2 / 1 / auto / -1;
+  min-width: 0;
+  position: relative;
+  padding-top: 24px;
+  --edge-color: var(--tree-line);
+  --edge-width: 1px;
+}
+
+.tree-branch[data-path="true"] {
+  --edge-color: var(--tree-active);
+  --edge-width: 3px;
+}
+
+.tree-edge {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 0;
+  width: 100%;
+  color: var(--quiet);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 20px;
+  text-indent: 10px;
+}
+
+.tree-edge::before {
+  content: "";
+  position: absolute;
+  inset: -2px auto -2px 3px;
+  border-inline-start: var(--edge-width) solid var(--edge-color);
+}
+
+.tree-branch[data-side="true"] {
+  grid-area: 1 / 2;
+  padding: 0 0 0 34px;
+  display: grid;
+  align-content: center;
+}
+
+.tree-branch[data-side="true"] > .tree-edge {
+  inset: 50% auto auto -12px;
+  width: 46px;
+  text-align: center;
+  text-indent: 0;
+  line-height: 16px;
+  translate: 0 -18px;
+}
+
+.tree-branch[data-side="true"] > .tree-edge::before {
+  inset: auto 0 -2px;
+  border: 0;
+  border-top: var(--edge-width) solid var(--edge-color);
+}
+
+.tree-branch[data-path="true"] > .tree-edge {
+  color: #15583b;
+  font-weight: 750;
+}
+
+.tree-decision[data-fork="true"] > .tree-question {
+  grid-column: 1 / -1;
+}
+
+.tree-decision[data-fork="true"] > .tree-branch {
+  grid-column: 1;
+}
+
+.tree-decision[data-fork="true"] > .tree-branch:last-child {
+  grid-column: 2;
+}
+
+.tree-decision[data-fork="true"] > .tree-branch:has(> .tree-decision) {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  margin-inline-start: 12px;
+}
+
+.tree-decision[data-fork="true"]
+  > .tree-branch:has(> .tree-decision):has(+ .tree-branch > .tree-decision) {
+  grid-row: 2;
+}
+
+.tree-result-label {
+  display: block;
+  margin-top: 3px;
+  color: #15583b;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.tree-profiles {
+  font-size: 0.78rem;
+  color: var(--quiet);
+  list-style: none;
+  padding: 0;
+  margin: 4px 0;
+}
+
+.tree-profiles [data-current="true"] {
+  color: #15583b;
+  font-weight: 750;
+}
+
+.tree-profiles [data-current="true"]::before {
+  content: "✓ ";
+}
+
+@media (max-width: 520px) {
+  .diagram {
+    --tree-gap: 8px;
+  }
+  .tree-question,
+  .tree-outcome {
+    padding: 6px;
+    font-size: 0.84rem;
+  }
+  .tree-branch[data-side="true"] {
+    padding-inline-start: 29px;
+  }
+  .tree-branch[data-side="true"] > .tree-edge {
+    inset-inline-start: -8px;
+    width: 37px;
+  }
+}
+
+.tree-decision[data-fork]
+  > .tree-branch:has(> .tree-decision):has(+ .tree-branch > .tree-decision)::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto -12px -9px;
+  border-inline-start: 1px solid var(--tree-line);
+}
+
+.tree-decision[data-fork][data-path]
+  > .tree-branch:not([data-path]):has(> .tree-decision):has(
+    + .tree-branch[data-path] > .tree-decision
+  )::before {
+  border-inline-start: 3px solid var(--tree-active);
+}

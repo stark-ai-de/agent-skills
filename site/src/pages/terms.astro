@@ -1,20 +1,17 @@
 ---
-import PolicyPage from "../components/PolicyPage.astro";
-import StarkAi from "../components/StarkAi.astro";
-import BaseLayout from "../layouts/BaseLayout.astro";
+import PolicyPage from "../components/policy-page.astro";
+import StarkAi from "../components/stark-ai.astro";
+import BaseLayout from "../layouts/base-layout.astro";
 import { breadcrumbStructuredData, webPageStructuredData } from "../lib/seo";
-import {
-  absoluteSiteUrl,
-  LICENSE_URL,
-  PUBLISHER_CONSUMER_ARBITRATION,
-  PUBLISHER_LEGAL_NAME,
-  SUPPORT_EMAIL,
-  withBase,
-} from "../lib/site";
+import { absoluteSiteUrl, withBase } from "../lib/site";
+import { siteContent } from "../lib/site-content";
+
+const { LICENSE_URL, PUBLISHER_CONSUMER_ARBITRATION, PUBLISHER_LEGAL_NAME, SUPPORT_EMAIL } = siteContent;
 
 const canonicalPath = "/terms/";
 const canonicalUrl = absoluteSiteUrl(canonicalPath);
 const title = "Terms of use";
+
 const description =
   "How you may use the harness-first plugin, generated plugin artifacts, and this catalog. Software licensing stays Apache 2.0.";
 ---

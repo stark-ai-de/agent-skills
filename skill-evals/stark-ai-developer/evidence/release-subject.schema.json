@@ -16,7 +16,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "enum": [1, 2]
+      "enum": [1, 2, 3]
     },
     "status": {
       "enum": ["pass", "blocked", "not_applicable"]
@@ -77,6 +77,11 @@
         "openaiSkillsOnly": {
           "$ref": "#/$defs/archiveSubject"
         }
+      },
+      "patternProperties": {
+        "^(?!(?:openai|openaiSkillsOnly|portable)$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
+          "$ref": "#/$defs/archiveSubject"
+        }
       }
     },
     "differences": {
@@ -91,6 +96,36 @@
     },
     "openaiSkillsOnlyProfile": {
       "$ref": "#/$defs/openaiProfile"
+    },
+    "optionalPlugins": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(?!(?:openai|portable)$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pluginId", "version", "endpoint", "contentSha256"],
+          "properties": {
+            "pluginId": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            },
+            "endpoint": {
+              "type": "string",
+              "pattern": "^https://"
+            },
+            "contentSha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -198,7 +233,7 @@
       "if": {
         "properties": {
           "schemaVersion": {
-            "const": 2
+            "enum": [2, 3]
           }
         },
         "required": ["schemaVersion"]
@@ -268,6 +303,29 @@
                 "const": "https://chatgpt.com/plugins/plugins_6a85d98a7bc48191879aedd91610271e"
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schemaVersion": {
+            "const": 3
+          }
+        }
+      },
+      "then": {
+        "required": ["optionalPlugins"],
+        "properties": {
+          "optionalPlugins": {}
+        }
+      },
+      "else": {
+        "not": {
+          "required": ["optionalPlugins"],
+          "properties": {
+            "optionalPlugins": {}
           }
         }
       }

@@ -8,6 +8,17 @@ See the [service map](../docs/services.md) for the single-repository structure a
 
 ## stark AI Developer
 
+### Where to install Developer
+
+| Host        | Installation                                                                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex CLI   | Follow the [repository marketplace commands](../README.md#install-the-portable-codex-plugin) for the portable plugin.                                                                                                     |
+| ChatGPT     | Open the [Developer skills listing](https://chatgpt.com/plugins/plugins_6a85d98a7bc48191879aedd91610271e) or the [Developer Tools listing](https://chatgpt.com/plugins/plugin_asdk_app_6ad281cbc9a481919d8d5e123985ddc8). |
+| Claude Code | Choose [standalone skills](../skills/README.md#install-a-skill) or [build and validate the native package](#build-and-validate-the-claude-code-package) from source.                                                      |
+| Cursor      | Choose [individual skills](../skills/README.md#install-a-skill) for Cursor.                                                                                                                                               |
+
+Choose **stark AI Developer** for the skills-only ChatGPT bundle. **stark AI Developer Tools** adds remote skill and plugin metadata checks to the same skills; explicitly supplied metadata is processed by the publisher-operated service. The [metadata service guide](../packages/skill-metadata-mcp/README.md) explains its inputs and boundaries. The local SSH runtime described below belongs to the portable and Claude packages.
+
 `plugins/stark-ai-developer/` is the generated Agent Plugins package that Codex
 loads through `.agents/plugins/marketplace.json`. Do not hand-edit it, including
 copies under `plugins/stark-ai-developer/skills/`.
@@ -61,11 +72,32 @@ projection. `pnpm run package:claude-plugin` uses disposable native staging and
 works without a portable projection. Its root `.mcp.json` is automatically
 loaded by Claude and is not also referenced in the native manifest.
 
-`pnpm run validate:claude-plugin -- --archive /path/to/plugin.zip` checks the
-Claude ZIP offline against canonical files, provenance, Git modes and the pinned
-runtime. Native `claude plugin validate` on the extracted final ZIP is a separate
-manual merge gate; record CLI version, OS, PR commit, ZIP SHA-256, exit code and
-warnings. Offline validation does not establish this native result. See [local SSH setup](../README.md#local-ssh-management) for trust, capabilities and lifecycle. Listing copy lives in
+### Build and validate the Claude Code package
+
+From a repository checkout with the [pinned toolchain](../package.json) and [dependencies installed](../CONTRIBUTING.md#validation), run these commands at the repository root:
+
+```bash
+pnpm run package:claude-plugin
+pnpm run validate:claude-plugin
+```
+
+The validator selects the default generated archive. For a custom output path, use `pnpm run validate:claude-plugin -- --archive /path/to/plugin.zip`. This checks the Claude ZIP offline against canonical files, provenance, Git modes and the pinned runtime.
+
+Extract that ZIP into its own empty directory, preserving `.claude-plugin/` and `.mcp.json`. Replace the path below with the directory containing `.claude-plugin/plugin.json` and validate it with your installed Claude CLI:
+
+```bash
+claude plugin validate "/absolute/path/to/extracted-plugin"
+```
+
+This native validation is a separate manual merge gate; record CLI version, OS, PR commit, ZIP SHA-256, exit code and warnings. Offline validation does not establish this native result.
+
+After native validation succeeds, open a terminal in your project directory and load the extracted plugin for one session:
+
+```bash
+claude --plugin-dir "/absolute/path/to/extracted-plugin"
+```
+
+This [session-only loading route](https://code.claude.com/docs/en/plugins/create#load-a-plugin-for-one-session) makes the bundled skills and local SSH MCP connection available for that session. See [local SSH setup](../README.md#local-ssh-management) for trust, capabilities and lifecycle. Listing copy lives in
 `docs/listing/openai/`. First-publication portal observations live in
 `docs/listing/openai/stark-ai-developer-first-publication.md`. Catalog version
 stays in `package.json`; plugin version stays in this sibling source file.

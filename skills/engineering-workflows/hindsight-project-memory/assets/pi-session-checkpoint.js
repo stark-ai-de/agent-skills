@@ -14,8 +14,10 @@ export default function register(pi) {
     }
 
     const transcript = ctx.sessionManager.getSessionFile();
+    const leafId = ctx.sessionManager.getLeafId();
 
-    if (!transcript) {
+    // An empty selected root must not fall back to another persisted branch.
+    if (!transcript || !leafId) {
       return;
     }
 
@@ -25,7 +27,7 @@ export default function register(pi) {
       session_id: ctx.sessionManager.getSessionId(),
       cwd: ctx.cwd,
       transcript_path: transcript,
-      leaf_id: ctx.sessionManager.getLeafId(),
+      leaf_id: leafId,
       completion_status: completionStatus,
     };
 
@@ -41,6 +43,14 @@ export default function register(pi) {
       process.stderr.write("Hindsight pi checkpoint could not run.\n");
     }
   };
+
+  const resetCompletionStatus = () => {
+    // A settled outcome applies only until the selected history changes.
+    completionStatus = "checkpoint";
+  };
+
+  pi.on("session_start", resetCompletionStatus);
+  pi.on("session_tree", resetCompletionStatus);
 
   pi.on("agent_settled", (event, ctx) => {
     completionStatus = event.aborted ? "aborted" : "complete";

@@ -173,7 +173,7 @@ The site should use the visual language, metadata conventions, logos, favicons, 
 - `site/src/pages/skills/[slug].astro`
 - `site/src/pages/incubator/index.astro`
 - `site/src/pages/incubator/[slug].astro`
-- `site/src/layouts/BaseLayout.astro`
+- `site/src/layouts/base-layout.astro`
 - `site/src/components/*`
 - `site/src/lib/skills.ts`
 - `site/src/styles/global.css`

@@ -18,7 +18,7 @@ const addPrompt = (
 ) => {
   const promptAfter = Buffer.from(`${createFallbackPrompt(optionsFor(request))}\n`);
 
-  if (!context.promptBefore?.equals(promptAfter)) {
+  if (context.promptBefore?.equals(promptAfter) !== true) {
     prepared.execution.push({
       kind: "write-file",
       path: context.promptPath,
@@ -50,7 +50,7 @@ const addConfig = (
 
   const after = Buffer.from(updated);
 
-  if (!context.before?.equals(after)) {
+  if (context.before?.equals(after) !== true) {
     prepared.execution.push({
       kind: "write-file",
       path: context.configPath,
@@ -75,7 +75,7 @@ export const planOpenCodeInstall = (
     document: OpenCodeDocument;
     source: string;
   },
-) => {
+): void => {
   addPrompt(prepared, input.request, input.context);
   addConfig(prepared, input.context, input.document, input.source);
 };

@@ -1,3 +1,4 @@
+import Ajv2020 from "ajv/dist/2020.js";
 /**
  * Pure listing identity and catalog derivations shared by Node and site code.
  *
@@ -6,8 +7,12 @@
  * repository's author-maintained plugin identity source.
  */
 
-export function listingIdentityFromSource(source) {
-  if (!source || typeof source !== "object") {
+const ajv = new Ajv2020();
+const isString = ajv.compile({ type: "string" });
+const isObject = ajv.compile({ anyOf: [{ type: "object" }, { type: "array" }] });
+
+export const listingIdentityFromSource = function listingIdentityFromSource(source) {
+  if (!isObject(source)) {
     throw new TypeError("listing identity source must be an object");
   }
 
@@ -19,23 +24,18 @@ export function listingIdentityFromSource(source) {
     listingId: source.listingId,
     outputs: source.outputs,
   };
-}
+};
 
-export function listingArtifactPaths(identity) {
+export const listingArtifactPaths = function listingArtifactPaths(identity) {
   const pluginId = identity?.pluginId;
   const listingId = identity?.listingId;
   const displayName = identity?.displayName;
   const portableProjection = identity?.outputs?.portableProjection;
 
   if (
-    typeof pluginId !== "string" ||
-    !pluginId.trim() ||
-    typeof listingId !== "string" ||
-    !listingId.trim() ||
-    typeof displayName !== "string" ||
-    !displayName.trim() ||
-    typeof portableProjection !== "string" ||
-    !portableProjection.trim()
+    ![pluginId, listingId, displayName, portableProjection].every(
+      (value) => isString(value) && value.trim(),
+    )
   ) {
     throw new TypeError("listing identity is missing required catalog derivation fields");
   }
@@ -50,96 +50,97 @@ export function listingArtifactPaths(identity) {
     adapterFixtureName: `${pluginId}-openai-adapter-test`,
     adapterFixtureDisplayName: `${displayName} (isolated OpenAI adapter)`,
   };
-}
+};
 
-function rawRepositoryUrl(repository) {
-  return typeof repository === "string"
-    ? repository
-    : repository && typeof repository === "object"
-      ? repository.url
-      : undefined;
-}
+const rawRepositoryUrl = function rawRepositoryUrl(repository) {
+  if (isString(repository)) {
+    return repository;
+  }
 
-export function publicRepositoryUrl(repository) {
+  if (isObject(repository)) {
+    return repository.url;
+  }
+};
+
+export const publicRepositoryUrl = function publicRepositoryUrl(repository) {
   const raw = rawRepositoryUrl(repository);
-  if (typeof raw !== "string" || !raw.trim()) return undefined;
 
-  return raw
-    .trim()
-    .replace(/^git\+/, "")
-    .replace(/\/+$/, "")
-    .replace(/\.git$/, "");
-}
+  return !isString(raw) || !raw.trim()
+    ? undefined
+    : raw
+        .trim()
+        .replace(/^git\+/u, "")
+        .replace(/\/+$/u, "")
+        .replace(/\.git$/u, "");
+};
 
-function validRepositorySegment(value) {
-  return (
-    typeof value === "string" && /^[A-Za-z0-9_.-]+$/.test(value) && value !== "." && value !== ".."
+const validRepositorySegment = function validRepositorySegment(value) {
+  return isString(value) && /^[A-Za-z0-9_.-]+$/u.test(value) && value !== "." && value !== "..";
+};
+
+const isGitHubRepositoryUrl = (parsed) => {
+  const allowedProtocol = ["https:", "http:", "git:", "ssh:"].includes(parsed.protocol);
+  const validSshUser = parsed.protocol !== "ssh:" || !parsed.username || parsed.username === "git";
+
+  return [
+    allowedProtocol,
+    parsed.hostname.toLowerCase() === "github.com",
+    !parsed.password,
+    !parsed.port,
+    !parsed.search,
+    !parsed.hash,
+    validSshUser,
+    !(["https:", "http:", "git:"].includes(parsed.protocol) && parsed.username),
+  ].every(Boolean);
+};
+
+const repositorySlugFromUrl = (normalized) => {
+  let parsed;
+
+  try {
+    parsed = new URL(normalized);
+  } catch {
+    return;
+  }
+
+  if (!isGitHubRepositoryUrl(parsed)) {
+    return;
+  }
+
+  const segments = parsed.pathname.replace(/\/+$/u, "").split("/").filter(Boolean);
+
+  if (segments.length !== 2) {
+    return;
+  }
+
+  const [owner, repositorySegment] = segments;
+  const repositoryName = repositorySegment.replace(/\.git$/u, "");
+
+  return [owner, repositoryName].every(validRepositorySegment)
+    ? `${owner}/${repositoryName}`
+    : undefined;
+};
+
+export const githubRepositorySlug = function githubRepositorySlug(repository) {
+  const raw = rawRepositoryUrl(repository);
+
+  if (!isString(raw) || !raw.trim()) {
+    return;
+  }
+
+  const normalized = raw.trim().replace(/^git\+/u, "");
+
+  const scp = /^git@github\.com:(?<owner>[^/]+)\/(?<repositoryName>[^/]+?)(?:\.git)?\/?$/u.exec(
+    normalized,
   );
-}
 
-export function githubRepositorySlug(repository) {
-  const raw = rawRepositoryUrl(repository);
-  if (typeof raw !== "string" || !raw.trim()) return undefined;
-  const normalized = raw.trim().replace(/^git\+/, "");
-
-  const scp = /^git@github\.com:([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(normalized);
   if (scp) {
-    const [, owner, repositoryName] = scp;
-    return validRepositorySegment(owner) && validRepositorySegment(repositoryName)
+    const { owner, repositoryName } = scp.groups;
+
+    return [owner, repositoryName].every(validRepositorySegment)
       ? `${owner}/${repositoryName}`
       : undefined;
   }
 
-  let parsed;
-  try {
-    parsed = new URL(normalized);
-  } catch {
-    return undefined;
-  }
-  const allowedProtocol = ["https:", "http:", "git:", "ssh:"].includes(parsed.protocol);
-  const validSshUser = parsed.protocol !== "ssh:" || !parsed.username || parsed.username === "git";
-  if (
-    !allowedProtocol ||
-    parsed.hostname.toLowerCase() !== "github.com" ||
-    parsed.password ||
-    parsed.port ||
-    parsed.search ||
-    parsed.hash ||
-    !validSshUser ||
-    (["https:", "http:", "git:"].includes(parsed.protocol) && parsed.username)
-  ) {
-    return undefined;
-  }
-
-  const segments = parsed.pathname.replace(/\/+$/, "").split("/").filter(Boolean);
-  if (segments.length !== 2) return undefined;
-  const owner = segments[0];
-  const repositoryName = segments[1].replace(/\.git$/, "");
-  return validRepositorySegment(owner) && validRepositorySegment(repositoryName)
-    ? `${owner}/${repositoryName}`
-    : undefined;
-}
-
-/** OpenAI identities remain owned by the canonical source, independently of portable identity. */
-export function openAiIdentityFromSource(
-  source,
-  profileId = source.openai?.activeProfile ?? "existing-skills-only",
-) {
-  const profile =
-    source.openai?.profiles?.[profileId] ??
-    (profileId === "existing-skills-only" ? { transport: "none" } : null);
-  if (!profile) throw new Error(`Unknown OpenAI profile: ${profileId}`);
-  const pluginId = profile.pluginId ?? source.pluginId;
-  const version = profile.version ?? source.version;
-  return {
-    profile: profileId,
-    pluginId,
-    version,
-    displayName: profile.displayName ?? source.displayName,
-    transport: profile.transport,
-    ...(profile.url ? { url: profile.url } : {}),
-    ...(profile.listingUrl ? { listingUrl: profile.listingUrl } : {}),
-    ...(profile.description ? { description: profile.description } : {}),
-    archive: `dist/openai/${pluginId}-${version}.zip`,
-  };
-}
+  return repositorySlugFromUrl(normalized);
+};

@@ -1,9 +1,11 @@
 name: Focus product checks
 on:
-  pull_request:
+  push:
+    branches: [main]
     paths:
       - "packages/bionic-reading/**"
       - "packages/focus-mcp/**"
+      - "packages/focus-explorer/**"
       - "**/skills/productivity/focus-mode/**"
       - "**/skills/productivity/bionic-reading/**"
       - "scripts/focus-profiles/**"
@@ -14,7 +16,6 @@ on:
       - "scripts/validation/runtime-command-owners.mjs"
       - "package.json"
       - ".github/workflows/deploy-focus-mcp.yml"
-      - ".github/workflows/release-focus-plugin.yml"
       - ".github/workflows/release-bionic-reading.yml"
       - "plugins/stark-ai-focus*"
       - "plugins/assets/stark-ai-focus/**"
@@ -23,6 +24,39 @@ on:
       - ".github/actions/focus-test-runtime/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
+      - "packages/skill-metadata-mcp/**"
+      - "api/**"
+      - "vercel.json"
+      - "scripts/build-mcp-hosting.mjs"
+      - "scripts/validation/mcp-hosting/**"
+  pull_request:
+    paths:
+      - "packages/bionic-reading/**"
+      - "packages/focus-mcp/**"
+      - "packages/focus-explorer/**"
+      - "**/skills/productivity/focus-mode/**"
+      - "**/skills/productivity/bionic-reading/**"
+      - "scripts/focus-profiles/**"
+      - "scripts/bionic-reading/**"
+      - "scripts/plugin/*focus*.mjs"
+      - "scripts/validation/test-focus*.mjs"
+      - "scripts/validation/test-bionic*.mjs"
+      - "scripts/validation/runtime-command-owners.mjs"
+      - "package.json"
+      - ".github/workflows/deploy-focus-mcp.yml"
+      - ".github/workflows/release-bionic-reading.yml"
+      - "plugins/stark-ai-focus*"
+      - "plugins/assets/stark-ai-focus/**"
+      - "skill-evals/stark-ai-focus/**"
+      - ".github/workflows/focus-validation.yml"
+      - ".github/actions/focus-test-runtime/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "packages/skill-metadata-mcp/**"
+      - "api/**"
+      - "vercel.json"
+      - "scripts/build-mcp-hosting.mjs"
+      - "scripts/validation/mcp-hosting/**"
   workflow_dispatch:
 permissions:
   contents: read

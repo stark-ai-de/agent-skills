@@ -10,6 +10,7 @@ import { inspectZipStoreV1 } from "../lib/reproducible-archive.mjs";
 
 const root = process.cwd();
 const identity = pluginIdentity(root);
+
 const archives = {
   portable: path.join(root, "dist", "agent-plugins", `${identity.name}-${identity.version}.zip`),
   openai: path.join(root, identity.openaiArchive),
@@ -19,12 +20,14 @@ const archives = {
   ),
   claude: claudeArchivePath(root),
 };
+
 const report = {
   os: process.platform,
   node: process.version,
   archiveProfile: identity.archiveProfile,
   archives: {},
 };
+
 for (const [name, filePath] of Object.entries(archives)) {
   const bytes = fs.readFileSync(filePath);
   inspectZipStoreV1(bytes);
@@ -34,10 +37,15 @@ for (const [name, filePath] of Object.entries(archives)) {
     bytes: bytes.length,
   };
 }
+
 const output = path.join(root, "dist", "archive-identity.json");
+
 fs.mkdirSync(path.dirname(output), { recursive: true, mode: 0o755 });
+
 fs.writeFileSync(output, `${JSON.stringify(report, null, 2)}\n`);
+
 console.log(`Wrote ${output}`);
+
 for (const [name, archive] of Object.entries(report.archives)) {
   console.log(`${name}: ${archive.sha256}`);
 }

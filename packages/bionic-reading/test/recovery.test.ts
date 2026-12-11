@@ -17,9 +17,10 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { planInstallation } from "./fixtures/qualified-planner.js";
+import { planInstallation, codexTarget } from "./fixtures/qualified-planner.js";
 
-import { applyInstallation, inspectInstallation } from "../src/install/installer.js";
+import { applyInstallation } from "../src/install/apply.js";
+import { inspectInstallation } from "../src/install/installer.js";
 import { checkFiles, writePlannedFile } from "../src/install/preconditions.js";
 import { recordRecovery } from "../src/install/recovery-journal.js";
 import { journalPath, lockPath, recoveryPath } from "../src/install/state-paths.js";
@@ -28,13 +29,7 @@ import type { Target } from "../src/install/target-types.js";
 test("doctor identifies interrupted effects and preserves later edits during diagnosis", async () => {
   const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-recovery-"));
 
-  const selected: Target = {
-    agent: "codex",
-    version: "0.172.0",
-    configRoot,
-    scope: "user",
-    evidence: ["explicit"],
-  };
+  const selected = codexTarget(configRoot);
 
   const prepared = await planInstallation({ workflow: "setup", target: selected });
   const recovery = await recordRecovery(prepared);
@@ -76,13 +71,7 @@ test(
     await writeFile(file, "Existing instructions\n");
     await chmod(file, 0o640);
 
-    const target: Target = {
-      agent: "codex",
-      version: "0.172.0",
-      configRoot,
-      scope: "user",
-      evidence: ["explicit"],
-    };
+    const target = codexTarget(configRoot);
 
     const verify = async (workflow: "setup" | "uninstall", expected: string) => {
       const prepared = await planInstallation({ workflow, target });
@@ -108,13 +97,7 @@ test(
 test("a later edit survives even after the installer has checked the whole plan", async () => {
   const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-later-edit-"));
 
-  const target: Target = {
-    agent: "codex",
-    version: "0.172.0",
-    configRoot,
-    scope: "user",
-    evidence: ["explicit"],
-  };
+  const target = codexTarget(configRoot);
 
   const prepared = await planInstallation({ workflow: "setup", target });
 
@@ -144,13 +127,7 @@ for (const [scenario, before, remains] of [
     const configRoot = await mkdtemp(path.join(tmpdir(), "bionic-state-directories-"));
     await mkdir(path.join(configRoot, before), { recursive: true });
 
-    const target: Target = {
-      agent: "codex",
-      version: "0.172.0",
-      configRoot,
-      scope: "user",
-      evidence: ["explicit"],
-    };
+    const target = codexTarget(configRoot);
 
     const run = async (workflow: "setup" | "uninstall") =>
       applyInstallation(await planInstallation({ workflow, target }));
@@ -190,13 +167,7 @@ test(
     await writeFile(file, "Personal instructions");
     await chmod(file, 0o444);
 
-    const target: Target = {
-      agent: "codex",
-      version: "0.172.0",
-      configRoot,
-      scope: "user",
-      evidence: ["explicit"],
-    };
+    const target = codexTarget(configRoot);
 
     const prepared = await planInstallation({ workflow: "setup", target });
     assert.equal(prepared.publicPlan.conflicts[0]?.code, "read-only-target");
@@ -216,13 +187,7 @@ test("setup and removal preserve a personal instructions symlink and edit its ta
   await writeFile(file, "Personal instructions\r\n");
   await symlink("personal.md", link, "file");
 
-  const target: Target = {
-    agent: "codex",
-    version: "0.172.0",
-    configRoot,
-    scope: "user",
-    evidence: ["explicit"],
-  };
+  const target = codexTarget(configRoot);
 
   const run = async (workflow: "setup" | "uninstall") =>
     applyInstallation(await planInstallation({ workflow, target }));

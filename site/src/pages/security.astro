@@ -1,19 +1,16 @@
 ---
-import PolicyPage from "../components/PolicyPage.astro";
-import BaseLayout from "../layouts/BaseLayout.astro";
+import PolicyPage from "../components/policy-page.astro";
+import BaseLayout from "../layouts/base-layout.astro";
 import { breadcrumbStructuredData, webPageStructuredData } from "../lib/seo";
-import {
-  absoluteSiteUrl,
-  GITHUB_REPO_URL,
-  GITHUB_SECURITY_ADVISORIES_URL,
-  GITHUB_SECURITY_POLICY_URL,
-  SECURITY_EMAIL,
-  withBase,
-} from "../lib/site";
+import { absoluteSiteUrl, withBase } from "../lib/site";
+import { siteContent } from "../lib/site-content";
+
+const { GITHUB_REPO_URL, GITHUB_SECURITY_ADVISORIES_URL, GITHUB_SECURITY_POLICY_URL, SECURITY_EMAIL } = siteContent;
 
 const canonicalPath = "/security/";
 const canonicalUrl = absoluteSiteUrl(canonicalPath);
 const title = "Security";
+
 const description =
   "Report suspected vulnerabilities privately by GitHub advisory or email. Do not file public issues for security problems.";
 ---

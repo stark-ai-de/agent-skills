@@ -8,8 +8,7 @@ export const readOptional = async (file: string): Promise<Buffer | null> => {
   try {
     return await readFile(file);
   } catch (error) {
-    // SAFETY: Node filesystem errors expose `code`; unexpected errors are rethrown.
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
       return null;
     }
 
@@ -22,7 +21,12 @@ export const lineEnding = (value: string): string => (value.includes("\r\n") ? "
 const start = "<!-- stark-ai:bionic-reading:start schema=1 -->";
 const end = "<!-- stark-ai:bionic-reading:end -->";
 
-export const inspectBlock = (source: string) => {
+interface BlockInspection {
+  malformed: boolean;
+  block: string | null;
+}
+
+export const inspectBlock = (source: string): BlockInspection => {
   const starts = source.split(start).length - 1;
   const ends = source.split(end).length - 1;
   const from = source.indexOf(start);

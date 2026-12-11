@@ -15,12 +15,12 @@ const directories = (target: Target) => {
   return [leaf, parent, path.dirname(parent)];
 };
 
-export const prepareStateDirectory = async (target: Target) => {
+export const prepareStateDirectory = async (target: Target): Promise<void> => {
   const candidates = directories(target);
   const leaf = path.dirname(statePath(target));
   const first = await mkdir(leaf, { recursive: true, mode: 0o700 });
 
-  if (first) {
+  if (first !== undefined && first !== "") {
     const index = candidates.indexOf(first);
     const depth = index === -1 ? candidates.length : index + 1;
     await writeFile(path.join(leaf, marker), String(depth), { flag: "wx", mode: 0o600 });
@@ -71,7 +71,7 @@ const cleanStateDirectories = async (target: Target) => {
   const remove = async (remaining: string[]): Promise<void> => {
     const [directory, ...rest] = remaining;
 
-    if (directory && (await removeEmpty(directory))) {
+    if (directory !== undefined && directory !== "" && (await removeEmpty(directory))) {
       await remove(rest);
     }
   };

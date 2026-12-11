@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" shape-rendering="crispEdges">
+  <title>Code Quality — a checkmark in a code window</title>
+  <path fill="#0021c7" fill-rule="evenodd" d="M160 232h704v560H160zm56 144v360h592V376z"/>
+  <g fill="#7fa0ff">
+    <path d="M224 284h48v48h-48zm80 0h48v48h-48z"/>
+    <path d="m340 548 52-52 98 98 150-150 52 52-202 202z"/>
+  </g>
+</svg>

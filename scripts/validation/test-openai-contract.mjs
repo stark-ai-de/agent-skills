@@ -1,34 +1,16 @@
+import { copyReleaseDescriptorFixture } from "./lib/release-fixture-files.mjs";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { verifyPackagingContracts, writeListing } from "./lib/openai-packaging-cases.mjs";
 import { validateOpenAiListing } from "../lib/openai-contract.mjs";
-import { LISTING_PATH, openAiManifestFromListing } from "../lib/openai-projection.mjs";
-import { listingForProfile } from "../lib/openai-profiles.mjs";
-import { renderOpenAiSubmissionChecklist } from "../lib/openai-worksheet.mjs";
-import {
-  PLUGIN_SOURCE_PATH,
-  PLUGIN_SOURCE_SCHEMA_PATH,
-  pluginArtifactPaths,
-} from "../lib/release-descriptor.mjs";
+import { LISTING_PATH } from "../lib/openai-listing.mjs";
 
-const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-
-function createFixture() {
+const createFixture = function createFixture() {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), "agent-skills-openai-contract-"));
-  fs.mkdirSync(path.join(fixture, "plugins"), { recursive: true, mode: 0o755 });
-  fs.copyFileSync(
-    path.join(repositoryRoot, PLUGIN_SOURCE_PATH),
-    path.join(fixture, PLUGIN_SOURCE_PATH),
-  );
-  fs.copyFileSync(
-    path.join(repositoryRoot, PLUGIN_SOURCE_SCHEMA_PATH),
-    path.join(fixture, PLUGIN_SOURCE_SCHEMA_PATH),
-  );
+  copyReleaseDescriptorFixture(repositoryRoot, fixture);
   fs.cpSync(path.join(repositoryRoot, "skills"), path.join(fixture, "skills"), {
     recursive: true,
   });
@@ -52,23 +34,28 @@ function createFixture() {
     path.join(repositoryRoot, "docs/assets/chatgpt-plugin-badge.svg"),
     path.join(fixture, "docs/assets/chatgpt-plugin-badge.svg"),
   );
-  return fixture;
-}
 
-function readListing(fixture) {
+  return fixture;
+};
+
+const readListing = function readListing(fixture) {
   const listingPath = path.join(fixture, LISTING_PATH);
-  const listing = JSON.parse(fs.readFileSync(listingPath, "utf8"));
+  const listing = JSON.parse(fs.readFileSync(listingPath, "utf-8"));
+
   return { listing, listingPath };
-}
+};
+
+const repositoryRoot = path.resolve(import.meta.dirname, "../..");
 
 const invalidSubmissionFixture = createFixture();
+
 try {
   const { listing, listingPath } = readListing(invalidSubmissionFixture);
   verifyPackagingContracts(invalidSubmissionFixture, listing, listingPath);
   listing.mcpSubmission.publication.countries = ["ZZ"];
   listing.mcpSubmission.review.test_cases.positive[0].prompt = "";
   writeListing(listingPath, listing);
-  const errors = validateOpenAiListing(invalidSubmissionFixture).errors;
+  const { errors } = validateOpenAiListing(invalidSubmissionFixture);
   assert.ok(errors.some((error) => error.includes("publication.countries")));
   assert.ok(errors.some((error) => error.includes("test_cases.positive")));
 } finally {
@@ -76,6 +63,7 @@ try {
 }
 
 const invalidRegionFixture = createFixture();
+
 try {
   const { listing, listingPath } = readListing(invalidRegionFixture);
   listing.mcpSubmission.publication.countries = ["EU"];
@@ -90,6 +78,7 @@ try {
 }
 
 const validCountryFixture = createFixture();
+
 try {
   const { listing, listingPath } = readListing(validCountryFixture);
   listing.mcpSubmission.publication.countries = ["US"];
@@ -104,13 +93,14 @@ try {
 }
 
 const privateUrlFixture = createFixture();
+
 try {
   const { listing, listingPath } = readListing(privateUrlFixture);
   listing.plugin.urls.website = "https://127.0.0.1/example";
   writeListing(listingPath, listing);
   const result = validateOpenAiListing(privateUrlFixture);
   assert.ok(
-    result.errors.some((error) => /public HTTPS URL/.test(error)),
+    result.errors.some((error) => /public HTTPS URL/u.test(error)),
     result.errors.join("\n"),
   );
 } finally {
@@ -118,13 +108,14 @@ try {
 }
 
 const missingAssetFixture = createFixture();
+
 try {
   const { listing, listingPath } = readListing(missingAssetFixture);
   delete listing.plugin.assets.logo;
   writeListing(listingPath, listing);
   const result = validateOpenAiListing(missingAssetFixture);
   assert.ok(
-    result.errors.some((error) => /listing\.plugin\.assets\.logo is required/.test(error)),
+    result.errors.some((error) => /listing\.plugin\.assets\.logo is required/u.test(error)),
     result.errors.join("\n"),
   );
 } finally {
@@ -132,13 +123,14 @@ try {
 }
 
 const leftoverAvailabilityFixture = createFixture();
+
 try {
   const { listing, listingPath } = readListing(leftoverAvailabilityFixture);
   listing.availability = { regions: [], selectionRationale: "stale" };
   writeListing(listingPath, listing);
   const result = validateOpenAiListing(leftoverAvailabilityFixture);
   assert.ok(
-    result.errors.some((error) => /listing\.availability is not a portal field/.test(error)),
+    result.errors.some((error) => /listing\.availability is not a portal field/u.test(error)),
     result.errors.join("\n"),
   );
 } finally {
@@ -146,13 +138,14 @@ try {
 }
 
 const privatePublisherFixture = createFixture();
+
 try {
   const { listing, listingPath } = readListing(privatePublisherFixture);
   listing.publisher.openaiOrganizationId = "synthetic-account-id";
   writeListing(listingPath, listing);
   const result = validateOpenAiListing(privatePublisherFixture);
   assert.ok(
-    result.errors.some((error) => /\[PRV-001\]/.test(error)),
+    result.errors.some((error) => /\[PRV-001\]/u.test(error)),
     result.errors.join("\n"),
   );
 } finally {
@@ -160,13 +153,14 @@ try {
 }
 
 const verifiedPublisherFixture = createFixture();
+
 try {
   const { listing, listingPath } = readListing(verifiedPublisherFixture);
   listing.publisher.verifiedIdentity = true;
   writeListing(listingPath, listing);
   const result = validateOpenAiListing(verifiedPublisherFixture);
   assert.ok(
-    result.errors.some((error) => /\[PRV-001\]/.test(error)),
+    result.errors.some((error) => /\[PRV-001\]/u.test(error)),
     result.errors.join("\n"),
   );
 } finally {
@@ -175,13 +169,14 @@ try {
 
 for (const category of ["Education & Research", "Security"]) {
   const fixture = createFixture();
+
   try {
     const { listing, listingPath } = readListing(fixture);
     listing.plugin.category = category;
     writeListing(listingPath, listing);
     const result = validateOpenAiListing(fixture);
     assert.equal(
-      result.errors.filter((error) => /category is unsupported/.test(error)).length,
+      result.errors.filter((error) => /category is unsupported/u.test(error)).length,
       0,
       `${category} must be accepted:\n${result.errors.join("\n")}`,
     );
@@ -192,13 +187,14 @@ for (const category of ["Education & Research", "Security"]) {
 
 for (const category of ["Research", "Education", "Lifestyle"]) {
   const fixture = createFixture();
+
   try {
     const { listing, listingPath } = readListing(fixture);
     listing.plugin.category = category;
     writeListing(listingPath, listing);
     const result = validateOpenAiListing(fixture);
     assert.ok(
-      result.errors.some((error) => /category is unsupported/.test(error)),
+      result.errors.some((error) => /category is unsupported/u.test(error)),
       `${category} must be rejected:\n${result.errors.join("\n")}`,
     );
   } finally {
@@ -207,13 +203,14 @@ for (const category of ["Research", "Education", "Lifestyle"]) {
 }
 
 const staleBadgeFixture = createFixture();
+
 try {
   const badgePath = path.join(staleBadgeFixture, "docs/assets/chatgpt-plugin-badge.svg");
   const { listing } = readListing(staleBadgeFixture);
   const staleVersion = listing.plugin.version === "0.0.0" ? "9.9.9" : "0.0.0";
   fs.writeFileSync(
     badgePath,
-    fs.readFileSync(badgePath, "utf8").replaceAll(listing.plugin.version, staleVersion),
+    fs.readFileSync(badgePath, "utf-8").replaceAll(listing.plugin.version, staleVersion),
   );
   const result = validateOpenAiListing(staleBadgeFixture);
   assert.ok(
@@ -227,6 +224,7 @@ try {
 }
 
 const cursorGlyphFixture = createFixture();
+
 try {
   const { listing, listingPath } = readListing(cursorGlyphFixture);
   listing.skills[0].portalGlyph = "cursor";
@@ -234,7 +232,7 @@ try {
   const result = validateOpenAiListing(cursorGlyphFixture);
   assert.ok(
     result.errors.some((error) =>
-      /portalGlyph must be a reviewed Apps Management glyph/.test(error),
+      /portalGlyph must be a reviewed Apps Management glyph/u.test(error),
     ),
     result.errors.join("\n"),
   );
@@ -243,6 +241,7 @@ try {
 }
 
 const duplicateGlyphFixture = createFixture();
+
 try {
   const { listing, listingPath } = readListing(duplicateGlyphFixture);
   listing.skills[0].portalGlyph = "bolt";
@@ -250,113 +249,13 @@ try {
   writeListing(listingPath, listing);
   const result = validateOpenAiListing(duplicateGlyphFixture);
   assert.ok(
-    result.errors.some((error) => /portalGlyph values must be unique/.test(error)),
+    result.errors.some((error) => /portalGlyph values must be unique/u.test(error)),
     result.errors.join("\n"),
   );
 } finally {
   fs.rmSync(duplicateGlyphFixture, { recursive: true, force: true });
 }
 
-const listing = JSON.parse(fs.readFileSync(path.join(repositoryRoot, LISTING_PATH), "utf8"));
-const checklist = renderOpenAiSubmissionChecklist(listing, {
-  repository: "example/example",
-  tag: "v1.7.1",
-  releaseSha: "a".repeat(40),
-  releaseUrl: "https://github.com/example/example/releases/tag/v1.7.1",
-  openaiAssetUrl: "https://github.com/example/example/releases/download/v1.7.1/openai.zip",
-  openaiSha256: "b".repeat(64),
-  firstPublicationUrl:
-    "https://github.com/example/example/blob/main/docs/listing/openai/first-publication.md#composer-icon-handoff",
-});
-const paths = pluginArtifactPaths(repositoryRoot);
-assert.match(checklist, /\[Composer icon handoff\]/);
-assert.match(checklist, /Verify both Plugin Info logos/);
-assert.match(checklist, /Confirm the successful exact-tag Post-release Evidence run/);
-assert.doesNotMatch(checklist, /organization ID|Verified identity|submission ID/i);
+await import("./openai-review-document-cases.mjs");
 
-const runbook = fs.readFileSync(path.join(repositoryRoot, paths.firstPublication), "utf8");
-assert.match(runbook, /^### Composer icon handoff$/m);
-assert.match(runbook, /interface\.composerIcon/);
-for (const theme of ["light", "dark"]) {
-  const icon = `assets/chatgpt-composer-icon-${theme}.png`;
-  assert.ok(runbook.includes(`(${icon})`), `${theme} Composer upload must be linked`);
-  assert.ok(fs.existsSync(path.join(repositoryRoot, path.dirname(paths.firstPublication), icon)));
-}
-
-// Review details must survive packaging under the documented extension namespace.
-for (const profile of ["new-remote"]) {
-  const selected = listingForProfile(repositoryRoot, listing, profile);
-  const manifest = openAiManifestFromListing(selected);
-  const submission = manifest.extensions["com.openai"];
-  assert.deepEqual(submission, listing.mcpSubmission);
-  assert.equal(submission.review.test_cases.positive.length, 5);
-  assert.equal(submission.review.test_cases.negative.length, 3);
-  for (const test of submission.review.test_cases.positive) {
-    for (const field of ["description", "prompt", "tools_triggered", "expected_behavior"])
-      assert.ok(test[field]?.trim(), `${profile} missing ${field}`);
-  }
-  assert.equal(submission.review.commerce, false);
-  assert.ok(submission.publication.translations["de-DE"].subtitle.length <= 30);
-  assert.ok(submission.publication.translations["de-DE"].description.length <= 4000);
-  assert.ok(!("review" in manifest.interface));
-  assert.ok(!("test_credentials" in submission.review));
-  assert.ok(!("reviewer_instructions" in submission.review));
-  submission.review.test_cases.positive[0].prompt = "changed copy";
-  assert.notEqual(listing.mcpSubmission.review.test_cases.positive[0].prompt, "changed copy");
-}
-for (const profile of ["existing-remote", "desktop-local"]) {
-  const manifest = openAiManifestFromListing(listingForProfile(repositoryRoot, listing, profile));
-  assert.equal(
-    manifest.extensions,
-    undefined,
-    `${profile} must not inherit Tools submission metadata`,
-  );
-}
-const skillsOnly = openAiManifestFromListing(
-  listingForProfile(repositoryRoot, listing, "existing-skills-only"),
-);
-assert.equal(skillsOnly.extensions, undefined, "MCP review fields must not leak to skills-only");
-// Preserve the exact public media and prevent the animated replay drifting from recorded inputs.
-const videoRoot = path.join(repositoryRoot, "docs/listing/openai/review-video");
-const videoJson = (name) => JSON.parse(fs.readFileSync(path.join(videoRoot, name), "utf8"));
-const media = videoJson("assets.json");
-for (const [name, expected] of Object.entries(media.assets)) {
-  const bytes = fs.readFileSync(path.join(videoRoot, "site", name));
-  assert.equal(bytes.length, expected.bytes, name);
-  assert.equal(createHash("sha256").update(bytes).digest("hex"), expected.sha256, name);
-}
-const recorded = videoJson("recorded-mcp-responses.json");
-const replay = videoJson("src/evidence.json");
-assert.equal(recorded.length, 15);
-assert.equal(replay.length, recorded.length);
-for (const [index, row] of replay.entries()) {
-  const event = recorded[index];
-  assert.equal(event.status, 200);
-  assert.deepEqual(row.request, index < 2 ? event.request : event.request.params);
-  const response = event.response;
-  const result = response.result ?? {};
-  const expected =
-    index === 1
-      ? result.tools.map(({ name, annotations }) => ({ name, annotations }))
-      : index === 0
-        ? result
-        : row.id === "N3"
-          ? (response.error ?? result)
-          : (result.structuredContent ?? response);
-  assert.deepEqual(row.response, expected, `recorded response ${index}`);
-}
-const recordedCases = videoJson("recording-cases.json");
-const declaredCases = [
-  ...listing.mcpSubmission.review.test_cases.positive,
-  ...listing.mcpSubmission.review.test_cases.negative,
-];
-assert.equal(recordedCases.length, declaredCases.length);
-for (const [index, scenario] of recordedCases.entries()) {
-  assert.equal(scenario.prompt, declaredCases[index].prompt);
-  assert.equal(scenario.description, declaredCases[index].description);
-}
-assert.equal(
-  new URL(listing.mcpSubmission.review.demo_recording_url).pathname,
-  "/walkthrough-remotion.mp4",
-);
 console.log("OpenAI listing contract fixtures passed.");

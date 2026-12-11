@@ -1,70 +1,113 @@
+import { formatAjvErrors } from "./ajv-errors.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import Ajv2020 from "ajv/dist/2020.js";
 
-import {
-  loadValidatedRelease,
-  PINNED_AGENT_PLUGINS_SCHEMA_PATH,
-  PINNED_AGENT_PLUGINS_MCP_SCHEMA_PATH,
-} from "./release-descriptor.mjs";
+import { loadValidatedRelease } from "./release-descriptor.mjs";
+import { PINNED_AGENT_PLUGINS_SCHEMA_PATH } from "./release-descriptor-paths.mjs";
 
-const moduleRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-export const SNAPSHOT_SCHEMA_PATH = "scripts/vendor/snapshots/snapshot.schema.json";
-export const SNAPSHOT_DIR = "scripts/vendor/snapshots";
+import { checkPluginPins } from "./contract-snapshot-pins.mjs";
 
-function resolveRoot(root = moduleRoot) {
-  return path.resolve(root);
-}
+const moduleRoot = path.resolve(import.meta.dirname, "../..");
+const SNAPSHOT_SCHEMA_PATH = "scripts/vendor/snapshots/snapshot.schema.json";
+const SNAPSHOT_DIR = "scripts/vendor/snapshots";
+const ajv = new Ajv2020();
+const hasFacts = ajv.compile({ anyOf: [{ type: "object" }, { type: "array" }] });
+const hasContractId = ajv.compile({ type: "string", minLength: 1 });
 
-function formatAjvErrors(errors = []) {
-  return errors.map((error) => `${error.instancePath || "/"} ${error.message}`);
-}
-
-function factsChecksum(facts) {
+const factsChecksum = function factsChecksum(facts) {
   return crypto.createHash("sha256").update(JSON.stringify(facts)).digest("hex");
-}
+};
 
-export function snapshotPath(contractId) {
-  return `${SNAPSHOT_DIR}/${contractId}.json`;
-}
+const snapshotPath = (contractId) => `${SNAPSHOT_DIR}/${contractId}.json`;
 
-export function loadSnapshot(root, contractId) {
+const loadSnapshotFacts = function loadSnapshotFacts(root, contractId) {
   const relative = snapshotPath(contractId);
-  const absolute = path.join(resolveRoot(root), relative);
-  return JSON.parse(fs.readFileSync(absolute, "utf8"));
-}
+  const absolute = path.join(path.resolve(root ?? moduleRoot), relative);
+  const snapshot = JSON.parse(fs.readFileSync(absolute, "utf-8"));
 
-export function loadSnapshotFacts(root, contractId) {
-  const snapshot = loadSnapshot(root, contractId);
-  if (!snapshot.facts || typeof snapshot.facts !== "object") {
-    throw new Error(`[FOUND-001] ${snapshotPath(contractId)} is missing facts`);
+  if (!hasFacts(snapshot.facts)) {
+    throw new Error(`[FOUND-001] ${relative} is missing facts`);
   }
-  return snapshot.facts;
-}
 
-export function loadActiveSnapshotFacts(root, snapshotKey) {
+  return snapshot.facts;
+};
+
+export const loadActiveSnapshotFacts = function loadActiveSnapshotFacts(root, snapshotKey) {
   const release = loadValidatedRelease(root);
   const contractId = release.contractSnapshots?.[snapshotKey];
-  if (typeof contractId !== "string" || !contractId) {
+
+  if (!hasContractId(contractId)) {
     throw new Error(`[FOUND-001] release descriptor is missing contractSnapshots.${snapshotKey}`);
   }
-  return loadSnapshotFacts(root, contractId);
-}
 
-export function validateContractSnapshots(root = moduleRoot) {
-  const resolvedRoot = resolveRoot(root);
+  return loadSnapshotFacts(root, contractId);
+};
+
+const checkSnapshotChecksum = (
+  snapshot,
+  relative,
+  { resolvedRoot, pinnedSchema, contractId },
+  errors,
+) => {
+  if (contractId === "agent-plugins-1.0.0" && fs.existsSync(pinnedSchema)) {
+    checkPluginPins(snapshot, relative, { resolvedRoot, pinnedSchema }, errors);
+  } else if (factsChecksum(snapshot.facts) !== snapshot.source.checksum.value) {
+    errors.push(`[FOUND-001] ${relative} checksum must match the encoded facts pin`);
+  }
+};
+
+const checkSnapshot = (contractId, validate, { resolvedRoot, pinnedSchema }, errors) => {
+  const relative = snapshotPath(contractId);
+  const absolute = path.join(resolvedRoot, relative);
+
+  if (!fs.lstatSync(absolute, { throwIfNoEntry: false })?.isFile()) {
+    errors.push(`[FOUND-001] missing contract snapshot ${relative}`);
+
+    return;
+  }
+
+  let snapshot;
+
+  try {
+    snapshot = JSON.parse(fs.readFileSync(absolute, "utf-8"));
+  } catch (error) {
+    errors.push(`[FOUND-001] ${relative}: ${error.message}`);
+
+    return;
+  }
+
+  if (!validate(snapshot)) {
+    errors.push(
+      ...formatAjvErrors(validate.errors).map((error) => `[FOUND-001] ${relative}${error}`),
+    );
+
+    return;
+  }
+
+  if (snapshot.contractId !== contractId) {
+    errors.push(`[FOUND-001] ${relative} contractId must equal ${contractId}`);
+  }
+
+  checkSnapshotChecksum(snapshot, relative, { resolvedRoot, pinnedSchema, contractId }, errors);
+};
+
+export const validateContractSnapshots = function validateContractSnapshots(root = moduleRoot) {
+  const resolvedRoot = path.resolve(root ?? moduleRoot);
   const errors = [];
   const schemaPath = path.join(resolvedRoot, SNAPSHOT_SCHEMA_PATH);
+
   if (!fs.existsSync(schemaPath)) {
     return [`[FOUND-001] ${SNAPSHOT_SCHEMA_PATH} is missing`];
   }
-  const schema = JSON.parse(fs.readFileSync(schemaPath, "utf8"));
+
+  const schema = JSON.parse(fs.readFileSync(schemaPath, "utf-8"));
   const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
 
   let release;
+
   try {
     release = loadValidatedRelease(resolvedRoot);
   } catch (error) {
@@ -72,70 +115,14 @@ export function validateContractSnapshots(root = moduleRoot) {
   }
 
   const pinnedSchema = path.join(resolvedRoot, PINNED_AGENT_PLUGINS_SCHEMA_PATH);
+
   if (!fs.existsSync(pinnedSchema)) {
     errors.push(`[PORT-001] ${PINNED_AGENT_PLUGINS_SCHEMA_PATH} is missing`);
   }
 
   for (const contractId of Object.values(release.contractSnapshots)) {
-    const relative = snapshotPath(contractId);
-    const absolute = path.join(resolvedRoot, relative);
-    if (!fs.existsSync(absolute) || !fs.lstatSync(absolute).isFile()) {
-      errors.push(`[FOUND-001] missing contract snapshot ${relative}`);
-      continue;
-    }
-    let snapshot;
-    try {
-      snapshot = JSON.parse(fs.readFileSync(absolute, "utf8"));
-    } catch (error) {
-      errors.push(`[FOUND-001] ${relative}: ${error.message}`);
-      continue;
-    }
-    if (!validate(snapshot)) {
-      errors.push(
-        ...formatAjvErrors(validate.errors).map((error) => `[FOUND-001] ${relative}${error}`),
-      );
-      continue;
-    }
-    if (snapshot.contractId !== contractId) {
-      errors.push(`[FOUND-001] ${relative} contractId must equal ${contractId}`);
-    }
-    if (contractId === "agent-plugins-1.0.0" && fs.existsSync(pinnedSchema)) {
-      const fileHash = crypto
-        .createHash("sha256")
-        .update(fs.readFileSync(pinnedSchema))
-        .digest("hex");
-      if (snapshot.source.checksum.value !== fileHash) {
-        errors.push(
-          `[FOUND-001] ${relative} checksum must match ${PINNED_AGENT_PLUGINS_SCHEMA_PATH}`,
-        );
-      }
-      const mcpPin = snapshot.facts.mcpSchema;
-      const mcpId = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
-      try {
-        if (
-          mcpPin?.path !== PINNED_AGENT_PLUGINS_MCP_SCHEMA_PATH ||
-          mcpPin?.url !== mcpId ||
-          !/^[a-f0-9]{64}$/.test(mcpPin?.sha256 ?? "") ||
-          !/^\d{4}-\d{2}-\d{2}$/.test(mcpPin?.verifiedOn ?? "")
-        ) {
-          throw new Error("MCP schema provenance pin is missing or invalid");
-        }
-        const bytes = fs.readFileSync(
-          path.join(resolvedRoot, PINNED_AGENT_PLUGINS_MCP_SCHEMA_PATH),
-        );
-        if (
-          crypto.createHash("sha256").update(bytes).digest("hex") !== mcpPin.sha256 ||
-          JSON.parse(bytes).$id !== mcpId
-        ) {
-          throw new Error("MCP schema checksum or schema ID mismatch");
-        }
-      } catch (error) {
-        errors.push(`[FOUND-001] ${relative}: ${error.message}`);
-      }
-    } else if (factsChecksum(snapshot.facts) !== snapshot.source.checksum.value) {
-      errors.push(`[FOUND-001] ${relative} checksum must match the encoded facts pin`);
-    }
+    checkSnapshot(contractId, validate, { resolvedRoot, pinnedSchema }, errors);
   }
 
   return errors;
-}
+};

@@ -2,16 +2,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
 import { unzipSync } from "fflate";
 
-import { createDirectoryArchive } from "../lib/plugin-projections.mjs";
+import { createDirectoryArchive } from "../lib/projection-archives.mjs";
 import { validateOpenAiProjection, withOpenAiStage } from "../lib/openai-projection.mjs";
-import { decodedPngInfo } from "./lib/visual-assertions.mjs";
+import { decodedPngInfo } from "./lib/visual-png-info.mjs";
 
-const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const repositoryRoot = path.resolve(import.meta.dirname, "../..");
 
 const bundle = JSON.parse(
   fs.readFileSync(path.join(repositoryRoot, "plugins/stark-ai-developer.source.json"), "utf-8"),
@@ -40,10 +39,14 @@ for (const skill of bundle.skills) {
   assert.equal(info.nonblank, true, `${skill.name} icon must have visible content`);
   const pixels = info.canonicalPixels;
   const colors = new Set();
+
   for (let offset = 0; offset < pixels.length; offset += 4) {
-    if (pixels[offset + 3] !== 0) colors.add(pixels.subarray(offset, offset + 3).toString("hex"));
+    if (pixels[offset + 3] !== 0) {
+      colors.add(pixels.subarray(offset, offset + 3).toString("hex"));
+    }
   }
-  assert.deepEqual([...colors].sort(), expectedColors, `${skill.name} icon palette`);
+
+  assert.deepEqual([...colors].toSorted(), expectedColors, `${skill.name} icon palette`);
   const pixelCount = info.width * info.height;
   assert.ok(info.transparentPixelCount / pixelCount >= 0.6, `${skill.name} needs transparency`);
   assert.ok(info.visiblePixelCount / pixelCount >= 0.1, `${skill.name} content is too sparse`);
@@ -51,6 +54,7 @@ for (const skill of bundle.skills) {
     info.visiblePixelCount / pixelCount <= 0.4,
     `${skill.name} content exceeds safe padding`,
   );
+
   for (const offset of [
     0,
     (info.width - 1) * 4,
@@ -59,6 +63,7 @@ for (const skill of bundle.skills) {
   ]) {
     assert.equal(pixels[offset + 3], 0, `${skill.name} corners must be transparent`);
   }
+
   assert.equal(pixelDigests.has(info.pixelDigest), false, `${skill.name} icon must be original`);
   pixelDigests.add(info.pixelDigest);
 
@@ -85,6 +90,7 @@ for (const skill of bundle.skills) {
     `${skill.name} projected OpenAI metadata bytes`,
   );
 }
+
 assert.equal(pixelDigests.size, bundle.skills.length);
 
 const validateArchive = (archivePath, profile) =>
@@ -120,11 +126,12 @@ const verifyImageSubstitution = (staged, profile, archivePath) => {
   assert.notEqual(tampered.status, 0, "a substituted dark Composer image must be rejected");
   assert.match(
     tampered.stderr + tampered.stdout,
-    /archive changed assets\/composer-icon-dark\.png/,
+    /archive changed assets\/composer-icon-dark\.png/u,
   );
 };
 
 const archiveRoot = fs.mkdtempSync(path.join(os.tmpdir(), "agent-skills-openai-icons-"));
+
 try {
   for (const profile of ["existing-skills-only", "new-remote"]) {
     withOpenAiStage(
@@ -133,19 +140,23 @@ try {
         const manifest = JSON.parse(
           fs.readFileSync(path.join(staged.stage, ".codex-plugin/plugin.json"), "utf-8"),
         );
+
         assert.equal(manifest.interface.logoDark, "./assets/logo-dark.png");
         assert.equal(manifest.interface.composerIconDark, "./assets/composer-icon-dark.png");
         const archivePath = path.join(archiveRoot, "openai.zip");
         createDirectoryArchive({ sourceRoot: staged.stage, output: archivePath });
         const archive = unzipSync(fs.readFileSync(archivePath));
+
         for (const skill of bundle.skills) {
           const sourceBytes = fs.readFileSync(
             path.join(repositoryRoot, skill.source, "assets/openai-icon.png"),
           );
+
           const archiveBytes = archive[`skills/${skill.name}/assets/openai-icon.png`];
           assert.ok(archiveBytes, `${skill.name} icon must be present in openai.zip`);
           assert.equal(Buffer.compare(sourceBytes, Buffer.from(archiveBytes)), 0);
         }
+
         for (const [archiveName, sourceRelative] of [
           ["assets/logo.png", listing.plugin.assets.logo],
           ["assets/logo-dark.png", listing.plugin.assets.logoDark],
@@ -160,6 +171,7 @@ try {
           );
           assert.equal(Buffer.compare(sourceBytes, Buffer.from(archive[archiveName])), 0);
         }
+
         verifyImageSubstitution(staged, profile, archivePath);
       },
       { profile },

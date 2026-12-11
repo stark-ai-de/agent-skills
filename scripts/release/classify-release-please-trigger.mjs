@@ -5,21 +5,25 @@ import process from "node:process";
 
 import { isGeneratedReleaseMerge } from "../lib/release-please.mjs";
 
-function git(args, allowFailure = false) {
+const git = function git(args, allowFailure = false) {
   try {
     return execFileSync("git", args, {
       cwd: process.cwd(),
-      encoding: "utf8",
+      encoding: "utf-8",
       stdio: ["ignore", "pipe", "pipe"],
     }).trimEnd();
   } catch (error) {
-    if (allowFailure) return null;
+    if (allowFailure) {
+      return null;
+    }
+
     throw error;
   }
-}
+};
 
 let skip = false;
 const beforeSha = process.env.BEFORE_SHA ?? "";
+
 if (
   process.env.EVENT_NAME === "push" &&
   beforeSha &&
@@ -29,6 +33,7 @@ if (
     .split("\n")
     .map((file) => file.trim())
     .filter(Boolean);
+
   skip = isGeneratedReleaseMerge({
     changedFiles,
     associatedTitles: (process.env.ASSOCIATED_TITLES ?? "")
@@ -40,7 +45,11 @@ if (
 }
 
 if (process.argv.includes("--github-output")) {
-  if (!process.env.GITHUB_OUTPUT) throw new Error("GITHUB_OUTPUT is required");
+  if (!process.env.GITHUB_OUTPUT) {
+    throw new Error("GITHUB_OUTPUT is required");
+  }
+
   fs.appendFileSync(process.env.GITHUB_OUTPUT, `skip=${skip}\n`);
 }
+
 console.log(skip ? "Skipping the merged generated release PR." : "Release Please may run.");

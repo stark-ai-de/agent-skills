@@ -1,22 +1,23 @@
 ---
-import CategoryNav from "../../components/CategoryNav.astro";
-import CategorySection from "../../components/CategorySection.astro";
-import FeaturedSkill from "../../components/FeaturedSkill.astro";
-import JevBenchmarkLink from "../../components/JevBenchmarkLink.astro";
-import BaseLayout from "../../layouts/BaseLayout.astro";
-import {
-  breadcrumbStructuredData,
-  skillListStructuredData,
-  webPageStructuredData
-} from "../../lib/seo";
+import CategoryNav from "../../components/category-nav.astro";
+import CategorySection from "../../components/category-section.astro";
+import FeaturedSkill from "../../components/featured-skill.astro";
+import JevBenchmarkLink from "../../components/jev-benchmark-link.astro";
+import BaseLayout from "../../layouts/base-layout.astro";
+import { breadcrumbStructuredData, webPageStructuredData } from "../../lib/seo";
+import { skillListStructuredData } from "../../lib/seo-skills";
 import { getPublicSkills, groupByCategory } from "../../lib/skills";
-import { absoluteSiteUrl, PUBLIC_SKILLS_DESCRIPTION } from "../../lib/site";
+import { absoluteSiteUrl } from "../../lib/site";
+import { siteContent } from "../../lib/site-content";
+
+const { PUBLIC_SKILLS_DESCRIPTION } = siteContent;
 
 const skills = await getPublicSkills();
 const featuredSkill = skills.find((skill) => skill.featured);
 const groups = groupByCategory(skills);
 const description = PUBLIC_SKILLS_DESCRIPTION;
 const canonicalUrl = absoluteSiteUrl("/skills/");
+
 const structuredData = [
   webPageStructuredData({
     canonicalUrl,

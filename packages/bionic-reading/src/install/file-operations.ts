@@ -17,7 +17,7 @@ const existingMode = async (file: string) => {
   }
 };
 
-export const atomicWrite = async (file: string, value: Buffer | null) => {
+export const atomicWrite = async (file: string, value: Buffer | null): Promise<void> => {
   if (value === null) {
     await rm(file, { force: true });
 
@@ -43,7 +43,7 @@ export const atomicWrite = async (file: string, value: Buffer | null) => {
   }
 };
 
-export const fileDestination = async (candidate: string) => {
+export const fileDestination = async (candidate: string): Promise<string> => {
   let destination = candidate;
 
   try {
@@ -58,10 +58,10 @@ export const fileDestination = async (candidate: string) => {
     }
   }
 
-  return canonicalRoot(destination);
+  return await canonicalRoot(destination);
 };
 
-export const insideProfile = async (candidate: string, root: string) => {
+export const insideProfile = async (candidate: string, root: string): Promise<boolean> => {
   const resolved = await fileDestination(candidate);
   const relative = path.relative(root, resolved);
 

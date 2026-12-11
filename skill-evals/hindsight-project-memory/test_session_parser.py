@@ -92,6 +92,36 @@ class SessionParserTests(unittest.TestCase):
             self.assertEqual(len(outcomes), 1)
             self.assertIn("Completed", outcomes[0]["content"])
 
+    def test_pi_abort_history_preserves_completed_ancestors_siblings_and_new_turns(self):
+        records = [self.pi_header, pi("first", None, "user", "First task"),
+                   pi("earlier", "first", "assistant", "Earlier result", stopReason="stop"),
+                   pi("second", "earlier", "user", "Second task"),
+                   pi("candidate", "second", "assistant", "Aborted candidate", stopReason="stop"),
+                   {"type": "custom", "id": "abort-marker", "parentId": "candidate", "timestamp": START},
+                   pi("sibling", "second", "assistant", "Successful sibling", stopReason="stop"),
+                   pi("continuation", "abort-marker", "assistant", "Successful continuation", stopReason="stop"),
+                   pi("third", "abort-marker", "user", "Third task"),
+                   pi("later", "third", "assistant", "Later result", stopReason="stop")]
+        for leaf, expected in (
+            ("earlier", ["Earlier result"]), ("candidate", ["Earlier result"]),
+            ("abort-marker", ["Earlier result"]),
+            ("sibling", ["Earlier result", "Successful sibling"]),
+            ("continuation", ["Earlier result", "Successful continuation"]),
+            ("later", ["Earlier result", "Later result"]),
+        ):
+            with self.subTest(leaf=leaf):
+                outcomes = parser.parse(encoded(records), SID, "pi", leaf,
+                                        completion_status="complete", aborted_leaf_ids=["abort-marker"])[1]
+                self.assertEqual([json.loads(item["content"])["outcome"] for item in outcomes], expected)
+
+    def test_pi_abort_history_rejects_malformed_or_incomplete_evidence(self):
+        records = [self.pi_header, pi("u", None, "user", "Task"),
+                   pi("a", "u", "assistant", "Outcome", stopReason="stop"),
+                   {"type": "custom", "id": "cycle", "parentId": "cycle", "timestamp": START}]
+        for leaves in ("a", [None], ["bad/id"], ["missing"], ["cycle"]):
+            with self.subTest(leaves=leaves), self.assertRaises(ValueError):
+                parser.parse(encoded(records), SID, "pi", "a", aborted_leaf_ids=leaves)
+
     def test_fork_drops_inherited_entries_and_normalizes_parent_reference(self):
         self.pi_header["parentSession"] = "/private/sessions/earlier_aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.jsonl"
         inherited = pi("u", None, "user", "Old request")

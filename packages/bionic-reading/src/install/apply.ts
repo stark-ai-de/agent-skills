@@ -11,6 +11,7 @@ import { legacyLockPath } from "./runtime-paths.js";
 import { lockPath, journalPath } from "./state-paths.js";
 import { compensate, executeOperations } from "./apply-operations.js";
 import type { AppliedOperations } from "./apply-operations.js";
+import type { OperationReceipt } from "./state-types.js";
 import type { Target } from "./target-types.js";
 import type { PreparedInstallation } from "./operation-types.js";
 
@@ -24,7 +25,7 @@ const executeLocked = async (prepared: PreparedInstallation) => {
     if (pending) {
       prepared.publicPlan.conflicts.unshift(pending);
 
-      return receipt(prepared, "conflict", []);
+      return await receipt(prepared, "conflict", []);
     }
 
     const precondition = await checkFiles(prepared);
@@ -32,7 +33,7 @@ const executeLocked = async (prepared: PreparedInstallation) => {
     if (precondition) {
       prepared.publicPlan.conflicts.push(precondition);
 
-      return receipt(prepared, "conflict", []);
+      return await receipt(prepared, "conflict", []);
     }
 
     const recovery = await recordRecovery(prepared);
@@ -46,11 +47,11 @@ const executeLocked = async (prepared: PreparedInstallation) => {
 
     return (
       partial ??
-      receipt(
+      (await receipt(
         prepared,
         prepared.request.workflow === "uninstall" ? "removed" : "configured",
         applied.paths,
-      )
+      ))
     );
   } catch (error) {
     await compensate(applied);
@@ -60,7 +61,7 @@ const executeLocked = async (prepared: PreparedInstallation) => {
       message: error instanceof Error ? error.message : String(error),
     });
 
-    return receipt(prepared, "failed", applied.paths);
+    return await receipt(prepared, "failed", applied.paths);
   }
 };
 
@@ -78,7 +79,7 @@ const acquire = async (lock: string) => {
   }
 };
 
-const acquireProfileLocks = async (target: Target, held: string[]) => {
+const acquireProfileLocks = async (target: Target, held: string[]): Promise<string | undefined> => {
   await prepareRuntimeRoot();
   const lock = lockPath(target);
   const oldLock = legacyLockPath(target);
@@ -98,6 +99,8 @@ const acquireProfileLocks = async (target: Target, held: string[]) => {
 
     held.push(oldLock);
   }
+
+  return undefined;
 };
 
 const applyWithLocks = async (prepared: PreparedInstallation) => {
@@ -107,7 +110,7 @@ const applyWithLocks = async (prepared: PreparedInstallation) => {
   try {
     const conflict = await acquireProfileLocks(target, held);
 
-    if (conflict) {
+    if (conflict !== undefined && conflict !== "") {
       prepared.publicPlan.conflicts.push({
         code: "lock-conflict",
         target: conflict,
@@ -128,17 +131,23 @@ const applyWithLocks = async (prepared: PreparedInstallation) => {
       message: error instanceof Error ? error.message : String(error),
     });
 
-    return receipt(prepared, "failed", []);
+    return await receipt(prepared, "failed", []);
   } finally {
-    await Promise.all(held.map((candidate) => rmdir(candidate)));
+    await Promise.all(
+      held.map(async (candidate) => {
+        await rmdir(candidate);
+      }),
+    );
   }
 };
 
-export const applyInstallation = async (prepared: PreparedInstallation) => {
+export const applyInstallation = async (
+  prepared: PreparedInstallation,
+): Promise<OperationReceipt> => {
   const [first] = prepared.publicPlan.conflicts;
 
   if (first) {
-    return receipt(prepared, conflictStatus(first.code), []);
+    return await receipt(prepared, conflictStatus(first.code), []);
   }
 
   if (!prepared.execution.length) {
@@ -147,15 +156,15 @@ export const applyInstallation = async (prepared: PreparedInstallation) => {
     if (pending) {
       prepared.publicPlan.conflicts.unshift(pending);
 
-      return receipt(prepared, "conflict", []);
+      return await receipt(prepared, "conflict", []);
     }
 
-    return receipt(
+    return await receipt(
       prepared,
       prepared.request.workflow === "uninstall" ? "not-installed" : "unchanged",
       [],
     );
   }
 
-  return applyWithLocks(prepared);
+  return await applyWithLocks(prepared);
 };
