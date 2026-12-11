@@ -1,26 +1,26 @@
 ---
 name: hindsight-memory
-description: Set up, diagnose, enable or use scoped Hindsight memory without requiring Greppy. Use when the user requests approved project or workspace memory, compact Codex/pi session outcomes or source-backed reflection. Not for global memory cleanup or implicit ingestion of search-indexed repositories.
+description: Find or preserve project decisions, corrections, handoffs and other durable context in an approved Hindsight bank, or set up, diagnose or enable local project or workspace memory. Use when asked about prior project work, source-backed reflection or compact Codex/pi session outcomes.
 license: Apache-2.0
+compatibility: Manual use requires an approved Hindsight MCP bank. Local setup uses Linux/WSL, Python 3.11+, Docker Compose and Ollama. Native session checkpoints use Codex CLI or pi.
 metadata:
   author: stark-ai-de
   category: engineering-workflows
-  version: "0.3.0"
+  version: "0.4.0"
   internal: true
 ---
 
-# Hindsight Memory
+# Hindsight Project Memory
 
 ## Goal
 
 - Use Hindsight independently for approved project memory.
 - Reuse an accepted workspace scope for normal in-scope repositories; do not repeat enrollment interviews.
 - Greppy may display its readiness, but is not a runtime requirement.
-- This candidate remains in the incubator until fresh-install and fresh-client qualification are recorded.
 
 ## When to use
 
-- Use for explicit local project-memory setup, diagnosis, enablement, retention, recall or reflection through Hindsight.
+- Use for explicitly requested local setup, diagnosis and enablement, or to recover project context and handle approved durable writes through an existing Hindsight MCP connection.
 
 ## When not to use
 
@@ -42,7 +42,7 @@ metadata:
 ## Inputs to inspect
 
 - Inspect host/platform, existing service and package owners, endpoint, exact project and session roots, model route, current account/credentials and client tools.
-- Read the [setup and qualification guide](references/setup.md).
+- For a clean Linux or WSL installation, use the [Linux quickstart](references/linux-quickstart.md). For an existing installation, policy changes or recovery, use the [setup and qualification guide](references/setup.md). For an already connected bank, use the [manual workflow](references/use.md).
 - Never create a second service/account to work around a connection failure.
 - Private configuration, transcripts and runtime state stay outside source repositories and the Nix store.
 
@@ -72,7 +72,7 @@ metadata:
 - To check one exact repository without registering a bank, use `python3 diagnostics/workspace_status.py --workspace-policy POLICY --repo /absolute/repository`.
 - It reads selected private files and Docker metadata; it does not start services, invoke models, retain content, migrate data or create receipts.
 - Report its scoped route/enablement result separately from retrieval quality and freshness.
-- Missing host access is unverified, not proof the service failed.
+- Use the [diagnostic outcomes](references/use.md#diagnostic-outcomes) to report what is reachable, empty, stale, excluded or restricted from existing evidence. Missing host access leaves service status unverified.
 - Legacy unbound pilot markers do not qualify the new project workflow.
 
 ### enable
@@ -99,12 +99,18 @@ metadata:
 
 ### use
 
-- Use the selected bank's actual MCP tools.
-- Recall first when relevant; distinguish stored observations from current repository truth.
-- Retain only authorized content and verify result status, nonempty memory IDs and readback.
-- Use synchronous retain: asynchronous queues can persist raw input.
-- Reflection needs source IDs and explicit uncertainty; a synthesized answer is not new verified project policy.
-- Let each agent choose relevant recall through its existing bank-bound MCP transport; do not inject every result on every prompt.
+1. Confirm the already connected bank belongs to the project and the owner has
+   approved the operation and processing route. Use the actual MCP tools in the
+   current client. An approved connection works directly without local setup or
+   session capture. If the bank belongs to another project or its binding is
+   unverified, end use before calling any Hindsight tool and name the evidence needed.
+2. Follow the [manual workflow](references/use.md). For a project overview,
+   search and open relevant pages, then fall back to recall. Recall a specific
+   incident directly. Use reflection for questions requiring evidence from
+   several memories. Cite useful evidence and check current repository truth.
+3. For an expressly authorized correction or handoff, use synchronous retention
+   and read back the returned IDs. Offer the prepared note when the connection
+   cannot safely write and verify it.
 
 ## Safety rules
 
