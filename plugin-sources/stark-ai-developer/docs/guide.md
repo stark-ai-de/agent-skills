@@ -70,6 +70,24 @@ claude --plugin-dir "/absolute/path/to/extracted-plugin"
 
 This [session-only loading route](https://code.claude.com/docs/en/plugins/create#load-a-plugin-for-one-session) makes the bundled skills and local SSH MCP connection available for that session. See [local SSH setup](local-ssh.md) for trust, capabilities and lifecycle.
 
+Check that Claude lists the Developer skills in this session. Ask Architecture Compass to summarize the current project's architecture without editing files. If the plugin is missing, check the extracted directory and rerun native validation.
+
+### Choose an installation scope
+
+Open a terminal in your project and choose the command for your host in the [single-skill guide](../../../skills/README.md#install-a-skill). Install Architecture Compass in the project by default. Choose global installation only when you want the skill available across your user profile.
+
+### Check Architecture Compass
+
+Check that your agent lists Architecture Compass, then ask it to outline your project's architecture. If the skill is missing, confirm the host and scope. [Update the skill](../../../skills/README.md#update-a-skill) or remove it from the same scope through the host's skill manager.
+
+### Prepare Hindsight for pi
+
+Use Linux or WSL and an approved project memory bank. Local setup requires Python 3.11+, Docker Compose and Ollama. From the project directory, install Hindsight Project Memory for pi.
+
+### Check Hindsight in pi
+
+Follow the [Hindsight setup and checks](../../../skills/engineering-workflows/hindsight-project-memory/SKILL.md) and confirm that pi lists the skill. Try recalling a prior project decision from the approved bank. [Update the project installation](../../../skills/README.md#update-a-skill) or remove the skill from that project. Manage the memory service and capture settings separately.
+
 ### Standalone skill bundles
 
 The native package is optional when you only want the standalone skills. These explicit commands install the named bundle globally. Omit `-g` for project-local scope.

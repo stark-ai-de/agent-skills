@@ -5,9 +5,8 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
-import schema from "../../plugin-sources/stark-ai-focus/source.schema.json" with { type: "json" };
-import { pluginRegistryPath, pluginSourcePath } from "../lib/plugin-source-path.mjs";
-import { readPluginSourceFile } from "../lib/plugin-source-reader.mjs";
+import { pluginRegistryPath } from "../lib/plugin-source-path.mjs";
+import { descriptorSchemaPath, focusDescriptorPath } from "../lib/plugin-source-reader.mjs";
 import { optionalReleaseEndpoints } from "../lib/optional-release-endpoints.mjs";
 import { listTrackedSourceFiles } from "../lib/git-source-files.mjs";
 import { writeZipStoreV1 } from "../lib/reproducible-archive.mjs";
@@ -20,8 +19,23 @@ import {
   verifyGeneratedProfiles,
 } from "./focus-package-content.mjs";
 
-const focusDescriptor = (root) => pluginSourcePath(readPluginSourceFile(root), "stark-ai-focus");
-const checkDescriptor = new Ajv2020({ strict: true }).compile(schema);
+const readFocusDescriptor = (root, descriptor) => {
+  const schemaPath = descriptorSchemaPath(descriptor);
+
+  for (const file of [pluginRegistryPath, descriptor, schemaPath]) {
+    listTrackedSourceFiles(root, path.join(root, file), file);
+  }
+
+  const schema = JSON.parse(sourceFile(root, schemaPath));
+  const checkDescriptor = new Ajv2020({ strict: true }).compile(schema);
+  const source = JSON.parse(sourceFile(root, descriptor));
+
+  if (!checkDescriptor(source)) {
+    throw new Error(`Invalid Focus descriptor: ${JSON.stringify(checkDescriptor.errors)}`);
+  }
+
+  return source;
+};
 
 const json = (value) => Buffer.from(`${JSON.stringify(value, null, 2)}\n`);
 const digest = (data) => crypto.createHash("sha256").update(data).digest("hex");
@@ -67,14 +81,8 @@ export const buildFocusEntries = async ({
 }) => {
   validatePackageOptions(channel, target);
   const url = qualifiedUrl(endpoint);
-  const descriptor = focusDescriptor(root);
-  listTrackedSourceFiles(root, path.join(root, pluginRegistryPath), pluginRegistryPath);
-  listTrackedSourceFiles(root, path.join(root, descriptor), descriptor);
-  const source = JSON.parse(sourceFile(root, descriptor));
-
-  if (!checkDescriptor(source)) {
-    throw new Error(`Invalid Focus descriptor: ${JSON.stringify(checkDescriptor.errors)}`);
-  }
+  const descriptor = focusDescriptorPath(root);
+  const source = readFocusDescriptor(root, descriptor);
 
   assertPublicDemo(channel, source.review.demo_recording_url);
 
@@ -121,7 +129,7 @@ export const packageFocus = async ({
   endpoint = optionalReleaseEndpoints.focus,
   output,
 }) => {
-  const source = JSON.parse(sourceFile(root, focusDescriptor(root)));
+  const source = JSON.parse(sourceFile(root, focusDescriptorPath(root)));
   const entries = await buildFocusEntries({ root, channel, target, endpoint });
 
   const suffix = target === "openai" ? "-openai" : "";

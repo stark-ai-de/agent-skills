@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { selectAvailability } from "../lib/plugin-availability.mjs";
 import { loadPluginCatalog } from "../lib/plugin-catalog.mjs";
-import { piSkillRoutes } from "../lib/standalone-installation.mjs";
+import {
+  piSkillRoutes,
+  standaloneRoutes,
+  standaloneSkillInstallCommand,
+} from "../lib/standalone-installation.mjs";
 
 const [developer, tools, focus, ads] = loadPluginCatalog(process.cwd()).flatMap(
   ({ identities }) => identities,
@@ -37,6 +41,19 @@ assert.deepEqual(
   ["hindsight-project-memory"],
 );
 
+for (const route of standaloneRoutes) {
+  assert.ok(route.guide.sectionId && route.verification.sectionId);
+
+  if (route.host === "pi") {
+    assert.deepEqual(route.scopes, ["project"]);
+    continue;
+  }
+
+  const local = standaloneSkillInstallCommand(route.host, route.skill);
+  assert.doesNotMatch(local, / -[gy]\b/u);
+  assert.equal(standaloneSkillInstallCommand(route.host, route.skill, "global"), `${local} -g`);
+}
+
 const scope = {
   distributionId: tools.pluginId,
   profileId: tools.profile,
@@ -54,6 +71,25 @@ const record = {
 for (const outcome of ["available", "unavailable", "inconclusive"]) {
   assert.equal(selectAvailability([{ ...record, outcome }], scope).outcome, outcome);
 }
+
+const earlier = { ...record, observedAt: "2026-11-28T12:00:00Z", outcome: "available" };
+const later = { ...record, observedAt: "2026-11-28T12:00:00.100Z", outcome: "unavailable" };
+
+assert.equal(
+  selectAvailability([later, earlier], scope).label,
+  `Last observed unavailable on ${later.observedAt}`,
+);
+
+assert.equal(
+  selectAvailability([earlier, { ...later, observedAt: "2026-11-28T12:00:00.000Z" }], scope)
+    .outcome,
+  "unknown",
+);
+
+assert.throws(
+  () => selectAvailability([{ ...earlier, observedAt: "2026-02-30" }], scope),
+  /Invalid observation time/u,
+);
 
 assert.equal(
   selectAvailability(

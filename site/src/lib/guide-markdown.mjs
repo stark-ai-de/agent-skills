@@ -2,7 +2,7 @@ import path from "node:path";
 import { Marked } from "marked";
 /** @typedef {import("marked").Token} Token */
 /** @typedef {import("marked").Tokens.Heading} Heading */
-/** @typedef {{guidePath: string, sectionId?: string, idPrefix?: string, guideRoutes: ReadonlyMap<string, string>, siteRoute: (href: string) => string, repoLink: (file: string) => string}} GuideOptions */
+/** @typedef {{guidePath: string, sectionId?: string, idPrefix?: string, guideRoutes: ReadonlyMap<string, string>, siteRoute: (href: string) => string, repoLink: (file: string) => string, assetLink: (file: string) => string}} GuideOptions */
 
 import { sanitizeMarkdownHtml } from "./sanitize-markdown.mjs";
 
@@ -121,7 +121,9 @@ export const renderGuideMarkdown = (markdown, { guidePath, sectionId, idPrefix, 
 
   void parser.walkTokens(selected, (token) => {
     if (isLinkToken(token)) {
-      token.href = resolveGuideLink(token.href, guidePath, { ...links, fragments });
+      const repoLink = token.type === "image" ? links.assetLink : links.repoLink;
+
+      token.href = resolveGuideLink(token.href, guidePath, { ...links, repoLink, fragments });
     }
   });
 

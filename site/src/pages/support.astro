@@ -4,7 +4,6 @@ import CommandBlock from "../components/command-block.astro";
 import PolicyPage from "../components/policy-page.astro";
 import BaseLayout from "../layouts/base-layout.astro";
 import { getStarkAiDeveloperListing } from "../lib/plugin-listing";
-import { developerBundleCommand } from "../../../scripts/lib/standalone-installation.mjs";
 import { developerLocalRoutes } from "../../../scripts/lib/plugin-installation.mjs";
 import { breadcrumbStructuredData, webPageStructuredData } from "../lib/seo";
 import { faqStructuredData } from "../lib/seo-plugin";
@@ -15,7 +14,6 @@ const { GITHUB_ISSUES_URL, GITHUB_REPO_URL, PLUGIN_PATH, SUPPORT_EMAIL } = siteC
 
 const listing = getStarkAiDeveloperListing();
 const [marketplaceAddCommand, pluginInstallCommand] = developerLocalRoutes[0].commands;
-const skillsCliCommand = developerBundleCommand("codex", listing.skills.map(({ name }) => name));
 const canonicalPath = "/support/";
 const canonicalUrl = absoluteSiteUrl(canonicalPath);
 const title = "Support";
@@ -48,7 +46,7 @@ const description =
         },
         {
           question: "How do I install the bundled skills without the plugin?",
-          answer: `Use the skills CLI only when you want the catalog skills in a host, not the plugin. Run ${skillsCliCommand}.`,
+          answer: `Choose your host at ${absoluteSiteUrl("/install/")}. Install into the current project by default or select global installation for your user profile.`,
         },
         {
           question: "What does Jev Capability Advisor need?",
@@ -117,7 +115,7 @@ const description =
       support that contract and for local testing. A <code>dist/openai</code> zip from{" "}
       <code>npm run package:openai-plugin</code> is a submission archive, not an install tree.
     </p>
-    <CommandBlock command={skillsCliCommand} label="Install the bundled skills without the plugin" />
+    <p><a href={withBase("/install/")}>Choose your host</a> for project-local installation or an explicit global option. For multiple skills, review the <a href={withBase("/plugins/stark-ai-developer/guide/#standalone-skill-bundles")}>host-specific bundle commands and scopes</a>.</p>
 
     <h2>Jev Capability Advisor</h2>
     <p>

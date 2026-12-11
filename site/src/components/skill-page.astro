@@ -82,10 +82,10 @@ if (targetRuntime) {
       <h2>{installSectionTitle}</h2>
       <p>{installContext}</p>
       {
-        skill.installCommands.map(({ command, host }) => {
+        skill.installCommands.map(({ command, globalCommand, host }) => {
           const hostLabel = installHostLabel(host);
           const isDefault = host === skill.defaultInstallHost;
-          const action = skill.kind === "public" ? "Install into" : "Test in";
+          const action = skill.kind === "public" ? "Project-local install for" : "Test in";
 
           return (
             <div class="install-option">
@@ -97,6 +97,10 @@ if (targetRuntime) {
                 iconOnly
                 label={`${skill.name} ${action.toLowerCase()} ${hostLabel}`}
               />
+              {globalCommand && <details>
+                <summary>Global install for {hostLabel}</summary>
+                <CommandBlock command={globalCommand} iconOnly label={`${skill.name} global install for ${hostLabel}`} />
+              </details>}
             </div>
           );
         })

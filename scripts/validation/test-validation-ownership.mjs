@@ -16,6 +16,9 @@ const ids = plan.gates.map((gate) => gate.id);
 assert.equal(new Set(ids).size, ids.length, "validation gate ids must be unique");
 
 const requiredIds = new Set([
+  "plugin-sources",
+  "plugin-catalog",
+  "plugin-docs",
   "shared-code-quality",
   "metadata-mcp",
   "ads-mcp",

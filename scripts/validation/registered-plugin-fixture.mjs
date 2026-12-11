@@ -38,12 +38,34 @@ const register = (directory) => {
   };
 };
 
+const assertMismatchedVersion = async (directory) => {
+  const product = optionalProducts.fixture;
+  const { entries } = product;
+
+  try {
+    product.entries = () => [
+      {
+        path: ".codex-plugin/plugin.json",
+        data: Buffer.from(JSON.stringify({ ...descriptor, version: "1.0.1" })),
+      },
+    ];
+    await assert.rejects(
+      buildOptionalSubject({ directory, product: "fixture", baselines: "{}" }),
+      /archive identity/u,
+    );
+    assert.equal(fs.existsSync(path.join(directory, "fixture.json")), false);
+  } finally {
+    product.entries = entries;
+  }
+};
+
 export const assertRegisteredPlugin = async ({ directory, doc, errors }) => {
   const file = path.join(directory, "release-subject.json");
 
   register(directory);
 
   try {
+    await assertMismatchedVersion(directory);
     await buildOptionalSubject({ directory, product: "fixture", baselines: "{}" });
     // The builder stores the receipt under the product key after reading the descriptor.
     fs.writeFileSync(file, JSON.stringify(doc));

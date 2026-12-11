@@ -12,6 +12,7 @@ import process from "node:process";
 
 import Ajv2020 from "ajv/dist/2020.js";
 import { assertNoUntrackedReleaseInputs } from "../lib/git-index.mjs";
+import { descriptorSchemaPath } from "../lib/plugin-source-reader.mjs";
 import { listTrackedSourceFiles } from "../lib/git-source-files.mjs";
 import { assertInside } from "../lib/projection-paths.mjs";
 import { encodeZipStoreV1, writeZipStoreV1 } from "../lib/reproducible-archive.mjs";
@@ -59,7 +60,7 @@ export const buildAdsPluginEntries = function buildAdsPluginEntries({
   assertNoUntrackedReleaseInputs(root, [
     "plugin-sources/registry.json",
     descriptor,
-    "plugin-sources/stark-ai-ads/source.schema.json",
+    descriptorSchemaPath(descriptor),
     source.skill.source,
     ...Object.values(source.assets),
     "LICENSE",

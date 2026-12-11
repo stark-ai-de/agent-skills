@@ -99,6 +99,9 @@ export const installCommandsFor = function installCommandsFor(
           ? standaloneSkillInstallCommand(host, name)
           : `INSTALL_INTERNAL_SKILLS=1 npx skills add ./incubator/skills --skill ${name} -a ${host} --copy -y`,
       host,
+      ...(kind === "public" && {
+        globalCommand: standaloneSkillInstallCommand(host, name, "global"),
+      }),
     }),
   );
 };

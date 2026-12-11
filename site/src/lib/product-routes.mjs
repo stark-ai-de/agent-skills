@@ -14,19 +14,23 @@ export const contributorGuides = {
   releases: ["Releases", "docs/publishing.md"],
 };
 
-/** @param {string} href Link destination. @param {string} base Active catalog base. */
-export const rebaseCatalogLink = (href, base) => {
-  if (href.startsWith("/") && !href.startsWith("//")) {
-    return `${base}${href}`;
-  }
+const production = new URL("https://stark-ai-de.github.io/agent-skills/");
 
-  const canonical = "https://stark-ai-de.github.io/agent-skills/";
-
-  if (!href.startsWith(canonical)) {
+/** @param {string} href Link destination. @param {string} base Active catalog base. @param {ReadonlySet<string>} routes Known page paths. */
+export const rebaseCatalogLink = (href, base, routes) => {
+  if (!href.startsWith("/") && !href.startsWith(production.href)) {
     return href;
   }
 
-  const suffix = href.slice(canonical.length);
+  const url = new URL(href, production);
 
-  return `${base}/${suffix}`;
+  if (url.origin !== production.origin) {
+    return href;
+  }
+
+  const route = url.pathname.startsWith(production.pathname)
+    ? url.pathname.slice(production.pathname.length - 1)
+    : url.pathname;
+
+  return routes.has(route) ? `${base}${route}${url.search}${url.hash}` : href;
 };

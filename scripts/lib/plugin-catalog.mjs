@@ -1,4 +1,3 @@
-import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import availabilitySchema from "./plugin-availability.schema.json" with { type: "json" };
 import { listingArtifactPaths, listingIdentityFromSource } from "./listing-identity.mjs";
@@ -7,7 +6,11 @@ import { listingForOpenAiIdentity } from "./openai-profile-presentation.mjs";
 import { selectAvailability } from "./plugin-availability.mjs";
 import { developerLocalRoutes, directoryRoute } from "./plugin-installation.mjs";
 import { pluginSourcePointers } from "./plugin-source-path.mjs";
-import { readPluginSource, readPluginSourceFile } from "./plugin-source-reader.mjs";
+import {
+  descriptorSchemaPath,
+  readPluginSource,
+  readPluginSourceFile,
+} from "./plugin-source-reader.mjs";
 
 const validateAvailability = new Ajv2020().compile(availabilitySchema);
 
@@ -81,7 +84,7 @@ const optionalIdentity = (read, source) => {
 const loadPluginFamily = (root, family) => {
   const read = readPluginSourceFile(root);
   const { descriptor, source } = readPluginSource(read, family);
-  const schemaPath = path.posix.join(path.posix.dirname(descriptor), source.$schema);
+  const schemaPath = descriptorSchemaPath(descriptor);
   const validate = new Ajv2020({ strict: true }).compile(JSON.parse(read(schemaPath)));
 
   if (!validate(source)) {

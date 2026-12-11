@@ -8,7 +8,10 @@ import {
   listingArtifactPaths,
 } from "../../../scripts/lib/listing-identity.mjs";
 
-const PLUGIN_SOURCE_PATH = "plugin-sources/stark-ai-developer/source.json";
+import {
+  readPluginSource,
+  readPluginSourceFile,
+} from "../../../scripts/lib/plugin-source-reader.mjs";
 
 export interface StarkAiDeveloperListing {
   plugin: {
@@ -32,10 +35,11 @@ export interface StarkAiDeveloperListing {
 }
 
 function getListingSourcePath(repoRoot: string): string {
-  const source: unknown = JSON.parse(readFileSync(path.join(repoRoot, PLUGIN_SOURCE_PATH), "utf8"));
+  const selected = readPluginSource(readPluginSourceFile(repoRoot), "stark-ai-developer");
+  const source: unknown = selected.source;
 
   if (!isListingIdentity(source)) {
-    throw new Error(`${PLUGIN_SOURCE_PATH} is missing listing identity fields`);
+    throw new Error(`${selected.descriptor} is missing listing identity fields`);
   }
 
   return listingArtifactPaths(source).listing;

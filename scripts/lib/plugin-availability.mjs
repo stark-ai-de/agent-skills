@@ -4,6 +4,19 @@ const statements = {
   inconclusive: "Availability could not be established on",
 };
 
+const observationTime = (observedAt) => {
+  const time = Date.parse(observedAt);
+
+  if (
+    !Number.isFinite(time) ||
+    new Date(time).toISOString().slice(0, 10) !== observedAt.slice(0, 10)
+  ) {
+    throw new Error(`Invalid observation time: ${observedAt}`);
+  }
+
+  return time;
+};
+
 export const selectAvailability = (records, scope) => {
   const matches = records.filter(
     (record) =>
@@ -15,12 +28,9 @@ export const selectAvailability = (records, scope) => {
       (scope.observedVersion === undefined || record.observedVersion === scope.observedVersion),
   );
 
-  const latest = matches
-    .map(({ observedAt }) => observedAt)
-    .toSorted()
-    .at(-1);
+  const latest = Math.max(...matches.map(({ observedAt }) => observationTime(observedAt)));
 
-  const current = matches.filter(({ observedAt }) => observedAt === latest);
+  const current = matches.filter(({ observedAt }) => observationTime(observedAt) === latest);
 
   const comparable = new Set(
     current.map(({ outcome, observedVersion, serviceRevision }) =>
@@ -34,5 +44,11 @@ export const selectAvailability = (records, scope) => {
     return { outcome: "unknown", label: "Availability unknown.", evidenceRefs };
   }
 
-  return { ...current[0], label: `${statements[current[0].outcome]} ${latest}`, evidenceRefs };
+  const [selected] = current;
+
+  return {
+    ...selected,
+    label: `${statements[selected.outcome]} ${selected.observedAt}`,
+    evidenceRefs,
+  };
 };

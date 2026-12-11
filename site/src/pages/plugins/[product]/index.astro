@@ -3,7 +3,7 @@ import { hostEntries as hosts } from "../../../../../scripts/lib/plugin-installa
 import ProductLayout from "../../../layouts/product-layout.astro";
 import { catalogLink, products } from "../../../lib/product-catalog";
 import { familyGuidePath, hostPath, productPath } from "../../../lib/product-routes.mjs";
-import { repoUrl } from "../../../lib/repository-links";
+import { evidenceUrl, repoUrl } from "../../../lib/repository-links";
 import { absoluteSiteUrl, withBase } from "../../../lib/site";
 
 export const getStaticPaths = () => products.map((product) => ({ params: { product: product.pluginId }, props: { product } }));
@@ -35,13 +35,14 @@ const policies = [
   <header class="product-hero">
     <h1>{product.displayName}</h1>
     <p>{product.description}</p>
+    {focus && <p>Enable adaptive replies and Bionic Reading separately in a conversation. Reader requires a host with MCP Apps support and sends the selected passage to the Focus service for formatting.</p>}
     <a class="button button--primary" href="#install">Choose your installation</a>
   </header>
   <section id="install">
     <h2>Install</h2>
     <p>Directory · {product.availability.label}
       {product.availability.observedVersion && ` · version ${product.availability.observedVersion}`}
-      {product.availability.evidenceRefs.map((ref: string) => <a class="product-inline" href={ref}>Observation</a>)}
+      {product.availability.evidenceRefs.map((ref: string) => <a class="product-inline" href={evidenceUrl(ref)}>Observation</a>)}
     </p>
     <ul class="product-links">
       {product.routes.map((route) => <li><a href={withBase(`${hostPath(route.host)}#${route.id}`)}>{hostLabels[route.host]}</a></li>)}

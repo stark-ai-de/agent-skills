@@ -3,6 +3,9 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { readPluginSourceRevision } from "../lib/plugin-source-revision.mjs";
+import { validateAdsPluginSource } from "../plugin/ads-plugin-source.mjs";
+import { buildFocusEntries } from "../plugin/package-focus-plugin.mjs";
+import { committedEntries } from "../lib/optional-release-products.mjs";
 import assert from "node:assert/strict";
 import {
   pluginRegistryPath,
@@ -90,6 +93,44 @@ try {
   fs.rmSync(path.join(fixture, pluginRegistryPath));
   const rolledBack = commit("Return to legacy");
   assert.equal(readPluginSourceRevision(fixture, rolledBack, family).descriptor, legacy);
+
+  const sources = { ...pointers };
+
+  for (const product of ["stark-ai-focus", "stark-ai-ads"]) {
+    const directory = `plugin-sources/${product}/moved`;
+    sources[product] = `${directory}/source.json`;
+    write(sources[product], JSON.stringify({ name: product }));
+    write(
+      `${directory}/source.schema.json`,
+      JSON.stringify({ type: "object", required: ["fixtureMarker"] }),
+    );
+  }
+
+  write(pluginRegistryPath, JSON.stringify({ sources }));
+  commit("Move optional descriptors and their owning schemas");
+  assert.match(validateAdsPluginSource(fixture).errors.join("\n"), /fixtureMarker/u);
+  await assert.rejects(
+    buildFocusEntries({ root: fixture, endpoint: "https://focus-fixture.stark-ai.de/mcp" }),
+    /fixtureMarker/u,
+  );
+
+  const cwd = process.cwd();
+
+  const product = {
+    family: "stark-ai-ads",
+    inputs: () => [],
+    entries: () => assert.fail("Dirty source reached packaging"),
+  };
+
+  try {
+    process.chdir(fixture);
+    write(sources[product.family], JSON.stringify({ name: product.family, version: "0.1.2" }));
+    await assert.rejects(committedEntries(product), /must match commit/u);
+    git("add", "--", sources[product.family]);
+    await assert.rejects(committedEntries(product), /must match commit/u);
+  } finally {
+    process.chdir(cwd);
+  }
 } finally {
   fs.rmSync(fixture, { force: true, recursive: true });
 }

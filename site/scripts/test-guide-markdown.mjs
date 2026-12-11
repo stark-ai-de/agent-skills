@@ -30,6 +30,7 @@ const markdown = `# Title
 `;
 
 const base = "/agent-skills-preview/pr-999999/";
+const routes = new Set(["/support/", "/plugins/example/guide/", "/docs/other/"]);
 
 const config = {
   guidePath,
@@ -39,9 +40,20 @@ const config = {
     [guidePath, "/plugins/example/guide/"],
     ["plugin-sources/example/docs/other.md", "/docs/other/"],
   ]),
-  siteRoute: (href) => rebaseCatalogLink(href, base.slice(0, -1)),
+  siteRoute: (href) => rebaseCatalogLink(href, base.slice(0, -1), routes),
   repoLink: (file) => `https://github.com/example/repo/blob/test/${file}`,
+  assetLink: (file) => `https://raw.githubusercontent.com/example/repo/test/${file}`,
 };
+
+assert.equal(config.siteRoute("/agent-skills/support/?a=b#focus"), `${base}support/?a=b#focus`);
+
+for (const target of [
+  "https://stark-ai-de.github.io/agent-skills/public-manual.pdf",
+  "/unrelated/",
+  `${base}support/#focus`,
+]) {
+  assert.equal(config.siteRoute(target), target);
+}
 
 const html = renderGuideMarkdown(markdown, config);
 
@@ -53,7 +65,7 @@ for (const expected of [
   `href="${base}plugins/example/guide/#updates"`,
   `href="${base}support/#focus"`,
   'href="https://example.org/reference"',
-  'src="https://github.com/example/repo/blob/test/plugin-sources/example/assets/icon.png"',
+  'src="https://raw.githubusercontent.com/example/repo/test/plugin-sources/example/assets/icon.png"',
   "<code>javascript: literal</code>",
   "[raw](#step)",
 ]) {
