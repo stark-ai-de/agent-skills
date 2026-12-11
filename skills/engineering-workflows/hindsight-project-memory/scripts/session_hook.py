@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 from project_scope import private_read, project_directory
-from session_parser import PI_ENTRY_ID, SESSION_ID, pi_abort_leaves, read_header, timestamp
+from session_parser import PI_ENTRY_ID, pi_abort_leaves, read_header, timestamp, valid_session_id
 
 
 def prior_pi_aborts(state, queue_path, session_id, mapping):
@@ -80,7 +80,7 @@ def queue_session(event, home, policy_path=None, workspace_policy_path=None):
     if not scope and not start_file.is_file():
         return False
     session_id = event.get("session_id")
-    if not isinstance(session_id, str) or not SESSION_ID.fullmatch(session_id):
+    if not valid_session_id(session_id, source):
         return False
     try:
         if not workspace_policy_path:

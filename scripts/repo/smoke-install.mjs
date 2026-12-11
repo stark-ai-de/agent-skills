@@ -6,6 +6,7 @@ import { assertExactPublicSkillSet } from "../validation/smoke-skill-list.mjs";
 import { createSkillsCliRunner } from "./smoke-cli-runner.mjs";
 
 import { architectureManifest } from "./smoke-architecture-payload.mjs";
+import { assertInstalledSkillPayload } from "./smoke-skill-payload.mjs";
 
 import { copyGitCandidateRepository } from "../validation/smoke-install-contract.mjs";
 
@@ -36,6 +37,11 @@ const installCases = [
   {
     agent: "pi",
     destination: path.join(".pi", "skills", "hindsight-project-memory"),
+    skill: "hindsight-project-memory",
+  },
+  {
+    agent: "claude-code",
+    destination: path.join(".claude", "skills", "hindsight-project-memory"),
     skill: "hindsight-project-memory",
   },
   {
@@ -110,6 +116,7 @@ const assertNoAlternativeDestination = function assertNoAlternativeDestination({
     path.join(".agents", "skills", skill),
     path.join(".claude", "skills", skill),
     path.join(".cursor", "skills", skill),
+    path.join(".pi", "skills", skill),
   ].filter((candidate) => candidate !== destination);
 
   const unexpected = alternativeDestinations.find((candidate) =>
@@ -149,6 +156,10 @@ const installAndAssertDestination = function installAndAssertDestination({
     );
   }
 
+  assertInstallation({ agent, destination, skill, projectRoot });
+};
+
+const assertInstallation = function assertInstallation({ agent, destination, skill, projectRoot }) {
   const installedSkillFile = path.join(projectRoot, destination, "SKILL.md");
 
   if (!fs.existsSync(installedSkillFile)) {
@@ -162,6 +173,14 @@ const installAndAssertDestination = function installAndAssertDestination({
   }
 
   assertNoAlternativeDestination({ agent, destination, skill, projectRoot });
+
+  if (skill === "hindsight-project-memory") {
+    assertInstalledSkillPayload(
+      path.join(copyRoot, "skills", "engineering-workflows", skill),
+      path.dirname(installedSkillFile),
+    );
+    console.log(`Hindsight Project Memory payload matches the source for ${agent}.`);
+  }
 
   console.log(`Smoke installed ${skill} for ${agent} at ${destination}.`);
 

@@ -19,7 +19,7 @@ import uuid
 from zoneinfo import ZoneInfo
 
 from project_scope import project_directory
-from session_parser import SESSION_ID, parse as parse_session, pi_abort_leaves, read_header, snapshot, timestamp
+from session_parser import parse as parse_session, pi_abort_leaves, read_header, snapshot, timestamp, valid_session_id
 
 
 def private_token(path):
@@ -54,11 +54,12 @@ def atomic_write(path, contents):
 
 def validate_record(record, home, cutoff, scope=None):
     session_id = record["session_id"]
-    if not SESSION_ID.fullmatch(session_id):
+    workspace = scope is not None and scope.get("kind") == "hindsight-workspace"
+    source = record.get("source") if workspace else "codex"
+    if not valid_session_id(session_id, source):
         raise ValueError("session id")
-    if scope and scope.get("kind") == "hindsight-workspace":
+    if workspace:
         import workspace_scope
-        source = record["source"]
         transcript = workspace_scope.transcript_path(scope, source, record["transcript_path"])
         meta = read_header(transcript, source)
         if (record.get("schemaVersion") != 2 or meta["session_id"] != session_id

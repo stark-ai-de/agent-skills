@@ -1,4 +1,4 @@
-"""Bounded, deterministic Codex and pi 1.5.2 outcome readers; no model calls."""
+"""Bounded, deterministic Codex and pi v3 outcome readers; no model calls."""
 
 import datetime as dt
 import hashlib
@@ -14,8 +14,15 @@ MAX_OUTCOMES = 16
 MAX_OUTCOME_CHARS = 6000
 MAX_CONTENT_CHARS = 24000
 SESSION_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
+PI_SESSION_ID = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,126}[A-Za-z0-9])?$")
 PI_ENTRY_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 INJECTED = re.compile(r"<(?:hindsight_memories|hindsight_pages|user_feedback|environment_context|recommended_plugins)(?:\s|>)", re.I)
+
+
+def valid_session_id(value, source):
+    # Pi 1.7 permits custom dotted IDs; retain the reader's 128-character bound.
+    pattern = PI_SESSION_ID if source == "pi" else SESSION_ID if source == "codex" else None
+    return isinstance(value, str) and pattern is not None and pattern.fullmatch(value) is not None
 
 
 def timestamp(value):
@@ -46,7 +53,7 @@ def identity(header, source=None):
         raise ValueError("unsupported session format")
     if source is not None and actual != source:
         raise ValueError("session source mismatch")
-    if not isinstance(meta.get("id"), str) or not SESSION_ID.fullmatch(meta["id"]):
+    if not valid_session_id(meta.get("id"), actual):
         raise ValueError("session identity")
     timestamp(meta.get("timestamp"))
     if not isinstance(meta.get("cwd"), str) or not Path(meta["cwd"]).is_absolute():

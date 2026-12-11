@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { setFixtureEnvironment } from "./checkpoint-fixture-environment.mjs";
 
 const adapter = new URL(
   "../../skills/engineering-workflows/hindsight-project-memory/assets/pi-session-checkpoint.js",
@@ -17,18 +18,14 @@ const fixture = async (t) => {
   const executable = path.join(root, "python");
   const policy = path.join(root, "policy.json");
   const transcript = path.join(root, "session.jsonl");
-  const originalEnvironment = process.env;
-
-  process.env = {
-    ...originalEnvironment,
+  setFixtureEnvironment(t, {
     HINDSIGHT_PROJECT_MEMORY_PYTHON: executable,
     HINDSIGHT_PROJECT_MEMORY_WORKSPACE_POLICY: policy,
     HINDSIGHT_TEST_CHECKPOINT: output,
-  };
-  delete process.env.HINDSIGHT_MEMORY_DISABLED;
+    HINDSIGHT_MEMORY_DISABLED: undefined,
+  });
 
   t.after(() => {
-    process.env = originalEnvironment;
     rmSync(root, { recursive: true, force: true });
   });
 

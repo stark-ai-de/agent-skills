@@ -18,6 +18,7 @@
   "container": "hindsight-project-memory-hindsight-1",
   "image": "ghcr.io/vectorize-io/hindsight:1.2.1@sha256:d2bc230a714e933affd63753e181a0579328fdcbbc021800a76e0bc7b6e76b31",
   "embeddingDigest": "REPLACE_WITH_QUALIFIED_OLLAMA_MODEL_DIGEST",
+  "generativeDigest": "REPLACE_WITH_QUALIFIED_OLLAMA_GENERATIVE_MODEL_DIGEST",
   "consent": {
     "status": "REPLACE_WITH_RECORDED_CONSENT",
     "contentScope": "compact-session-outcomes",

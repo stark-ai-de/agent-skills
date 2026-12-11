@@ -30,6 +30,24 @@ class SessionParserTests(unittest.TestCase):
         self.codex_header = {"type": "session_meta", "payload": {"id": SID, "source": "cli", "cwd": "/synthetic/project", "timestamp": START}}
         self.pi_header = {"type": "session", "version": 3, "id": SID, "cwd": "/synthetic/project", "timestamp": START}
 
+    def test_pi_custom_session_ids_keep_outcomes_and_source_identity(self):
+        for session_id in ("release.2026", "A.b_2-3", "1", "a" * 128):
+            with self.subTest(session_id=session_id):
+                records = [{**self.pi_header, "id": session_id}, pi("a", None, "assistant", "Completed outcome", stopReason="stop")]
+                meta, outcomes = parser.parse(encoded(records), session_id, "pi", "a")
+                self.assertEqual(meta["session_id"], session_id)
+                self.assertEqual(len(outcomes), 1)
+
+    def test_pi_session_ids_keep_bounds_and_reject_invalid_names(self):
+        for session_id in ("", None, 123, ".hidden", "trailing.", "../outside", "a/b", "a\\b", "a" * 129):
+            with self.subTest(session_id=session_id), self.assertRaises(ValueError):
+                parser.identity({**self.pi_header, "id": session_id}, "pi")
+
+    def test_pi_custom_id_support_does_not_change_codex_ids(self):
+        self.codex_header["payload"]["id"] = "release.2026"
+        with self.assertRaises(ValueError):
+            parser.identity(self.codex_header, "codex")
+
     def test_codex_final_only_excludes_both_phase_fields_and_recall_tools(self):
         records = [self.codex_header, codex("developer", "instructions"), codex("user", "Repair the parser"),
                    codex("assistant", "private thought", channel="analysis"),

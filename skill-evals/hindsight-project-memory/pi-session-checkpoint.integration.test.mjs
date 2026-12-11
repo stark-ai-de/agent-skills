@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { setFixtureEnvironment } from "./checkpoint-fixture-environment.mjs";
 
 import register from "../../skills/engineering-workflows/hindsight-project-memory/assets/pi-session-checkpoint.js";
 
@@ -105,21 +106,15 @@ const privateWorkspace = (t) => {
 };
 
 const connectAdapter = (t, { repository, transcript, policyFile }) => {
-  const originalEnvironment = process.env;
-
-  t.after(() => {
-    process.env = originalEnvironment;
-  });
-  process.env = {
-    ...originalEnvironment,
+  setFixtureEnvironment(t, {
     PYTHONDONTWRITEBYTECODE: "1",
     HINDSIGHT_PROJECT_MEMORY_PYTHON: run("python3", [
       "-c",
       "import sys; print(sys.executable)",
     ]).trim(),
     HINDSIGHT_PROJECT_MEMORY_WORKSPACE_POLICY: policyFile,
-  };
-  delete process.env.HINDSIGHT_MEMORY_DISABLED;
+    HINDSIGHT_MEMORY_DISABLED: undefined,
+  });
 
   const handlers = new Map();
 
@@ -288,6 +283,12 @@ test("reloading Pi does not turn an aborted settled result into a completed outc
 });
 
 const runIntake = (checkpoint, policyFile, queued) => {
+  const { runtimeEnv } = JSON.parse(readFileSync(policyFile, "utf-8"));
+
+  writeFileSync(runtimeEnv, "HINDSIGHT_API_TENANT_API_KEY=synthetic-token\n", {
+    mode: 0o600,
+  });
+
   const program = `import json, sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -330,8 +331,7 @@ print(json.dumps({"result": result, "jobs": jobs, "retained": retained}))
 };
 
 test("production intake admits a delayed selected Pi leaf and acknowledges only its outcomes", (t) => {
-  const { ctx, handlers, records, saveTranscript, transcript, policy, policyFile, queueFiles } =
-    fixture(t);
+  const { ctx, handlers, records, saveTranscript, transcript, policyFile, queueFiles } = fixture(t);
 
   records.splice(2);
   saveTranscript();
@@ -352,9 +352,6 @@ test("production intake admits a delayed selected Pi leaf and acknowledges only 
   const persistedBytes = statSync(transcript).size;
 
   assert.ok(persistedBytes > checkpoint.byte_length);
-  writeFileSync(policy.runtimeEnv, "HINDSIGHT_API_TENANT_API_KEY=synthetic-token\n", {
-    mode: 0o600,
-  });
   const intake = runIntake(checkpoint, policyFile, queued);
 
   assert.equal(intake.result.status, "complete");
@@ -369,5 +366,28 @@ test("production intake admits a delayed selected Pi leaf and acknowledges only 
     [[persistedBytes, checkpoint.checkpoint_at, checkpoint.leaf_id, checkpoint.completion_status]],
   );
   assert.deepEqual(intake.retained, ["A delayed approved outcome."]);
+  assert.deepEqual(queueFiles(), []);
+});
+
+test("Pi custom session IDs with dots survive checkpoint, intake and readback", (t) => {
+  const { ctx, handlers, records, saveTranscript, policyFile, queueFiles } = fixture(t);
+  const customId = "release.2026";
+
+  records[0].id = customId;
+  ctx.sessionManager.getSessionId = () => customId;
+  saveTranscript();
+  handlers.get("agent_settled")({ aborted: false }, ctx);
+  const [queued] = queueFiles();
+
+  assert.ok(queued, "a valid Pi custom ID must produce a checkpoint");
+  const checkpoint = JSON.parse(readFileSync(queued, "utf-8"));
+
+  assert.equal(checkpoint.session_id, customId);
+  assert.match(path.basename(queued), /^pi-[a-f0-9]{64}\.json$/u);
+  const intake = runIntake(checkpoint, policyFile, queued);
+
+  assert.equal(intake.result.status, "complete");
+  assert.equal(intake.result.retained_outcomes, 1);
+  assert.deepEqual(intake.retained, ["The parser regression passes."]);
   assert.deepEqual(queueFiles(), []);
 });

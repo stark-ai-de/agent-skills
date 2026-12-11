@@ -79,6 +79,33 @@ class ProjectScopeTests(unittest.TestCase):
         self.assertEqual(scope.enable(self.policy, evidence, apply=True)["status"], "unchanged")
         self.assertEqual(scope.doctor(self.policy)["status"], "ready")
 
+    def test_manual_memory_connects_without_creating_a_session_directory(self):
+        self.sessions.rmdir()
+        self.value["consent"]["contentScope"] = "manual-memory"
+        self.file.write_text(json.dumps(self.value))
+        self.policy = scope.load(self.file)
+        scope.enable(self.policy, self.evidence(), apply=True)
+        self.assertEqual(scope.doctor(self.policy)["status"], "ready")
+        with patch.object(mcp_launcher.Path, "cwd", return_value=self.project), \
+                patch.object(mcp_launcher.os, "execve") as launch:
+            mcp_launcher.launch(self.runtime, "/fixture/proxy", self.file)
+            launch.assert_called_once()
+        self.assertFalse(self.sessions.exists())
+        self.assertFalse((Path(self.policy["stateRoot"]) / "queue").exists())
+
+    def test_session_capture_still_requires_an_existing_session_directory(self):
+        self.sessions.rmdir()
+        with self.assertRaisesRegex(ValueError, "session root"):
+            scope.load(self.file)
+
+    def test_manual_memory_rejects_a_file_in_place_of_the_session_directory(self):
+        self.sessions.rmdir()
+        self.sessions.write_text("not a session directory")
+        self.value["consent"]["contentScope"] = "manual-memory"
+        self.file.write_text(json.dumps(self.value))
+        with self.assertRaisesRegex(ValueError, "session root"):
+            scope.load(self.file)
+
     def test_effective_route_or_extension_change_invalidates_enablement(self):
         scope.enable(self.policy, self.evidence(), apply=True)
         self.actual["env"].append("HINDSIGHT_API_EXTRA_SETTING=changed")
@@ -266,8 +293,17 @@ class ProjectScopeTests(unittest.TestCase):
     def test_manual_memory_grant_never_queues_sessions(self):
         self.value["consent"]["contentScope"] = "manual-memory"
         self.file.write_text(json.dumps(self.value))
-        with patch.object(scope, "active", side_effect=AssertionError("must not activate session ingestion")):
-            self.assertFalse(session_hook.queue_session({}, self.root, self.file))
+        session_id = str(uuid.uuid4())
+        transcript = self.sessions / "manual-only.jsonl"
+        transcript.write_text(json.dumps({"type": "session_meta", "payload": {
+            "id": session_id, "source": "cli", "cwd": str(self.project),
+            "timestamp": dt.datetime.now(dt.timezone.utc).isoformat()}}) + "\n")
+        event = {"hook_event_name": "Stop", "source": "codex", "session_id": session_id,
+                 "cwd": str(self.project), "transcript_path": str(transcript)}
+        with patch.object(scope, "local_active", side_effect=AssertionError("must not activate session ingestion")) as activation:
+            self.assertFalse(session_hook.queue_session(event, self.root, self.file))
+            activation.assert_not_called()
+        self.assertFalse((Path(self.value["stateRoot"]) / "queue").exists())
 
     def test_disabled_project_does_not_require_docker(self):
         self.policy["enabled"] = False

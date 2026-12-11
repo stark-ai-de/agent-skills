@@ -56,8 +56,12 @@ def load(path):
         if any(p.is_symlink() for p in [candidate, *candidate.parents]):
             raise ValueError("symlink policy path")
         policy[key] = str(candidate.resolve())
-    if not Path(policy["projectRoot"]).is_dir() or not Path(policy["sessionsRoot"]).is_dir():
-        raise ValueError("missing project or session root")
+    if not Path(policy["projectRoot"]).is_dir():
+        raise ValueError("missing project root")
+    sessions = Path(policy["sessionsRoot"])
+    captures_sessions = policy.get("consent", {}).get("contentScope") == "codex-session-content"
+    if (captures_sessions or sessions.exists()) and not sessions.is_dir():
+        raise ValueError("missing or invalid session root")
     state = Path(policy["stateRoot"])
     if state == Path(policy["projectRoot"]) or state.is_relative_to(Path(policy["projectRoot"])):
         raise ValueError("memory state must be outside source")

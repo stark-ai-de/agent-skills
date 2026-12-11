@@ -13,6 +13,7 @@ python3 -B -m unittest discover -s skill-evals/hindsight-project-memory -p 'test
 bun --bun test skill-evals/hindsight-project-memory/*.test.mjs
 pnpm run validate:skills
 pnpm run quality:check
+pnpm run smoke:install
 ```
 
 The Pi suite covers lifecycle resets, empty selected roots, opt-out and local
@@ -31,10 +32,19 @@ Python regressions cover recorded aborts after queue consumption, branch
 reselection, later completed turns, successful siblings and legacy checkpoint
 metadata. Invalid or incomplete abort evidence remains pending.
 
-The hosted gate uses the repository's Bun runtime. The same 13 tests also passed
-under Node 24.18.0; use `node --test skill-evals/hindsight-project-memory/*.test.mjs` for
-that separate compatibility check. Both are local helper evidence, not native Pi
-or Hindsight-service qualification.
+The public CLI tests cover the default namespace, explicit legacy namespace and
+private no-overwrite behavior. Manual-memory tests cover absent session roots,
+real scoped MCP startup, and rejection of otherwise eligible capture events.
+Pi custom IDs with dots pass through the real checkpoint and intake helpers;
+source-specific validation keeps Codex's ID rules and the 128-character bound.
+The smoke installer verifies complete source-file payload parity for Codex,
+Cursor, pi and Claude Code, with rejecting fixtures in the clean-copy contract suite.
+
+The hosted gate uses the repository's Bun runtime. Run
+`node --test skill-evals/hindsight-project-memory/*.test.mjs` for the separate
+Node compatibility check. The fixtures update and restore individual environment
+variables so native child processes receive the same settings in both runtimes.
+Both suites provide local helper evidence, not native Pi or Hindsight-service qualification.
 
 Hosted Validate is the integrated PR gate. Public release preparation additionally
 requires the local `pnpm run validate` aggregate and `pnpm run smoke:install`,

@@ -1,18 +1,26 @@
 # Linux and WSL quickstart
 
 Use this route for a fresh, local installation with Docker Compose, Python 3.11+,
-Git, Ollama and [sparfenyuk/mcp-proxy](https://github.com/sparfenyuk/mcp-proxy/tree/v0.10.0).
+Git, Node/npm for the skill installer, Ollama and
+[sparfenyuk/mcp-proxy](https://github.com/sparfenyuk/mcp-proxy/tree/v0.10.0).
+The optional `uv tool install` example requires uv. The recorded native client
+profile used Codex CLI 0.174.0 and pi 1.7.0; verify installed client capabilities
+before enabling capture.
 Run the client and service inside Linux or WSL with Docker host networking in that environment. Review any existing service or
 port owner before starting a new instance.
 
+For an existing incubator installation, use the [upgrade route](setup.md#upgrade-from-the-incubator-skill)
+before replacing helpers. The new public skill name does not require new storage or a new service.
+
 ## Prepare a private service
 
-1. Install the skill with `npx skills@latest add stark-ai-de/agent-skills --skill hindsight-project-memory -a codex --copy` or replace `codex` with `pi`. Set `skill_dir` to the absolute path of the installed skill directory and `model` to an approved **local** Ollama generative model. Ensure that model and `bge-m3` are available on the loopback Ollama instance. Install `mcp-proxy` 0.10.0 through your package owner, for example `uv tool install mcp-proxy==0.10.0`.
+1. Install the skill with `npx skills@latest add stark-ai-de/agent-skills --skill hindsight-project-memory -a codex --copy` or replace `codex` with `pi`. The project-local destinations are `.agents/skills/hindsight-project-memory` for Codex and `.pi/skills/hindsight-project-memory` for pi. Confirm the installer output and set `skill_dir` to that directory's absolute path. Set `model` to an approved **local** Ollama generative model. Ensure that model and `bge-m3` are available on the loopback Ollama instance. Install `mcp-proxy` 0.10.0 through your package owner, for example `uv tool install mcp-proxy==0.10.0`.
 2. Run the following in a shell, with `skill_dir` and `model` set. The initializer creates mode-0600 settings and refuses to replace an existing environment. The Compose file uses durable named volumes and a loopback listener. The replacement for `@CODEX@` is a file for the unused optional login profile.
 
    ```bash
-   python3 "$skill_dir/scripts/initialize.py" --provider ollama --model "$model"
    config_dir="$HOME/.config/hindsight-project-memory"
+   python3 "$skill_dir/scripts/initialize.py" --namespace hindsight-project-memory \
+     --provider ollama --model "$model"
    runtime_env="$config_dir/runtime.env"
    compose_file="$config_dir/compose.yaml"
    python3 - "$skill_dir" "$runtime_env" "$compose_file" <<'PY'
@@ -39,7 +47,7 @@ port owner before starting a new instance.
    ```
 
 3. Create `"$config_dir/workspace.json"` from `assets/workspace.example.json` with mode 0600. Preserve any existing policy. Set the exact accepted roots, exclusions, source session roots and private state directory. Set `runtimeEnv`, `privatePolicyFile` and `container` to the rendered instance's actual values. Set `embeddingDigest` and `generativeDigest` to the full digests of the selected models from the local Ollama `/api/tags`. Record the approved processing scope in `consent` (with `status: recorded`) and set `enabled: true` once that scope is accepted. For manually requested memory in one project use `assets/project.example.json` and [project enablement](setup.md#project-enablement) instead.
-4. With `workspace_policy="$config_dir/workspace.json"`, run `python3 "$skill_dir/scripts/workspace_scope.py" doctor --workspace-policy "$workspace_policy"`. Run the [pre-activation qualification](setup.md#qualify-before-activation) on the running route. Record observed results in private, mode-0600 evidence against the exact doctor fingerprint. Preview `enable` with `--workspace-policy "$workspace_policy" --evidence "$evidence"`, then repeat with `--apply` after the matching scope has been approved. A missing or mismatched receipt leaves capture inactive.
+4. For workspace scope, set `workspace_policy="$config_dir/workspace.json"` and run `python3 "$skill_dir/scripts/workspace_scope.py" doctor --workspace-policy "$workspace_policy"`. Run the [pre-activation qualification](setup.md#qualify-before-activation) on the running route. Record observed results in private, mode-0600 evidence against the exact doctor fingerprint. Preview `enable` with `--workspace-policy "$workspace_policy" --evidence "$evidence"`, then repeat with `--apply` after the matching scope has been approved. A missing or mismatched receipt leaves capture inactive. For the single-project route, use `project_policy="$config_dir/project.json"` and `project_scope.py doctor/enable --policy "$project_policy"` instead, following [project enablement](setup.md#project-enablement).
 
 ## Connect a client
 
@@ -57,6 +65,14 @@ pi mcp add hindsight-project-memory -- "$python_path" \
   --workspace-policy "$workspace_policy"
 ```
 
+For pi, first check which component owns `/mcp` in the actual interactive profile.
+The commands above configure pi 1.7.0's built-in MCP implementation. An extension
+such as `pi-mcp-adapter` can replace it: shell registration still succeeds, but
+the TUI ignores the built-in entries. Reuse that extension's owned configuration
+or deliberately migrate it within the existing authorization. Verify tool access
+inside the intended TUI, as described in the
+[pinned pi MCP guide](https://github.com/earendil-works/pi/blob/fb0fe823539f6d04850f6e34748c01f01f212e1f/packages/coding-agent/docs/mcp.md#replace-the-built-in-mcp-support).
+
 For one manually enabled project, use `--policy "$project_policy"` instead. Where
 an MCP server of the chosen name already exists, confirm the owner and preserve
 the existing entry or use a distinct name. The launcher supplies the credential
@@ -67,6 +83,16 @@ read it back. The single-project launcher does not create a missing bank. For
 that route, use an existing approved bank or perform the approved initial
 synthetic retain before expecting successful reads. A missing-bank error alone
 does not establish a connection failure.
+
+### Add pi to an existing Codex workspace
+
+Reuse the same service, private policy, state root and exact repository root to
+select the existing bank. Install the skill for pi, adopt the MCP owner above and
+read that bank from the pi TUI. Adding client access does not require another
+service or bank. To add capture as well, confirm that the policy already accepts
+the pi session root. A newly added root changes the binding and requires
+[requalification](setup.md#requalify-after-a-change) before loading the checkpoint
+extension; keep the new capture cutoff and do not backfill old sessions.
 
 ## Opt in to compact session capture
 
@@ -99,6 +125,14 @@ python3 "$skill_dir/scripts/weekly.py" --workspace-policy "$workspace_policy" \
   --docker "$(command -v docker)" --compose "$compose_file" \
   --worker "$skill_dir/scripts/worker.py" --mode intake --max-sessions 8
 ```
+
+A successful checkpoint creates or updates a mode-0600 JSON reference in the
+policy's `stateRoot/queue` directory. It contains session and scope metadata, not
+the outcome text. After the batch, inspect the reported retained and pending
+counts and read the expected synthetic outcome through the client's scoped MCP
+connection. A command exit code or empty queue alone does not prove retention.
+The reader accepts pi v3 custom session IDs, including dots, up to 128 characters;
+unsupported IDs remain ineligible for capture.
 
 Read the resulting memory in the same bank. [Disable capture or recover an
 existing installation](setup.md#acceptance-and-recovery) through the existing

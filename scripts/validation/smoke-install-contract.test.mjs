@@ -13,6 +13,7 @@ try {
   await import("./smoke-install-seal-races-cases.mjs");
   await import("./smoke-install-seal-mutations-cases.mjs");
   await import("./smoke-install-path-and-fifo-cases.mjs");
+  await import("./smoke-install-payload-cases.mjs");
 } finally {
   fs.rmSync(tmpRoot, { force: true, recursive: true });
 }

@@ -42,6 +42,7 @@ metadata:
 
 - Inspect host/platform, existing service and package owners, endpoint, exact project and session roots, model route, current account/credentials and client tools.
 - For a clean Linux or WSL installation, use the [Linux quickstart](references/linux-quickstart.md). For an existing installation, policy changes or recovery, use the [setup and qualification guide](references/setup.md). For an already connected bank, use the [manual workflow](references/use.md).
+- When upgrading the incubator `hindsight-memory` skill, follow the [upgrade route](references/setup.md#upgrade-from-the-incubator-skill) and preserve its service, storage and bank identities.
 - Never create a second service/account to work around a connection failure.
 - Private configuration, transcripts and runtime state stay outside source repositories and the Nix store.
 
@@ -52,8 +53,8 @@ metadata:
 1. Reuse a deployed Hindsight instance when its owner, immutable image and privacy
    contract match. Otherwise prepare the pinned Compose template through the host
    owner. Review storage, ports, credentials and model processing before activation.
-2. Initialize private model settings with `scripts/initialize.py`. Select the
-   namespace and provider explicitly. New setups default to BGE-M3 embeddings;
+2. Reuse existing private model settings. Only when creating new settings, run
+   `scripts/initialize.py` with an explicit namespace and provider. New setups default to BGE-M3 embeddings;
    preserve an existing qualified embedding model. HTTPS is required for an
    external gateway unless its exact HTTP route was explicitly accepted.
 3. Resolve `assets/workspace.example.json` for accepted roots and sparse exclusions,

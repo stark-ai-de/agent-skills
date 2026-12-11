@@ -1,5 +1,30 @@
 # Hindsight Project Memory qualification
 
+## Current review payload
+
+Reviewed on December 11, 2026 (Europe/Berlin), as part of PR #244.
+The public v0.4.0 skill contains 24 source files with payload SHA-256
+`ec1631b74a571cf618efb838ad6013d577b5038c945836059888018b743a5426`.
+The hash uses each sorted skill-relative source path, NUL, that file's lowercase
+hexadecimal SHA-256, and a newline; generated Python caches are not source files.
+
+Local review coverage includes the public initializer namespace and explicit
+legacy namespaces, manual-memory setup without a session directory, continued
+rejection of manual grants for capture, and pi custom session IDs through the
+checkpoint, queue, worker and synthetic retain/readback flow. The installed
+payload check compares all source file paths and bytes for Codex, Cursor, pi and
+Claude Code and rejects missing, changed, unexpected or linked files. The
+[owning checks](README.md#owning-checks) and PR validation results record these
+local checks separately from native runtime qualification.
+
+The native observations below belong to their two earlier payload hashes. They
+are historical evidence, not proof for this changed payload. No live Hindsight,
+Ollama, Codex or pi service was exercised during this review; native requalification
+of the current payload remains required before runtime release readiness. Cursor
+runtime readback remains unverified, and Claude Code has installation evidence only.
+
+## Historical local-service candidate
+
 Observed on December 10, 2026 (Europe/Berlin), under NixOS/WSL2.
 
 - Candidate skill v0.4.0, SHA-256 `dd79ec43cce02ea68a95975ca8fd5f4af42aedff58c0a1c874b76a571ff18766`. Hash input was each sorted
@@ -24,9 +49,9 @@ Observed on December 10, 2026 (Europe/Berlin), under NixOS/WSL2.
 - An excluded repository was rejected and the session opt-out blocked the MCP
   launcher. The production service and existing banks were outside the test scope.
 
-## Extended manual-use candidate
+## Historical extended manual-use candidate
 
-Observed on December 10, 2026 on NixOS/WSL2. Final candidate skill payload SHA-256
+Observed on December 10, 2026 on NixOS/WSL2. That candidate's skill payload SHA-256
 `0c13083831474823d79cdce8b166e00e624cf155f3be77244e3fe3aacf2ee088`, calculated with the same method as above.
 
 - Clean-copy installation found the public skill for Codex CLI, pi and Cursor.

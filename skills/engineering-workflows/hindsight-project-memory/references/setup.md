@@ -4,6 +4,7 @@ For a new installation, start with the [Linux quickstart](linux-quickstart.md).
 
 ## Contents
 
+- [Upgrade from the incubator skill](#upgrade-from-the-incubator-skill)
 - [Workspace scope](#workspace-scope)
 - [Repository status](#repository-status)
 - [Optional bank display names](#optional-bank-display-names)
@@ -49,6 +50,36 @@ python3 scripts/initialize.py --namespace hindsight-project-memory \
 - The initializer and template are preparation tools.
 - Starting the Compose service, creating accounts/banks and calling models require the corresponding setup scope.
 - No model invocation is part of doctor.
+
+## Upgrade from the incubator skill
+
+The public `hindsight-project-memory` name replaces the incubator `hindsight-memory`
+skill. Its fresh-install namespace and Compose project name are defaults for new
+services; they are not a storage migration.
+
+1. Inspect the installed helper paths, existing MCP entry, hooks and service owner.
+   Preserve the private runtime environment, namespace, Compose project name,
+   named volumes, policy, bank IDs and state directory. Do not rerun the fresh
+   initializer or create a second Compose project to match the public name.
+2. Before switching helpers, disable the existing project or workspace grant with
+   its current helper and policy, then disconnect its MCP clients. Follow
+   [requalification after a change](#requalify-after-a-change). Keep memories and
+   pending records in place.
+3. Install the public skill and update only the owned helper references in hooks,
+   MCP registration and `privatePolicyFile`, including its Compose bind source
+   when it points into the retired skill directory. Keep the existing MCP server
+   name; registration under the public name is optional, not an additional server.
+   Restart the existing service through its owner if its bind mount changed.
+4. Run doctor with the new helpers and the preserved policy. Helper bytes are part
+   of the route fingerprint: even the initializer's renamed CLI default requires
+   fresh qualification. Repeat the synthetic checks, preview and apply enablement
+   with matching private evidence, then reconnect and read the existing bank.
+
+Reactivation starts a new capture cutoff. Previously started sessions and pending
+records are not automatically backfilled; preserve and review them separately.
+Never copy an old receipt or timestamp to suppress requalification. Legacy
+`hindsight-greppy` paths and explicit `--namespace hindsight-memory` remain valid
+for their existing owners and do not need a blanket rename.
 
 ## Workspace scope
 
@@ -182,6 +213,9 @@ flowchart TB
 - Copy `assets/project.example.json` outside the repository, replace its placeholders and apply mode 0600. Each project gets an explicit bank and independent state root.
 - Record actual consent; leaving the placeholder prevents enablement.
 - `contentScope: manual-memory` permits only explicitly requested MCP use.
+- Keep `sessionsRoot` as an absolute reserved path in the project policy. For
+  `manual-memory` it may be absent on disk and is neither created nor read.
+  `codex-session-content` requires an existing session directory before enablement.
 - Keep `codex-session-content` for an existing approved single-project grant.
   Intake now uses the compact reader for this compatibility mode too; it does not
   upload raw tool inputs/outputs.
@@ -551,5 +585,8 @@ separately. Do not copy the old timestamp or manufacture a matching receipt.
 
 - New project grants currently qualify Ollama-backed embeddings only.
 - Set `embeddingDigest` to the approved model manifest; the example pins BGE-M3. With a local generative provider also set `generativeDigest` and use the same Ollama instance.
+- Both policy templates include the local `generativeDigest` placeholder. Replace
+  it with the approved Ollama model digest; an external generative route does not
+  use this field. Do not change an existing qualified model to match an example.
 - The helper compares `/api/tags` before every outbound worker invocation, so changing a model behind the same tag stops intake.
 - Embedded BGE-M3 remains a legacy fallback and needs separate project-policy qualification before new enablement.
