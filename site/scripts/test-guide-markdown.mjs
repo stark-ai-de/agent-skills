@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { renderGuideMarkdown } from "../src/lib/guide-markdown.mjs";
+import { rebaseCatalogLink } from "../src/lib/product-routes.mjs";
+
+const guidePath = "plugin-sources/example/docs/guide.md";
+const markdown = `# Title
+
+## Install
+
+[Same](#step) [Other](other.md#next) [Support](https://stark-ai-de.github.io/agent-skills/support/#focus) [Reference][key]
+
+### Step
+
+\`javascript: literal\`
+
+\`\`\`text
+[raw](#step)
+\`\`\`
+
+![Asset](../assets/icon.png)
+
+### Step
+
+[Outside](#updates)
+
+## Updates
+
+[key]: https://example.org/reference
+`;
+
+const base = "/agent-skills-preview/pr-999999/";
+const config = {
+  guidePath,
+  sectionId: "install",
+  idPrefix: "codex-example",
+  guideRoutes: {
+    [guidePath]: "/plugins/example/guide/",
+    "plugin-sources/example/docs/other.md": "/docs/other/",
+  },
+  siteRoute: (href) => rebaseCatalogLink(href, base.slice(0, -1)),
+  repoLink: (file) => `https://github.com/example/repo/blob/test/${file}`,
+};
+
+const html = renderGuideMarkdown(markdown, config);
+
+for (const expected of [
+  'id="codex-example-install"',
+  'id="codex-example-step-1"',
+  'href="#codex-example-step"',
+  `href="${base}docs/other/#next"`,
+  `href="${base}plugins/example/guide/#updates"`,
+  `href="${base}support/#focus"`,
+  'href="https://example.org/reference"',
+  'src="https://github.com/example/repo/blob/test/plugin-sources/example/assets/icon.png"',
+  "<code>javascript: literal</code>",
+  "[raw](#step)",
+]) {
+  assert.ok(html.includes(expected), expected);
+}
+
+assert.doesNotMatch(html, /<h1|id="updates"/u);
+assert.throws(
+  () => renderGuideMarkdown(markdown, { ...config, sectionId: "unknown" }),
+  /does not exist/u,
+);

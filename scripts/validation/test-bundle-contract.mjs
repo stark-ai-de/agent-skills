@@ -161,10 +161,7 @@ try {
     const readme = fs.readFileSync(readmePath, "utf-8");
     fs.writeFileSync(
       readmePath,
-      readme.replace(
-        "Bundles use explicit, version-controlled manifests.",
-        "Each bundle contains every public skill inferred from its category.",
-      ),
+      `${readme}\nEach bundle contains every public skill inferred from its category.\n`,
     );
     const result = validateAllBundles(readmeFixture);
     assert.ok(result.errors.some((error) => /category\/all-public/u.test(error)));

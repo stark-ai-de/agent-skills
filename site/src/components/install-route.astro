@@ -1,0 +1,26 @@
+---
+import { renderProductGuide } from "../lib/product-catalog";
+import type { Product } from "../lib/product-catalog";
+import { familyGuidePath, productPath } from "../lib/product-routes.mjs";
+import { withBase } from "../lib/site";
+
+interface Props {
+  product: Product;
+  route: Product["routes"][number];
+}
+
+const { product, route } = Astro.props;
+const html = renderProductGuide({ ...route.guide, idPrefix: `${route.host}-${route.id}` });
+const title = { directory: product.displayName, "portable-marketplace": "Developer repository marketplace", "native-archive": "Developer native package" }[route.installationKind];
+---
+
+<section class="install-route" id={route.id}>
+  <h2>{title}</h2>
+  {route.host === "chatgpt" && <p>{product.availability.label}
+    {product.availability.observedVersion && ` · version ${product.availability.observedVersion}`}
+    {product.availability.evidenceRefs.map((ref: string) => <a class="product-inline" href={ref}>Observation</a>)}
+  </p>}
+  {route.host === "chatgpt" && product.listingUrl && <p><a class="button button--primary" href={product.listingUrl}>View listing</a></p>}
+  <div class="markdown" data-markdown-region={route.id} set:html={html} />
+  <p><a href={withBase(`${familyGuidePath(route.family)}#${route.guide.sectionId}`)}>Read the canonical guide section</a> · <a href={withBase(productPath(product.pluginId))}>Product overview</a></p>
+</section>

@@ -1,3 +1,8 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { readPluginSourceRevision } from "../lib/plugin-source-revision.mjs";
 import assert from "node:assert/strict";
 import {
   pluginRegistryPath,
@@ -37,3 +42,44 @@ assert.throws(
   () => readPluginSource((file) => (file === target ? '{"name":"wrong"}' : read(file)), family),
   /owner/u,
 );
+
+const fixture = fs.mkdtempSync(path.join(os.tmpdir(), "plugin-source-revisions-"));
+const git = (...args) =>
+  execFileSync("git", args, {
+    cwd: fixture,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+const write = (file, content) => {
+  const absolute = path.join(fixture, file);
+  fs.mkdirSync(path.dirname(absolute), { recursive: true });
+  fs.writeFileSync(absolute, content);
+};
+const commit = (message) => {
+  git("add", "--", ".");
+  git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "commit", "-m", message);
+  return git("rev-parse", "HEAD");
+};
+
+try {
+  git("init", "--quiet");
+  write(legacy, source);
+  write(target, source);
+  const old = commit("Legacy descriptor with an unused alternative");
+  write(pluginRegistryPath, registry);
+  const moved = commit("Repoint registry only");
+  assert.equal(git("diff", "--name-only", old, moved), pluginRegistryPath);
+  assert.equal(readPluginSourceRevision(fixture, old, family).descriptor, legacy);
+  assert.equal(readPluginSourceRevision(fixture, moved, family).descriptor, target);
+  write(pluginRegistryPath, '{"sources":{}}');
+  const invalid = commit("Invalid registry");
+  assert.throws(
+    () => readPluginSourceRevision(fixture, invalid, family),
+    /Invalid plugin source registry/u,
+  );
+  fs.rmSync(path.join(fixture, pluginRegistryPath));
+  const rolledBack = commit("Return to legacy");
+  assert.equal(readPluginSourceRevision(fixture, rolledBack, family).descriptor, legacy);
+} finally {
+  fs.rmSync(fixture, { force: true, recursive: true });
+}

@@ -1,0 +1,75 @@
+---
+import ProductLayout from "../../../layouts/product-layout.astro";
+import { catalogLink, hosts, products } from "../../../lib/product-catalog";
+import { familyGuidePath, hostPath, productPath } from "../../../lib/product-routes.mjs";
+import { repoUrl } from "../../../lib/repository-links";
+import { absoluteSiteUrl, withBase } from "../../../lib/site";
+
+export const getStaticPaths = () => products.map((product) => ({ params: { product: product.pluginId }, props: { product } }));
+
+const { product } = Astro.props;
+const canonicalPath = productPath(product.pluginId);
+const focus = product.family === "stark-ai-focus";
+const tools = product.pluginId === "stark-ai-developer-tools";
+const guide = `${familyGuidePath(product.family)}${tools ? "#developer-tools" : ""}`;
+const hostLabels = Object.fromEntries(hosts);
+const policies = [
+  ["Support", product.policies.support],
+  ["Privacy", product.policies.privacyPolicy],
+  ["Terms", product.policies.termsOfService],
+];
+---
+
+<ProductLayout title={product.displayName} description={product.shortDescription} {canonicalPath}
+  structuredData={[{
+    "@type": "SoftwareApplication",
+    name: product.displayName,
+    description: product.description,
+    url: absoluteSiteUrl(canonicalPath),
+    softwareVersion: product.version,
+    ...(product.listingUrl && { sameAs: product.listingUrl }),
+  }]}
+>
+  <header class="product-hero">
+    <h1>{product.displayName}</h1>
+    <p>{product.description}</p>
+    <a class="button button--primary" href="#install">Choose your installation</a>
+  </header>
+  <section id="install">
+    <h2>Install</h2>
+    <p>Directory · {product.availability.label}
+      {product.availability.observedVersion && ` · version ${product.availability.observedVersion}`}
+      {product.availability.evidenceRefs.map((ref: string) => <a class="product-inline" href={ref}>Observation</a>)}
+    </p>
+    <ul class="product-links">
+      {product.routes.map((route) => <li><a href={withBase(`${hostPath(route.host)}#${route.id}`)}>{hostLabels[route.host]}</a></li>)}
+      {product.listingUrl && <li><a href={product.listingUrl}>View listing</a></li>}
+    </ul>
+    {product.family === "stark-ai-developer" && <p><a href={withBase(productPath(tools ? "stark-ai-developer" : "stark-ai-developer-tools"))}>{tools ? "Compare Developer" : "Compare Developer Tools"}</a></p>}
+  </section>
+  <section>
+    <h2 id={focus ? "focus-capabilities" : "capabilities-title"}>What you can do</h2>
+    <ul>{product.capabilities.map((item: string) => <li>{item}</li>)}</ul>
+  </section>
+  <section>
+    <h2 id={focus ? "focus-prompts" : "starter-prompts-title"}>Try it</h2>
+    <ul>{product.starters.map((item: string) => <li>{item}</li>)}</ul>
+  </section>
+  <section>
+    <h2 id="plugin-skills-title">Included skills and connections</h2>
+    <p>Catalog source version {product.version}. Connection: {product.transport === "none" ? "skills only" : product.transport}.</p>
+    <ul>
+      {product.skillRefs.map(({ name, channel }) => <li><a href={withBase(`/${channel === "public" ? "skills" : "incubator"}/${name}/`)}>{name}</a>{channel === "candidate" && " (candidate)"}</li>)}
+    </ul>
+    {product.routes.some(({ host }) => host === "codex") && <p>Local Developer packages include SSH management. See the <a href={withBase("/plugins/stark-ai-developer/ssh/")}>local SSH requirements</a>.</p>}
+  </section>
+  <section id={focus ? "focus-help" : "help"}>
+    <h2>Guidance and policies</h2>
+    <ul class="product-links">
+      <li><a href={withBase(guide)}>User guide</a></li>
+      {focus && <li><a href={withBase("/plugins/stark-ai-focus/modi/")}>Modi und Profile</a></li>}
+      {policies.map(([label, url]) => url && <li><a href={catalogLink(url)}>{label}</a></li>)}
+      <li><a href={repoUrl(`plugin-sources/${product.family}/README.md`)}>Editable source</a></li>
+    </ul>
+  </section>
+</ProductLayout>

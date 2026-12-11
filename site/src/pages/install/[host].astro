@@ -1,0 +1,52 @@
+---
+import CommandBlock from "../../components/command-block.astro";
+import HostChoices from "../../components/host-choices.astro";
+import InstallRoute from "../../components/install-route.astro";
+import ProductLayout from "../../layouts/product-layout.astro";
+import { hosts, products } from "../../lib/product-catalog";
+import { hostPath } from "../../lib/product-routes.mjs";
+import { getPublicSkills } from "../../lib/skills";
+import { withBase } from "../../lib/site";
+import { piSkillRoutes, standaloneSkillInstallCommand } from "../../../../scripts/lib/plugin-installation.mjs";
+
+export const getStaticPaths = () => hosts.map(([host, label]) => ({ params: { host }, props: { host, label } }));
+
+const { host, label } = Astro.props;
+const routes = products.flatMap((product) => product.routes.filter((route) => route.host === host).map((route) => ({ product, route })));
+const publicSkills = await getPublicSkills();
+const skill = publicSkills.find((entry) => entry.name === "architecture-compass" && entry.supportedInstallHosts.some((supported) => supported === host));
+const codex = routes.find(({ route }) => route.installationKind === "portable-marketplace");
+const steps = codex && "commands" in codex.route ? codex.route.commands : undefined;
+const title = `Install with ${label}`;
+---
+
+<ProductLayout {title} description={`Supported installation routes, prerequisites and first-use checks for ${label}.`} canonicalPath={hostPath(host)}
+  structuredData={steps ? [{
+    "@type": "HowTo",
+    name: "Install Developer from the Codex marketplace",
+    step: steps.map((text: string) => ({ "@type": "HowToStep", text })),
+  }] : []}>
+  <header class="product-hero">
+    <p><a href={withBase("/install/")}>All hosts</a></p>
+    <h1>{title}</h1>
+  </header>
+  {routes.length > 0 && <ul class="product-links" aria-label="On this page">{routes.map(({ product, route }) => <li><a href={`#${route.id}`}>{product.displayName}</a></li>)}</ul>}
+  {routes.map(({ product, route }) => <InstallRoute {product} {route} />)}
+  {skill && <section class="install-route" id="standalone">
+    <h2>Install one skill</h2>
+    <p>From the target project, run this command to install Architecture Compass. Use the global command if you want the skill available across projects.</p>
+    <CommandBlock label="Project-local install" command={standaloneSkillInstallCommand(host, skill.name)} />
+    <details><summary>Global install</summary><CommandBlock label="Global install" command={standaloneSkillInstallCommand(host, skill.name, "global")} /></details>
+    <p>Check that the agent lists Architecture Compass, then ask it to outline the repository's architecture. See the <a href={withBase(`/skills/${skill.name}/#skill-guide`)}>skill guide</a> for first use and <a href={withBase("/docs/troubleshooting/")}>troubleshooting</a> for scope and updates.</p>
+  </section>}
+  {host === "pi" && piSkillRoutes.map((route) => <section class="install-route" id={route.id}>
+    <h2>Hindsight Project Memory</h2>
+    <p>Project-local on Linux or WSL. Local setup requires Python 3.11+, Docker Compose and Ollama. Use an approved project memory bank.</p>
+    <CommandBlock label="Install Hindsight Project Memory" command={route.commands[0]} />
+    <p>Follow the <a href={withBase(`/skills/${route.skill}/#skill-guide`)}>Hindsight guide</a> for setup and checks. Try recalling a prior decision from the approved bank.</p>
+  </section>)}
+  <section>
+    <h2>Other hosts</h2>
+    <HostChoices />
+  </section>
+</ProductLayout>

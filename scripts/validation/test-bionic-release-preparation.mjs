@@ -38,6 +38,11 @@ const manifest = {
 };
 
 const catalog = {
+  "plugins/stark-ai-developer.source.json": JSON.stringify({
+    pluginId: "stark-ai-developer",
+    version: "1.0.0",
+    skills: [],
+  }),
   "package.json": JSON.stringify({ name: "catalog", version: "0.37.0" }),
   ".release-please-manifest.json": JSON.stringify({ ".": "0.37.0" }),
   "CHANGELOG.md": "# Catalog\n\n## Unreleased\n\n## 0.37.0\n\n- Prior release.\n",

@@ -1,0 +1,24 @@
+---
+import ProductLayout from "../../layouts/product-layout.astro";
+import { withBase } from "../../lib/site";
+---
+
+<ProductLayout title="Docs" description="Find help using plugins and skills, or follow the contributor guides." canonicalPath="/docs/">
+  <h1>Documentation</h1>
+  <section>
+    <h2>Use the catalog</h2>
+    <ul>
+      <li><a href={withBase("/docs/plugins-and-skills/")}>Plugins and skills</a></li>
+      <li><a href={withBase("/install/")}>Install for your host</a></li>
+      <li><a href={withBase("/docs/troubleshooting/")}>Troubleshooting</a></li>
+      <li><a href={withBase("/support/")}>Support</a></li>
+    </ul>
+  </section>
+  <section>
+    <h2>Contribute</h2>
+    <ul>
+      <li><a href={withBase("/docs/contributing/")}>Contributor guides</a></li>
+      <li><a href={withBase("/incubator/")}>Incubator candidates</a></li>
+    </ul>
+  </section>
+</ProductLayout>

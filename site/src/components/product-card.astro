@@ -1,0 +1,17 @@
+---
+import { productPath } from "../lib/product-routes.mjs";
+import type { Product } from "../lib/product-catalog";
+import { withBase } from "../lib/site";
+
+interface Props {
+  product: Product;
+}
+
+const { product } = Astro.props;
+---
+
+<article class="product-card">
+  <h3><a href={withBase(productPath(product.pluginId))}>{product.displayName}</a></h3>
+  <p>{product.shortDescription}</p>
+  <p>{product.starters[0]}</p>
+</article>

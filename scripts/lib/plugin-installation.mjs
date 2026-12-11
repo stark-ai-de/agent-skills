@@ -79,3 +79,15 @@ export const developerBundleCommand = (host, canonicalNames) => {
 
   return `npx skills@latest add stark-ai-de/agent-skills --skill ${skills.join(" ")} -g -a ${host} -y`;
 };
+
+export const standaloneSkillInstallCommand = (host, skill, scope = "project") => {
+  if (
+    !["codex", "claude-code", "cursor"].includes(host) ||
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(skill) ||
+    !["project", "global"].includes(scope)
+  ) {
+    throw new Error("Invalid standalone skill installation route");
+  }
+
+  return `npx skills add https://github.com/stark-ai-de/agent-skills --skill ${skill} -a ${host}${scope === "global" ? " -g" : ""}`;
+};

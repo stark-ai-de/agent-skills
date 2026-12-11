@@ -1,0 +1,8 @@
+---
+import ProductCard from "./product-card.astro";
+import { products } from "../lib/product-catalog";
+---
+
+<div class="product-grid">
+  {products.map((product) => <ProductCard {product} />)}
+</div>

@@ -1,0 +1,26 @@
+---
+import BaseLayout from "./base-layout.astro";
+import { webPageStructuredData } from "../lib/seo";
+import type { JsonLdNode } from "../lib/seo";
+import { absoluteSiteUrl } from "../lib/site";
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  structuredData?: JsonLdNode[];
+}
+
+const { title, description, canonicalPath, structuredData = [] } = Astro.props;
+---
+
+<BaseLayout
+  {title}
+  {description}
+  {canonicalPath}
+  structuredData={[webPageStructuredData({ title, description, canonicalUrl: absoluteSiteUrl(canonicalPath) }), ...structuredData]}
+>
+  <div class="product-shell">
+    <slot />
+  </div>
+</BaseLayout>

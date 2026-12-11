@@ -3,16 +3,32 @@ import { assert } from "./seo-validation-context.mjs";
 
 const SITE_URL_PREFIX = `${SITE_ORIGIN}${SITE_BASE_PATH}/`;
 
-const validateSpecializedGraph = function validateSpecializedGraph(graph, relativePath) {
-  if (relativePath === "plugins/stark-ai-developer/index.html") {
+const validateSpecializedGraph = function validateSpecializedGraph(graph, relativePath, html) {
+  const product = /^plugins\/stark-ai-(?:developer(?:-tools)?|focus|ads)\/index\.html$/u.test(
+    relativePath,
+  );
+
+  if (product) {
     assert(
-      graph.some((node) => node["@type"] === "SoftwareApplication"),
-      `${relativePath}: missing SoftwareApplication schema`,
+      graph.some(
+        (node) => node["@type"] === "SoftwareApplication" && node.softwareVersion && node.name,
+      ),
+      `${relativePath}: missing product SoftwareApplication schema`,
     );
-    assert(
-      graph.some((node) => node["@type"] === "HowTo"),
-      `${relativePath}: missing HowTo schema`,
-    );
+  }
+
+  const howTo = graph.find((node) => node["@type"] === "HowTo");
+  if (relativePath === "install/codex/index.html") {
+    assert(howTo?.step?.length, `${relativePath}: missing HowTo schema`);
+  }
+
+  if (howTo) {
+    for (const step of howTo.step) {
+      assert(
+        html.includes(step.text),
+        `${relativePath}: HowTo step is absent from the rendered page`,
+      );
+    }
   }
 
   if (relativePath === "support/index.html") {
@@ -29,7 +45,7 @@ const validateSpecializedGraph = function validateSpecializedGraph(graph, relati
   }
 };
 
-export const validatePageGraph = function validatePageGraph(jsonLdBlocks, relativePath) {
+export const validatePageGraph = function validatePageGraph(jsonLdBlocks, relativePath, html) {
   assert(jsonLdBlocks.length > 0, `${relativePath}: missing JSON-LD`);
 
   const graph = jsonLdBlocks.flatMap((block) =>
@@ -61,5 +77,5 @@ export const validatePageGraph = function validatePageGraph(jsonLdBlocks, relati
     `${relativePath}: Organization logo must be hosted on this catalog`,
   );
 
-  validateSpecializedGraph(graph, relativePath);
+  validateSpecializedGraph(graph, relativePath, html);
 };

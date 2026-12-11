@@ -1,4 +1,5 @@
-import type { StarkAiDeveloperListing } from "./plugin-listing";
+import { hosts, products } from "./product-catalog";
+import { familyGuidePath, hostPath, productPath } from "./product-routes.mjs";
 import type { CatalogSkill } from "./skill-catalog-types";
 import { absoluteSiteUrl, toSeoDescription, withStarkAi } from "./site";
 import { siteContent } from "./site-content";
@@ -6,14 +7,10 @@ import { siteContent } from "./site-content";
 const { PUBLIC_POLICY_PAGES, SITE_DESCRIPTION, SITE_TITLE } = siteContent;
 
 export const renderLlmsTxt = function renderLlmsTxt({
-  listing,
   skills,
 }: {
-  listing: StarkAiDeveloperListing;
   skills: CatalogSkill[];
 }): string {
-  const pluginName = withStarkAi(listing.plugin.displayName);
-
   const lines = [
     `# ${withStarkAi(SITE_TITLE)}`,
     "",
@@ -25,8 +22,18 @@ export const renderLlmsTxt = function renderLlmsTxt({
     "",
     `- [Catalog home](${absoluteSiteUrl("/")}): Public skills, plugin, and incubator overview.`,
     `- [Public skills](${absoluteSiteUrl("/skills/")}): Promoted, installable Agent Skills.`,
-    `- [${pluginName}](${listing.plugin.urls.website}): Skills-only Codex and ChatGPT plugin.`,
-    `- [ChatGPT plugin](${listing.plugin.urls.chatgptPlugin}): Install ${pluginName} in ChatGPT.`,
+    `- [Plugins](${absoluteSiteUrl("/plugins/")}): Compare products and distributions.`,
+    `- [Install](${absoluteSiteUrl("/install/")}): Choose a host.`,
+    ...products.flatMap((product) => [
+      `- [${product.displayName}](${absoluteSiteUrl(productPath(product.pluginId))}): ${product.shortDescription}.`,
+      `- [${product.displayName} guide](${absoluteSiteUrl(familyGuidePath(product.family))}${product.profile === "new-remote" ? "#developer-tools" : ""}): Canonical instructions.`,
+      ...(product.listingUrl
+        ? [`- [View ${product.displayName} listing](${product.listingUrl}).`]
+        : []),
+    ]),
+    ...hosts.map(
+      ([host, label]) => `- [Install with ${label}](${absoluteSiteUrl(hostPath(host))})`,
+    ),
     `- [Support](${absoluteSiteUrl("/support/")}): Install help and issue reporting.`,
     "",
     "## Public skills",

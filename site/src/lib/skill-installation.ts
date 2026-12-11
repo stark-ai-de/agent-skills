@@ -1,4 +1,4 @@
-import { REPO_NAME } from "./repository-links";
+import { standaloneSkillInstallCommand } from "../../../scripts/lib/plugin-installation.mjs";
 import type { CatalogSkill, SkillKind } from "./skill-catalog-types";
 import type {
   SkillInstallCommand,
@@ -96,7 +96,7 @@ export const installCommandsFor = function installCommandsFor(
     (host): SkillInstallCommand => ({
       command:
         kind === "public"
-          ? `npx skills add https://github.com/${REPO_NAME} --skill ${name} -g -a ${host}`
+          ? standaloneSkillInstallCommand(host, name)
           : `INSTALL_INTERNAL_SKILLS=1 npx skills add ./incubator/skills --skill ${name} -a ${host} --copy -y`,
       host,
     }),

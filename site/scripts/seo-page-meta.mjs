@@ -48,6 +48,11 @@ const validateRobots = function validateRobots(metaTags, relativePath) {
 };
 
 const validateSocial = function validateSocial({ metaTags, canonicalUrl, relativePath }) {
+  const locale = relativePath === "plugins/stark-ai-focus/modi/index.html" ? "de_DE" : "en_US";
+  assert(
+    getMetaContent(metaTags, "property", "og:locale") === locale,
+    `${relativePath}: invalid Open Graph locale`,
+  );
   assert(getMetaContent(metaTags, "property", "og:title"), `${relativePath}: missing og:title`);
   assert(
     getMetaContent(metaTags, "property", "og:description"),

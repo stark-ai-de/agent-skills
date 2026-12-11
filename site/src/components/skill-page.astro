@@ -1,4 +1,6 @@
 ---
+import { products } from "../lib/product-catalog";
+import { productPath } from "../lib/product-routes.mjs";
 import Breadcrumbs from "./breadcrumbs.astro";
 import CommandBlock from "./command-block.astro";
 import OperationBadge from "./operation-badge.astro";
@@ -131,7 +133,8 @@ if (targetRuntime) {
 
   <div class="skill-main" data-tracing-content>
     <article class="skill-content" id="skill-guide">
-      <div class="markdown" set:html={skill.html} />
+      {skill.kind === "public" && products.some((product) => product.skillRefs.some(({ name }) => name === skill.name)) && <p>Included in {products.filter((product) => product.skillRefs.some(({ name }) => name === skill.name)).map((product) => <a class="product-inline" href={withBase(productPath(product.pluginId))}>{product.displayName}</a>)}</p>}
+      <div class="markdown" data-markdown-region="skill" set:html={skill.html} />
     </article>
   </div>
 </div>

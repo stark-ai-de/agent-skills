@@ -3420,3 +3420,69 @@ main {
     text-shadow: none !important;
   }
 }
+
+.product-shell {
+  width: min(65rem, calc(100% - 2rem));
+  margin: 0 auto;
+  padding-block: clamp(2rem, 7vw, 5rem);
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 3rem);
+}
+
+.product-hero {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  max-width: 49rem;
+}
+
+.product-hero h1 {
+  line-height: 1.05;
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+
+.product-card,
+.install-route {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  padding: clamp(1rem, 3vw, 1.75rem);
+  min-width: 0;
+}
+
+.product-card {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+
+.product-links {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  padding: 0;
+}
+
+.product-shell [id] {
+  scroll-margin-top: 6rem;
+}
+
+.product-shell pre {
+  max-width: 100%;
+  overflow: auto;
+}
+
+.product-shell .markdown {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.product-inline {
+  margin-inline-start: 0.5rem;
+}

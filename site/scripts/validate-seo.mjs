@@ -8,10 +8,8 @@ import { validateSiteReference } from "./seo-references.mjs";
 import { collectSitemapPageUrls, validateSitemapCoverage } from "./seo-sitemap.mjs";
 import { validateHtmlPage } from "./seo-page.mjs";
 
-import {
-  listingArtifactPaths,
-  listingIdentityFromSource,
-} from "../../scripts/lib/listing-identity.mjs";
+import { loadPluginCatalog } from "../../scripts/lib/plugin-catalog.mjs";
+import { installHosts } from "../../scripts/lib/plugin-installation.mjs";
 
 const SITE_URL_PREFIX = `${SITE_ORIGIN}${SITE_BASE_PATH}/`;
 const isString = new Ajv2020().compile({ type: "string" });
@@ -20,12 +18,7 @@ const { dirname } = import.meta;
 const siteRoot = path.resolve(dirname, "..");
 const repoRoot = path.resolve(siteRoot, "..");
 
-const pluginSource = JSON.parse(
-  readFileSync(path.join(repoRoot, "plugin-sources/stark-ai-developer/source.json"), "utf-8"),
-);
-
-const listingRelativePath = listingArtifactPaths(listingIdentityFromSource(pluginSource)).listing;
-const listingSource = JSON.parse(readFileSync(path.join(repoRoot, listingRelativePath), "utf-8"));
+const families = loadPluginCatalog(repoRoot);
 
 const walkHtmlFiles = function walkHtmlFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -118,20 +111,38 @@ const validateLlmsTxt = function validateLlmsTxt() {
   assert(existsSync(llmsPath), "llms.txt was not generated.");
 
   const content = readFileSync(llmsPath, "utf-8");
-  const pluginWebsiteUrl = listingSource.plugin?.urls?.website;
-  const chatgptPluginUrl = listingSource.plugin?.urls?.chatgptPlugin;
   assert(content.startsWith("# "), "llms.txt must start with an H1.");
   assert(!content.includes("/incubator/"), "llms.txt must not list incubator pages.");
-  assert(
-    isString(pluginWebsiteUrl) && pluginWebsiteUrl.length > 0,
-    "listing source missing plugin website URL",
-  );
-  assert(content.includes(pluginWebsiteUrl), "llms.txt missing plugin URL");
-  assert(
-    isString(chatgptPluginUrl) && chatgptPluginUrl.length > 0,
-    "listing source missing ChatGPT plugin URL",
-  );
-  assert(content.includes(chatgptPluginUrl), "llms.txt missing ChatGPT plugin URL");
+
+  for (const { identities, family } of families) {
+    for (const identity of identities) {
+      const relative = `plugins/${identity.pluginId}/`;
+      assert(
+        content.includes(`${SITE_URL_PREFIX}${relative}`),
+        `llms.txt missing ${identity.pluginId}`,
+      );
+      assert(
+        existsSync(path.join(distRoot, relative, "index.html")),
+        `Missing ${identity.pluginId} page`,
+      );
+      if (identity.listingUrl) {
+        assert(
+          content.includes(identity.listingUrl),
+          `llms.txt missing ${identity.pluginId} listing URL`,
+        );
+      }
+    }
+    assert(
+      existsSync(path.join(distRoot, "plugins", family, "guide/index.html")),
+      `Missing ${family} canonical guide`,
+    );
+  }
+
+  for (const host of Object.keys(installHosts)) {
+    const relative = `install/${host}/`;
+    assert(content.includes(`${SITE_URL_PREFIX}${relative}`), `llms.txt missing ${host}`);
+    assert(existsSync(path.join(distRoot, relative, "index.html")), `Missing ${host} install page`);
+  }
 
   for (const skillFile of walkSkillFiles(path.join(repoRoot, "skills"))) {
     const skillName = path.basename(path.dirname(skillFile));

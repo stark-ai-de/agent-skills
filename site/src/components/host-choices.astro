@@ -1,0 +1,9 @@
+---
+import { hosts } from "../lib/product-catalog";
+import { hostPath } from "../lib/product-routes.mjs";
+import { withBase } from "../lib/site";
+---
+
+<ul class="product-links">
+  {hosts.map(([host, name]) => <li><a href={withBase(hostPath(host))}>{name}</a></li>)}
+</ul>
