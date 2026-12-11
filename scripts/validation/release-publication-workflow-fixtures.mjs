@@ -104,7 +104,13 @@ assert.doesNotMatch(completionJob, /^\s+environment:/mu);
 
 assert.match(completionJob, /^\s+timeout-minutes: 12$/mu);
 
-assert.match(completionJob, /verify-release-completion\.mjs/u);
+const completionInstall = completionJob.indexOf(
+  "pnpm install --frozen-lockfile --prefer-offline --ignore-scripts",
+);
+assert.ok(
+  completionInstall >= 0 &&
+    completionInstall < completionJob.indexOf("verify-release-completion.mjs"),
+);
 
 assert.match(completionJob, /--profile new-remote/u);
 
