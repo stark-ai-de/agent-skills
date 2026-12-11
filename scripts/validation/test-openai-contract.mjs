@@ -11,6 +11,10 @@ import { LISTING_PATH } from "../lib/openai-listing.mjs";
 const createFixture = function createFixture() {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), "agent-skills-openai-contract-"));
   copyReleaseDescriptorFixture(repositoryRoot, fixture);
+  const composerAssets = "plugin-sources/stark-ai-developer/assets";
+  fs.cpSync(path.join(repositoryRoot, composerAssets), path.join(fixture, composerAssets), {
+    recursive: true,
+  });
   fs.cpSync(path.join(repositoryRoot, "skills"), path.join(fixture, "skills"), {
     recursive: true,
   });
