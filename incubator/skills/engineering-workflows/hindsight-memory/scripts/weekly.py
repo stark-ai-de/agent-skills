@@ -19,7 +19,7 @@ import uuid
 from zoneinfo import ZoneInfo
 
 from project_scope import project_directory
-from session_parser import SESSION_ID, parse as parse_session, read_header, snapshot, timestamp
+from session_parser import SESSION_ID, parse as parse_session, pi_abort_leaves, read_header, snapshot, timestamp
 
 
 def private_token(path):
@@ -231,12 +231,18 @@ def run(args):
             pending = isinstance(previous, dict) and previous.get("pending_outcomes", 0) > 0
             already = previous.get("sha256") if isinstance(previous, dict) else previous
             checkpoint = {key: record[key] for key in ("checkpoint_at", "leaf_id", "completion_status") if key in record}
+            if record.get("source") == "pi":
+                prior = previous.get("checkpoint", {}) if isinstance(previous, dict) and previous.get("bankId") == bank else {}
+                if prior and (previous.get("session_id") != record["session_id"]
+                              or previous.get("repository") != record.get("repository")):
+                    raise ValueError("prior pi intake identity")
+                checkpoint["aborted_leaf_ids"] = pi_abort_leaves(record, prior)
             checkpoint_changed = bool(checkpoint) and (not isinstance(previous, dict) or previous.get("checkpoint") != checkpoint)
             if already != digest or pending or checkpoint_changed:
                 if args is not None:
                     args.memory_bank = bank
-                    args.memory_job = {key: record[key] for key in ("source", "leaf_id", "repository", "completion_status", "checkpoint_at") if key in record}
-                    args.memory_job.update(byte_length=len(raw), known_outcomes=known)
+                    args.memory_job = {key: record[key] for key in ("source", "repository") if key in record}
+                    args.memory_job.update(checkpoint, byte_length=len(raw), known_outcomes=known)
                     if workspace_path:
                         from workspace_scope import git_run
                         root = record["repository"]["worktreeRoot"]

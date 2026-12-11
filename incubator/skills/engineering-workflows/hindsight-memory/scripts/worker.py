@@ -81,7 +81,7 @@ def ingest(transcript, session_id, parser=None, job=None):
     if not isinstance(known, list) or any(not isinstance(item, str) or not re.fullmatch(r"[a-f0-9]{64}", item) for item in known):
         raise ValueError("outcome ledger")
     meta, outcomes = parse(raw, session_id, job.get("source"), job.get("leaf_id"), known,
-                           job.get("completion_status"), job.get("checkpoint_at"))
+                           job.get("completion_status"), job.get("checkpoint_at"), job.get("aborted_leaf_ids"))
     reject_secrets(outcomes)
     items = []
     for outcome in outcomes:

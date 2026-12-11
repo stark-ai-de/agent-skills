@@ -237,6 +237,82 @@ class WorkspaceScopeTests(unittest.TestCase):
         record = json.loads(next((self.state / "queue").glob("*.json")).read_text())
         self.assertEqual((record["source"], record["leaf_id"]), ("pi", "leaf"))
 
+    def test_pi_abort_evidence_survives_consumed_queues_and_later_completed_turns(self):
+        def message(entry_id, parent, role, text):
+            return {"type": "message", "id": entry_id, "parentId": parent, "timestamp": "2026-11-16T10:01:00Z",
+                    "message": {"role": role, "stopReason": "stop", "content": [{"type": "text", "text": text}]}}
+
+        self.records = [
+            {"type": "session", "version": 3, "id": SID, "cwd": str(self.project), "timestamp": "2026-11-16T10:00:00Z"},
+            message("first", None, "user", "First task"), message("earlier", "first", "assistant", "Earlier result"),
+            message("second", "earlier", "user", "Second task"), message("candidate", "second", "assistant", "Aborted candidate"),
+            {"type": "custom", "id": "abort-marker", "parentId": "candidate", "timestamp": "2026-11-16T10:01:00Z"},
+            message("sibling", "second", "assistant", "Successful sibling"),
+        ]
+        self.write_transcript()
+        self.event.update(source="pi", leaf_id="abort-marker", completion_status="aborted")
+        retained = []
+
+        def response(endpoint, body=None):
+            if body is not None:
+                retained.extend(json.loads(item["content"])["outcome"] for item in body["items"])
+                return {"success": True, "async": False}
+            return {"id": endpoint.removeprefix("/documents/"), "memory_unit_count": 1}
+
+        def dispatch(args, token, action, extra, transcript=None):
+            self.assertEqual(action, "ingest")
+            return worker.ingest(transcript, SID, job=args.memory_job)
+
+        with patch.object(scope, "active", return_value=CUTOFF), patch.object(weekly, "call_worker", side_effect=dispatch), \
+                patch.object(worker, "request", side_effect=response):
+            for leaf, status, expected in (
+                ("abort-marker", "aborted", ["Earlier result"]),
+                ("candidate", "checkpoint", ["Earlier result"]),
+                ("sibling", "checkpoint", ["Earlier result", "Successful sibling"]),
+            ):
+                self.event.update(leaf_id=leaf, completion_status=status)
+                self.assertTrue(session_hook.queue_session(self.event, self.home, workspace_policy_path=self.file))
+                queued = next((self.state / "queue").glob("*.json"))
+                self.assertEqual(json.loads(queued.read_text())["aborted_leaf_ids"], ["abort-marker"])
+                self.assertEqual(weekly.run(self.args())["status"], "complete")
+                self.assertEqual(retained, expected)
+                self.assertFalse(queued.exists())
+            self.records.extend([message("third", "abort-marker", "user", "Third task"),
+                                 message("later", "third", "assistant", "Later result")])
+            self.write_transcript()
+            self.event.update(leaf_id="later", completion_status="complete")
+            self.assertTrue(session_hook.queue_session(self.event, self.home, workspace_policy_path=self.file))
+            self.assertEqual(weekly.run(self.args())["status"], "complete")
+        self.assertEqual(retained, ["Earlier result", "Successful sibling", "Later result"])
+        saved = next(iter(json.loads((self.state / "imported.json").read_text()).values()))
+        self.assertEqual(saved["checkpoint"]["aborted_leaf_ids"], ["abort-marker"])
+
+    def test_pi_legacy_queue_inherits_acknowledged_abort_evidence(self):
+        self.records = [{"type": "session", "version": 3, "id": SID, "cwd": str(self.project), "timestamp": "2026-11-16T10:00:00Z"},
+                        {"type": "message", "id": "candidate", "parentId": None, "timestamp": "2026-11-16T10:01:00Z",
+                         "message": {"role": "assistant", "stopReason": "stop", "content": [{"type": "text", "text": "Aborted candidate"}]}}]
+        self.write_transcript()
+        self.event.update(source="pi", leaf_id="candidate", completion_status="checkpoint")
+        self.assertTrue(session_hook.queue_session(self.event, self.home, workspace_policy_path=self.file))
+        queued = next((self.state / "queue").glob("*.json"))
+        record = json.loads(queued.read_text())
+        record.pop("aborted_leaf_ids")  # Pending checkpoint from the earlier helper.
+        scope.write_json(queued, record)
+        scope.write_json(self.state / "imported.json", {queued.stem: {
+            "session_id": SID, "bankId": record["repository"]["bankId"], "repository": record["repository"],
+            "checkpoint": {"leaf_id": "candidate", "completion_status": "aborted"},
+        }})
+
+        def dispatch(args, token, action, extra, transcript=None):
+            return worker.ingest(transcript, SID, job=args.memory_job)
+
+        with patch.object(scope, "active", return_value=CUTOFF), patch.object(weekly, "call_worker", side_effect=dispatch), \
+                patch.object(worker, "request", side_effect=AssertionError("aborted outcomes must not reach the service")):
+            self.assertEqual(weekly.run(self.args())["status"], "complete")
+        self.assertFalse(queued.exists())
+        self.assertTrue(session_hook.queue_session(self.event, self.home, workspace_policy_path=self.file))
+        self.assertEqual(json.loads(queued.read_text())["aborted_leaf_ids"], ["candidate"])
+
     def test_intake_calls_no_reflection_and_acknowledges_compact_documents(self):
         self.assertTrue(session_hook.queue_session(self.event, self.home, workspace_policy_path=self.file))
         calls = []
