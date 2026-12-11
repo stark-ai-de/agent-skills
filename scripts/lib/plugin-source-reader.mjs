@@ -1,0 +1,27 @@
+import fs from "node:fs";
+import path from "node:path";
+import { assertPluginSourceOwner, pluginSourcePath } from "./plugin-source-path.mjs";
+
+export const readPluginSourceFile = (root) => (relative) => {
+  try {
+    return fs.readFileSync(path.join(root, relative), "utf8");
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      throw error;
+    }
+  }
+};
+
+export const readPluginSource = (read, family) => {
+  const descriptor = pluginSourcePath(read, family);
+  const raw = read(descriptor);
+
+  if (raw === undefined) {
+    throw new Error(`Missing plugin source: ${descriptor}`);
+  }
+
+  const source = JSON.parse(raw);
+  assertPluginSourceOwner(source, family);
+
+  return { descriptor, source };
+};
