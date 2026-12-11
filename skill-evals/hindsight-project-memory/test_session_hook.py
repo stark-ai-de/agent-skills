@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 
-MODULE_PATH = Path(__file__).resolve().parents[2] / "incubator/skills/engineering-workflows/hindsight-memory/scripts/session_hook.py"
+MODULE_PATH = Path(__file__).resolve().parents[2] / "skills/engineering-workflows/hindsight-project-memory/scripts/session_hook.py"
 sys.path.insert(0, str(MODULE_PATH.parent))
 spec = importlib.util.spec_from_file_location("session_hook", MODULE_PATH)
 hook = importlib.util.module_from_spec(spec)

@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 
-source = Path(__file__).resolve().parents[2] / "incubator/skills/engineering-workflows/hindsight-memory/scripts/weekly.py"
+source = Path(__file__).resolve().parents[2] / "skills/engineering-workflows/hindsight-project-memory/scripts/weekly.py"
 sys.path.insert(0, str(source.parent))
 spec = importlib.util.spec_from_file_location("weekly", source)
 weekly = importlib.util.module_from_spec(spec)

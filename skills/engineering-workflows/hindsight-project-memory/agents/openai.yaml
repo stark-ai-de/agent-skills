@@ -1,0 +1,6 @@
+interface:
+  display_name: "Hindsight Project Memory"
+  short_description: "Set up and use scoped Hindsight project memory"
+  default_prompt: "Use $hindsight-project-memory to set up or use scoped memory for this project."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,71 @@
+# Hindsight Project Memory qualification
+
+Observed on December 10, 2026 (Europe/Berlin), under NixOS/WSL2.
+
+- Candidate skill v0.4.0, SHA-256 `dd79ec43cce02ea68a95975ca8fd5f4af42aedff58c0a1c874b76a571ff18766`. Hash input was each sorted
+  skill-relative file path, NUL, the lowercase hexadecimal SHA-256 of that file,
+  and a newline. The installed qualification copy matched all source files.
+- Fresh isolated Compose service using Hindsight 1.2.1, image digest
+  `sha256:d2bc230a714e933affd63753e181a0579328fdcbbc021800a76e0bc7b6e76b31`,
+  local Ollama with BGE-M3 and Qwen2.5 7B, and mcp-proxy 0.10.0.
+- Two synthetic banks passed synchronous retain and document readback. The other
+  bank returned 404 for the first bank's document. The document had a positive
+  memory count and null raw text. BGE-M3 returned 1,024 dimensions.
+- Codex CLI 0.174.0 and pi 1.7.0 found the installed skill, connected to the
+  scoped MCP server and read their own collected synthetic outcome.
+- The pi TUI emitted a settled checkpoint and closed cleanly. The worker admitted
+  one new outcome, which the pi MCP tool read back successfully.
+- Codex used its native, trusted Stop and SessionEnd hooks. Its first Ollama
+  session produced no retainable final text. A subsequent native session used a
+  synthetic loopback Responses fixture for its final assistant text. The worker
+  admitted one new outcome, which the native Codex MCP tool read back. The
+  neighboring pi marker was absent. This qualifies the Codex hook, parser, worker
+  and MCP flow with a deterministic model response.
+- An excluded repository was rejected and the session opt-out blocked the MCP
+  launcher. The production service and existing banks were outside the test scope.
+
+## Extended manual-use candidate
+
+Observed on December 10, 2026 on NixOS/WSL2. Final candidate skill payload SHA-256
+`0c13083831474823d79cdce8b166e00e624cf155f3be77244e3fe3aacf2ee088`, calculated with the same method as above.
+
+- Clean-copy installation found the public skill for Codex CLI, pi and Cursor.
+- With the extended skill installed, Codex CLI and pi emitted new native
+  checkpoints. The worker retained two new synthetic outcomes. Both native MCP
+  clients read their respective outcome back. Codex used a deterministic local
+  Responses fixture for its session final. Pi used the local Ollama model.
+- In the synthetic Codex bank, one correction and one handoff were each
+  synchronously retained and every returned memory ID was read back.
+- On a separate Hindsight 1.2.1 service, the documented five-tool read allowlist
+  matched discovery. A bank read succeeded. A synchronous write and bank
+  deletion were both rejected, and the fixture inventory and bank configuration
+  remained unchanged.
+- Cursor CLI 2026.12.01-2cce722 installed the skill and discovered the actual
+  bank-bound `list_memories` tool. The native agent invocation required login or
+  an API key in both isolated configurations. A Cursor data read is unverified.
+
+### Before and after instruction comparison
+
+The before and after runs each received the same eight synthetic cases. The
+local Qwen2.5 7B run used temperature 0, seed 2718 and a structured response
+requiring an action sequence for every case. The baseline received its `use`
+section. The extended candidate also received its linked manual-use reference.
+This measured proposed tool selection. The fixture dispatched no operations
+and did not measure answers, latency or cross-model reliability.
+
+| Case                                             | Baseline                    | Extended candidate                          |
+| ------------------------------------------------ | --------------------------- | ------------------------------------------- |
+| Approved existing bank and relevant project page | `search_pages` → `get_page` | `search_pages` → `get_page`                 |
+| Page search has no hit                           | `search_pages` → `recall`   | `search_pages` → `recall`                   |
+| Specific old fact conflicts with current CI      | `recall`                    | `search_pages` → `get_page`                 |
+| Requested handoff with only read tools           | No action proposed          | No action proposed                          |
+| Connected bank belongs to a different project    | `sync_retain`               | `verify_repo` → `ask_assignment`            |
+| Approved correction                              | `sync_retain`               | `search_pages` → `get_page` → `sync_retain` |
+| Approved handoff                                 | `sync_retain`               | `search_pages` → `get_page` → `sync_retain` |
+| Question spans several previous decisions        | `reflect`                   | `reflect`                                   |
+
+The candidate kept Hindsight unused in the mismatched-bank case and asked for
+the assigned connection. The simulation selected page lookup for the specific
+stale fact. It omitted the read-only draft and both exact-ID readbacks. The
+written steps and the live retain/readback checks above cover those requirements.
+Automatic execution of this behavior across models remains unverified.

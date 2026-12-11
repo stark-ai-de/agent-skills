@@ -92,7 +92,7 @@ def main(accepted_http_base_url=None):
     parser.add_argument("--base-url")
     parser.add_argument("--key-file", type=Path)
     parser.add_argument("--embeddings", choices=("ollama", "bge-m3"), default="ollama")
-    parser.add_argument("--namespace", default="hindsight-memory")
+    parser.add_argument("--namespace", default="hindsight-project-memory")
     parser.add_argument("--embedding-model", default="bge-m3")
     parser.add_argument("--accepted-http-base-url", help="Exact previously approved HTTP route; never an implicit transport exception")
     args = parser.parse_args()

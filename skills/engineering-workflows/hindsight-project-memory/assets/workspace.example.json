@@ -12,10 +12,10 @@
     "pi": ["/absolute/private/pi/agent/sessions"]
   },
   "stateRoot": "/absolute/private/state/hindsight-workspace",
-  "runtimeEnv": "/absolute/private/config/hindsight/runtime.env",
-  "privatePolicyFile": "/absolute/installed/hindsight-memory/scripts/private_policy.py",
+  "runtimeEnv": "/absolute/private/config/hindsight-project-memory/runtime.env",
+  "privatePolicyFile": "/absolute/installed/hindsight-project-memory/scripts/private_policy.py",
   "endpoint": "http://127.0.0.1:18888",
-  "container": "hindsight-memory-hindsight-1",
+  "container": "hindsight-project-memory-hindsight-1",
   "image": "ghcr.io/vectorize-io/hindsight:1.2.1@sha256:d2bc230a714e933affd63753e181a0579328fdcbbc021800a76e0bc7b6e76b31",
   "embeddingDigest": "REPLACE_WITH_QUALIFIED_OLLAMA_MODEL_DIGEST",
   "consent": {

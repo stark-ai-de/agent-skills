@@ -14,7 +14,7 @@ from unittest.mock import Mock, patch
 import urllib.error
 
 
-source = Path(__file__).resolve().parents[2] / "incubator/skills/engineering-workflows/hindsight-memory/scripts/mcp_launcher.py"
+source = Path(__file__).resolve().parents[2] / "skills/engineering-workflows/hindsight-project-memory/scripts/mcp_launcher.py"
 sys.path.insert(0, str(source.parent))
 spec = importlib.util.spec_from_file_location("mcp_launcher", source)
 module = importlib.util.module_from_spec(spec)

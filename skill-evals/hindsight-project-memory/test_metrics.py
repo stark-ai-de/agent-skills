@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 
-source = Path(__file__).resolve().parents[2] / "incubator/skills/engineering-workflows/hindsight-memory/scripts/metrics.py"
+source = Path(__file__).resolve().parents[2] / "skills/engineering-workflows/hindsight-project-memory/scripts/metrics.py"
 spec = importlib.util.spec_from_file_location("metrics", source)
 metrics = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(metrics)

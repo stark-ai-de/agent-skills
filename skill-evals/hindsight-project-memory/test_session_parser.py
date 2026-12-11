@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import unittest
 
-SCRIPTS = Path(__file__).resolve().parents[2] / "incubator/skills/engineering-workflows/hindsight-memory/scripts"
+SCRIPTS = Path(__file__).resolve().parents[2] / "skills/engineering-workflows/hindsight-project-memory/scripts"
 sys.path.insert(0, str(SCRIPTS))
 import session_parser as parser
 

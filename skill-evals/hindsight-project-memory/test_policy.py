@@ -35,7 +35,7 @@ modules["hindsight_api.config"].HindsightConfig = Config
 modules["hindsight_api.extensions.builtin.tenant"].ApiKeyTenantExtension = type("Tenant", (), {})
 modules["hindsight_api.extensions.operation_validator"].OperationValidatorExtension = type("Validator", (), {})
 modules["hindsight_api.extensions.operation_validator"].ValidationResult = Result
-source = Path(__file__).resolve().parents[2] / "incubator/skills/engineering-workflows/hindsight-memory/scripts/private_policy.py"
+source = Path(__file__).resolve().parents[2] / "skills/engineering-workflows/hindsight-project-memory/scripts/private_policy.py"
 spec = importlib.util.spec_from_file_location("private_policy", source)
 policy = importlib.util.module_from_spec(spec)
 with patch.dict(sys.modules, modules):

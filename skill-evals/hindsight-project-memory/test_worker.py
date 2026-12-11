@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 
-path = Path(__file__).resolve().parents[2] / "incubator/skills/engineering-workflows/hindsight-memory/scripts/worker.py"
+path = Path(__file__).resolve().parents[2] / "skills/engineering-workflows/hindsight-project-memory/scripts/worker.py"
 sys.path.insert(0, str(path.parent))
 spec = importlib.util.spec_from_file_location("worker", path)
 worker = importlib.util.module_from_spec(spec)

@@ -5,7 +5,7 @@ license: Apache-2.0
 metadata:
   author: stark-ai-de
   category: engineering-workflows
-  version: "0.3.1"
+  version: "0.3.2"
   internal: true
 ---
 
@@ -83,7 +83,7 @@ metadata:
 - Its component pointers are separate from shared workspace configuration.
 - It verifies installation/configuration/health and current owner grants; client usability and index freshness need current qualified evidence.
 - It never installs, repairs, indexes or invokes models.
-- Memory remains project opt-in through `hindsight-memory` or `karakeep-knowledge`.
+- Memory remains project opt-in through `hindsight-project-memory` or `karakeep-knowledge`.
 - Local index changes invalidate matching readiness receipts; shared Qdrant freshness remains unverified until its generation adapter is qualified.
 
 - Run `greppy workspace-doctor --config /absolute/private/workspace.json`.

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 
-source = Path(__file__).resolve().parents[2] / "incubator/skills/engineering-workflows/hindsight-memory/scripts/initialize.py"
+source = Path(__file__).resolve().parents[2] / "skills/engineering-workflows/hindsight-project-memory/scripts/initialize.py"
 spec = importlib.util.spec_from_file_location("initialize", source)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)

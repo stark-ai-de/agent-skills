@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import Mock, patch
 import urllib.error
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "incubator/skills/engineering-workflows/hindsight-memory/diagnostics"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills/engineering-workflows/hindsight-project-memory/diagnostics"))
 import bank_aliases
 from bank_aliases import reconcile
 import project_scope

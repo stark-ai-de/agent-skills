@@ -13,7 +13,7 @@ import unittest
 from unittest.mock import Mock, patch
 import urllib.error
 
-SCRIPTS = Path(__file__).resolve().parents[2] / "incubator/skills/engineering-workflows/hindsight-memory/scripts"
+SCRIPTS = Path(__file__).resolve().parents[2] / "skills/engineering-workflows/hindsight-project-memory/scripts"
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(SCRIPTS.parent / "diagnostics"))
 import mcp_launcher

@@ -15,6 +15,7 @@ const root = process.cwd();
 
 function validatedSkillsCliOverride() {
   const rawValue = process.env.SKILLS_SMOKE_CLI;
+
   if (rawValue === undefined) return undefined;
 
   const value = rawValue.trim();
@@ -70,58 +71,31 @@ const smokeEnvironment = {
 };
 const skillsCommand = configuredSkillsCli || "pnpm";
 const skillsPrefixArguments = configuredSkillsCli ? [] : ["dlx", "skills@1.5.23"];
+const agentSkillRoots = {
+  "claude-code": ".claude",
+  codex: ".agents",
+  cursor: ".agents",
+  pi: ".pi",
+};
 const installCases = [
-  {
-    agent: "codex",
-    destination: path.join(".agents", "skills", "telegram-serverless"),
-    skill: "telegram-serverless",
-  },
-  {
-    agent: "cursor",
-    destination: path.join(".agents", "skills", "telegram-serverless"),
-    skill: "telegram-serverless",
-  },
-  {
-    agent: "claude-code",
-    destination: path.join(".claude", "skills", "telegram-serverless"),
-    skill: "telegram-serverless",
-  },
-  {
-    agent: "codex",
-    destination: path.join(".agents", "skills", "jev-capability-advisor"),
-    skill: "jev-capability-advisor",
-  },
-  {
-    agent: "codex",
-    destination: path.join(".agents", "skills", "codex-spec-interviewer"),
-    skill: "codex-spec-interviewer",
-  },
-  {
-    agent: "cursor",
-    destination: path.join(".agents", "skills", "cursor-spec-interviewer"),
-    skill: "cursor-spec-interviewer",
-  },
-  {
-    agent: "claude-code",
-    destination: path.join(".claude", "skills", "claude-spec-interviewer"),
-    skill: "claude-spec-interviewer",
-  },
-  {
-    agent: "codex",
-    destination: path.join(".agents", "skills", "architecture-compass"),
-    skill: "architecture-compass",
-  },
-  {
-    agent: "cursor",
-    destination: path.join(".agents", "skills", "architecture-compass"),
-    skill: "architecture-compass",
-  },
-  {
-    agent: "claude-code",
-    destination: path.join(".claude", "skills", "architecture-compass"),
-    skill: "architecture-compass",
-  },
-];
+  ["hindsight-project-memory", "codex"],
+  ["hindsight-project-memory", "cursor"],
+  ["hindsight-project-memory", "pi"],
+  ["telegram-serverless", "codex"],
+  ["telegram-serverless", "cursor"],
+  ["telegram-serverless", "claude-code"],
+  ["jev-capability-advisor", "codex"],
+  ["codex-spec-interviewer", "codex"],
+  ["cursor-spec-interviewer", "cursor"],
+  ["claude-spec-interviewer", "claude-code"],
+  ["architecture-compass", "codex"],
+  ["architecture-compass", "cursor"],
+  ["architecture-compass", "claude-code"],
+].map(([skill, agent]) => ({
+  agent,
+  destination: path.join(agentSkillRoots[agent], "skills", skill),
+  skill,
+}));
 
 const architectureManifests = new Map();
 const legacyCommit = "05b11f31ee22e4ed2e68c8d89d8a415affc48fe3";
