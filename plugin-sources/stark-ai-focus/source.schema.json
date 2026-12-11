@@ -25,7 +25,7 @@
   ],
   "properties": {
     "$schema": {
-      "const": "./stark-ai-focus.source.schema.json"
+      "const": "./source.schema.json"
     },
     "name": {
       "const": "stark-ai-focus"

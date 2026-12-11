@@ -1,3 +1,4 @@
+import { developerDescriptorPath } from "./plugin-source-reader.mjs";
 import { ok } from "node:assert/strict";
 import { isReleaseEvidenceString } from "./release-validation-runs.mjs";
 import fs from "node:fs";
@@ -154,9 +155,7 @@ export const validateRuntimeArtifact = function validateRuntimeArtifact(director
 };
 
 export const artifactEntry = function artifactEntry(root) {
-  const source = JSON.parse(
-    fs.readFileSync(path.join(root, "plugins/stark-ai-developer.source.json")),
-  );
+  const source = JSON.parse(fs.readFileSync(path.join(root, developerDescriptorPath(root))));
 
   const entry = source.mcp?.find((item) => item.name === "ssh-management");
 

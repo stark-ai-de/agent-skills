@@ -9,8 +9,8 @@ import {
 import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
 import process from "node:process";
 
-import { pluginArtifactPaths } from "../lib/release-plugin-artifacts.mjs";
-import { PLUGIN_SOURCE_PATH } from "../lib/release-descriptor-paths.mjs";
+import { readPluginSourceRevision } from "../lib/plugin-source-revision.mjs";
+import { listingArtifactPaths, listingIdentityFromSource } from "../lib/listing-identity.mjs";
 import { openAiIdentityFromSource } from "../lib/openai-listing-identity.mjs";
 import { listingForOpenAiIdentity } from "../lib/openai-profiles.mjs";
 import { appendGithubOutput } from "./openai-issue-cli-io.mjs";
@@ -184,7 +184,7 @@ export { ISSUE_TITLE };
 export { ISSUE_MARKER_PATTERN };
 
 const optionalHandoffListing = function optionalHandoffListing(releaseSha, product) {
-  const descriptor = readJsonAtCommit(releaseSha, product.descriptor);
+  const descriptor = readPluginSourceRevision(process.cwd(), releaseSha, product.family).source;
   const { name, version, displayName } = descriptor;
 
   return {
@@ -200,8 +200,12 @@ const readHandoffListing = function readHandoffListing(options, releases) {
     };
   }
 
-  const listingPath = pluginArtifactPaths(process.cwd()).listing;
-  const releaseSource = readJsonAtCommit(options.releaseSha, PLUGIN_SOURCE_PATH);
+  const { source: releaseSource } = readPluginSourceRevision(
+    process.cwd(),
+    options.releaseSha,
+    "stark-ai-developer",
+  );
+  const listingPath = listingArtifactPaths(listingIdentityFromSource(releaseSource)).listing;
 
   const listing = listingForOpenAiIdentity(
     readJsonAtCommit(options.releaseSha, listingPath),

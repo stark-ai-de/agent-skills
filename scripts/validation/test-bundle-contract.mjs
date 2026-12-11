@@ -13,10 +13,17 @@ import {
 import { PLUGIN_SOURCE_PATH, PLUGIN_SOURCE_SCHEMA_PATH } from "../lib/release-descriptor-paths.mjs";
 
 const copyPluginSource = function copyPluginSource(fixtureRoot) {
-  fs.mkdirSync(path.join(fixtureRoot, "plugins"), { recursive: true, mode: 0o755 });
+  fs.mkdirSync(path.dirname(path.join(fixtureRoot, PLUGIN_SOURCE_PATH)), {
+    recursive: true,
+    mode: 0o755,
+  });
   fs.copyFileSync(
     path.join(repositoryRoot, PLUGIN_SOURCE_PATH),
     path.join(fixtureRoot, PLUGIN_SOURCE_PATH),
+  );
+  fs.copyFileSync(
+    path.join(repositoryRoot, "plugin-sources/registry.json"),
+    path.join(fixtureRoot, "plugin-sources/registry.json"),
   );
   fs.copyFileSync(
     path.join(repositoryRoot, PLUGIN_SOURCE_SCHEMA_PATH),

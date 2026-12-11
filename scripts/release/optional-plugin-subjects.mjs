@@ -4,6 +4,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
+import { readPluginSourceRevision } from "../lib/plugin-source-revision.mjs";
+import { descriptorSchemaPath } from "../lib/plugin-source-reader.mjs";
 import { optionalProducts as products } from "../lib/optional-release-products.mjs";
 import { checkReleaseVersion } from "../lib/release-version-policy.mjs";
 
@@ -12,7 +14,8 @@ import { previousSubjects } from "./previous-plugin-subjects.mjs";
 
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
-const readDescriptor = (key) => JSON.parse(readFileSync(products[key].descriptor));
+const readDescriptor = (key) =>
+  readPluginSourceRevision(process.cwd(), "HEAD", products[key].family).source;
 
 const eligibleProducts = () =>
   Object.keys(products).filter((key) => {
@@ -45,15 +48,21 @@ const hasChangedInputs = (key, baseline) => {
     stdio: "inherit",
   });
 
-  const { descriptor, inputs: productInputs } = products[key];
+  const { family, inputs: productInputs } = products[key];
+  const previous = readPluginSourceRevision(process.cwd(), revision, family);
+  const current = readPluginSourceRevision(process.cwd(), "HEAD", family);
+
+  if (previous.descriptor !== current.descriptor) {
+    return true;
+  }
 
   const inputs = [
     "LICENSE",
     "pnpm-lock.yaml",
     "scripts/lib",
-    descriptor,
-    descriptor.replace(/\.json$/u, ".schema.json"),
-    ...productInputs(readDescriptor(key)),
+    current.descriptor,
+    descriptorSchemaPath(current.descriptor),
+    ...productInputs(current.source),
   ];
 
   return Boolean(

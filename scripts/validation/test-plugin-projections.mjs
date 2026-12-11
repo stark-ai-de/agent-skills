@@ -156,6 +156,7 @@ try {
   );
 
   assert.equal(clone.status, 0, clone.stderr);
+  fs.mkdirSync(path.dirname(path.join(mutationClone, PLUGIN_SOURCE_PATH)), { recursive: true });
   fs.copyFileSync(
     path.join(repositoryRoot, PLUGIN_SOURCE_PATH),
     path.join(mutationClone, PLUGIN_SOURCE_PATH),
@@ -168,6 +169,15 @@ try {
     path.join(repositoryRoot, "scripts/vendor/snapshots"),
     path.join(mutationClone, "scripts/vendor/snapshots"),
     { recursive: true },
+  );
+  fs.cpSync(
+    path.join(repositoryRoot, "plugin-sources/stark-ai-developer/assets"),
+    path.join(mutationClone, "plugin-sources/stark-ai-developer/assets"),
+    { recursive: true },
+  );
+  fs.copyFileSync(
+    path.join(repositoryRoot, "plugin-sources/registry.json"),
+    path.join(mutationClone, "plugin-sources/registry.json"),
   );
   const listingDir = path.posix.dirname(LISTING_PATH);
   fs.cpSync(path.join(repositoryRoot, listingDir), path.join(mutationClone, listingDir), {
@@ -195,6 +205,8 @@ try {
     [
       "add",
       "--",
+      "plugin-sources/registry.json",
+      "plugin-sources/stark-ai-developer/assets",
       PLUGIN_SOURCE_PATH,
       PLUGIN_SOURCE_SCHEMA_PATH,
       "scripts/vendor/snapshots",

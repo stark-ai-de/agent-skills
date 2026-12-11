@@ -1,5 +1,5 @@
 {
-  "$schema": "./stark-ai-ads.source.schema.json",
+  "$schema": "./source.schema.json",
   "schemaVersion": 1,
   "name": "stark-ai-ads",
   "version": "0.1.1",
@@ -25,10 +25,10 @@
     "support": "https://github.com/stark-ai-de/agent-skills/blob/main/docs/listing/openai/stark-ai-ads.md#support"
   },
   "assets": {
-    "logo": "plugins/assets/stark-ai-ads/logo.png",
-    "logoDark": "plugins/assets/stark-ai-ads/logo-dark.png",
-    "composerIcon": "plugins/assets/stark-ai-ads/composer-icon.png",
-    "composerIconDark": "plugins/assets/stark-ai-ads/composer-icon-dark.png"
+    "logo": "plugin-sources/stark-ai-ads/assets/logo.png",
+    "logoDark": "plugin-sources/stark-ai-ads/assets/logo-dark.png",
+    "composerIcon": "plugin-sources/stark-ai-ads/assets/composer-icon.png",
+    "composerIconDark": "plugin-sources/stark-ai-ads/assets/composer-icon-dark.png"
   },
   "skill": {
     "name": "openai-advertiser-api",

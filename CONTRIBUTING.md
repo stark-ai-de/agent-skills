@@ -70,7 +70,7 @@ pnpm run smoke:install
 
 Run the local `pnpm run validate` aggregate for release intent or when another mandatory gate requires it; hosted Validate remains mandatory for every pull request. Run catalog listing checks when discovery changes, and run fingerprint/install smoke checks when install behavior or the release payload changes.
 
-Edit bundled skills only under `skills/<category>/<skill>/`. Do not hand-edit `plugins/stark-ai-developer/`. After changing a bundled skill or `plugins/stark-ai-developer.source.json`, run `pnpm run sync:agent-plugin`, then `pnpm run validate:projections` when the portable contract changed.
+Edit bundled skills only under `skills/<category>/<skill>/`. Do not hand-edit `plugins/stark-ai-developer/`. After changing a bundled skill or `plugin-sources/stark-ai-developer/source.json`, run `pnpm run sync:agent-plugin`, then `pnpm run validate:projections` when the portable contract changed.
 
 Architecture Compass payload changes also require `pnpm run validate:product-planning`, whose shared source fingerprint covers Compass, Architecture Zoom and Codex Spec Interviewer. Review changes before maintaining the [public-admission source binding](skill-evals/architecture-zoom/public-admission.json), preserve its recorded authority and limitations, and never turn that maintenance record into a claim of observed native-host behavior.
 
@@ -104,7 +104,7 @@ Extend reusable rules, defaults and tools in [servrox/code-quality](https://gith
 - [ ] Scripts are documented, deterministic, and safe.
 - [ ] README skill catalog is current.
 - [ ] ADR added if a repo-level decision changed.
-- [ ] Bundled skill or `plugins/stark-ai-developer.source.json` changes were synced with `pnpm run sync:agent-plugin`; `plugins/stark-ai-developer/` was not hand-edited.
+- [ ] Bundled skill or `plugin-sources/stark-ai-developer/source.json` changes were synced with `pnpm run sync:agent-plugin`; `plugins/stark-ai-developer/` was not hand-edited.
 - [ ] Checks required by ADR-0041 and the changed contracts pass; release-intent work includes the local aggregate, and hosted Validate is green.
 - [ ] `pnpm dlx skills@1.5.23 add ./skills --list` works when local catalog discovery changed.
 - [ ] `pnpm run smoke:install` passes when install smoke behavior changed.

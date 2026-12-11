@@ -83,6 +83,7 @@ const writeValidationStub = (root) => {
 
 const writePluginSource = (root) => {
   writeJson(root, "plugins/stark-ai-developer.source.json", {
+    pluginId: "stark-ai-developer",
     version: "1.0.0",
     skills: [{ name: "demo", source: "skills/test/demo" }],
     outputs: { openaiArchive: "dist/openai/stark-ai-developer-tools-1.0.0.zip" },
@@ -92,6 +93,7 @@ const writePluginSource = (root) => {
         "existing-skills-only": { transport: "none", listingUrl: "https://example.invalid/skills" },
         "new-remote": {
           pluginId: "stark-ai-developer-tools",
+          pluginId: "stark-ai-developer",
           version: "1.0.0",
           transport: "http",
           url: "https://example.invalid/mcp",

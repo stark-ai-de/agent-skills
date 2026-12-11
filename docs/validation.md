@@ -103,7 +103,7 @@ pnpm run validate:traceability
 pnpm run verify:supply-chain
 ```
 
-`validate:release-descriptor` checks `plugins/stark-ai-developer.source.json`
+`validate:release-descriptor` checks `plugin-sources/stark-ai-developer/source.json`
 against its colocated schema and the Node/Bun/pnpm pins. `validate:contract-snapshots`
 checks the dated snapshots selected by that source file. `validate:traceability` fails when
 `docs/listing/openai/requirement-traceability.json` is stale.
@@ -142,7 +142,7 @@ for the proposed ownership and portability contract.
 
 Edit bundled skills only under `skills/<category>/<skill>/`. Do not hand-edit
 `plugins/stark-ai-developer/`. After changing a bundled skill or
-`plugins/stark-ai-developer.source.json`, run `pnpm run sync:agent-plugin`.
+`plugin-sources/stark-ai-developer/source.json`, run `pnpm run sync:agent-plugin`.
 `validate:projections` includes `sync-agent-plugin --check` and fails on drift.
 It validates actual portable MCP configuration against the pinned official schema,
 checks each selected projection's full runtime inventory against the artifact pin,
@@ -151,7 +151,7 @@ Claude staging uses canonical inputs directly. OpenAI release validation covers
 both the skills-only profile and the remote HTTP MCP profile.
 The MCP schema provenance and byte checksum are part of `validate:contract-snapshots`.
 `sync:agent-plugin` also regenerates `.agents/plugins/marketplace.json` from
-`plugins/stark-ai-developer.source.json`; its `--check` mode fails when that file drifts.
+`plugin-sources/stark-ai-developer/source.json`; its `--check` mode fails when that file drifts.
 
 Generate and validate the ephemeral OpenAI adapter independently:
 
@@ -331,7 +331,7 @@ pnpm run release:validate -- --base-ref origin/main
 - Draw.io validation checks source structure, export/runtime boundaries, and clear-intent, ambiguity, and agent-authority routing cases.
 - Animated README Logo validation checks the `audit`/`create`/`transform`/`animate` contract, required motion/delivery artifacts, provider and tooling gates, runtime fixtures, and deterministic eval assertions.
 - SkillOpt setup validation (`pnpm run validate:skillopt`, not in the local aggregate) checks helper `--help` contracts, adapter template syntax, mode config contracts, benchmark hard-assertion coverage, and accidental private payload leakage.
-- Plugin-source validation treats `plugins/stark-ai-developer.source.schema.json` as the authoritative closed input schema, checks the exact six-skill Codex allowlist, normalized source boundaries, README command tokens, routing declarations, and category-inference rejection.
+- Plugin-source validation treats `plugin-sources/stark-ai-developer/source.schema.json` as the authoritative closed input schema, checks the exact six-skill Codex allowlist, normalized source boundaries, README command tokens, routing declarations, and category-inference rejection.
 - Projection validation checks the committed portable Agent Plugins schema, generated root shape, byte-identical canonical skill trees, symlink/special-file rejection, and deterministic source manifests. OpenAI-native adapter and archive proof is independent: `validate:openai-plugin` stages a `.codex-plugin` tree only long enough to validate it, and `validate:archives` plus `verify:release-reproducibility` prove both OpenAI ZIPs, the target-selected Claude ZIP, standalone skill archives, and two-build `zip-store-v1` checksums. The full `validate:archives` and `verify:release-reproducibility` gates are separate from the local `pnpm run validate` aggregate; target-configuration fixtures run under `validate:projections`.
 - Listing and marketplace validation checks metadata limits, safe HTTPS URLs, asset dimensions, brand-color contrast, routing fidelity, local `./` source paths, no-auth marketplace semantics, and explicit non-public terminology.
 

@@ -1,4 +1,4 @@
-import { PLUGIN_SOURCE_PATH } from "../lib/release-descriptor-paths.mjs";
+import { developerDescriptorPath } from "../lib/plugin-source-reader.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -94,7 +94,7 @@ try {
   const { root } = parseArgs(process.argv.slice(2));
   const result = validateAllBundles(root);
   const errors = [...result.errors];
-  const codexResult = validateBundleFile(root, PLUGIN_SOURCE_PATH);
+  const codexResult = validateBundleFile(root, developerDescriptorPath(root));
 
   if (codexResult.bundle) {
     errors.push(...validateReadme(root, codexResult.bundle));

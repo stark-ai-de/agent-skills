@@ -7,7 +7,7 @@ import { comparePosixPaths, enumerateTree } from "./projection-tree.mjs";
 import { PORTABLE_TARGET } from "./plugin-projections.mjs";
 import { loadValidatedBundle } from "./bundle-contract.mjs";
 import { LISTING_PATH, readOpenAiListing } from "./openai-listing.mjs";
-import { PLUGIN_SOURCE_PATH } from "./release-descriptor-paths.mjs";
+import { developerDescriptorPath } from "./plugin-source-reader.mjs";
 import { pluginIdentity } from "./release-descriptor.mjs";
 import { SOURCE_TREE_HASH_RECIPE } from "./release-input-digest.mjs";
 
@@ -111,7 +111,7 @@ export const buildEvidence = function buildEvidence(firstBuild, checksums, diffe
     sourceTreeHashRecipe: SOURCE_TREE_HASH_RECIPE,
     source: {
       bundleSha256: hashBytes(Buffer.from(canonicalJson(bundle))),
-      bundlePath: PLUGIN_SOURCE_PATH,
+      bundlePath: developerDescriptorPath(firstBuild.root),
     },
     projections: describeProjections(firstBuild, generatedManifests),
     manifests: {

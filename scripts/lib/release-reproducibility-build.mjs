@@ -11,7 +11,7 @@ import {
 import { PORTABLE_TARGET, syncPortableProjection } from "./plugin-projections.mjs";
 import { loadValidatedBundle } from "./bundle-contract.mjs";
 import { OPENAI_EPHEMERAL_PROJECTION_PATH, withOpenAiStage } from "./openai-projection.mjs";
-import { SOURCE_TREE_INPUTS } from "./release-input-digest.mjs";
+import { sourceTreeInputs } from "./release-input-digest.mjs";
 import { pluginIdentity } from "./release-descriptor.mjs";
 import { withClaudeStage } from "./claude-projection.mjs";
 import { copyTrackedPrefixes } from "./git-source-files.mjs";
@@ -36,7 +36,7 @@ const copyInputs = function copyInputs(targetRoot, repositoryRoot) {
     gitRoot: repositoryRoot,
     sourceRoot: repositoryRoot,
     targetRoot,
-    prefixes: SOURCE_TREE_INPUTS,
+    prefixes: sourceTreeInputs(repositoryRoot),
   });
 };
 

@@ -24,7 +24,7 @@
   ],
   "properties": {
     "$schema": {
-      "const": "./stark-ai-developer.source.schema.json"
+      "const": "./source.schema.json"
     },
     "schemaVersion": {
       "const": 1

@@ -61,15 +61,23 @@ try {
   // committed. The user's index is never changed by this disposable fixture.
 
   for (const relative of [
+    "plugin-sources/registry.json",
     PLUGIN_SOURCE_PATH,
-    "plugins/stark-ai-developer.source.schema.json",
+    "plugin-sources/stark-ai-developer/source.schema.json",
     "package.json",
     "docs/listing/openai/stark-ai-developer.json",
     "docs/assets/chatgpt-plugin-badge.svg",
   ]) {
-    fs.copyFileSync(path.join(repositoryRoot, relative), path.join(root, relative));
+    const target = path.join(root, relative);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(path.join(repositoryRoot, relative), target);
   }
 
+  fs.cpSync(
+    path.join(repositoryRoot, "plugin-sources/stark-ai-developer/assets"),
+    path.join(root, "plugin-sources/stark-ai-developer/assets"),
+    { recursive: true },
+  );
   fs.cpSync(path.join(repositoryRoot, "scripts/vendor"), path.join(root, "scripts/vendor"), {
     recursive: true,
   });

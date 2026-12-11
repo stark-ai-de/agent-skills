@@ -16,9 +16,10 @@ export const fixture = function fixture(t) {
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
 
   for (const relative of [
+    "plugin-sources/registry.json",
     ADS_PLUGIN_SOURCE,
-    "plugins/stark-ai-ads.source.schema.json",
-    ...themeAssets.map(([, asset]) => `plugins/assets/stark-ai-ads/${asset}`),
+    "plugin-sources/stark-ai-ads/source.schema.json",
+    ...themeAssets.map(([, asset]) => `plugin-sources/stark-ai-ads/assets/${asset}`),
     "LICENSE",
   ]) {
     const target = path.join(root, relative);

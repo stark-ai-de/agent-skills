@@ -21,7 +21,7 @@ const siteRoot = path.resolve(dirname, "..");
 const repoRoot = path.resolve(siteRoot, "..");
 
 const pluginSource = JSON.parse(
-  readFileSync(path.join(repoRoot, "plugins/stark-ai-developer.source.json"), "utf-8"),
+  readFileSync(path.join(repoRoot, "plugin-sources/stark-ai-developer/source.json"), "utf-8"),
 );
 
 const listingRelativePath = listingArtifactPaths(listingIdentityFromSource(pluginSource)).listing;

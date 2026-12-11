@@ -33,7 +33,7 @@ const winnerContradictionErrors = (boundary) => {
 const matrix = readJson("docs/runtime-evidence-matrix.json");
 const packageJson = readJson("package.json");
 const sitePackageJson = readJson("site/package.json");
-const pluginSource = readJson("plugins/stark-ai-developer.source.json");
+const pluginSource = readJson("plugin-sources/stark-ai-developer/source.json");
 
 requireCondition(matrix.schemaVersion === 1, "matrix schemaVersion must equal 1");
 

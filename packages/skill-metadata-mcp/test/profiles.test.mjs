@@ -39,7 +39,7 @@ const checkedManifest = (staged) => {
 };
 
 const source = JSON.parse(
-  fs.readFileSync(path.join(root, "plugins/stark-ai-developer.source.json")),
+  fs.readFileSync(path.join(root, "plugin-sources/stark-ai-developer/source.json")),
 );
 
 test("fallback selects the next available distribution route", () => {

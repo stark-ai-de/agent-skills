@@ -70,7 +70,7 @@
       }
     ]
   },
-  "bundleHash": "9a52916f5d79f1b221d098ef9e6ab46599b4aff6558bbf9743cbafea1ea8edcb",
+  "bundleHash": "3bd2f2bfa700c2dc2ff72a4acec9e5af3510ff12c63e0c4faa5a8cab84287ea3",
   "files": [
     {
       "byteLength": 10271,
@@ -79,10 +79,10 @@
       "sha256": "a7b36ca6da256a4e1822ebef076e6bea349f8fd217cd5b879f343ab3b6c39079"
     },
     {
-      "byteLength": 1492,
+      "byteLength": 1499,
       "mode": "0644",
       "path": "README.md",
-      "sha256": "ac2c2c5b013ff50673df99a3a5fd16a8f433615720f5028b958b56bcecccf8fc"
+      "sha256": "78305bb073914023ec6ef6fd9b7c41499aa8ea27a9acf1568baa0831680902e3"
     },
     {
       "byteLength": 241,
@@ -94,7 +94,7 @@
       "byteLength": 756,
       "mode": "0644",
       "path": "plugin.json",
-      "sha256": "bb965291b0f9ca53c81f24e560e39cdd2be6963cc1822d5e665e7c6d6f41082f"
+      "sha256": "896745cd37905344419bfe399be222011de3692399d93d1823490a755bb0a4bc"
     },
     {
       "byteLength": 2128,
@@ -4593,9 +4593,9 @@
   ],
   "plugin": {
     "id": "stark-ai-developer",
-    "version": "1.26.2"
+    "version": "1.26.3"
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "8b894dec966d8e760b119d2cb4b165f64ba99c37222c8bc2dea3117ddc3ff485"
+  "treeHash": "e0a666f8ded8342e3f010fe436546d606b680817c2e8d2198781e50c460735f2"
 }

@@ -5,7 +5,9 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
-import schema from "../../plugins/stark-ai-focus.source.schema.json" with { type: "json" };
+import schema from "../../plugin-sources/stark-ai-focus/source.schema.json" with { type: "json" };
+import { pluginRegistryPath, pluginSourcePath } from "../lib/plugin-source-path.mjs";
+import { readPluginSourceFile } from "../lib/plugin-source-reader.mjs";
 import { optionalReleaseEndpoints } from "../lib/optional-release-endpoints.mjs";
 import { listTrackedSourceFiles } from "../lib/git-source-files.mjs";
 import { writeZipStoreV1 } from "../lib/reproducible-archive.mjs";
@@ -18,6 +20,7 @@ import {
   verifyGeneratedProfiles,
 } from "./focus-package-content.mjs";
 
+const focusDescriptor = (root) => pluginSourcePath(readPluginSourceFile(root), "stark-ai-focus");
 const checkDescriptor = new Ajv2020({ strict: true }).compile(schema);
 
 const json = (value) => Buffer.from(`${JSON.stringify(value, null, 2)}\n`);
@@ -64,7 +67,8 @@ export const buildFocusEntries = async ({
 }) => {
   validatePackageOptions(channel, target);
   const url = qualifiedUrl(endpoint);
-  const descriptor = "plugins/stark-ai-focus.source.json";
+  const descriptor = focusDescriptor(root);
+  listTrackedSourceFiles(root, path.join(root, pluginRegistryPath), pluginRegistryPath);
   listTrackedSourceFiles(root, path.join(root, descriptor), descriptor);
   const source = JSON.parse(sourceFile(root, descriptor));
 
@@ -117,7 +121,7 @@ export const packageFocus = async ({
   endpoint = optionalReleaseEndpoints.focus,
   output,
 }) => {
-  const source = JSON.parse(sourceFile(root, "plugins/stark-ai-focus.source.json"));
+  const source = JSON.parse(sourceFile(root, focusDescriptor(root)));
   const entries = await buildFocusEntries({ root, channel, target, endpoint });
 
   const suffix = target === "openai" ? "-openai" : "";

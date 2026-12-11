@@ -36,6 +36,7 @@
   "files": [
     "skills",
     "plugins",
+    "plugin-sources",
     "incubator",
     "skill-evals",
     "site",
@@ -68,7 +69,8 @@
     "validate:adrs": "bun --bun scripts/validation/adrs/validate.mjs",
     "validate:runtime-matrix": "bun --bun scripts/validation/test-runtime-evidence-matrix.mjs",
     "validate:ownership": "bun --bun scripts/validation/test-validation-ownership.mjs",
-    "validate:plugin-sources": "bun --bun scripts/validation/test-plugin-sources.mjs",
+    "validate:plugin-sources": "node scripts/plugin/sync-plugin-asset-bridges.mjs --check && bun --bun scripts/validation/test-plugin-sources.mjs",
+    "sync:plugin-asset-bridges": "node scripts/plugin/sync-plugin-asset-bridges.mjs",
     "validate:plugin-catalog": "bun --bun scripts/validation/test-plugin-catalog.mjs",
     "validate:bundles": "bun exec \"bun --bun scripts/plugin/validate-bundles.mjs && bun --bun scripts/validation/test-bundle-contract.mjs\"",
     "validate:openai": "bun exec \"bun --bun scripts/plugin/validate-openai-listing.mjs && bun --bun scripts/plugin/validate-openai-marketplace.mjs && bun --bun scripts/validation/test-openai-contract.mjs && bun --bun scripts/validation/test-openai-documentation.mjs && bun --bun scripts/validation/test-openai-directory.mjs && bun --bun scripts/validation/test-listing-identity.mjs && bun --bun scripts/validation/test-openai-icons.mjs && bun --bun scripts/validation/test-openai-release-issue.mjs\"",

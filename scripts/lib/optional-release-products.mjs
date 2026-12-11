@@ -2,7 +2,7 @@ import { optionalReleaseEndpoints } from "./optional-release-endpoints.mjs";
 
 export const optionalProducts = {
   focus: {
-    descriptor: "plugins/stark-ai-focus.source.json",
+    family: "stark-ai-focus",
     archive: "focus-plugin.zip",
     endpoint: optionalReleaseEndpoints.focus,
     publisherField: "publisher",
@@ -10,7 +10,7 @@ export const optionalProducts = {
       "scripts/plugin/package-focus-plugin.mjs",
       "scripts/plugin/focus-package-content.mjs",
       "scripts/focus-profiles/generate.mjs",
-      "plugins/assets/stark-ai-focus",
+      "plugin-sources/stark-ai-focus/assets",
       ...skills.map((name) => `skills/productivity/${name}`),
     ],
     admitted: ({ skills }, exists) =>
@@ -22,7 +22,7 @@ export const optionalProducts = {
     },
   },
   ads: {
-    descriptor: "plugins/stark-ai-ads.source.json",
+    family: "stark-ai-ads",
     archive: "ads-plugin.zip",
     endpoint: optionalReleaseEndpoints.ads,
     publisherField: "author",

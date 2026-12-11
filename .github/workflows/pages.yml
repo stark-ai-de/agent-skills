@@ -17,8 +17,12 @@ on:
       - skill-evals/**
       - scripts/focus-profiles/**
       - site/**
-      - plugins/stark-ai-focus.source.json
-      - plugins/assets/stark-ai-focus/**
+      - plugin-sources/**
+      - docs/listing/openai/stark-ai-developer.json
+      - scripts/lib/plugin-*.mjs
+      - scripts/lib/plugin-*.json
+      - scripts/lib/openai-*-identity.mjs
+      - scripts/lib/openai-profile-presentation.mjs
       - skills/**
 
 permissions:

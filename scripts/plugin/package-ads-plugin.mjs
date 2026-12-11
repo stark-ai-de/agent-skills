@@ -1,6 +1,6 @@
 import { adsPluginMetadataEntries, adsSourceManifestEntry } from "./ads-plugin-manifests.mjs";
 import {
-  ADS_PLUGIN_SOURCE,
+  adsDescriptorPath,
   publicHttpsUrl,
   regularFile,
   validateAdsPluginSource,
@@ -54,10 +54,12 @@ export const buildAdsPluginEntries = function buildAdsPluginEntries({
     throw new Error(errors.join("\n"));
   }
 
+  const descriptor = adsDescriptorPath(root);
   const deployment = deploymentConfiguration(source, serverUrl, oauthClientId);
   assertNoUntrackedReleaseInputs(root, [
-    ADS_PLUGIN_SOURCE,
-    "plugins/stark-ai-ads.source.schema.json",
+    "plugin-sources/registry.json",
+    descriptor,
+    "plugin-sources/stark-ai-ads/source.schema.json",
     source.skill.source,
     ...Object.values(source.assets),
     "LICENSE",
@@ -83,7 +85,7 @@ export const buildAdsPluginEntries = function buildAdsPluginEntries({
     adsSourceManifestEntry(entries, source, deployment, {
       digest,
       json,
-      sourceSha256: digest(regularFile(root, ADS_PLUGIN_SOURCE)),
+      sourceSha256: digest(regularFile(root, descriptor)),
     }),
   );
 

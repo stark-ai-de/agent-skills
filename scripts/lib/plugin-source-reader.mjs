@@ -25,3 +25,8 @@ export const readPluginSource = (read, family) => {
 
   return { descriptor, source };
 };
+
+export const developerDescriptorPath = (root) =>
+  pluginSourcePath(readPluginSourceFile(root), "stark-ai-developer");
+
+export const descriptorSchemaPath = (descriptor) => descriptor.replace(/\.json$/u, ".schema.json");

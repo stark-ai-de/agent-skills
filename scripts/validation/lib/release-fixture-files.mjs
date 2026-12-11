@@ -16,13 +16,17 @@ export const copyFixtureFiles = (sourceRoot, destinationRoot, files) => {
 };
 
 export const copyReleaseDescriptorFixture = (repositoryRoot, fixture) => {
-  copyFixtureFiles(repositoryRoot, fixture, [PLUGIN_SOURCE_PATH, PLUGIN_SOURCE_SCHEMA_PATH]);
+  copyFixtureFiles(repositoryRoot, fixture, [
+    "plugin-sources/registry.json",
+    PLUGIN_SOURCE_PATH,
+    PLUGIN_SOURCE_SCHEMA_PATH,
+  ]);
 
   return path.join(fixture, PLUGIN_SOURCE_PATH);
 };
 
 export const updateRemoteProfile = (root, description, { commonVersion } = {}) => {
-  const descriptorPath = path.join(root, "plugins/stark-ai-developer.source.json");
+  const descriptorPath = path.join(root, "plugin-sources/stark-ai-developer/source.json");
   const descriptor = JSON.parse(fs.readFileSync(descriptorPath, "utf-8"));
 
   if (commonVersion) {

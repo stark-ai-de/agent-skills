@@ -1,5 +1,5 @@
 {
-  "$schema": "./stark-ai-focus.source.schema.json",
+  "$schema": "./source.schema.json",
   "name": "stark-ai-focus",
   "version": "0.1.7",
   "skills": ["bionic-reading", "focus-mode"],

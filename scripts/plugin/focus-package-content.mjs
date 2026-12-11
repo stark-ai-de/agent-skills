@@ -92,7 +92,7 @@ export const verifyGeneratedProfiles = (entries, generated) => {
 };
 
 export const addAssets = (entries, root, names) => {
-  const assetRoot = "plugins/assets/stark-ai-focus";
+  const assetRoot = "plugin-sources/stark-ai-focus/assets";
   listTrackedSourceFiles(root, path.join(root, assetRoot), assetRoot);
   entries.push(
     ...names.map((name) => ({

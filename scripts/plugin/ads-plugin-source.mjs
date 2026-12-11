@@ -3,12 +3,16 @@ import path from "node:path";
 import process from "node:process";
 import Ajv2020 from "ajv/dist/2020.js";
 import { load as parseYaml } from "js-yaml";
-import sourceSchema from "../../plugins/stark-ai-ads.source.schema.json" with { type: "json" };
+import sourceSchema from "../../plugin-sources/stark-ai-ads/source.schema.json" with { type: "json" };
 import { validateOpenAiYaml } from "../lib/openai-contract.mjs";
 import { isPublicDnsHostname } from "../lib/openai-listing-url.mjs";
+import { pluginSourcePath } from "../lib/plugin-source-path.mjs";
+import { readPluginSourceFile } from "../lib/plugin-source-reader.mjs";
 import { assertInside } from "../lib/projection-paths.mjs";
 
-export const ADS_PLUGIN_SOURCE = "plugins/stark-ai-ads.source.json";
+export const ADS_PLUGIN_SOURCE = "plugin-sources/stark-ai-ads/source.json";
+export const adsDescriptorPath = (root) =>
+  pluginSourcePath(readPluginSourceFile(root), "stark-ai-ads");
 const validator = new Ajv2020({ allErrors: true, strict: true });
 const validateSchema = validator.compile(sourceSchema);
 const validatePathText = validator.compile({ type: "string" });
@@ -112,7 +116,7 @@ export const validateAdsPluginSource = function validateAdsPluginSource(root = p
   let source;
 
   try {
-    source = JSON.parse(regularFile(root, ADS_PLUGIN_SOURCE));
+    source = JSON.parse(regularFile(root, adsDescriptorPath(root)));
 
     if (!validateSchema(source)) {
       return {

@@ -33,6 +33,8 @@ export const PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS = Object.freeze([
   "CHANGELOG.md",
   "package.json",
   "plugins/stark-ai-developer.source.json",
+  "plugin-sources/registry.json",
+  "plugin-sources/stark-ai-developer/source.json",
 ]);
 
 const COMMIT_SHA = /^[0-9a-f]{40}$/u;

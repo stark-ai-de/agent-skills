@@ -7,7 +7,7 @@ import { relativePosix } from "./bundle-skill-paths.mjs";
 import { validateBundleSemantics } from "./bundle-contract-semantics.mjs";
 
 import { membershipFromSource } from "./release-descriptor.mjs";
-import { PLUGIN_SOURCE_PATH, PLUGIN_SOURCE_SCHEMA_PATH } from "./release-descriptor-paths.mjs";
+import { descriptorSchemaPath, developerDescriptorPath } from "./plugin-source-reader.mjs";
 
 const moduleRoot = path.resolve(import.meta.dirname, "../..");
 
@@ -33,7 +33,7 @@ const resolveRoot = function resolveRoot(root = moduleRoot) {
 };
 
 const findBundleFiles = function findBundleFiles(root = moduleRoot) {
-  const sourcePath = path.join(resolveRoot(root), PLUGIN_SOURCE_PATH);
+  const sourcePath = path.join(resolveRoot(root), developerDescriptorPath(root));
 
   if (!fs.existsSync(sourcePath) || !fs.lstatSync(sourcePath).isFile()) {
     return [];
@@ -49,7 +49,7 @@ const bundleMembership = (source) =>
 
 export const validateBundleFile = function validateBundleFile(
   root = moduleRoot,
-  bundleFile = PLUGIN_SOURCE_PATH,
+  bundleFile = developerDescriptorPath(root),
 ) {
   const resolvedRoot = resolveRoot(root);
   const relativeBundleFile = relativePosix(resolvedRoot, path.resolve(resolvedRoot, bundleFile));
@@ -100,14 +100,15 @@ export const validateAllBundles = function validateAllBundles(root = moduleRoot)
   const resolvedRoot = resolveRoot(root);
   const errors = [];
   const bundleFiles = findBundleFiles(resolvedRoot);
+  const relative = developerDescriptorPath(resolvedRoot);
   const bundleIds = new Set();
 
-  if (!fs.existsSync(path.join(resolvedRoot, PLUGIN_SOURCE_PATH))) {
-    errors.push(`${PLUGIN_SOURCE_PATH} is missing`);
+  if (!fs.existsSync(path.join(resolvedRoot, relative))) {
+    errors.push(`${relative} is missing`);
   }
 
-  if (!fs.existsSync(path.join(resolvedRoot, PLUGIN_SOURCE_SCHEMA_PATH))) {
-    errors.push(`${PLUGIN_SOURCE_SCHEMA_PATH} is missing`);
+  if (!fs.existsSync(path.join(resolvedRoot, descriptorSchemaPath(relative)))) {
+    errors.push(`${descriptorSchemaPath(relative)} is missing`);
   }
 
   if (bundleFiles.length === 0) {
@@ -135,7 +136,7 @@ export const validateAllBundles = function validateAllBundles(root = moduleRoot)
 
 export const loadValidatedBundle = function loadValidatedBundle(
   root = moduleRoot,
-  bundleFile = PLUGIN_SOURCE_PATH,
+  bundleFile = developerDescriptorPath(root),
 ) {
   const result = validateBundleFile(root, bundleFile);
 

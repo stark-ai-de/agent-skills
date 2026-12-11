@@ -4,8 +4,7 @@ import path from "node:path";
 import process from "node:process";
 import { normalizeReleaseSubject } from "./release-subject.mjs";
 
-// Seed path only. This file is captured without release-descriptor.mjs.
-const PLUGIN_SOURCE_PATH = "plugins/stark-ai-developer.source.json";
+import { developerDescriptorPath } from "./plugin-source-reader.mjs";
 const PACKAGE_JSON_PATH = "package.json";
 
 export const readJson = function readJson(filePath) {
@@ -87,7 +86,7 @@ const legacyReleaseIdentity = function legacyReleaseIdentity(evidence) {
 };
 
 const legacyReportDetails = (evidence) => {
-  const pluginSourcePath = path.join(process.cwd(), PLUGIN_SOURCE_PATH);
+  const pluginSourcePath = path.join(process.cwd(), developerDescriptorPath(process.cwd()));
   const pluginSource = readJson(pluginSourcePath) ?? {};
   const pluginVersion = evidence.package?.version ?? pluginSource.version ?? "unknown";
   const reproducibility = evidence.reproducibility ?? {};

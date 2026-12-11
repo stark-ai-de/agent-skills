@@ -9,7 +9,7 @@ import {
   listingArtifactPaths,
 } from "../../../scripts/lib/listing-identity.mjs";
 
-const PLUGIN_SOURCE_PATH = "plugins/stark-ai-developer.source.json";
+const PLUGIN_SOURCE_PATH = "plugin-sources/stark-ai-developer/source.json";
 
 export interface StarkAiDeveloperListing {
   plugin: {
