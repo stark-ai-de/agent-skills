@@ -107,8 +107,9 @@ assert.match(completionJob, /^\s+timeout-minutes: 12$/mu);
 const completionInstall = completionJob.indexOf(
   "pnpm install --frozen-lockfile --prefer-offline --ignore-scripts",
 );
+
 assert.ok(
-  completionInstall >= 0 &&
+  completionInstall !== -1 &&
     completionInstall < completionJob.indexOf("verify-release-completion.mjs"),
 );
 
