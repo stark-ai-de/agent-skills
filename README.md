@@ -59,6 +59,15 @@
 
 Public skills are reviewed before promotion. Draft and experimental workflows stay in the incubator until they have enough evaluation proof and a clear maintenance path.
 
+## Choose a product
+
+| Product                 | Where to start                                                                                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Individual Agent Skills | Choose a workflow and follow the [host-specific install instructions](skills/README.md#install-a-skill).                                                                               |
+| stark AI Developer      | Use the [host installation guide](plugins/README.md#where-to-install-developer) to choose the skills-only Developer listing, Developer Tools with metadata checks, or a local package. |
+| stark AI Focus          | See the [Focus product page](https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/) for adaptive replies, Bionic Reading, and Reader.                                     |
+| Ads API by stark AI     | See [the Ads plugin](plugins/README.md#ads-api-by-stark-ai) for Advertiser API workflows.                                                                                              |
+
 ## Quick start
 
 List the public catalog without installing anything:
@@ -87,11 +96,13 @@ Install [GrepAI Repository Setup](skills/engineering-workflows/grepai-repo-setup
 npx skills@latest add stark-ai-de/agent-skills --skill grepai-repo-setup
 ```
 
-Update installed skills:
+Check installed skills for updates:
 
 ```bash
-npx skills@latest update
+npx skills@latest check
 ```
+
+To apply updates, use the [single-skill and scope-specific commands](skills/README.md#update-a-skill).
 
 <details>
 <summary><strong>Install the Codex bundle</strong></summary>
@@ -109,15 +120,6 @@ npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator code
 The [OpenAI Advertiser API skill](skills/engineering-workflows/openai-advertiser-api/SKILL.md) adds documented operations or parameters missing from available Ads Manager tools and supports API access without that plugin. Live use requires an Ads account and its Advertiser API key from Ads Manager Settings; an ordinary Platform OpenAI API key is not sufficient. See the [capability map](skills/engineering-workflows/openai-advertiser-api/references/capabilities-and-recipes.md).
 
 The independent [Ads API by stark AI plugin](docs/listing/openai/stark-ai-ads.md) combines that canonical skill with an authenticated [Advertiser API MCP service](packages/openai-ads-mcp/README.md). It provides typed API tools, account-scoped OAuth connections and protected credential downloads. Deployment and public listing qualification are separate from installing the standalone skill; no live service endpoint is selected in this repository change. The [service map](docs/services.md) describes the monorepo layout, dedicated Vercel project and PostgreSQL state boundary.
-
-Install the portable plugin with Codex CLI 0.147.0 or later:
-
-```bash
-codex plugin marketplace add stark-ai-de/agent-skills
-codex plugin add stark-ai-developer@stark-ai-developer-local
-```
-
-See the [plugin documentation](plugins/README.md) for package and distribution details.
 
 </details>
 
@@ -139,9 +141,20 @@ npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator cla
 
 </details>
 
-Bundles use explicit, version-controlled manifests. The Codex bundle is the ordered skill allowlist in [`plugins/stark-ai-developer.source.json`](plugins/stark-ai-developer.source.json), and its install command below is checked against that manifest. The bundles install globally; remove `-g` for a project-local install. Avoid `--skill '*'` when targeting one runtime because it also selects skills built specifically for other runtimes.
+Bundles use explicit, version-controlled manifests. The Codex bundle is the ordered skill allowlist in [`plugins/stark-ai-developer.source.json`](plugins/stark-ai-developer.source.json), and the Codex bundle install command is checked against that manifest. The bundles install globally; remove `-g` for a project-local install. Avoid `--skill '*'` when targeting one runtime because it also selects skills built specifically for other runtimes.
 
 The `-a` option selects the host where a skill is installed; it does not change that skill's target contract. An intentionally cross-host install preserves target-specific evidence and output while adapting collaboration controls to the selected host.
+
+### Install the portable Codex plugin
+
+With Codex CLI 0.147.0 or later, install the plugin through the repository marketplace:
+
+```bash
+codex plugin marketplace add stark-ai-de/agent-skills
+codex plugin add stark-ai-developer@stark-ai-developer-local
+```
+
+See the [plugin documentation](plugins/README.md#stark-ai-developer) for package and distribution details.
 
 ## Local SSH management
 

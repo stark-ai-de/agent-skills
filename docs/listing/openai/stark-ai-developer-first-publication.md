@@ -14,6 +14,24 @@ only from a clean tagged identity.
 Do not add secrets, tokens, cookies, private reviewer messages, customer data,
 or machine-specific paths here.
 
+## Publication confirmation on 2026-11-28
+
+The maintainer confirmed publication of both OpenAI listings on 2026-11-28.
+The GitHub handoffs track the release versions and remaining product checks.
+
+- [stark AI Developer](https://chatgpt.com/plugins/plugins_6a85d98a7bc48191879aedd91610271e)
+  has a version 1.24.0 handoff in [issue #211](https://github.com/stark-ai-de/agent-skills/issues/211).
+- [stark AI Developer Tools](https://chatgpt.com/plugins/plugin_asdk_app_6ad281cbc9a481919d8d5e123985ddc8)
+  has a version 1.4.1 handoff in [issue #204](https://github.com/stark-ai-de/agent-skills/issues/204).
+
+On 2026-11-28 the public directory returned stark AI Developer 1.24.0 as
+enabled, and the Developer Tools category catalog reported it as available.
+The directory verifier reported nine skill glyph mismatches. The directory
+record for stark AI Developer Tools 1.4.1 reported enabled, listed, and
+available.
+
+The dated [Developer observation](https://github.com/stark-ai-de/agent-skills/issues/211#issuecomment-7246154725) and [Developer Tools observation](https://github.com/stark-ai-de/agent-skills/issues/204#issuecomment-7246155035) also record the limits: the exact ZIP uploaded to the portal and the listing, skill, icon and logo review were not evidenced. Client rendering and test installations remained unverified for both profiles. These observations do not establish the current directory or installed version; use the handoff issues for subsequent checks.
+
 ## Telegram Serverless update handoff
 
 Prepared 2026-10-08 for plugin 1.8.0; no portal upload or publication observation. The canonical bundle adds Telegram Serverless 0.1.0, with CHAT/CODEX discovery enabled, a portable starter prompt, an original packaged icon and portal glyph `code`. Its [offline assessment](../../../skill-evals/telegram-serverless/runs/2026-10-08-offline-promotion.md) records the qualification limits.
