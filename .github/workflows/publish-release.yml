@@ -933,6 +933,16 @@ jobs:
         with:
           bun-version-file: ".bun-version"
 
+      - name: 🟢 Setup pnpm and Node
+        uses: pnpm/setup@v3
+        with:
+          runtime: node@24.18.0
+          cache: false
+          install: false
+
+      - name: 📦 Install handoff verification dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+
       - name: 🔎 Verify complete OpenAI Tools handoff
         if: ${{ needs.release-readiness.outputs.subject_set == 'multi-profile' }}
         env:
