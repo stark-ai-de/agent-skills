@@ -5,7 +5,7 @@ license: Apache-2.0
 metadata:
   author: stark-ai-de
   category: engineering-workflows
-  version: "0.2.1"
+  version: "0.2.2"
 ---
 
 # GrepAI repository setup
@@ -13,7 +13,7 @@ metadata:
 ## Goal
 
 - Make one Git repository searchable independently or through its adopted shared GrepAI workspace, and verify the access route the user actually uses.
-- Standalone operation requires neither Greppy nor another skill.
+- GrepAI provides code search. Greppy is an optional orchestrator for shared GrepAI workspaces; standalone setup uses GrepAI directly.
 
 ## When to use
 
@@ -22,7 +22,7 @@ metadata:
 ## When not to use
 
 - Use ordinary GrepAI search for code discovery.
-- Shared infrastructure provisioning and maintenance belong to the workspace owner, such as `greppy-workspace` where adopted.
+- Shared infrastructure provisioning and maintenance belong to the adopted workspace owner. For an existing Greppy-managed workspace, use its `greppy-workspace` integration guide.
 - Recognize `code-reuse-workspace` as the legacy name used by existing deployments.
 
 ## Inputs to inspect
@@ -51,7 +51,7 @@ metadata:
 
 1. Follow [fresh Linux setup](references/standalone.md) to install the pinned
    native CLI through the package owner and adopt local Ollama. Use native GOB
-   storage; no Qdrant, Greppy or personal dotfiles are required. Existing model,
+   storage; no shared workspace or Qdrant service is required. Existing model,
    collection, services and configuration remain with their current owners.
 2. Preview `python3 scripts/standalone.py --repo /absolute/root`. With setup
    authority, add `--apply`. The helper initializes a new configuration in a
@@ -79,7 +79,7 @@ metadata:
 1. Use the requested or adopted workspace. Discover workspaces and projects through MCP, or use `grepai workspace list` and `grepai workspace show <workspace>`. Match the resolved registered path to the exact Git root. Read the project ID from that match. If multiple candidates remain, ask which to use. A transport error leaves membership unverified.
 2. Check whether the owner excludes the root or linked worktree. Never substitute the main checkout as proof about a linked worktree. A repo-local `.grepai/config.yaml` may hold ignore or scanner settings. In workspace mode, missing local configuration or empty local provider, model and backend fields alone are not defects.
 
-### Setup
+### Shared setup
 
 1. Reuse an existing workspace and its tools. If the shared infrastructure is missing, identify the prerequisite and refer setup to the workspace owner.
 2. If the exact root is absent and eligible, use the managed owner's supported discovery or registration path. If discovery is automatic, recheck once and report pending if it has not registered the root. Do not add entries directly to a managed workspace or run broad reconciliation from a repo setup request.

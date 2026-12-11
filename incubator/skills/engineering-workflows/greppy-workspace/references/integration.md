@@ -2,13 +2,24 @@
 
 Resolve existing installations before installing anything. Do not vendor their contents into this skill.
 
-| Dependency             | Role                                                       | Provenance / qualified capability                                                                                 |
-| ---------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| grepai                 | local semantic search / workspace MCP                      | [upstream](https://github.com/yoanbernabeu/grepai), installed 1.1.x help/source                                   |
-| official grepai skills | focused usage guidance                                     | [catalog](https://yoanbernabeu.github.io/grepai/skills/), [source](https://github.com/yoanbernabeu/grepai-skills) |
-| codegraph-ast-grep     | installation, per-root graph freshness and syntax evidence | optional for GrepAI; the separate owner governs graph setup and checks                                            |
-| karakeep-knowledge     | connection, adopted policy, writer and recovery            | required for enabled record maintenance, with a compatible owner and adopted codeRecords grant                    |
-| official Karakeep MCP  | search and readback using the existing account             | optional read access to approved knowledge via the existing account                                               |
+| Dependency               | Role                                                         | Provenance / qualified capability                                                                                 |
+| ------------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| GrepAI CLI (`grepai`)    | local semantic search / workspace MCP                        | [upstream](https://github.com/yoanbernabeu/grepai), installed 1.1.x help/source                                   |
+| official grepai skills   | focused usage guidance                                       | [catalog](https://yoanbernabeu.github.io/grepai/skills/), [source](https://github.com/yoanbernabeu/grepai-skills) |
+| codegraph-ast-grep       | installation, per-root graph freshness and syntax evidence   | optional for GrepAI; the separate owner governs graph setup and checks                                            |
+| karakeep-knowledge       | connection, adopted policy, writer and recovery              | required for enabled record maintenance, with a compatible owner and adopted codeRecords grant                    |
+| official Karakeep MCP    | search and readback using the existing account               | optional read access to approved knowledge via the existing account                                               |
+| hindsight-project-memory | project memory, bank binding, session capture and reflection | optional; independently configured and qualified through the Hindsight skill                                      |
+
+A GrepAI workspace groups searchable repositories. Greppy's workspace
+configuration governs orchestration and optional assessment; a Hindsight workspace
+policy governs memory consent, banks and source session roots. Their configuration
+and state files remain separate. Use `grepai workspace list` and `grepai workspace
+show <workspace>` for search membership, `greppy doctor` or `greppy workspace-doctor`
+with the appropriate owned configuration for orchestration/readiness, and the
+Hindsight skill's `workspace_scope.py doctor --workspace-policy POLICY` for memory
+policy and route qualification. These checks do not replace a qualified search or
+memory readback.
 
 After checking installed copies/scope, the qualified selective install form is:
 
@@ -39,7 +50,9 @@ requesting continuation. Choose this producer or the legacy top-level `notify`
 command, never both for the same job. Existing deployments may keep
 `workspace.py notify --config ...`, which accepts Codex's `agent-turn-complete` JSON
 argument. Both skip disabled assessment, excluded roots and maintenance subprocesses;
-neither saves prompts or transcripts. Hindsight intake is a separate owner and queue.
+neither saves prompts or transcripts. Greppy's hook queues repository identity for
+its reuse assessor. Hindsight's checkpoint hook and intake queue belong to its
+independently enabled memory workflow; configuring one does not configure the other.
 
 Register the canonical skill through the selected client's supported skill path,
 e.g. a deliberate local symlink. Verify a fresh process can discover it. Pi clients
