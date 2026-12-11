@@ -63,3 +63,19 @@ export const piSkillRoutes = [
     ],
   },
 ];
+
+export const developerBundleCommand = (host, canonicalNames) => {
+  if (!["codex", "cursor", "claude-code"].includes(host)) {
+    throw new Error(`Unsupported Developer standalone host: ${host}`);
+  }
+
+  const skills =
+    host === "codex"
+      ? canonicalNames
+      : [
+          `${host === "claude-code" ? "claude" : host}-memory-curator`,
+          ...canonicalNames.filter((name) => !name.startsWith("codex-")),
+        ];
+
+  return `npx skills@latest add stark-ai-de/agent-skills --skill ${skills.join(" ")} -g -a ${host} -y`;
+};

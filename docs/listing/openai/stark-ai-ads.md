@@ -6,13 +6,7 @@ The production MCP service is hosted at [stark-ai-ads-mcp.vercel.app](https://st
 
 ## Connect an account
 
-1. Install the plugin from the approved distribution for your workspace or account.
-2. Complete its connection flow. ChatGPT uses OAuth to connect to the plugin operator's service; the service uses the Advertiser API key to access OpenAI Ads.
-3. Enter the account-scoped **Advertiser API key from Ads Manager Settings** only on the protected connection page. A regular OpenAI Platform API key does not provide this access. Never paste the key into a chat, tool argument, repository or support ticket.
-4. Review the verified account, requested scopes and consent. Choose whether to permit writes. Connecting an account does not itself authorize a campaign change or advertising spend.
-5. Start a new chat and describe the task. The skill selects Inspect, Prepare or Apply from the requested outcome and the available tools.
-
-The current tool schemas define the supported operations. OpenAI retains control over Ads account access and feature enablement. Unsupported features, denied access and unverified outcomes are reported rather than bypassed. Credential-producing operations use the protected browser handoff instead of returning new secrets to the model.
+Follow the [Ads user guide](../../plugin-sources/stark-ai-ads/docs/guide.md#connect-an-account).
 
 ## Package the plugin
 

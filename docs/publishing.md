@@ -2,6 +2,14 @@
 
 This repository is published by pushing it to a public GitHub repository. There is no separate registry publish step.
 
+## Find a procedure
+
+- [Local smoke checks and preview](#local-smoke-test)
+- [Release impact and protected publication](#release-process)
+- [Exact artifacts and directory observations](#release-artifacts)
+- [OpenAI portal submission](#openai-portal-submission)
+- [Product source homes and user guides](../plugin-sources/README.md)
+
 ## Public Repository
 
 The public repository is expected to be:
@@ -54,7 +62,7 @@ npx skills@latest add stark-ai-de/agent-skills --skill animated-readme-logo visu
 npx skills@latest add stark-ai-de/agent-skills --skill animated-readme-logo visual-reports -g -a cursor
 ```
 
-The Codex release bundle is an explicit, ordered allowlist in [`plugins/stark-ai-developer.source.json`](../plugins/stark-ai-developer.source.json); category membership and directory discovery do not add skills implicitly. The standalone commands above remain individually scoped so runtime-specific skills are never selected by inference.
+The Codex release bundle is an explicit, ordered allowlist in [`plugin-sources/stark-ai-developer/source.json`](../plugin-sources/stark-ai-developer/source.json); category membership and directory discovery do not add skills implicitly. The standalone commands above remain individually scoped so runtime-specific skills are never selected by inference.
 
 Install Claude Code public skills project-locally or globally with the skills CLI:
 
@@ -155,7 +163,7 @@ Public skill versions are independent from the repository package version:
 - New promoted skills may start at `metadata.version: "0.1.0"`.
 - Changed promoted skills must increase their own `metadata.version`.
 - Unchanged promoted skills keep their existing `metadata.version`.
-- A bundled-skill or bundle-membership change also increases `plugins/stark-ai-developer.source.json` and every selected OpenAI release profile that carries the changed skills. Profiles that inherit the bundle version advance with it; unchanged profiles outside `openai.releaseProfiles` need no version bump.
+- A bundled-skill or bundle-membership change also increases `plugin-sources/stark-ai-developer/source.json` and every selected OpenAI release profile that carries the changed skills. Profiles that inherit the bundle version advance with it; unchanged profiles outside `openai.releaseProfiles` need no version bump.
 - The feature PR does not change the root package version,
   `.release-please-manifest.json`, or add a root release heading.
 
@@ -423,7 +431,7 @@ pnpm run generate:release-evidence
 `pnpm run sync:openai-plugin` does not write a repository adapter tree.
 The exact local OpenAI-native harness-first fallback path is
 `outputs.openaiArchive` in
-[`plugins/stark-ai-developer.source.json`](../plugins/stark-ai-developer.source.json).
+[`plugin-sources/stark-ai-developer/source.json`](../plugin-sources/stark-ai-developer/source.json).
 It is generated from ephemeral adapter staging at package time. The normal
 portal handoff sources are the direct `openai-skills-only.zip` and
 `openai-tools.zip` assets from the verified GitHub Release; their bytes came
@@ -469,7 +477,7 @@ from a clean exact-tag identity.
 
 The committed repository-local catalog is
 [`.agents/plugins/marketplace.json`](../.agents/plugins/marketplace.json),
-generated from `plugins/stark-ai-developer.source.json` by `pnpm run sync:agent-plugin`.
+generated from `plugin-sources/stark-ai-developer/source.json` by `pnpm run sync:agent-plugin`.
 Its source path is resolved from the repository root and points to the portable
 projection. The skills-only entry uses
 `policy.installation: "AVAILABLE"` and `policy.authentication: "ON_INSTALL"`:
@@ -598,7 +606,7 @@ security routes return HTTP 200.
 
 ### Before opening a production portal submission
 
-1. Review `plugins/stark-ai-developer.source.json` membership, order, identity,
+1. Review `plugin-sources/stark-ai-developer/source.json` membership, order, identity,
    declared plugin version, Node `24.18.0`, Bun `1.4.0`, pnpm `11.24.0`, and `zip-store-v1`.
 2. Review the listing source and the packaged `.codex-plugin/plugin.json`.
 3. Inspect all canonical `agents/openai.yaml` files and their byte-identical

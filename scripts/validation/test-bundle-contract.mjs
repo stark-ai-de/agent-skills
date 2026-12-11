@@ -38,6 +38,9 @@ const createFixture = function createFixture() {
     recursive: true,
   });
   fs.copyFileSync(path.join(repositoryRoot, "README.md"), path.join(fixtureRoot, "README.md"));
+  const guideRelative = "plugin-sources/stark-ai-developer/docs/guide.md";
+  fs.mkdirSync(path.dirname(path.join(fixtureRoot, guideRelative)), { recursive: true });
+  fs.copyFileSync(path.join(repositoryRoot, guideRelative), path.join(fixtureRoot, guideRelative));
 
   return fixtureRoot;
 };
