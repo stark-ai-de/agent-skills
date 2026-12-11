@@ -11,6 +11,7 @@ on:
       - "scripts/vendor/**"
       - "skills/**"
       - "plugin-sources/stark-ai-developer/source*.json"
+      - "plugin-sources/stark-ai-developer/assets/**"
       - "plugin-sources/registry.json"
       - "docs/listing/openai/**"
       - "site/public/logo*.png"

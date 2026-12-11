@@ -24,6 +24,7 @@ on:
       - scripts/lib/plugin-*.mjs
       - scripts/lib/standalone-installation.mjs
       - scripts/lib/plugin-*.json
+      - scripts/lib/listing-identity.mjs
       - scripts/lib/openai-*-identity.mjs
       - scripts/lib/openai-profile-presentation.mjs
       - skills/**
