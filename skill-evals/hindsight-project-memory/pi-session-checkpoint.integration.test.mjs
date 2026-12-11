@@ -20,10 +20,7 @@ import { fileURLToPath } from "node:url";
 import register from "../../skills/engineering-workflows/hindsight-project-memory/assets/pi-session-checkpoint.js";
 
 const scripts = fileURLToPath(
-  new URL(
-    "../../skills/engineering-workflows/hindsight-project-memory/scripts/",
-    import.meta.url,
-  ),
+  new URL("../../skills/engineering-workflows/hindsight-project-memory/scripts/", import.meta.url),
 );
 
 const sessionId = "12345678-1234-1234-1234-123456789abc";
