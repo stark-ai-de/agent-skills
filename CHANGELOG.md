@@ -12,6 +12,19 @@
 
 ### Removed
 
+## 0.40.0 (2026-12-11)
+
+## What's Changed
+* build: preserve workspace dependency update policy by @servrox in https://github.com/stark-ai-de/agent-skills/pull/243
+* feat(hindsight): improve the incubator memory candidate by @servrox in https://github.com/stark-ai-de/agent-skills/pull/241
+* docs: clarify product installation and publication history by @servrox in https://github.com/stark-ai-de/agent-skills/pull/242
+* chore(quality): prune resolved lint allowances by @servrox in https://github.com/stark-ai-de/agent-skills/pull/245
+* feat(memory): publish Hindsight Project Memory by @servrox in https://github.com/stark-ai-de/agent-skills/pull/244
+* Abhängigkeiten für die Release-Handoff-Prüfung installieren by @servrox in https://github.com/stark-ai-de/agent-skills/pull/249
+
+
+**Full Changelog**: https://github.com/stark-ai-de/agent-skills/compare/v0.39.0...v0.40.0
+
 ## 0.39.0 (2026-12-10)
 
 ## What's Changed
