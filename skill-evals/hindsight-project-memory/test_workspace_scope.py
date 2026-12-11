@@ -374,6 +374,96 @@ class WorkspaceScopeTests(unittest.TestCase):
         self.assertEqual(len(list((self.state / "reflections/bank-z").glob("*.md"))), 1)
         self.assertEqual(json.loads((self.state / "imported.json").read_text()), ledger)
 
+
+    def test_weekly_reflects_reassociated_repository_without_rewriting_history(self):
+        other = self.repository(self.root / "other")
+        self.value["repositories"] = {
+            str(self.project): {"bankId": "bank-a"},
+            str(other): {"bankId": "bank-z"},
+        }
+        self.save()
+        repositories = [scope.resolve(self.policy, root, register=True) for root in (self.project, other)]
+        ledger = {str(index): {"bankId": item["bankId"], "repository": item}
+                  for index, item in enumerate(repositories)}
+        ledger_path = self.state / "imported.json"
+        scope.write_json(ledger_path, ledger)
+        original = ledger_path.read_bytes()
+        moved = self.root / "renamed"
+        self.project.rename(moved)
+        del self.value["repositories"][str(self.project)]
+        self.value["repositories"][str(moved)] = {"repoId": repositories[0]["repoId"]}
+        self.save()
+        self.assertEqual(scope.resolve(self.policy, moved, register=True)["bankId"], "bank-a")
+        args = self.args()
+        args.mode = "weekly"
+        calls = []
+        def dispatch(args, token, action, extra, transcript=None):
+            calls.append((action, args.memory_bank))
+            return []
+        with patch.object(scope, "active", return_value=CUTOFF), patch.object(weekly, "call_worker", side_effect=dispatch):
+            self.assertEqual(weekly.run(args)["status"], "complete")
+        self.assertEqual(calls, [("reflect", "bank-a"), ("reflect", "bank-z")])
+        self.assertEqual(ledger_path.read_bytes(), original)
+        for bank in ("bank-a", "bank-z"):
+            self.assertEqual(len(list((self.state / "reflections" / bank).glob("*.md"))), 1)
+
+    def test_weekly_skips_superseded_bank_before_and_after_registry_refresh(self):
+        other = self.repository(self.root / "other")
+        self.value["repositories"] = {
+            str(self.project): {"bankId": "bank-a"},
+            str(other): {"bankId": "bank-z"},
+        }
+        self.save()
+        repositories = [scope.resolve(self.policy, root, register=True) for root in (self.project, other)]
+        ledger = {str(index): {"bankId": item["bankId"], "repository": item}
+                  for index, item in enumerate(repositories)}
+        self.value["repositories"][str(self.project)]["bankId"] = "bank-new"
+        self.save()
+        for refresh in (False, True):
+            with self.subTest(registry_refreshed=refresh):
+                for report in (self.state / "reflections").glob("*/*.md"):
+                    report.unlink()
+                if refresh:
+                    current = scope.resolve(self.policy, self.project, register=True)
+                    ledger["new-session"] = {"bankId": current["bankId"], "repository": current}
+                ledger_path = self.state / "imported.json"
+                scope.write_json(ledger_path, ledger)
+                original = ledger_path.read_bytes()
+                args = self.args()
+                args.mode = "weekly"
+                calls = []
+                def dispatch(args, token, action, extra, transcript=None):
+                    calls.append((action, args.memory_bank))
+                    return []
+                with patch.object(scope, "active", return_value=CUTOFF), patch.object(weekly, "call_worker", side_effect=dispatch):
+                    self.assertEqual(weekly.run(args)["status"], "complete")
+                expected = [("reflect", "bank-new"), ("reflect", "bank-z")] if refresh else [("reflect", "bank-z")]
+                self.assertEqual(calls, expected)
+                self.assertFalse(list((self.state / "reflections/bank-a").glob("*.md")))
+                self.assertEqual(ledger_path.read_bytes(), original)
+
+    def test_weekly_rejects_missing_or_conflicting_registered_repository_identity(self):
+        repository = scope.resolve(self.policy, self.project, register=True)
+        other = scope.resolve(self.policy, self.repository(self.root / "other"), register=True)
+        history = {"session": {"bankId": repository["bankId"], "repository": repository}}
+        cases = [
+            ("missing", {"session": {**history["session"],
+                                   "repository": {**repository, "repoId": "unregistered"}}}),
+            ("conflicting", {**history, "other": {"bankId": repository["bankId"], "repository": other}}),
+        ]
+        for label, ledger in cases:
+            with self.subTest(identity=label):
+                ledger_path = self.state / "imported.json"
+                scope.write_json(ledger_path, ledger)
+                original = ledger_path.read_bytes()
+                args = self.args()
+                args.mode = "weekly"
+                with patch.object(scope, "active", return_value=CUTOFF), patch.object(weekly, "call_worker") as dispatch:
+                    with self.assertRaisesRegex(ValueError, "reflection"):
+                        weekly.run(args)
+                    dispatch.assert_not_called()
+                self.assertEqual(ledger_path.read_bytes(), original)
+
     def test_weekly_keeps_registry_permission_failures_fatal(self):
         repository = scope.resolve(self.policy, self.project, register=True)
         scope.write_json(self.state / "imported.json", {"session": {"bankId": repository["bankId"], "repository": repository}})

@@ -112,6 +112,9 @@ workspace content mode. Search discovery alone is not enrollment authority.
   Cross-filesystem moves cannot be identified reliably from Git paths alone; supply
   the override before using the new path. Do not repurpose an old bank for an
   unrelated clone.
+  Weekly reflection resolves the current registered root and bank from the saved
+  repository ID. Historical import paths stay unchanged, and superseded banks
+  are not processed after an approved bank mapping change.
 
 Keep `stateRoot` outside all source roots and dedicated to Hindsight, for example
 the absolute path to `~/.local/state/hindsight-workspace`. Do not reuse Greppy's
@@ -372,7 +375,7 @@ and [MCP route](https://github.com/hindsightai/hindsight/blob/v1.2.1/hindsight-a
 
 ## Compact content and bounded intake
 
-The Python reader supports Codex CLI JSONL and pi 1.5.2 session version 3. It
+The Python reader supports Codex CLI JSONL and pi session version 3. It
 retains the relevant user request and completed final assistant outcomes, with
 source/session identity, timestamp and pi entry IDs. System/developer messages,
 reasoning, commentary, tool inputs/outputs, injected recall blocks and compaction

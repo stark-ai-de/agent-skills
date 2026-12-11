@@ -4,7 +4,7 @@
 
 Reviewed on December 11, 2026 (Europe/Berlin), as part of PR #244.
 The public v0.4.0 skill contains 24 source files with payload SHA-256
-`ec1631b74a571cf618efb838ad6013d577b5038c945836059888018b743a5426`.
+`b7e50e6c4748f5f5d23dbf15527733761f9cab07bf8023b8e35d7bdb60dc6d0b`.
 The hash uses each sorted skill-relative source path, NUL, that file's lowercase
 hexadecimal SHA-256, and a newline; generated Python caches are not source files.
 
@@ -16,6 +16,12 @@ payload check compares all source file paths and bytes for Codex, Cursor, pi and
 Claude Code and rejects missing, changed, unexpected or linked files. The
 [owning checks](README.md#owning-checks) and PR validation results record these
 local checks separately from native runtime qualification.
+
+Weekly reflection also resolves the current registered repository identity after
+an explicit move and skips superseded banks before or after registry refresh.
+Regressions verify unchanged historical ledger bytes, continued processing of
+other eligible banks, and rejection of missing or conflicting persistent IDs.
+Existing private-file and malformed-registry checks remain blocking.
 
 The native observations below belong to their two earlier payload hashes. They
 are historical evidence, not proof for this changed payload. No live Hindsight,

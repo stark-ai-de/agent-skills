@@ -31,6 +31,10 @@ intake uses the latest complete prefix. No live client, Docker service or model 
 Python regressions cover recorded aborts after queue consumption, branch
 reselection, later completed turns, successful siblings and legacy checkpoint
 metadata. Invalid or incomplete abort evidence remains pending.
+Weekly reflection regressions cover explicit repository moves, superseded banks
+before and after registry refresh, and missing or conflicting persistent IDs.
+They verify that current eligible banks still run and historical ledger bytes
+remain unchanged; registry permission and schema failures stay blocking.
 
 The public CLI tests cover the default namespace, explicit legacy namespace and
 private no-overwrite behavior. Manual-memory tests cover absent session roots,

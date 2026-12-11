@@ -321,13 +321,25 @@ def run(args):
         report = folder / f"{year}-W{week:02}.md"
         if not report.exists():
             if bank:
-                # Recheck current eligibility; a disabled repository cannot trigger reflection.
-                from workspace_scope import resolve
+                # Ledger paths are historical provenance; authorize against the current mapping.
+                from workspace_scope import resolve, validate_registry
                 records = [item for item in ledger.values() if isinstance(item, dict) and item["bankId"] == bank]
+                repo_ids = {item["repository"]["repoId"] for item in records}
+                if len(repo_ids) != 1:
+                    raise ValueError("reflection bank has conflicting repository identities")
+                repo_id = next(iter(repo_ids))
+                registry = validate_registry(json.loads(private_read(state / "repositories.json")))
+                registered = registry.get(repo_id)
+                if registered is None:
+                    raise ValueError("reflection repository has no registered bank")
                 try:
-                    resolve(scope, records[0]["repository"]["projectRoot"])
+                    current = resolve(scope, registered["root"])
                 except RepositoryIneligible:
                     continue
+                if current["repoId"] != repo_id:
+                    raise ValueError("reflection repository identity changed")
+                if current["bankId"] != bank:
+                    continue  # Preserve history, but do not process a superseded bank.
                 args.memory_bank = bank
             patterns = call_worker(args, token, "reflect", ["--start", start.isoformat(), "--end", end.isoformat()])
             atomic_write(report, render_report(start, end, patterns))
