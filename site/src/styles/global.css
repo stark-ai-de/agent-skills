@@ -351,6 +351,19 @@ code {
   aspect-ratio: 3 / 1;
 }
 
+/* The official wordmark uses black lettering on transparent pixels. */
+:root[data-theme="dark"] .brand-link img {
+  background: #fafafa;
+  border-radius: 5px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .brand-link img {
+    background: #fafafa;
+    border-radius: 5px;
+  }
+}
+
 .nav-capsule {
   gap: 0.65rem;
 }

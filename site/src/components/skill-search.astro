@@ -11,14 +11,26 @@
   const status = search?.querySelector("output");
 
   if (search && input && status && clear) {
-    const sections = [...document.querySelectorAll<HTMLElement>(".category-section")].map((section) => ({
-      section,
-      link: document.querySelector<HTMLAnchorElement>(`.category-nav a[href="#${section.id}"]`),
-      cards: [...section.querySelectorAll<HTMLElement>(".skill-card")].map((element) => ({
-        element,
-        text: [section.id, ...Array.from(element.querySelectorAll("h3, .skill-card__meta code, [data-description-content], .skill-card__summary"), (node) => node.textContent)].join(" ").toLowerCase(),
-      })),
-    }));
+    const sections = [...document.querySelectorAll<HTMLElement>(".category-section")].map(
+      (section) => ({
+        section,
+        link: document.querySelector<HTMLAnchorElement>(`.category-nav a[href="#${section.id}"]`),
+        cards: [...section.querySelectorAll<HTMLElement>(".skill-card")].map((element) => ({
+          element,
+          text: [
+            section.id,
+            ...Array.from(
+              element.querySelectorAll(
+                "h3, .skill-card__meta code, [data-description-content], .skill-card__summary",
+              ),
+              (node) => node.textContent,
+            ),
+          ]
+            .join(" ")
+            .toLowerCase(),
+        })),
+      }),
+    );
 
     const filterGroup = ({ section, link, cards }: (typeof sections)[number], query: string) => {
       const matches = cards.filter(({ element, text }) => {
@@ -57,8 +69,17 @@
     };
 
     document.addEventListener("keydown", (event) => {
-      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey ||
-          (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]"))) return;
+      if (
+        event.key !== "/" ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        (event.target instanceof Element &&
+          event.target.closest("input, textarea, select, [contenteditable]"))
+      ) {
+        return;
+      }
+
       event.preventDefault();
       input.focus();
       search.scrollIntoView({ block: "center" });
