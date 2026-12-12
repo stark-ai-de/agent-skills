@@ -1,36 +1,57 @@
 ---
+import SkillKnot from "../components/skill-knot.astro";
+import CommandBlock from "../components/command-block.astro";
+import { catalog } from "../lib/product-catalog";
 import HeroLogo from "../components/hero-logo.astro";
 import HostChoices from "../components/host-choices.astro";
 import ProductChoices from "../components/product-choices.astro";
 import ProductLayout from "../layouts/product-layout.astro";
 import { withBase } from "../lib/site";
 import { siteContent } from "../lib/site-content";
+import { getPublicSkills } from "../lib/skills";
+
+const skills = await getPublicSkills();
 ---
 
 <ProductLayout title="Agent Skills Catalog" description="Reusable skills and plugins for engineering, focused reading and Ads operations." canonicalPath="/">
-  <section class="product-hero">
-    <div class="product-home-mark" aria-hidden="true"><HeroLogo /></div>
-    <h1>Skills and plugins for work with AI</h1>
-    <p>Choose a setup for development, focused reading or advertising operations. Install a complete plugin or start with one reusable skill.</p>
-    <div class="hero-actions">
-      <a class="button button--primary" href={withBase("/plugins/")}>Explore plugins</a>
-      <a class="button button--secondary" href={withBase("/skills/")}>Browse skills</a>
+  <section class="catalog-intro">
+    <div class="catalog-copy">
+      <p class="byline">Open source by <a href={siteContent.STARK_AI_URL}>stark AI</a></p>
+      <h1>Agent Skills</h1>
+      <p>Open-source skills and plugins for coding, focused reading, and managing ad campaigns.</p>
+      <div class="hero-actions">
+        <a class="button button--primary" href={withBase("/plugins/")}>Explore plugins <span aria-hidden="true">→</span></a>
+        <a class="button button--secondary" href={withBase("/skills/")}>Browse {skills.length} skills</a>
+      </div>
     </div>
+    <SkillKnot />
+    <noscript><HeroLogo /></noscript>
   </section>
-  <section>
-    <h2>Choose a plugin</h2>
+  <section class="plugin-showcase">
+    <header><h2>Plugins</h2><a href={withBase("/plugins/")}>Compare plugins <span aria-hidden="true">→</span></a></header>
     <ProductChoices />
   </section>
-  <section>
-    <h2>Choose your host</h2>
+  <section class="host-bar">
+    <h2>Install for</h2>
     <HostChoices />
   </section>
-  <section>
-    <h2>Start with an individual skill</h2>
-    <p>Find a specific workflow and see the supported hosts and install scope in the <a href={withBase("/skills/")}>public skill catalog</a>.</p>
+  <section class="catalog-resources">
+    <h2>Try a task</h2>
+    <dl class="sample-tasks">
+      {catalog.map(({ identities: [product] }) => <div><dt>{product.displayName}</dt><dd>{product.starters[0]}</dd></div>)}
+    </dl>
   </section>
-  <section>
-    <h2>Help and related tools</h2>
-    <p>Find setup help in <a href={withBase("/docs/")}>Docs</a> or explore <a href={siteContent.LOOPLATCH_URL}>LoopLatch for bounded Codex loops</a>.</p>
+  <section class="catalog-resources">
+    <h2><img src={withBase("/catalog/mascot.webp")} alt="" width="48" height="48" loading="lazy" />Individual skills</h2>
+    <div><p>Pick one workflow for your project.</p>
+      <ul class="product-links">{skills.filter(({name}) => ["architecture-compass", "code-quality", "hindsight-project-memory"].includes(name)).map(skill => <li><a href={withBase(`/skills/${skill.name}/`)}>{skill.title}</a></li>)}<li><a href={withBase("/skills/")}>All skills →</a></li></ul>
+      <CommandBlock command={siteContent.LIST_PUBLIC_SKILLS_COMMAND} label="List public skills" iconOnly />
+    </div>
+  </section>
+  <section class="catalog-resources">
+    <h2>Help and source</h2>
+    <div><p><a href={withBase("/support/")}>Support</a> · <a href={withBase("/docs/contributing/plugin-sources/")}>Contribute</a> · <a href={siteContent.GITHUB_REPO_URL}>GitHub</a></p>
+      <p>See the <a href={withBase("/docs/")}>documentation</a> for setup help or try <a href={siteContent.LOOPLATCH_URL}>LoopLatch for bounded Codex loops</a>.</p>
+    </div>
   </section>
 </ProductLayout>

@@ -1,5 +1,6 @@
 ---
 import CategoryNav from "../../components/category-nav.astro";
+import SkillSearch from "../../components/skill-search.astro";
 import CategorySection from "../../components/category-section.astro";
 import FeaturedSkill from "../../components/featured-skill.astro";
 import JevBenchmarkLink from "../../components/jev-benchmark-link.astro";
@@ -43,12 +44,9 @@ const structuredData = [
     {featuredSkill?.name === "jev-capability-advisor" && <JevBenchmarkLink placement="announcement" />}
   </Fragment>
   <section class="collection-hero">
-    <p class="eyebrow">Promoted public catalog</p>
     <h1>Public skills</h1>
-    <p>
-      These skills are installable through the public catalog and include
-      versioned metadata, source links, and available eval proof.
-    </p>
+    <p>Browse {skills.length} workflows. Open a skill for installation options, examples, and source files.</p>
+    <SkillSearch />
   </section>
   {featuredSkill && featuredSkill.name !== "jev-capability-advisor" && <FeaturedSkill skill={featuredSkill} />}
   <CategoryNav groups={groups} label="Public skill categories" />

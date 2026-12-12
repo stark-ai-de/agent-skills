@@ -2,7 +2,6 @@
 import CommandBlock from "./command-block.astro";
 import OperationBadge from "./operation-badge.astro";
 import type { CatalogSkill } from "../lib/skill-catalog-types";
-import { collectionLabel } from "../lib/skills";
 import { installHostLabel } from "../lib/skill-installation";
 import { withBase } from "../lib/site";
 
@@ -34,8 +33,7 @@ const contractLabel = targetRuntime ? `Target contract: ${targetRuntime}` : "Por
   data-reveal
 >
   <div class="skill-card__topline">
-    <span>{collectionLabel(skill.kind)}</span>
-    {skill.featured && <span>New</span>}
+    {skill.version && <span>v{skill.version}</span>}
     <OperationBadge
       label={skill.categoryLabel}
       multiAgent={skill.category === "engineering-workflows"}
@@ -44,26 +42,17 @@ const contractLabel = targetRuntime ? `Target contract: ${targetRuntime}` : "Por
   <h3>
     <a href={withBase(href)}>{skill.title}</a>
   </h3>
-  {compact ? (
-    <>
-      <p class="skill-card__summary">{skill.summary}</p>
-      {skill.summary !== skill.description && (
-        <details class="skill-card__description" data-description-disclosure>
-          <summary>Full description</summary>
-          <p data-description-content>{skill.description}</p>
-        </details>
-      )}
-    </>
-  ) : (
-    <p>{skill.description}</p>
+  <p class="skill-card__summary">{skill.summary}</p>
+  {skill.summary !== skill.description && (
+    <details class="skill-card__description" data-description-disclosure>
+      <summary>Full description</summary>
+      <p data-description-content>{skill.description}</p>
+    </details>
   )}
   <ul class="skill-card__meta" aria-label={`${skill.name} metadata`}>
     <li><code>{skill.name}</code></li>
-    {skill.version && <li class="skill-card__version">v{skill.version}</li>}
     <li>{contractLabel}</li>
     <li>Install into: {defaultInstallHost}</li>
-    {skill.hasOpenAiMetadata && <li>Codex metadata</li>}
-    {skill.evalUrl && <li class="skill-card__proof">Eval proof</li>}
   </ul>
   {!compact && defaultInstallCommand && (
     <CommandBlock

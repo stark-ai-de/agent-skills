@@ -43,7 +43,10 @@ const title = `Install with ${label}`;
     <p><a href={withBase("/install/")}>All hosts</a></p>
     <h1>{title}</h1>
   </header>
-  {routes.length > 0 && <ul class="product-links" aria-label="On this page">{routes.map(({ product, route }) => <li><a href={`#${route.id}`}>{product.displayName}</a></li>)}</ul>}
+  {routes.length > 0 && <ul class="product-links" aria-label="On this page">
+    {routes.map(({ product, route }) => <li><a href={`#${route.id}`}>{product.displayName}</a></li>)}
+    {standalone.map(({ route }) => <li><a href={`#${route.id}`}>Individual skill</a></li>)}
+  </ul>}
   {routes.map(({ product, route }) => <InstallRoute {product} {route} />)}
   {standalone.map(({ route, skill, command, globalCommand }) => <section class="install-route" id={route.id}>
     <h2>Install {skill.title}</h2>

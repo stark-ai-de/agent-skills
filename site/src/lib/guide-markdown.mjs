@@ -2,7 +2,7 @@ import path from "node:path";
 import { Marked } from "marked";
 /** @typedef {import("marked").Token} Token */
 /** @typedef {import("marked").Tokens.Heading} Heading */
-/** @typedef {{guidePath: string, sectionId?: string, idPrefix?: string, guideRoutes: ReadonlyMap<string, string>, siteRoute: (href: string) => string, repoLink: (file: string) => string, assetLink: (file: string) => string}} GuideOptions */
+/** @typedef {{guidePath: string, sectionId?: string, idPrefix?: string, headings?: {id:string, text:string}[], guideRoutes: ReadonlyMap<string, string>, siteRoute: (href: string) => string, repoLink: (file: string) => string, assetLink: (file: string) => string}} GuideOptions */
 
 import { sanitizeMarkdownHtml } from "./sanitize-markdown.mjs";
 
@@ -100,11 +100,20 @@ const relativeGuideLink = (href, guidePath, { guideRoutes, siteRoute, repoLink, 
 const isLinkToken = (token) => token.type === "link" || token.type === "image";
 
 /** @param {string} markdown @param {GuideOptions} options */
-export const renderGuideMarkdown = (markdown, { guidePath, sectionId, idPrefix, ...links }) => {
+export const renderGuideMarkdown = (
+  markdown,
+  { guidePath, sectionId, idPrefix, headings, ...links },
+) => {
   const parser = new Marked({ gfm: true });
   const tokens = parser.lexer(markdown);
   const ids = headingIds(tokens);
   const selected = sectionTokens(tokens, ids, sectionId);
+
+  for (const [token, id] of ids) {
+    if (isHeading(token) && (token.depth === 2 || token.depth === 3)) {
+      headings?.push({ id, text: token.text.replaceAll("`", "") });
+    }
+  }
 
   const fragments = new Map(
     selected.flatMap((token) => {

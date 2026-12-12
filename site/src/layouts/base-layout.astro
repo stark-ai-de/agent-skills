@@ -128,7 +128,7 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f6f8ff" data-theme-color />
+    <meta name="theme-color" content="#fafafa" data-theme-color />
     <link rel="author" href="https://stark-ai.de/" />
     <link rel="canonical" href={canonicalUrl} />
     {!SITE_BUILD.isPreview && <link rel="sitemap" type="application/xml" title="Sitemap" href={sitemapUrl} />}
@@ -173,7 +173,6 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
     <script type="application/ld+json" set:html={JSON.stringify(schema)} />
   </head>
   <body id="top">
-    <div class="grainient-layer" aria-hidden="true"></div>
     {
       tracingMode && (
         <div
@@ -202,21 +201,7 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
       <slot name="announcement" />
       <nav class="topbar" aria-label="Primary navigation">
         <a class="brand-link" href={withBase("/")} aria-current={isCatalogHome ? "page" : undefined}>
-          <picture>
-            <source
-              media="(max-width: 620px)"
-              srcset={withBase("/agent-skills-head.svg")}
-              width="560"
-              height="560"
-            />
-            <img
-              src={withBase("/agent-skills-full-logo.svg")}
-              alt="Agent Skills home"
-              width="2172"
-              height="724"
-              fetchpriority="high"
-            />
-          </picture>
+          <img src={withBase("/agent-skills-full-logo.svg")} alt="Agent Skills home" width="2172" height="724" fetchpriority="high" />
         </a>
         <div class="nav-capsule">
           <div class="nav-links nav-links--desktop">
@@ -372,7 +357,7 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
           const themeColor = document.querySelector("[data-theme-color]");
 
           if (themeColor instanceof HTMLMetaElement) {
-            themeColor.content = theme === "dark" ? "#030810" : "#f6f8ff";
+            themeColor.content = theme === "dark" ? "#141517" : "#fafafa";
           }
 
           if (persist) {
@@ -603,7 +588,7 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
         setupScrollTop();
       }
     </script>
-    <CommandCopyBehavior />
-    <TracingBeamBehavior />
+    {(isCatalogHome || isPublicRoute || isIncubatorRoute || tracingMode || canonicalPath.startsWith("/install/")) && <CommandCopyBehavior />}
+    {tracingMode && <TracingBeamBehavior />}
   </body>
 </html>

@@ -1,0 +1,145 @@
+<div class="knot">
+  <canvas aria-hidden="true"></canvas>
+  <button type="button" aria-label="Pause animation" hidden>
+    <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+      <path d="M4 3h3v10H4zm5 0h3v10H9z" />
+    </svg>
+  </button>
+</div>
+
+<script>
+  // Project a tube around a trefoil onto a halftone screen. Each cell
+  // keeps only the nearest sample, so crossings stay crisp as it turns.
+  const { sin, cos, hypot, PI } = Math;
+  function surface() {
+    const points = [];
+    for (let i = 0; i < 960; i++) {
+      const t = (i * PI) / 480;
+      const x = sin(t) + 2 * sin(2 * t);
+      const y = cos(t) - 2 * cos(2 * t);
+      const z = -sin(3 * t);
+      const dx = cos(t) + 4 * cos(2 * t);
+      const dy = -sin(t) + 4 * sin(2 * t);
+      const dz = -3 * cos(3 * t);
+      const flat = hypot(dx, dy),
+        length = hypot(flat, dz);
+      for (let j = 0; j < 108; j++) {
+        const a = (j * PI) / 54;
+        const u = cos(a) / flat,
+          v = sin(a) / length;
+        const nx = -dy * u - (dx * dz * v) / flat;
+        const ny = dx * u - (dy * dz * v) / flat;
+        const nz = flat * v;
+        points.push(x + 0.72 * nx, y + 0.72 * ny, z + 0.72 * nz, nx, ny, nz);
+      }
+    }
+    return new Float32Array(points);
+  }
+
+  function renderKnot(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) {
+    const points = surface();
+    const side = 160;
+    const depth = new Float32Array(side * side),
+      shade = new Float32Array(side * side);
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const button = canvas.parentElement!.querySelector("button")!;
+    let paused = motion.matches,
+      visible = false,
+      frame = 0,
+      last = 0,
+      time = 0;
+    let pointerX = 0,
+      pointerY = 0,
+      tilt = 0,
+      turn = 0;
+
+    function paint() {
+      const yaw = 0.24 * sin(time * 0.57) + turn;
+      const pitch = 0.24 * cos(time * 0.48) + tilt;
+      const roll = -0.23 + 0.3 * sin(time * 0.32);
+      const c = cos(yaw),
+        s = sin(yaw),
+        p = cos(pitch),
+        q = sin(pitch);
+      const r = cos(roll),
+        h = sin(roll);
+      depth.fill(-Infinity);
+      for (let i = 0; i < points.length; i += 6) {
+        const x = c * points[i] + s * points[i + 2];
+        const z = c * points[i + 2] - s * points[i];
+        const y = p * points[i + 1] - q * z;
+        const d = p * z + q * points[i + 1];
+        const col = Math.round(80 + 20 * (r * x - h * y));
+        const row = Math.round(81 + 20 * (r * y + h * x));
+        const cell = row * side + col;
+        if (depth[cell] >= d) continue;
+        const normal = p * (c * points[i + 5] - s * points[i + 3]) + q * points[i + 4];
+        depth[cell] = d;
+        shade[cell] = 0.32 + 0.115 * d + 0.095 * normal + 0.17 * points[i + 4] + 0.13 * points[i + 3];
+      }
+      context.clearRect(0, 0, side, side);
+      context.fillStyle = getComputedStyle(canvas).color;
+      context.beginPath();
+      for (let i = 0; i < depth.length; i++) {
+        if (depth[i] === -Infinity) continue;
+        const radius = Math.max(0.105, Math.min(0.64, shade[i]));
+        const x = i % side,
+          y = Math.floor(i / side);
+        context.moveTo(x + radius, y);
+        context.arc(x, y, radius, 0, 2 * PI);
+      }
+      context.fill();
+    }
+
+    function tick(now: number) {
+      frame = requestAnimationFrame(tick);
+      if (now - last < 32) return;
+      time += Math.min(60, now - last) / 1000;
+      last = now;
+      turn += (pointerX - turn) * 0.12;
+      tilt += (pointerY - tilt) * 0.12;
+      paint();
+    }
+    function update() {
+      cancelAnimationFrame(frame);
+      if (visible && !paused && !document.hidden) frame = requestAnimationFrame(tick);
+      button.hidden = false;
+      button.setAttribute("aria-label", paused ? "Play animation" : "Pause animation");
+      button
+        .querySelector("path")!
+        .setAttribute("d", paused ? "M4 2v12l10-6z" : "M4 3h3v10H4zm5 0h3v10H9z");
+    }
+    canvas.addEventListener("pointermove", (event) => {
+      pointerX = event.offsetX / canvas.clientWidth - 0.5;
+      pointerY = 0.5 - event.offsetY / canvas.clientHeight;
+    });
+    canvas.addEventListener("pointerleave", () => {
+      pointerX = pointerY = 0;
+    });
+    button.addEventListener("click", () => {
+      paused = !paused;
+      update();
+    });
+    motion.addEventListener("change", () => {
+      paused = motion.matches;
+      update();
+    });
+    document.addEventListener("visibilitychange", update);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    }).observe(canvas);
+    new MutationObserver(paint).observe(document.documentElement, {
+      attributeFilter: ["data-theme"],
+    });
+    new ResizeObserver(() => {
+      const size = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2));
+      canvas.width = canvas.height = size;
+      context.setTransform(size / side, 0, 0, size / side, 0, 0);
+      paint();
+    }).observe(canvas);
+  }
+  const canvas = document.querySelector<HTMLCanvasElement>(".knot canvas");
+  const context = canvas?.getContext("2d");
+  if (canvas && context) renderKnot(canvas, context);
+</script>

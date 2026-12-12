@@ -55,15 +55,18 @@ export const catalogLink = (href: string) => rebaseCatalogLink(href, SITE_BASE_P
 
 export const renderProductGuide = ({
   guidePath,
+  headings,
   sectionId,
   idPrefix,
 }: {
   guidePath: string;
+  headings?: { id: string; text: string }[];
   sectionId?: string;
   idPrefix?: string;
 }) =>
   renderGuideMarkdown(readFileSync(path.join(root, guidePath), "utf-8"), {
     guidePath,
+    headings,
     sectionId,
     idPrefix,
     guideRoutes,

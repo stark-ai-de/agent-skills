@@ -1,0 +1,85 @@
+<div class="skill-search" hidden>
+  <input type="search" aria-label="Search skills" placeholder="Search skills by name or topic" autocomplete="off" />
+  <button type="button" hidden>Clear</button>
+  <output aria-live="polite"></output>
+</div>
+
+<script>
+  const search = document.querySelector<HTMLElement>(".skill-search");
+  const input = search?.querySelector("input");
+  const clear = search?.querySelector("button");
+  const status = search?.querySelector("output");
+
+  if (search && input && status && clear) {
+    const sections = [...document.querySelectorAll<HTMLElement>(".category-section")].map((section) => ({
+      section,
+      link: document.querySelector<HTMLAnchorElement>(`.category-nav a[href="#${section.id}"]`),
+      cards: [...section.querySelectorAll<HTMLElement>(".skill-card")].map((element) => ({
+        element,
+        text: [section.id, ...Array.from(element.querySelectorAll("h3, .skill-card__meta code, [data-description-content], .skill-card__summary"), (node) => node.textContent)].join(" ").toLowerCase(),
+      })),
+    }));
+
+    const filterGroup = ({ section, link, cards }: (typeof sections)[number], query: string) => {
+      const matches = cards.filter(({ element, text }) => {
+        element.hidden = !text.includes(query);
+
+        return !element.hidden;
+      });
+
+      const count = matches.length;
+      const summary = section.querySelector(".section-heading p");
+      const badge = link?.querySelector("small");
+      section.hidden = count === 0;
+
+      if (summary) {
+        summary.textContent = `${count} skill${count === 1 ? "" : "s"}`;
+      }
+
+      if (link && badge) {
+        link.hidden = section.hidden;
+        badge.textContent = String(count);
+      }
+
+      return count;
+    };
+
+    const filter = () => {
+      const query = input.value.trim().toLowerCase();
+      let total = 0;
+
+      for (const section of sections) {
+        total += filterGroup(section, query);
+      }
+
+      clear.hidden = input.value === "";
+      status.textContent = query === "" ? "" : `${total} matching skill${total === 1 ? "" : "s"}`;
+    };
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey ||
+          (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]"))) return;
+      event.preventDefault();
+      input.focus();
+      search.scrollIntoView({ block: "center" });
+    });
+    search.hidden = false;
+    input.addEventListener("input", filter);
+    clear.addEventListener("click", () => {
+      input.value = "";
+      filter();
+      input.focus();
+    });
+    window.addEventListener("pageshow", filter);
+  }
+</script>
+
+<style>
+  .skill-search { position: relative; margin-top: 1.75rem; max-width: 44rem; }
+  input { width: 100%; font: inherit; background: var(--surface-solid); color: var(--foreground); padding: .92rem 4.2rem .92rem 1.1rem; border-radius: var(--radius); border: 1px solid var(--border-strong); }
+  input::-webkit-search-cancel-button { display: none; }
+  button { position: absolute; top: .4rem; right: .5rem; font: inherit; padding: .55rem; color: var(--primary); border: none; cursor: pointer; background: transparent; }
+  input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  output { display: block; margin-top: .6rem; font-size: .91rem; color: var(--muted); }
+  output:empty { display: none; }
+</style>

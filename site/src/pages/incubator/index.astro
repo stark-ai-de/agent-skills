@@ -1,5 +1,6 @@
 ---
 import CategoryNav from "../../components/category-nav.astro";
+import SkillSearch from "../../components/skill-search.astro";
 import CategorySection from "../../components/category-section.astro";
 import BaseLayout from "../../layouts/base-layout.astro";
 import { breadcrumbStructuredData, webPageStructuredData } from "../../lib/seo";
@@ -37,12 +38,11 @@ const structuredData = [
   structuredData={structuredData}
 >
   <section class="collection-hero">
-    <p class="eyebrow">Candidate/internal catalog</p>
     <h1>Incubator skills</h1>
     <p>
-      Incubator skills are visible for maintainer review and local testing, but
-      they are not promoted public catalog entries.
+      Explore {skills.length} candidates for review and local testing before public promotion.
     </p>
+    <SkillSearch />
   </section>
   <CategoryNav groups={groups} label="Incubator skill categories" />
   <div class="collection-stack">

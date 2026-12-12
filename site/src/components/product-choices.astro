@@ -4,7 +4,5 @@ import { catalog } from "../lib/product-catalog";
 ---
 
 <div class="product-grid">
-  {catalog.map(({ identities }) => <div class="product-family">
-    {identities.map((product) => <ProductCard {product} />)}
-  </div>)}
+  {catalog.map(({ identities }) => <ProductCard {identities} />)}
 </div>

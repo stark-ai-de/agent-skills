@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "./base-layout.astro";
+import "../styles/catalog.css";
 import { webPageStructuredData } from "../lib/seo";
 import type { JsonLdNode } from "../lib/seo";
 import { absoluteSiteUrl } from "../lib/site";
@@ -20,7 +21,7 @@ const { title, description, canonicalPath, structuredData = [] } = Astro.props;
   {canonicalPath}
   structuredData={[webPageStructuredData({ title, description, canonicalUrl: absoluteSiteUrl(canonicalPath) }), ...structuredData]}
 >
-  <div class="product-shell">
+  <div class="product-shell" data-section={canonicalPath.split("/")[1] || "home"}>
     <slot />
   </div>
 </BaseLayout>
