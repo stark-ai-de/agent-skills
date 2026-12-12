@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import interFont from "../assets/fonts/inter-latin-variable.woff2?url";
 import TracingBeamBehavior from "../components/tracing-beam-behavior.astro";
 import CommandCopyBehavior from "../components/command-copy-behavior.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
@@ -117,6 +118,7 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
+    <link rel="preload" as="font" href={interFont} type="font/woff2" crossorigin="anonymous" />
     <meta name="description" content={metaDescription} />
     <meta name="application-name" content={withStarkAi(SITE_TITLE)} />
     <meta name="author" content={STARK_AI_NAME} />
@@ -170,7 +172,7 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
     <meta name="twitter:url" content={canonicalUrl} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={imageAlt} />
-    <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll("<", "\\u003c")} />
   </head>
   <body id="top">
     {
@@ -290,7 +292,7 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
         <a href={withBase("/incubator/")}>Incubator</a>
         <a href={withBase("/docs/contributing/")}>Contributing</a>
         <a class="site-footer__product" href={LOOPLATCH_URL} rel="noreferrer" target="_blank">
-          <img src={withBase(LOOPLATCH_LOGO_PATH)} alt="" width="24" height="24" />
+          <img loading="lazy" src={withBase(LOOPLATCH_LOGO_PATH)} alt="" width="24" height="24" />
           <span>LoopLatch for bounded Codex loops</span>
         </a>
         <a class="scroll-top" href="#top" aria-label="Back to top" data-scroll-top>
@@ -301,7 +303,7 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
         </a>
       </div>
     </footer>
-    <script is:inline>
+    <script>
       {
         const themeStorageKey = "agent-skills-theme";
         const themeMedia = window.matchMedia("(prefers-color-scheme: dark)");

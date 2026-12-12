@@ -12,20 +12,14 @@ const { identities } = Astro.props;
 const [product] = identities;
 const labels = Object.fromEntries(hostEntries);
 const family = product.family.replace("stark-ai-", "");
-
-const descriptions = new Map([
-  ["developer", "Plan features, review code, and maintain repositories with a set of engineering skills."],
-  ["focus", "Adapt replies to your reading preferences or open a passage in the interactive Reader."],
-  ["ads", "Inspect campaigns and reports, then prepare changes for a connected OpenAI Ads account."],
-]);
 ---
 
 <article class="product-card" data-product={family}>
-  <img src={withBase(`/catalog/${family}.webp`)} alt="" width="70" height="70" />
-  {identities.map((identity, index) => (
+  <img src={withBase(`/catalog/${family}.webp`)} loading="lazy" decoding="async" alt="" width="70" height="70" />
+  {identities.map((identity) => (
     <div class="identity">
       <h3><a href={withBase(productPath(identity.pluginId))}>{identity.displayName}<span aria-hidden="true">↗</span></a></h3>
-      <p>{index === 0 ? descriptions.get(family) ?? identity.shortDescription : identity.shortDescription}</p>
+      <p>{identity.summary}</p>
       <div class="card-hosts">
         {identity.routes.map(route => <a href={withBase(`${hostPath(route.host)}#${route.id}`)} aria-label={`Install ${identity.displayName} with ${labels[route.host]}`}>{labels[route.host]}</a>)}
       </div>

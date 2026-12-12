@@ -33,7 +33,7 @@ const steps = codex && "commands" in codex.route ? codex.route.commands : undefi
 const title = `Install with ${label}`;
 ---
 
-<ProductLayout {title} description={`Supported installation routes, prerequisites and first-use checks for ${label}.`} canonicalPath={hostPath(host)}
+<ProductLayout title={`Install ${routes.length ? "Plugins" : "Agent Skills"} for ${label}`} description={`Set up ${routes.length ? "plugins" : "individual skills"} in ${label}. Check prerequisites, follow the installation steps and verify your setup.`} canonicalPath={hostPath(host)}
   structuredData={steps ? [{
     "@type": "HowTo",
     name: "Install Developer from the Codex marketplace",

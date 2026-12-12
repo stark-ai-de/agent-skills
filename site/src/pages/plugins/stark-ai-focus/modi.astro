@@ -30,7 +30,7 @@ const stepLabel = (id: StepId) => steps[id].label.de.split("\n")[0];
   description={description}
   canonicalPath={canonicalPath}
   structuredData={[
-    webPageStructuredData({ canonicalUrl, description, title }),
+    webPageStructuredData({ canonicalUrl, description, title, language: "de-DE" }),
     breadcrumbStructuredData([
       { name: "Catalog", url: absoluteSiteUrl("/") },
       { name: "stark AI Focus", url: absoluteSiteUrl(FOCUS_PLUGIN_PATH) },

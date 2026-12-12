@@ -50,6 +50,33 @@ const validateSpecializedGraph = function validateSpecializedGraph(graph, relati
   }
 };
 
+const validateTrail = (graph, relativePath, expected) => {
+  if (relativePath !== "index.html" && relativePath !== "404.html") {
+    const trail = graph.find((node) => node["@type"] === "BreadcrumbList")?.itemListElement;
+    assert(trail?.at(-1)?.item === expected, `${relativePath}: breadcrumb must end at this page`);
+  }
+};
+
+const validatePageIdentity = (graph, relativePath) => {
+  const page = graph.find((node) => ["CollectionPage", "WebPage"].includes(node["@type"]));
+  const locale = relativePath === "plugins/stark-ai-focus/modi/index.html" ? "de-DE" : "en-US";
+  const expected = `${SITE_URL_PREFIX}${relativePath.replace(/index\.html$/u, "")}`;
+
+  assert(
+    page?.url === expected && page.inLanguage === locale,
+    `${relativePath}: page URL or locale mismatch`,
+  );
+
+  if (page.mainEntity) {
+    assert(
+      graph.some((node) => node["@id"] === page.mainEntity["@id"]),
+      `${relativePath}: missing main entity`,
+    );
+  }
+
+  validateTrail(graph, relativePath, expected);
+};
+
 export const validatePageGraph = function validatePageGraph(jsonLdBlocks, relativePath, html) {
   assert(jsonLdBlocks.length > 0, `${relativePath}: missing JSON-LD`);
 
@@ -82,6 +109,7 @@ export const validatePageGraph = function validatePageGraph(jsonLdBlocks, relati
     `${relativePath}: Organization logo must be hosted on this catalog`,
   );
 
+  validatePageIdentity(graph, relativePath);
   validateHowTo(graph, relativePath, html);
   validateSpecializedGraph(graph, relativePath);
 };

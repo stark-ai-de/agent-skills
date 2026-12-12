@@ -89,6 +89,7 @@ export const webPageStructuredData = function webPageStructuredData({
   dateModified,
   datePublished,
   description,
+  language = "en-US",
   mainEntityId,
   title,
   type = "WebPage",
@@ -97,6 +98,7 @@ export const webPageStructuredData = function webPageStructuredData({
   dateModified?: string;
   datePublished?: string;
   description: string;
+  language?: "en-US" | "de-DE";
   mainEntityId?: string;
   title: string;
   type?: "WebPage" | "CollectionPage";
@@ -109,12 +111,12 @@ export const webPageStructuredData = function webPageStructuredData({
     description: toSeoDescription(description),
     url: canonicalUrl,
     image: absoluteSiteUrl(DEFAULT_OG_IMAGE_PATH),
-    inLanguage: "en-US",
+    inLanguage: language,
     isPartOf: {
       "@id": WEBSITE_ID,
     },
-    ...(datePublished !== undefined && datePublished !== "" && { datePublished }),
-    ...(dateModified !== undefined && dateModified !== "" && { dateModified }),
+    datePublished: datePublished === "" ? undefined : datePublished,
+    dateModified: dateModified === "" ? undefined : dateModified,
     ...(mainEntityId !== undefined &&
       mainEntityId !== "" && { mainEntity: { "@id": mainEntityId } }),
     publisher: {

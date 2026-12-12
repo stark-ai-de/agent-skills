@@ -12,35 +12,54 @@
   // keeps only the nearest sample, so crossings stay crisp as it turns.
   const { sin, cos, hypot, PI } = Math;
 
+  const centerline = function centerline(t: number) {
+    return {
+      x: sin(t) + 2 * sin(2 * t),
+      y: cos(t) - 2 * cos(2 * t),
+      z: -sin(3 * t),
+      dx: cos(t) + 4 * cos(2 * t),
+      dy: -sin(t) + 4 * sin(2 * t),
+      dz: -3 * cos(3 * t),
+    };
+  };
+
   const surface = function surface() {
-    const points = [];
+    const ring = Array.from({ length: 108 }, (_, j) => {
+      const angle = (j * PI) / 54;
+
+      return { cosine: cos(angle), sine: sin(angle) };
+    });
+
+    const points = new Float32Array(960 * ring.length * 6);
+
+    let offset = 0;
+
+    const writePoint = (x: number, y: number, z: number) => {
+      points[offset] = x;
+      points[offset + 1] = y;
+      points[offset + 2] = z;
+      offset += 3;
+    };
 
     for (let i = 0; i < 960; i += 1) {
-      const t = (i * PI) / 480;
-      const x = sin(t) + 2 * sin(2 * t);
-      const y = cos(t) - 2 * cos(2 * t);
-      const z = -sin(3 * t);
-      const dx = cos(t) + 4 * cos(2 * t);
-      const dy = -sin(t) + 4 * sin(2 * t);
-      const dz = -3 * cos(3 * t);
-
+      const { x, y, z, dx, dy, dz } = centerline((i * PI) / 480);
       const flat = hypot(dx, dy);
       const length = hypot(flat, dz);
 
-      for (let j = 0; j < 108; j += 1) {
-        const a = (j * PI) / 54;
-
-        const u = cos(a) / flat;
-        const v = sin(a) / length;
+      for (const { cosine, sine } of ring) {
+        const u = cosine / flat;
+        const v = sine / length;
 
         const nx = -dy * u - (dx * dz * v) / flat;
         const ny = dx * u - (dy * dz * v) / flat;
         const nz = flat * v;
-        points.push(x + 0.72 * nx, y + 0.72 * ny, z + 0.72 * nz, nx, ny, nz);
+
+        writePoint(x + 0.72 * nx, y + 0.72 * ny, z + 0.72 * nz);
+        writePoint(nx, ny, nz);
       }
     }
 
-    return new Float32Array(points);
+    return points;
   };
 
   const canvas = document.querySelector<HTMLCanvasElement>(".knot canvas");
@@ -95,31 +114,52 @@
 
         const normal = p * (c * points[i + 5] - s * points[i + 3]) + q * points[i + 4];
         depth[cell] = d;
-        shade[cell] = 0.32 + 0.115 * d + 0.095 * normal + 0.17 * points[i + 4] + 0.13 * points[i + 3];
+        const radius = 0.32 + 0.115 * d + 0.095 * normal + 0.17 * points[i + 4] + 0.13 * points[i + 3];
+
+        shade[cell] = Math.max(0.105, Math.min(0.64, radius));
+      }
+    };
+
+    // Cache the radial distances once per resize. Rasterizing alpha directly
+    // avoids tessellating thousands of overlapping circles for every frame.
+    let pixels = context.createImageData(1, 1);
+    let cells = new Uint32Array(1);
+    let distances = new Float32Array(1);
+    let scale = 1;
+
+    const resize = function resize(size: number) {
+      canvas.width = size;
+      canvas.height = size;
+      scale = size / side;
+      pixels = context.createImageData(size, size);
+      cells = new Uint32Array(size * size);
+      distances = new Float32Array(size * size);
+
+      for (let i = 0; i < cells.length; i += 1) {
+        const x = ((i % size) + 0.5) / scale;
+        const y = (Math.floor(i / size) + 0.5) / scale;
+        const col = Math.round(x);
+        const row = Math.round(y);
+
+        cells[i] = row * side + col;
+        distances[i] = hypot(x - col, y - row) * scale;
       }
     };
 
     const paint = function paint() {
+      shade.fill(-1);
       project();
-      context.clearRect(0, 0, side, side);
-      context.fillStyle = getComputedStyle(canvas).color;
-      context.beginPath();
 
-      for (let i = 0; i < depth.length; i += 1) {
-        if (depth[i] === -Infinity) {
-          continue;
-        }
+      for (let i = 0; i < cells.length; i += 1) {
+        const radius = shade[cells[i]];
 
-        const radius = Math.max(0.105, Math.min(0.64, shade[i]));
-
-        const x = i % side;
-        const y = Math.floor(i / side);
-
-        context.moveTo(x + radius, y);
-        context.arc(x, y, radius, 0, 2 * PI);
+        pixels.data[4 * i + 3] = radius > 0 ? 255 * (radius * scale - distances[i] + 0.5) : 0;
       }
 
-      context.fill();
+      context.putImageData(pixels, 0, 0);
+      context.globalCompositeOperation = "source-in";
+      context.fillStyle = getComputedStyle(canvas).color;
+      context.fillRect(0, 0, canvas.width, canvas.height);
     };
 
     const tick = function tick(now: number) {
@@ -175,11 +215,12 @@
       attributeFilter: ["data-theme"],
     });
     new ResizeObserver(() => {
-      const size = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2));
-      canvas.width = size;
-      canvas.height = size;
-      context.setTransform(size / side, 0, 0, size / side, 0, 0);
-      paint();
+      const size = Math.min(920, Math.round(canvas.clientWidth * devicePixelRatio));
+
+      if (size > 0 && size !== pixels.width) {
+        resize(size);
+        paint();
+      }
     }).observe(canvas);
   }
 </script>

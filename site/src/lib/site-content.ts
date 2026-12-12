@@ -6,10 +6,10 @@ const STARK_AI_NAME = STARK_AI_MARK;
 const SITE_TITLE = "Agent Skills by stark AI";
 
 const SITE_DESCRIPTION =
-  "Browse and install Agent Skills and the harness-first stark AI Developer toolkit for Codex, Claude Code, Cursor, diagrams, and repository workflows.";
+  "Explore open-source agent skills and plugins for ChatGPT, Codex, Claude Code, Cursor and pi. Compare supported hosts, install a workflow and try it.";
 
 const PUBLIC_SKILLS_DESCRIPTION =
-  "Browse and install promoted Agent Skills for Codex, Claude Code, Cursor, diagrams, and repository workflows. Each page includes source, version, and install commands.";
+  "Find coding agent skills for code review, architecture, diagrams and project memory. Check host support, source files and install commands.";
 
 const INCUBATOR_SKILLS_DESCRIPTION =
   "Candidate Agent Skills kept outside the public catalog for maintainer review and local testing. They are not promoted install entries.";

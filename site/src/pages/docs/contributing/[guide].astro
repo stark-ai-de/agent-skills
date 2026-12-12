@@ -12,7 +12,7 @@ export const getStaticPaths = () => Object.entries(contributorGuides).map(([guid
 const { guidePath, title } = Astro.props;
 ---
 
-<ProductLayout {title} description={`Repository maintainer guidance for ${title.toLowerCase()}.`} canonicalPath={`/docs/contributing/${Astro.params.guide}/`}>
+<ProductLayout title={`${title} for Agent Skills`} description={`Follow the repository guide to ${title.toLowerCase()} when contributing agent skills and maintaining plugin distributions.`} canonicalPath={`/docs/contributing/${Astro.params.guide}/`}>
   <h1>{title}</h1>
   <GuideContent {guidePath} region="contributor" />
   <p><a href={repoUrl(guidePath)}>Read the canonical repository document</a></p>

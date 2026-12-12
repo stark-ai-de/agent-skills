@@ -9,12 +9,18 @@ const { PUBLIC_POLICY_PAGES, SITE_DESCRIPTION, SITE_TITLE } = siteContent;
 
 const productLinks = () =>
   products.flatMap((product) => [
-    `- [${product.displayName}](${absoluteSiteUrl(productPath(product.pluginId))}): ${product.shortDescription}.`,
+    `- [${product.displayName}](${absoluteSiteUrl(productPath(product.pluginId))}): ${product.summary}`,
     `- [${product.displayName} guide](${absoluteSiteUrl(familyGuidePath(product.family))}${product.profile === "new-remote" ? "#developer-tools" : ""}): Canonical instructions.`,
     ...(product.listingUrl === undefined
       ? []
       : [`- [View ${product.displayName} listing](${product.listingUrl}).`]),
   ]);
+
+const documentationLinks = () => [
+  `- [Documentation](${absoluteSiteUrl("/docs/")}): Setup, support and contributor guides.`,
+  `- [Troubleshooting](${absoluteSiteUrl("/docs/troubleshooting/")}): Check installation and connections.`,
+  `- [Focus: Modi und Profile](${absoluteSiteUrl("/plugins/stark-ai-focus/modi/")}): German language guide.`,
+];
 
 export const renderLlmsTxt = function renderLlmsTxt({
   skills,
@@ -30,10 +36,11 @@ export const renderLlmsTxt = function renderLlmsTxt({
     "",
     "## Catalog",
     "",
-    `- [Catalog home](${absoluteSiteUrl("/")}): Public skills, plugin, and incubator overview.`,
+    `- [Catalog home](${absoluteSiteUrl("/")}): Compare plugins by task and choose a supported host.`,
     `- [Public skills](${absoluteSiteUrl("/skills/")}): Promoted, installable Agent Skills.`,
     `- [Plugins](${absoluteSiteUrl("/plugins/")}): Compare products and distributions.`,
     `- [Install](${absoluteSiteUrl("/install/")}): Choose a host.`,
+    ...documentationLinks(),
     ...productLinks(),
     ...hosts.map(
       ([host, label]) => `- [Install with ${label}](${absoluteSiteUrl(hostPath(host))})`,
@@ -44,7 +51,7 @@ export const renderLlmsTxt = function renderLlmsTxt({
     "",
     ...skills.map(
       (skill) =>
-        `- [${skill.title}](${absoluteSiteUrl(`/skills/${skill.name}/`)}): ${toSeoDescription(skill.description)}`,
+        `- [${skill.title}](${absoluteSiteUrl(`/skills/${skill.name}/`)}): ${toSeoDescription(skill.summary)}`,
     ),
     "",
     "## Skill sources",

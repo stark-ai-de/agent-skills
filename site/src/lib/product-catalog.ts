@@ -17,7 +17,33 @@ import { SITE_BASE_PATH } from "./site-build.mjs";
 
 const root = findRepoRoot();
 
-export const catalog = loadPluginCatalog(root);
+const summaries = new Map([
+  [
+    "stark-ai-developer",
+    "Plan features, review code and maintain repositories with skills for architecture, code quality, diagrams and project memory.",
+  ],
+  [
+    "stark-ai-developer-tools",
+    "Use engineering skills with a remote service that checks the skill and plugin metadata you choose to share.",
+  ],
+  [
+    "stark-ai-focus",
+    "Adapt ChatGPT replies to your reading preferences, turn on Bionic Reading or open a selected passage in Reader.",
+  ],
+  [
+    "stark-ai-ads",
+    "Inspect campaigns, review reports and prepare changes for a connected OpenAI Ads account with the Advertiser API.",
+  ],
+]);
+
+export const catalog = loadPluginCatalog(root).map((family) => ({
+  ...family,
+  identities: family.identities.map((product) => ({
+    ...product,
+    summary: summaries.get(product.pluginId) ?? product.shortDescription,
+  })),
+}));
+
 export const products = catalog.flatMap(({ identities }) => identities);
 
 export type Product = (typeof products)[number];

@@ -51,6 +51,6 @@ const copyLabel = `Copy ${label}`;
       {!iconOnly && <span data-copy-button-label>Copy</span>}
     </button>
   </div>
-  <pre class="command-line" data-command-line aria-label={label}><code>{command}</code></pre>
+  <pre class="command-line" data-command-line aria-label={label}><code tabindex="0">{command}</code></pre>
   <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
 </div>

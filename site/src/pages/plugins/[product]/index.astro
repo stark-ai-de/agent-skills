@@ -23,9 +23,12 @@ const policies = [
 ];
 ---
 
-<ProductLayout title={product.displayName} description={product.shortDescription} {canonicalPath}
+<ProductLayout title={product.displayName} description={product.summary} {canonicalPath}
   structuredData={[{
     "@type": "SoftwareApplication",
+    "@id": `${absoluteSiteUrl(canonicalPath)}#software`,
+    applicationCategory: "ProductivityApplication",
+    mainEntityOfPage: { "@id": `${absoluteSiteUrl(canonicalPath)}#webpage` },
     name: product.displayName,
     description: product.description,
     url: absoluteSiteUrl(canonicalPath),

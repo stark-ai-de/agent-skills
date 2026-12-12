@@ -23,7 +23,8 @@ const structuredData = [
   webPageStructuredData({
     canonicalUrl,
     description,
-    title: "Public Agent Skills",
+    title: "Agent Skills for Coding and Repository Workflows",
+    mainEntityId: `${canonicalUrl}#skills`,
     type: "CollectionPage"
   }),
   breadcrumbStructuredData([
@@ -35,7 +36,7 @@ const structuredData = [
 ---
 
 <BaseLayout
-  title="Public Agent Skills"
+  title="Agent Skills for Coding and Repository Workflows"
   description={description}
   canonicalPath="/skills/"
   structuredData={structuredData}
