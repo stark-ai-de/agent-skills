@@ -169,7 +169,24 @@ const validateLlmsTxt = function validateLlmsTxt() {
 
 assert(existsSync(distRoot), "site/dist does not exist. Run astro build before SEO validation.");
 
-const htmlFiles = walkHtmlFiles(distRoot);
+const focusRedirect = "plugins/stark-ai-focus/modi/index.html";
+const redirectHtml = readCached(path.join(distRoot, focusRedirect));
+const target = `${SITE_BASE_PATH}/plugins/stark-ai-focus/#focus-auto`;
+
+assert(
+  getTags(redirectHtml, "meta").some(
+    (tag) => tag["http-equiv"] === "refresh" && tag.content === `0;url=${target}`,
+  ) && getTags(redirectHtml, "a").some((tag) => tag.href === target),
+  "The former Focus modes page must redirect to Focus Auto.",
+);
+assert(
+  readCached(path.join(distRoot, "plugins/stark-ai-focus/index.html")).includes('id="focus-auto"'),
+  "Missing Focus Auto redirect target.",
+);
+
+const htmlFiles = walkHtmlFiles(distRoot).filter(
+  (file) => normalizeRelativePath(file) !== focusRedirect,
+);
 
 assert(htmlFiles.length > 0, "No generated HTML pages found.");
 
@@ -204,6 +221,10 @@ validateRetiredLinks(htmlFiles);
 
 const sitemapUrls = SITE_BUILD.isPreview ? [] : collectSitemapPageUrls(sitemapPath);
 
+assert(
+  !sitemapUrls.some((url) => url.endsWith("/plugins/stark-ai-focus/modi/")),
+  "The Focus redirect must stay out of the sitemap.",
+);
 validateSitemapCoverage(htmlFiles, sitemapUrls);
 
 validateLlmsTxt();

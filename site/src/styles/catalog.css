@@ -194,7 +194,7 @@
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   align-items: center;
-  padding: 6px 0 10px;
+  padding-block: clamp(32px, 4vw, 64px) clamp(36px, 4.5vw, 72px);
 }
 .catalog-copy {
   grid-column: span 7;
@@ -208,7 +208,7 @@
   letter-spacing: -0.067em;
 }
 .catalog-copy h1 + p {
-  margin: 18px 0 24px;
+  margin: 24px 0 32px;
   max-width: 42ch;
   font-size: clamp(17px, 1.48vw, 20px);
   line-height: 1.55;
@@ -444,10 +444,6 @@
   .catalog-resources {
     grid-template-columns: minmax(0, 1fr);
   }
-  .catalog-intro {
-    gap: 1.6rem;
-    padding: 2.65rem 0 1.4rem;
-  }
   .knot {
     width: min(80%, 290px);
   }
@@ -505,8 +501,8 @@
     grid-column: 1/-1;
   }
   .catalog-intro {
-    gap: 0;
-    padding: 24px 0 14px;
+    gap: 22px;
+    padding: 40px 0 30px;
   }
   .catalog-intro .knot {
     width: min(45vw, 192px);
@@ -519,7 +515,7 @@
   }
   .catalog-copy h1 + p {
     font-size: 16px;
-    margin-bottom: 14px;
+    margin-bottom: 22px;
   }
   .catalog-copy .button {
     padding-inline: 10px;

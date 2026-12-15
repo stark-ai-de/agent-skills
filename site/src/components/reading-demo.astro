@@ -1,6 +1,10 @@
 ---
+import { DEFAULT_BIONIC_OPTIONS } from "../../../packages/bionic-reading/src/core/options";
+import { wordEdits } from "../../../packages/bionic-reading/src/core/words";
+
 const text =
   "Small changes in emphasis can help you find your place in a paragraph. Try reading this sentence with the beginnings of words in bold.";
+const edits = wordEdits(text, DEFAULT_BIONIC_OPTIONS, false, false);
 ---
 
 <div class="reader">
@@ -20,15 +24,9 @@ const text =
   <div class="reader-example" id="reading-example">
     <span>{text}</span>
     <span class="emphasized" hidden>
-      {text.split(" ").map((word) => {
-        const cut = Math.ceil(word.length * 0.45);
-        return (
-          <>
-            <b>{word.slice(0, cut)}</b>
-            {word.slice(cut)}{" "}
-          </>
-        );
-      })}
+      {edits.map(({ start, prefix }, index) => (
+        <>{text.slice(edits[index - 1]?.end ?? 0, start)}<b>{prefix}</b></>
+      ))}{text.slice(edits.at(-1)?.end ?? 0)}
     </span>
   </div>
 </div>

@@ -30,7 +30,7 @@ const matchesHost = (hosts: string[], selected: Choice) =>
 const matchesCategory = (category: string, selected: Choice) =>
   !selected.category.size || selected.category.has(category);
 
-const countHosts = (hosts: string[], count: (id: string) => number, include: boolean) => {
+const countHosts = (hosts: string[], count: (id: string) => void, include: boolean) => {
   if (!include) {
     return;
   }
