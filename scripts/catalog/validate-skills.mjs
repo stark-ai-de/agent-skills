@@ -1,3 +1,4 @@
+import { validatePluginSkills } from "./plugin-skills.mjs";
 import { walkFiles } from "../lib/source-walk.mjs";
 import { validateSkillFile } from "./skill-file-validation.mjs";
 import { validateCategoryReadmes, validateScripts } from "./catalog-content-validation.mjs";
@@ -165,7 +166,7 @@ if (fs.existsSync(publishingPath)) {
   errors.push("docs/publishing.md missing");
 }
 
-errors.push(...validateInterviewerContracts(root));
+errors.push(...validatePluginSkills(root, publicSkillFiles), ...validateInterviewerContracts(root));
 
 if (warnings.length) {
   console.log("Warnings:");

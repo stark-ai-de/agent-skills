@@ -46,4 +46,5 @@ Replace `architecture-compass` with the installed skill name. Use `-g` instead o
 - [Cursor operations](cursor-operations/README.md)
 - [Claude operations](claude-operations/README.md)
 - [Engineering workflows](engineering-workflows/README.md)
+- [Productivity](productivity/README.md)
 - [Skill maintenance](skill-maintenance/README.md)

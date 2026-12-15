@@ -1,3 +1,4 @@
+import { focusSkillSource } from "../lib/focus-skill-source.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { load as parseYaml } from "js-yaml";
@@ -41,8 +42,7 @@ const skillMetadata = (root, source) => {
 };
 
 export const canonicalSkill = (root, channel, name) => {
-  const prefix = channel === "candidate" ? "incubator/" : "";
-  const source = `${prefix}skills/productivity/${name}`;
+  const source = focusSkillSource(root, channel, name);
   const errors = validateOpenAiYaml(root, { source, name }, { requireProducts: false });
 
   if (errors.length > 0) {
@@ -50,9 +50,9 @@ export const canonicalSkill = (root, channel, name) => {
   }
 
   const metadata = skillMetadata(root, source);
-  const correctChannel = String(metadata?.metadata?.internal) === "true";
+  const internal = String(metadata?.metadata?.internal) === "true";
 
-  if ([metadata?.name !== name, correctChannel !== (channel === "candidate")].some(Boolean)) {
+  if ([metadata?.name !== name, internal !== source.startsWith("incubator/")].some(Boolean)) {
     throw new Error(`Incorrect skill name or admission channel: ${name}`);
   }
 

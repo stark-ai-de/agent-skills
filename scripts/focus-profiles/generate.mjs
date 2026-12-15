@@ -109,7 +109,7 @@ export const generateProfileEntries = async (root, { skillRoot, dependencyFile }
 
   const resolvedSkillRoot = skillRoot
     ? path.resolve(skillRoot)
-    : path.join(resolvedRoot, "incubator/skills/productivity/focus-mode");
+    : path.join(resolvedRoot, "skills/productivity/focus-mode");
 
   const lockBytes = await readFile(path.join(scriptDir, "source-lock.json"));
 

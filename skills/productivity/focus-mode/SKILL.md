@@ -1,9 +1,10 @@
 ---
 name: focus-mode
 description: Use when the user explicitly requests stark AI Focus presentation, profile controls, a scoped Ponytail coding preference, or reading or formatting a selected passage with the Focus Reader.
+license: Apache-2.0
 metadata:
-  internal: true
-  version: "0.1.4"
+  category: productivity
+  version: "0.1.5"
 ---
 
 # stark AI Focus Mode
