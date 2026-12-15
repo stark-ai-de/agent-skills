@@ -132,6 +132,10 @@ Feature pull requests record component impact. Release Please prepares the root
 catalog version in a separate draft pull request, and GitHub Release publication
 runs behind the protected `release` environment on `main`.
 
+### Public plugin skills
+
+Every skill entry point in a public plugin needs a matching standalone source in the public catalog. Run `pnpm run validate:skills` before release. Development packages can still use candidates, and internal references stay inside their owning skill. See [ADR-0090](adrs/0090-require-standalone-skills-for-public-plugin-releases.short.md) ([Long, canonical](adrs/0090-require-standalone-skills-for-public-plugin-releases.long.md) · [Guide](adrs/0090-require-standalone-skills-for-public-plugin-releases.guide.md)).
+
 ### Record impact in the feature PR
 
 Public skill versions are independent from the repository package version:

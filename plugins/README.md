@@ -24,4 +24,4 @@ Follow the [Developer maintainer guide](../plugin-sources/stark-ai-developer/doc
 
 ## stark AI Focus
 
-See the [Focus family home](../plugin-sources/stark-ai-focus/README.md).
+[Open stark AI Focus in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b12116230508191b9ad4468141a5286) or see the [Focus family home](../plugin-sources/stark-ai-focus/README.md).

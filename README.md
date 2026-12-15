@@ -28,6 +28,8 @@ Reusable skills and plugins for development workflows, focused reading and OpenA
 
 <!-- /plugin-facts:products -->
 
+[Open stark AI Focus in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b12116230508191b9ad4468141a5286) · [Focus guide](plugin-sources/stark-ai-focus/docs/guide.md)
+
 ## Install for your host
 
 [Choose a host on the catalog site](https://stark-ai-de.github.io/agent-skills/install/).

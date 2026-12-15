@@ -1,0 +1,7 @@
+# Focus standalone admission
+
+On 2026-12-15 the maintainer requested public admission of `bionic-reading` 0.1.6 and `focus-mode` 0.1.5 under [ADR-0065](../../docs/adrs/0065-allow-explicit-direct-public-skill-releases.short.md) ([Long, canonical](../../docs/adrs/0065-allow-explicit-direct-public-skill-releases.long.md) · [Guide](../../docs/adrs/0065-allow-explicit-direct-public-skill-releases.guide.md)). The accepted [Focus specification](../../docs/specs/focus-plugin-spec.md) and [Bionic Reading specification](../../docs/specs/bionic-reading-spec.md) define the scope.
+
+Bionic Reading provides opt-in word emphasis while preserving literal content. Focus Mode selects presentation after activation and keeps Reader requests separate. Independent installation makes both preferences available without installing the plugin. The Reader still requires a compatible connection. One source per skill keeps instructions and packaging aligned. Maintaining the pinned profiles and formatter compatibility remains necessary.
+
+See the [routing observations](runs/2026-12-09-auto-routing.md) and [Bionic Reading evaluations](../bionic-reading/). Prior observations do not qualify these exact versions on every native host. This admission records no new native startup, reader connection, automatic routing or reading-speed result. Plugin publication, service deployment and runtime releases retain separate evidence.

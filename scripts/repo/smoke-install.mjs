@@ -24,6 +24,11 @@ const copyRoot = path.join(tmpRoot, "repo");
 const installRoot = path.join(tmpRoot, "installs");
 
 const installCases = [
+  ...["bionic-reading", "focus-mode"].map((skill) => ({
+    agent: "codex",
+    destination: path.join(".agents", "skills", skill),
+    skill,
+  })),
   {
     agent: "codex",
     destination: path.join(".agents", "skills", "hindsight-project-memory"),
