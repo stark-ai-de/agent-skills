@@ -84,25 +84,34 @@ args = ["mcp-serve", "/absolute/project"]
 
 On Linux or WSL, inspect the active `/mcp` owner and existing registrations first.
 If an extension owns MCP, use its configuration. For Pi's built-in client, run
-one of the following from the approved Git root after reviewing the project
-and confirming the name is free. Use the actual registered workspace name.
+only the command for the chosen mode from the approved Git root. Inspect
+`~/.pi/agent/mcp.json` and `.pi/mcp.json` first. Adding an existing name can
+replace a project entry or shadow a user entry. Keep local paths out of Git.
+Check that the index excludes `.pi/` before starting a watcher. Review existing
+configurations separately.
+
+For a prepared standalone project, bind the server to the indexed root.
 
 ```bash
-# Standalone, with a prepared and indexed project
-pi mcp add --local grepai -- grepai mcp-serve "$(git rev-parse --show-toplevel)"
-
-# Alternatively, for an existing shared workspace
-pi mcp add --local grepai -- grepai mcp-serve --workspace "$workspace"
+root=$(git rev-parse --show-toplevel) && [ "$(pwd -P)" = "$root" ] &&
+  pi mcp add --local grepai -- grepai mcp-serve "$root"
 ```
 
-Keep machine-specific paths out of Git. Check that the index excludes `.pi/`
-before starting the watcher. Existing configurations need separate review.
-Start Pi in the trusted root, confirm the skill and server are loaded and run
-`grepai_search` for a known behavior. For shared search, first match the
-registered path exactly, then pass both `workspace` and `projects` (the matched
-project ID). Check a returned range against the local file. A missing project,
-a stale match and an unavailable server need different remedies. Never
-substitute a sibling checkout or broaden the query to make the check pass.
+For shared search, match the exact root in the registered project list first.
+Set `workspace` to its workspace name and record its assigned project ID.
+
+```bash
+pi mcp add --local grepai -- grepai mcp-serve --workspace "${workspace:?Set the registered workspace name}"
+```
+
+In a fresh trusted session, confirm the skill and server are loaded. For an
+authorized standalone qualification, run `grepai_search` for a known behavior.
+For shared setup or diagnosis, first verify that the exact search route leaves
+the store, locks, usage statistics and watcher state unchanged. Otherwise mark
+search as pending. For shared queries pass both `workspace` and `projects`
+(the matched project ID). Check a returned range against the local file.
+A missing project, a stale match and an unavailable server need different
+remedies. Never substitute a sibling checkout or broaden the query to make the check pass.
 
 ## Evidence and recovery
 

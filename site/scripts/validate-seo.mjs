@@ -1,4 +1,5 @@
-import { piCollectionCommand, piSkillRoutes } from "../../scripts/lib/agent-memory.mjs";
+import manifest from "../../package.json" with { type: "json" };
+import { piSkillRoutes } from "../../scripts/lib/agent-memory.mjs";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -10,6 +11,7 @@ import { collectSitemapPageUrls, validateSitemapCoverage } from "./seo-sitemap.m
 import { validateHtmlPage } from "./seo-page.mjs";
 
 import {
+  githubRepositorySlug,
   listingArtifactPaths,
   listingIdentityFromSource,
 } from "../../scripts/lib/listing-identity.mjs";
@@ -102,14 +104,20 @@ const copyCommands = (route) =>
   );
 
 const validatePiInstallations = function validatePiInstallations() {
+  const catalog = copyCommands("skills").filter((command) => command?.includes("-a pi"));
   const collection = copyCommands("collections/agent-memory");
   const installs = copyCommands("install/pi");
+  const names = piSkillRoutes.map(({ skill }) => skill);
+  const repo = githubRepositorySlug(manifest.repository);
+  const expected = (skills) => `npx skills@1.5.23 add ${repo} --skill ${skills} -a pi --copy`;
 
-  assert(piCollectionCommand.startsWith("npx skills@1.5.23 add "), "Pi installer drift");
-  assert(collection.includes(piCollectionCommand), "Missing Agent Memory install command");
-  assert(piSkillRoutes.length === 4, "Expected four independent Agent Memory skills");
+  assert(names.length === 4 && new Set(names).size === 4, "Expected four distinct Pi skills");
+  assert(collection.includes(expected(names.join(" "))), "Incorrect Agent Memory install command");
+  assert(catalog.length === names.length, "Expected one Pi catalog command per skill");
 
-  for (const { skill, command } of piSkillRoutes) {
+  for (const skill of names) {
+    const command = expected(skill);
+    assert(catalog.includes(command), `Missing Pi catalog command for ${skill}`);
     assert(installs.includes(command), `Missing Pi setup command for ${skill}`);
     assert(
       copyCommands(`skills/${skill}`).includes(command),

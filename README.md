@@ -92,13 +92,15 @@ Architecture Compass routes authorized adoption through the same skill.
 
 ### Agent Memory for Pi
 
-From a trusted Linux or WSL project, copy the four independent skills into `.pi/skills/`:
+In a trusted Linux or WSL project, check `.pi/skills/` and `.agents/skills/` for existing copies first.
+Keep one copy per skill and save any local edits before reinstalling. Run this command from the
+project root and choose **Project** when prompted. Confirm the destination is `.pi/skills/`.
 
 ```bash
 npx skills@1.5.23 add stark-ai-de/agent-skills --skill grepai-repo-setup codegraph-ast-grep hindsight-project-memory karakeep-knowledge -a pi --copy
 ```
 
-Keep the installer pin for `.pi/skills/`. Version 1.11.0 uses the shared `.agents/skills/` directory for Pi. Check both locations before adding a second copy.
+Keep the installer pin for `.pi/skills/`. Version 1.11.0 uses the shared `.agents/skills/` directory for Pi. Restart Pi and confirm the loaded paths.
 For one skill, keep only its name after `--skill`. Inspect the active MCP owner in Pi
 before configuring [GrepAI](skills/engineering-workflows/grepai-repo-setup/references/standalone.md#pi-connection),
 [CodeGraph and ast-grep](skills/engineering-workflows/codegraph-ast-grep/references/setup-and-mcp-config.md#pi),
@@ -109,10 +111,17 @@ require separate setup and permission.
 
 ### Individual installations
 
-Install [Hindsight Project Memory](skills/engineering-workflows/hindsight-project-memory/SKILL.md) for scoped local memory in Codex CLI or pi on Linux and WSL.
+Install [Hindsight Project Memory](skills/engineering-workflows/hindsight-project-memory/SKILL.md) for scoped local memory on Linux or WSL. Choose one client.
+
+For Codex CLI, run the following command.
 
 ```bash
 npx skills@latest add stark-ai-de/agent-skills --skill hindsight-project-memory -a codex --copy
+```
+
+For Pi, follow the [project scope checks](#agent-memory-for-pi) and run this command.
+
+```bash
 npx skills@1.5.23 add stark-ai-de/agent-skills --skill hindsight-project-memory -a pi --copy
 ```
 

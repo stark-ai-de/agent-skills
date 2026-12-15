@@ -39,7 +39,7 @@ class StandaloneTests(unittest.TestCase):
         self.assertEqual(list(self.repo.glob(".grepai-setup-*")), [])
 
     def test_preview_skips_native_excluded_rule_subtrees(self):
-        for directory in ("node_modules", "vendor", ".venv", ".aws"):
+        for directory in ("node_modules", "vendor", ".venv", ".aws", ".pi"):
             rule = self.repo / directory / "dependency/.grepaiignore"
             rule.parent.mkdir(parents=True)
             rule.write_text("!README.md\n")

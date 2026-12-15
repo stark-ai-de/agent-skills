@@ -26,6 +26,9 @@ writeFixtureFile(repositoryRoot, "candidate-note.md", "candidate\n");
 
 writeFixtureFile(repositoryRoot, ".claude/private.md", "private\n");
 
+writeFixtureFile(repositoryRoot, ".pi/mcp.json", "{}\n");
+writeFixtureFile(repositoryRoot, ".pi/skills/helper/SKILL.md", "name: helper\n");
+
 writeFixtureFile(repositoryRoot, "docs/specs/do-not-publish/private.md", "private spec\n");
 
 writeFixtureFile(repositoryRoot, "node_modules/private-package/index.js", "private package\n");
@@ -38,7 +41,7 @@ for (const candidatePath of [".gitignore", "candidate-note.md", "skills/public-s
   fs.chmodSync(path.join(repositoryRoot, ...candidatePath.split("/")), 0o644);
 }
 
-gitOutput(["add", ".gitignore", "skills/public-skill/SKILL.md"], repositoryRoot);
+gitOutput(["add", ".gitignore", ".pi/mcp.json", "skills/public-skill/SKILL.md"], repositoryRoot);
 
 const outsideSecret = path.join(tmpRoot, "outside-secret");
 

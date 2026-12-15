@@ -12,7 +12,8 @@ export const memoryTools = [
     slug: "grepai-repo-setup",
     purpose: "Find code by meaning",
     prepare: "Choose an indexed repository or its exact registration in a shared GrepAI workspace.",
-    verify: "Search for a known behavior and compare a returned line with the source.",
+    verify:
+      "Use an approved standalone test or a verified read-only shared search. Compare a result with its source.",
   },
   {
     slug: "codegraph-ast-grep",

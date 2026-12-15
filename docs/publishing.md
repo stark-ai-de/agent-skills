@@ -42,7 +42,6 @@ npx skills@latest add stark-ai-de/agent-skills --list
 npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator codex-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a codex -y
 npx skills@latest add stark-ai-de/agent-skills --skill cursor-memory-curator cursor-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a cursor -y
 npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator claude-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a claude-code -y
-npx skills@1.5.23 add stark-ai-de/agent-skills --skill grepai-repo-setup codegraph-ast-grep hindsight-project-memory karakeep-knowledge -a pi --copy
 npx skills@latest add stark-ai-de/agent-skills --skill codegraph-ast-grep visual-reports -g -a codex
 npx skills@latest add stark-ai-de/agent-skills --skill codex-spec-interviewer visual-reports -g -a codex
 npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator visual-reports -g -a codex
@@ -53,6 +52,12 @@ npx skills@latest add stark-ai-de/agent-skills --skill drawio-diagrams visual-re
 npx skills@latest add stark-ai-de/agent-skills --skill drawio-diagrams visual-reports -g -a claude-code
 npx skills@latest add stark-ai-de/agent-skills --skill animated-readme-logo visual-reports -g -a codex
 npx skills@latest add stark-ai-de/agent-skills --skill animated-readme-logo visual-reports -g -a cursor
+```
+
+For Pi, follow the [project scope and duplicate checks](../README.md#agent-memory-for-pi) and choose **Project** when prompted.
+
+```bash
+npx skills@1.5.23 add stark-ai-de/agent-skills --skill grepai-repo-setup codegraph-ast-grep hindsight-project-memory karakeep-knowledge -a pi --copy
 ```
 
 The Codex release bundle is an explicit, ordered allowlist in [`plugins/stark-ai-developer.source.json`](../plugins/stark-ai-developer.source.json); category membership and directory discovery do not add skills implicitly. The standalone commands above remain individually scoped so runtime-specific skills are never selected by inference.
@@ -84,7 +89,7 @@ pnpm run smoke:install
 
 `pnpm run smoke:fingerprint` reads the exact candidate set without copying or changing repository state. Its deterministic SHA-256 binds each sorted repository-relative path, normalized permission mode, byte size, and content hash. Run it immediately before and after the broader gates used by a validation receipt and require an exact match.
 
-`pnpm run smoke:install` creates a temporary candidate copy from existing Git-indexed files plus non-ignored untracked files through the same selection and safe-read pipeline. Before copying, it checks every repository-relative path component with `lstat`, rejects parent or leaf symlinks, identity-checks each open file before and after reading, and stages regular files transactionally so a rejected candidate exposes neither external bytes nor a partial destination. It emits the fingerprint of the bytes it actually copied. It excludes `.git/`, local agent state, private `docs/specs/do-not-publish/` content, lock state, dependencies, and generated build or temporary directories even if such a path is indexed. It requires the CLI's `Available Skills` output to equal the public `skills/` catalog exactly, then performs disposable project-local Codex, Cursor, and Claude Code installs and asserts their exact destinations before removing only its own temporary tree. Telemetry is disabled and no global skills are installed.
+`pnpm run smoke:install` creates a temporary candidate copy from existing Git-indexed files plus non-ignored untracked files through the same selection and safe-read pipeline. Before copying, it checks every repository-relative path component with `lstat`, rejects parent or leaf symlinks, identity-checks each open file before and after reading, and stages regular files transactionally so a rejected candidate exposes neither external bytes nor a partial destination. It emits the fingerprint of the bytes it actually copied. It excludes `.git/`, local agent state, private `docs/specs/do-not-publish/` content, lock state, dependencies, and generated build or temporary directories even if such a path is indexed. It requires the CLI's `Available Skills` output to equal the public `skills/` catalog exactly, then performs disposable project-local Codex, Cursor, Claude Code, and Pi installs. It checks each destination and compares the four Pi payloads with their sources, individually and together, before removing only its own temporary tree. Telemetry is disabled and no global skills are installed.
 
 Do not publish, push, tag, send telemetry-triggering installs, or install globally unless the maintainer explicitly asks for that action.
 

@@ -1,4 +1,5 @@
 ---
+import PiInstallNote from "../../components/pi-install-note.astro";
 import CategoryNav from "../../components/category-nav.astro";
 import CategorySection from "../../components/category-section.astro";
 import FeaturedSkill from "../../components/featured-skill.astro";
@@ -56,6 +57,7 @@ const structuredData = [
     <a href={withBase("/install/pi/")}>Install in Pi →</a>
     <label><input id="pi-only" type="checkbox" /> Show only Pi skills</label>
   </nav>
+  <div class="pi-note"><PiInstallNote /></div>
   <CategoryNav groups={groups} label="Public skill categories" />
   <div class="collection-stack">
     {groups.map((group) => <CategorySection group={group} />)}
@@ -64,7 +66,8 @@ const structuredData = [
 
 <style>
   .memory-links,
-  .memory-links + :global(.category-nav) {
+  .pi-note,
+  .memory-links ~ :global(.category-nav) {
     width: min(1180px, calc(100% - 2rem));
     align-items: center;
     margin-inline: auto;
@@ -72,6 +75,16 @@ const structuredData = [
   .memory-links label {
     cursor: pointer;
   }
+  .pi-note {
+    display: none;
+  }
+  .memory-links:has(:checked) ~ .pi-note {
+    display: block;
+  }
+  .memory-links:has(:checked) ~ .collection-stack :global([data-pi-install]) {
+    display: contents;
+  }
+  .memory-links:has(:checked) ~ .collection-stack :global([data-default-install]),
   .memory-links:has(:checked) ~ :global(.category-nav),
   .memory-links:has(:checked) ~ .collection-stack :global(.category-section:not(:has([data-pi]))),
   .memory-links:has(:checked) ~ .collection-stack :global(.section-heading p),

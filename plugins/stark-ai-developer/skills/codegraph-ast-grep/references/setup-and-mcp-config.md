@@ -61,7 +61,7 @@ Inspect only relevant config names and paths before reading content:
 
 ```bash
 find . -maxdepth 3 \
-  \( -path '*/.codex/config.toml' -o -path '*/.cursor/mcp.json' -o -name '.mcp.json' \
+  \( -path '*/.codex/config.toml' -o -path '*/.cursor/mcp.json' -o -path '*/.pi/mcp.json' -o -name '.mcp.json' \
      -o -name 'codegraph.json' -o -name 'sgconfig.yml' -o -name 'sgconfig.yaml' \) \
   -print 2>/dev/null
 ```
@@ -289,13 +289,23 @@ For a Team-pinned Claude project, use the same approved JSON `mcpServers.codegra
 
 ### Pi
 
-On Linux or WSL, inspect `/mcp` in the active profile and check for an existing
-server first. Reuse an extension's configuration if it owns MCP. With Pi's
-built-in client and an approved, already indexed root, register only a missing
-server from that root. Review the project before granting trust.
+On Linux or WSL, inspect `/mcp` in the active profile. Reuse an extension's
+configuration if it owns MCP. For Pi's built-in client, check the user
+`~/.pi/agent/mcp.json` and project `.pi/mcp.json` first. Register only a missing
+server from the approved, already indexed root. Review the project before
+granting trust and keep machine-specific paths out of Git.
+
+Set `project_root` to that absolute root, `codegraph_bin` to the verified
+absolute executable and `codegraph_dir` to the approved plain index directory
+name (for example `.codegraph-wsl`). For a Team-pinned dependency, use the
+exact local shim verified above. Confirm installed help supports `--path` and
+the selected version supports `CODEGRAPH_DIR`.
 
 ```bash
-pi mcp add --local codegraph -- codegraph serve --mcp
+[ "$(pwd -P)" = "$project_root" ] && [ -x "$codegraph_bin" ] &&
+  pi mcp add --local codegraph --env CODEGRAPH_TELEMETRY=0 \
+    --env "CODEGRAPH_DIR=${codegraph_dir:?Set the approved index directory name}" \
+    -- "$codegraph_bin" serve --mcp --path "$project_root"
 ```
 
 In a fresh session, confirm skill discovery and use the advertised exploration

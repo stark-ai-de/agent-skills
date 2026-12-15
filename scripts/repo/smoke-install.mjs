@@ -35,11 +35,6 @@ const installCases = [
     destination: path.join(".agents", "skills", "hindsight-project-memory"),
     skill: "hindsight-project-memory",
   },
-  ...piSkillRoutes.map(({ skill }) => ({
-    agent: "pi",
-    destination: path.join(".pi", "skills", skill),
-    skill,
-  })),
   {
     agent: "claude-code",
     destination: path.join(".claude", "skills", "hindsight-project-memory"),
@@ -136,7 +131,7 @@ const installAndAssertDestination = function installAndAssertDestination({
   destination,
   skill,
 }) {
-  const projectRoot = path.join(installRoot, agent, agent === "pi" ? skill : "");
+  const projectRoot = path.join(installRoot, agent);
   fs.mkdirSync(projectRoot, { recursive: true });
   fs.writeFileSync(
     path.join(projectRoot, "package.json"),
@@ -196,12 +191,8 @@ const assertInstallation = function assertInstallation({ agent, destination, ski
   }
 };
 
-const assertPiCollection = function assertPiCollection() {
-  const projectRoot = path.join(installRoot, "pi-collection");
-
-  fs.mkdirSync(projectRoot);
-
-  const skills = piSkillRoutes.map(({ skill }) => skill);
+const assertPiInstall = function assertPiInstall(skills) {
+  const projectRoot = fs.mkdtempSync(path.join(installRoot, "pi-"));
 
   const result = runSkills(
     ["add", copyRoot, "--skill", ...skills, "-a", "pi", "--copy", "--yes"],
@@ -209,13 +200,15 @@ const assertPiCollection = function assertPiCollection() {
   );
 
   if (result.status !== 0) {
-    throw new Error(`Pi collection install failed: ${result.stdout}\n${result.stderr}`);
+    throw new Error(
+      `Pi install failed for ${skills.join(", ")}: ${result.stdout}\n${result.stderr}`,
+    );
   }
 
   const installed = fs.readdirSync(path.join(projectRoot, ".pi", "skills")).toSorted();
 
   if (JSON.stringify(installed) !== JSON.stringify(skills.toSorted())) {
-    throw new Error(`Unexpected Pi collection contents: ${installed.join(", ")}`);
+    throw new Error(`Expected Pi skills ${skills.join(", ")}. Found ${installed.join(", ")}.`);
   }
 
   for (const skill of skills) {
@@ -272,7 +265,13 @@ try {
     installAndAssertDestination(installCase);
   }
 
-  assertPiCollection();
+  const piSkills = piSkillRoutes.map(({ skill }) => skill);
+
+  for (const skill of piSkills) {
+    assertPiInstall([skill]);
+  }
+
+  assertPiInstall(piSkills);
 
   const manifestValues = [...architectureManifests.values()];
 

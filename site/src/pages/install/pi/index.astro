@@ -1,4 +1,5 @@
 ---
+import PiInstallNote from "../../../components/pi-install-note.astro";
 import BaseLayout from "../../../layouts/base-layout.astro";
 import CommandBlock from "../../../components/command-block.astro";
 import { getMemorySkills } from "../../../lib/agent-memory";
@@ -16,7 +17,8 @@ const structuredData = [webPageStructuredData({ canonicalUrl: absoluteSiteUrl(ca
   <header class="collection-hero">
     <a href={withBase("/collections/agent-memory/")}>Agent Memory · Install all four</a>
     <h1>{title}</h1>
-    <p>Run the command for each skill you need at the project root on Linux or WSL. Review local files before trusting the project. Restart Pi to discover <code>.pi/skills/</code>.</p>
+    <p>Run the command for each skill you need at the project root on Linux or WSL. Review local files before trusting the project. Restart Pi and verify the loaded skill paths.</p>
+    <PiInstallNote />
     <p>Check which integration owns <code>/mcp</code>. An extension can replace the built-in client. Preserve existing connections, keep secrets outside the repository and verify each tool in a fresh session.</p>
   </header>
   <nav class="category-nav" aria-label="Pi installation">
@@ -29,7 +31,7 @@ const structuredData = [webPageStructuredData({ canonicalUrl: absoluteSiteUrl(ca
         <p>{prepare}</p>
         <CommandBlock label={`Install ${skill.title} in Pi`} command={command} />
         <p>{verify}</p>
-        <a href={withBase(`/skills/${slug}/`)}>Read the skill guide →</a>
+        <a href={withBase(`/skills/${slug}/#skill-guide`)}>Read the skill guide →</a>
       </section>
     ))}
   </div>

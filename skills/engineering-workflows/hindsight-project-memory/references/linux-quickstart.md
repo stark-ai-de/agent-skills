@@ -14,7 +14,7 @@ before replacing helpers. The new public skill name does not require new storage
 
 ## Prepare a private service
 
-1. Install the skill with `npx skills@latest add stark-ai-de/agent-skills --skill hindsight-project-memory -a codex --copy` or `npx skills@1.5.23 add stark-ai-de/agent-skills --skill hindsight-project-memory -a pi --copy`. The Pi pin preserves the project-specific destination. Check both directories for existing copies. The project-local destinations are `.agents/skills/hindsight-project-memory` for Codex and `.pi/skills/hindsight-project-memory` for pi. Confirm the installer output and set `skill_dir` to that directory's absolute path. Set `model` to an approved **local** Ollama generative model. Ensure that model and `bge-m3` are available on the loopback Ollama instance. Install `mcp-proxy` 0.10.0 through your package owner, for example `uv tool install mcp-proxy==0.10.0`.
+1. Check both destinations for existing copies and preserve local edits. Install the skill with `npx skills@latest add stark-ai-de/agent-skills --skill hindsight-project-memory -a codex --copy` or `npx skills@1.5.23 add stark-ai-de/agent-skills --skill hindsight-project-memory -a pi --copy`. For Pi, keep the installer pin and select **Project** when prompted. The project-local destinations are `.agents/skills/hindsight-project-memory` for Codex and `.pi/skills/hindsight-project-memory` for pi. Confirm the installer output and set `skill_dir` to that directory's absolute path. Set `model` to an approved **local** Ollama generative model. Ensure that model and `bge-m3` are available on the loopback Ollama instance. Install `mcp-proxy` 0.10.0 through your package owner, for example `uv tool install mcp-proxy==0.10.0`.
 2. Run the following in a shell, with `skill_dir` and `model` set. The initializer creates mode-0600 settings and refuses to replace an existing environment. The Compose file uses durable named volumes and a loopback listener. The replacement for `@CODEX@` is a file for the unused optional login profile.
 
    ```bash
@@ -53,37 +53,42 @@ before replacing helpers. The new public skill name does not require new storage
 
 Resolve `python_path` and `proxy_path` to the absolute installed executables
 (`command -v python3` and `command -v mcp-proxy`). Launch the agent from the exact
-repository root. Choose the native MCP registration for your client:
+repository root. Choose one client below. The examples use a qualified workspace.
+For a single enabled project, replace the final line
+with `--policy "${project_policy:?Set the approved project policy path}"`. Preserve existing connections. If the name
+is taken, confirm the owner before reusing the entry or choose a distinct name.
+
+**Codex CLI**
 
 ```bash
 codex mcp add hindsight-project-memory -- "$python_path" \
   "$skill_dir/scripts/mcp_launcher.py" "$runtime_env" "$proxy_path" \
-  --workspace-policy "$workspace_policy"
-
-pi mcp add --local hindsight-project-memory -- "$python_path" \
-  "$skill_dir/scripts/mcp_launcher.py" "$runtime_env" "$proxy_path" \
-  --workspace-policy "$workspace_policy"
+  --workspace-policy "${workspace_policy:?Set the approved workspace policy path}"
 ```
 
-For Pi on Linux or WSL, `--local` targets `.pi/mcp.json` in the exact repository.
-Review project trust before loading the skill and server. Keep deployment paths
-private and check both user and project entries before adding a name. A local
-entry can shadow an existing user connection. In a fresh session, confirm
-the selected bank with a scoped read. Leave session capture off unless separately
-enabled.
+**Pi on Linux or WSL**
 
 First check which component owns `/mcp` in the actual interactive profile.
-The commands above configure pi 1.7.0's built-in MCP implementation. An extension
-such as `pi-mcp-adapter` can replace it: shell registration still succeeds, but
-the TUI ignores the built-in entries. Reuse that extension's owned configuration
-or deliberately migrate it within the existing authorization. Verify tool access
-inside the intended TUI, as described in the
-[pinned pi MCP guide](https://github.com/earendil-works/pi/blob/fb0fe823539f6d04850f6e34748c01f01f212e1f/packages/coding-agent/docs/mcp.md#replace-the-built-in-mcp-support).
+An extension such as `pi-mcp-adapter` can replace Pi 1.7.0's built-in client.
+Shell registration still succeeds, but the TUI ignores the built-in entries.
+Reuse the extension's configuration or deliberately migrate it within the
+existing authorization. See the [pinned Pi MCP guide](https://github.com/earendil-works/pi/blob/fb0fe823539f6d04850f6e34748c01f01f212e1f/packages/coding-agent/docs/mcp.md#replace-the-built-in-mcp-support).
 
-For one manually enabled project, use `--policy "$project_policy"` instead. Where
-an MCP server of the chosen name already exists, confirm the owner and preserve
-the existing entry or use a distinct name. The launcher supplies the credential
-to the proxy from the private environment file. Workspace startup creates a
+For the built-in client, inspect `~/.pi/agent/mcp.json` and the project's
+`.pi/mcp.json` before registering. A local entry can shadow a user connection.
+Review project trust before loading the skill and server. Keep deployment paths
+private. Run the following only for a missing connection.
+
+```bash
+pi mcp add --local hindsight-project-memory -- "$python_path" \
+  "$skill_dir/scripts/mcp_launcher.py" "$runtime_env" "$proxy_path" \
+  --workspace-policy "${workspace_policy:?Set the approved workspace policy path}"
+```
+
+**Verify the selected bank**
+
+Leave session capture off unless separately enabled. The launcher supplies the credential to
+the proxy from the private environment file. Workspace startup creates a
 missing empty bank; verify its project binding with a read in a fresh interactive
 client, then perform an explicitly approved synthetic synchronous retain and
 read it back. The single-project launcher does not create a missing bank. For

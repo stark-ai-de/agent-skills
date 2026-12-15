@@ -2335,10 +2335,10 @@
       "sha256": "52441808dbe2589a25ba4b29f55717e44b86d4071839b698fffe34acc393b473"
     },
     {
-      "byteLength": 29082,
+      "byteLength": 29737,
       "mode": "0644",
       "path": "skills/codegraph-ast-grep/references/setup-and-mcp-config.md",
-      "sha256": "70de325f38f230854e227a84bebffbd4f63d0b01ed51bf443e9c6a3193d06f58"
+      "sha256": "bbd59b8eefee3bb5d512d005aa4e9ba11f0ce1e71d2d627b8538b506f4f334cc"
     },
     {
       "byteLength": 10024,
@@ -4597,5 +4597,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "6693f0b7ede90fc36cb2d2b6539366301ef311d8d68572e712a675999783e00b"
+  "treeHash": "104b3dbf83df07cf2a2104ff5e0ffbff609fb197d807a85a2a19e99ca5cea165"
 }

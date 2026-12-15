@@ -6,6 +6,7 @@ const EXCLUDED_ROOTS = new Set([
   ".claude",
   ".codegraph",
   ".git",
+  ".pi",
   ".worktrees",
   "skills-lock.json",
 ]);
