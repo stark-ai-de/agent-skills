@@ -94,7 +94,7 @@
       "byteLength": 756,
       "mode": "0644",
       "path": "plugin.json",
-      "sha256": "bb965291b0f9ca53c81f24e560e39cdd2be6963cc1822d5e665e7c6d6f41082f"
+      "sha256": "896745cd37905344419bfe399be222011de3692399d93d1823490a755bb0a4bc"
     },
     {
       "byteLength": 2128,
@@ -4593,9 +4593,9 @@
   ],
   "plugin": {
     "id": "stark-ai-developer",
-    "version": "1.26.2"
+    "version": "1.26.3"
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "17e7617c63d5b6851f31adf5d81aedf1697523f92b8db0cc1da15f3f4bc5b519"
+  "treeHash": "6693f0b7ede90fc36cb2d2b6539366301ef311d8d68572e712a675999783e00b"
 }

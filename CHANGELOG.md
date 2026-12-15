@@ -4,8 +4,6 @@
 
 ### Added
 
-- Project-local Pi installation and setup checks for the four Agent Memory skills on Linux and WSL, individually or together.
-
 ### Changed
 
 ### Fixed
