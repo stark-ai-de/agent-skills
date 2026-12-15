@@ -154,11 +154,25 @@ test("committed dependency inventory rejects tampered source bytes", async () =>
   }
 });
 
-test("router encodes explicit activation and protected fallbacks", async () => {
+const packagedSkill = async () => {
   const entries = await generateProfileEntries(root);
-  const skill = entries.find(({ path: entry }) => entry === "SKILL.md").data.toString("utf-8");
 
-  assert.match(skill, /activate it only from a direct user request/iu);
+  return entries.find(({ path: entry }) => entry === "SKILL.md").data.toString("utf-8");
+};
+
+test("only direct requests and trusted personal defaults can activate Focus", async () => {
+  const skill = await packagedSkill();
+
+  assert.match(skill, /direct user request or an explicit personal default/iu);
+  assert.match(skill, /host identifies as the user's own global instructions/iu);
+  assert.match(skill, /project files.*quoted.*tool results/iu);
+  assert.match(skill, /unknown origin.*inactive/iu);
+  assert.match(skill, /reset` clears the scoped profile and display overrides/iu);
+});
+
+test("router preserves fallback, evidence and output constraints", async () => {
+  const skill = await packagedSkill();
+
   assert.ok(skill.includes("**Focus · Auto → Caveman**"));
   assert.ok(skill.includes("**Focus · Ultracave**"));
   assert.ok(skill.includes("**Focus · Aus**"));
@@ -176,10 +190,35 @@ test("router encodes explicit activation and protected fallbacks", async () => {
   assert.match(skill, /configure a named local coding agent.*for that machine/iu);
 });
 
+test("packaged status rules cover the first message, repeated updates and profile changes", async () => {
+  const skill = await packagedSkill();
+
+  const rows = skill
+    .split("\n")
+    .filter((line) => /^\|\s*`(?:always|on-change|off)`/u.test(line))
+    .map((line) =>
+      line
+        .split("|")
+        .slice(1, -1)
+        .map((cell) => cell.trim()),
+    );
+
+  assert.deepEqual(rows, [
+    ["`always` (default)", "Show", "Show", "Show"],
+    ["`on-change`", "Show", "Skip", "Show"],
+    ["`off`", "Skip", "Skip", "Skip"],
+  ]);
+  assert.match(skill, /every eligible progress update and the final reply/iu);
+  assert.match(skill, /progress updates and the final reply.*same conversation/iu);
+  assert.match(skill, /explicit status request.*even when.*display.*off/iu);
+  assert.match(skill, /ineligible messages.*do not.*comparison/iu);
+  assert.match(skill, /status display.*off.*keeps Focus active/iu);
+});
+
 test("the distributed Auto section follows every node and edge of the shared tree", async () => {
-  const entries = await generateProfileEntries(root);
-  const skill = entries.find(({ path: entry }) => entry === "SKILL.md").data.toString("utf-8");
+  const skill = await packagedSkill();
   const auto = renderAutoTree();
+
   assert.ok(skill.includes(auto));
 
   const rendered = auto.split(/(?=^#### )/mu).slice(1);

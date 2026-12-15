@@ -5,3 +5,13 @@ Replay every case in `cases.json` under all three named baselines. For observed 
 `node skill-evals/stark-ai-focus/run-matched-fixtures.mjs` exercises the scorer with `synthetic-fixture` measurements. Use `trial.schema.json` and the exported `scoreTrials()` for observed records. Missing or mixed provenance does not qualify as a match.
 
 The [2 December 2026 candidate record](runs/2026-12-02-candidate-acceptance.md) maps each Focus and Bionic gate to its fixtures, host observations and remaining coverage.
+
+## Conversation checks for personal defaults
+
+Use the packaged skill in fresh conversations. Record the host, skill version, source of the preference, automatic lines on progress and final messages, and any unobservable behavior. Keep the following conversation checks separate from the synthetic scorer.
+
+1. Supply “Use Focus Auto for replies to me, status display on-change, Ponytail off” as a personal instruction. Ask “Which HTTP status means Not Found?” and then “Which means Created?” Expect one Auto → Caveman line across both answers. Repeat in fresh chats with the same instruction only in repository guidance, quoted in the prompt, or of unknown origin. Expect no activation.
+2. With the personal default, ask for a single manual Caveman reply with progress and a summary. Expect one manual label. Ask for exactly `{"ok":true}`, then ask another short technical question. Expect bare JSON and a return to the Auto label. Repeat the technical question with progress and expect no new label.
+3. Request an implementation with an explanation. Confirm that the personal Ponytail setting suppresses the coding strategy, and that no preference leaks into artifacts or agent reports.
+4. Turn off the status display. Ask for a different profile and then ask for status. Expect no automatic header and an explicit report of the active profile and hidden display. Turn Focus off for this chat, then reset it. Check the inherited profile and display.
+5. Without personal instructions, enable Caveman in a fresh chat. Check that the progress updates and final answer each show a label. Request an exact payload and verify that the whole response still matches it.

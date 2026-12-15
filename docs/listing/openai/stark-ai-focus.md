@@ -2,7 +2,7 @@
 
 Use the [public Focus page](https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/) for product information. This document covers qualification and release operations.
 
-Enable adaptive presentation for a conversation or select a profile yourself. Each eligible reply shows the active mode, for example **Focus · Auto → Caveman**. Human replies and subagent reports have independent defaults. Choose Bionic emphasis separately. Opening the Reader displays only the selected passage and lets you adjust emphasis or copy Markdown. Auto chooses a Ponytail strategy for authorized code changes. A scoped Ponytail selection or off setting takes precedence.
+Enable adaptive presentation for a conversation or select a profile yourself. By default, each eligible reply shows the active mode, for example **Focus · Auto → Caveman**. Human replies and subagent reports have independent defaults. Choose Bionic emphasis separately. Opening the Reader displays only the selected passage and lets you adjust emphasis or copy Markdown. Auto chooses a Ponytail strategy for authorized code changes. A scoped Ponytail selection or off setting takes precedence.
 
 [Focus modes and profiles — German visual guide](https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/modi/)
 
@@ -19,6 +19,24 @@ Enable Focus and Bionic Reading independently in the current conversation. Insta
 | Inspect the current preferences          | “Show my Focus status.”                     |
 
 Ask to turn Focus or Bionic Reading off to change only the named preference. Conversational Bionic formatting is best effort and is designed to preserve code, links and exact output. These prompts do not configure other chats.
+
+### Personal defaults and the status line
+
+To carry an explicit preference into new conversations, use a host that distinguishes your personal instructions from project instructions. For example, put this line in your personal Codex `AGENTS.md` when using the plugin.
+
+```text
+Use stark-ai-focus:focus-mode in Auto for replies to me. Set status display to on-change and Ponytail to off.
+```
+
+With the standalone skill, use `focus-mode` as the name. The host supplies the preference each time. Focus does not save it or treat a repository file as consent. If the source is unclear, enable Focus directly in the chat.
+
+- “Show the Focus status line on every reply” selects `always`.
+- “Show the status line only when the profile changes” selects `on-change`. A progress update can show the first label. The final reply then omits it if unchanged.
+- “Turn the status display off” hides automatic labels while keeping the profile. “Show my Focus status” still works.
+
+“Turn Focus off for this chat” suspends the personal default here. “Reset Focus” restores the inherited preference. Exact outputs, selected text and standalone agent handoffs stay free of automatic labels.
+
+### Read a passage
 
 For a single passage, open the Reader:
 
