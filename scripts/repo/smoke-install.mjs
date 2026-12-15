@@ -24,7 +24,11 @@ const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "skills-smoke-"));
 const copyRoot = path.join(tmpRoot, "repo");
 const installRoot = path.join(tmpRoot, "installs");
 
-const focusSkills = ["bionic-reading", "focus-mode"];
+const standaloneSkills = new Map([
+  ["bionic-reading", "productivity"],
+  ["focus-mode", "productivity"],
+  ["openai-advertiser-api", "engineering-workflows"],
+]);
 
 const sharedInstallCases = (skill) =>
   ["codex", "cursor", "claude-code"].map((agent) => ({
@@ -34,7 +38,7 @@ const sharedInstallCases = (skill) =>
   }));
 
 const installCases = [
-  ...focusSkills.map((skill) => ({
+  ...Array.from(standaloneSkills.keys(), (skill) => ({
     agent: "codex",
     destination: path.join(".agents", "skills", skill),
     skill,
@@ -127,6 +131,31 @@ const installAndAssertDestination = function installAndAssertDestination({
   assertInstallation({ agent, destination, skill, projectRoot });
 };
 
+const assertSingleSkill = function assertSingleSkill(projectRoot, installed, skill) {
+  const manifests = walkFiles(projectRoot, (file) => path.basename(file) === "SKILL.md");
+  const siblings = fs.readdirSync(path.dirname(installed));
+
+  if (manifests.length !== 1 || siblings.length !== 1) {
+    throw new Error(`Standalone installation of ${skill} included another skill.`);
+  }
+};
+
+const assertPayloadForHost = (agent, skill, projectRoot, installed) => {
+  const category = standaloneSkills.get(skill);
+
+  if (category) {
+    assertSingleSkill(projectRoot, installed, skill);
+  }
+
+  if (category || agent === "pi" || skill === "hindsight-project-memory") {
+    assertInstalledSkillPayload(
+      path.join(copyRoot, "skills", category ?? "engineering-workflows", skill),
+      installed,
+    );
+    console.log(`${skill} payload matches the source for ${agent}.`);
+  }
+};
+
 const assertInstallation = function assertInstallation({ agent, destination, skill, projectRoot }) {
   const installedSkillFile = path.join(projectRoot, destination, "SKILL.md");
 
@@ -142,24 +171,7 @@ const assertInstallation = function assertInstallation({ agent, destination, ski
 
   assertNoAlternativeDestination({ agent, destination, skill, projectRoot });
 
-  if (focusSkills.includes(skill)) {
-    const installed = path.dirname(installedSkillFile);
-    assertInstalledSkillPayload(path.join(copyRoot, "skills", "productivity", skill), installed);
-
-    if (fs.readdirSync(path.dirname(installed)).some((name) => name !== skill)) {
-      throw new Error(`Standalone installation of ${skill} included another skill.`);
-    }
-
-    console.log(`${skill} payload matches the source for ${agent}.`);
-  }
-
-  if (agent === "pi" || skill === "hindsight-project-memory") {
-    assertInstalledSkillPayload(
-      path.join(copyRoot, "skills", "engineering-workflows", skill),
-      path.dirname(installedSkillFile),
-    );
-    console.log(`${skill} payload matches the source for ${agent}.`);
-  }
+  assertPayloadForHost(agent, skill, projectRoot, path.dirname(installedSkillFile));
 
   console.log(`Smoke installed ${skill} for ${agent} at ${destination}.`);
 
