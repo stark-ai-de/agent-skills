@@ -39,6 +39,14 @@ const adsPluginManifest = (source) => ({
   },
 });
 
+const oauthClient = ({ clientMode, clientId }) =>
+  clientMode === "dcr"
+    ? { mode: "dcr" }
+    : { mode: "provided", clientId, tokenEndpointAuthMethod: "none" };
+
+const oauthEndpoint = ({ origin, clientMode }, path) =>
+  `${origin}/oauth${clientMode === "dcr" ? "/v2" : ""}/${path}`;
+
 const adsPluginMcpManifest = (deployment) => ({
   mcpServers: {
     "openai-ads": {
@@ -47,14 +55,10 @@ const adsPluginMcpManifest = (deployment) => ({
         "com.openai": {
           auth: {
             type: "oauth",
-            client: {
-              mode: "provided",
-              clientId: deployment.clientId,
-              tokenEndpointAuthMethod: "none",
-            },
+            client: oauthClient(deployment),
             authorizationServerBase: deployment.origin,
-            authorizationUrl: `${deployment.origin}/oauth/authorize`,
-            tokenUrl: `${deployment.origin}/oauth/token`,
+            authorizationUrl: oauthEndpoint(deployment, "authorize"),
+            tokenUrl: oauthEndpoint(deployment, "token"),
             resource: deployment.serverUrl,
             baseScopes: ["ads:read", "offline_access"],
             defaultScopes: ["ads:read", "ads:write", "offline_access"],
@@ -64,6 +68,11 @@ const adsPluginMcpManifest = (deployment) => ({
     },
   },
 });
+
+const connectionSetup = (deployment) =>
+  deployment.clientMode === "dcr"
+    ? "Enable dynamic client registration on the preview service and verify the exact callbacks used by the intended hosts."
+    : `Configure the public client ${deployment.clientId} with the exact callback URL displayed by the OpenAI connection flow.`;
 
 export const adsPluginMetadataEntries = (root, source, deployment, json) => [
   { path: ".codex-plugin/plugin.json", data: json(adsPluginManifest(source)) },
@@ -79,7 +88,7 @@ export const adsPluginMetadataEntries = (root, source, deployment, json) => [
   {
     path: "README.md",
     data: Buffer.from(
-      `# ${source.displayName}\n\n${source.description}\n\nThis generated package contains the unchanged canonical ${source.skill.name} skill and the OAuth-enabled remote MCP connection at ${deployment.serverUrl}.\n\nThe server is deployed separately; installing this archive does not deploy it. Configure the public client ${deployment.clientId} with the exact callback URL displayed by the OpenAI connection flow.\n\nPackage checks do not establish service availability, Ads account access, completed review or public publication. See ${source.urls.website}.\n`,
+      `# ${source.displayName}\n\n${source.description}\n\nThis generated package contains the unchanged canonical ${source.skill.name} skill and the OAuth-enabled remote MCP connection at ${deployment.serverUrl}.\n\nThe server is deployed separately; installing this archive does not deploy it. ${connectionSetup(deployment)}\n\nPackage checks do not establish service availability, Ads account access, completed review or public publication. See ${source.urls.website}.\n`,
     ),
   },
 ];
@@ -108,7 +117,9 @@ export const adsSourceManifestEntry = (
       archiveProfile: "zip-store-v1",
       sourceSha256,
       serverUrl: deployment.serverUrl,
-      oauthClientId: deployment.clientId,
+      ...(deployment.clientMode === "dcr"
+        ? { oauthClientMode: "dcr" }
+        : { oauthClientId: deployment.clientId }),
       deploymentVerified: false,
       files,
     }),

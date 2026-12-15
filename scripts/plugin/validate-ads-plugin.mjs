@@ -11,7 +11,7 @@ try {
 
   if (args.help) {
     console.log(
-      "Usage: node scripts/plugin/validate-ads-plugin.mjs [--root PATH] [--server-url HTTPS_MCP_URL] [--oauth-client-id ID] [--archive PATH.zip]\nWithout a server URL, validates source and canonical skill metadata offline. With a URL, validates a deployment-specific package; --archive also checks its bytes. Does not verify the remote service or publication.",
+      "Usage: node scripts/plugin/validate-ads-plugin.mjs [--root PATH] [--server-url HTTPS_MCP_URL] [--oauth-client-id ID | --oauth-client-mode dcr] [--archive PATH.zip]\nWithout a server URL, validates source and canonical skill metadata offline. With a URL, validates a deployment-specific package; --archive also checks its bytes. Does not verify the remote service or publication.",
     );
   } else {
     let result;
@@ -21,8 +21,8 @@ try {
     } else if (args.serverUrl) {
       buildAdsPluginEntries(args);
       result = { errors: [] };
-    } else if (args.oauthClientId) {
-      throw new Error("--oauth-client-id requires --server-url");
+    } else if (args.oauthClientId || args.oauthClientMode) {
+      throw new Error("OAuth client configuration requires --server-url");
     } else {
       result = validateAdsPluginSource(args.root);
     }

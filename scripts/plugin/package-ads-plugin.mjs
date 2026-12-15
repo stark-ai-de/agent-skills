@@ -24,11 +24,28 @@ const validateClientId = new Ajv2020({ strict: true }).compile({
 const digest = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
 const json = (value) => Buffer.from(`${JSON.stringify(value, null, 2)}\n`);
 
-const deploymentConfiguration = function deploymentConfiguration(source, serverUrl, oauthClientId) {
+const deploymentConfiguration = function deploymentConfiguration(
+  source,
+  serverUrl,
+  oauthClientId,
+  oauthClientMode,
+) {
   const endpoint = publicHttpsUrl(serverUrl, "--server-url");
 
   if (endpoint.pathname !== "/mcp") {
     throw new Error("--server-url must use the service's /mcp endpoint");
+  }
+
+  if (oauthClientMode === "dcr") {
+    if (oauthClientId !== undefined) {
+      throw new Error("DCR cannot be combined with a provided OAuth client ID");
+    }
+
+    return { serverUrl: endpoint.href, origin: endpoint.origin, clientMode: "dcr" };
+  }
+
+  if (oauthClientMode !== undefined && oauthClientMode !== "provided") {
+    throw new Error("--oauth-client-mode must be provided or dcr");
   }
 
   const clientId = oauthClientId === undefined ? source.oauthClientId : oauthClientId;
@@ -46,6 +63,7 @@ export const buildAdsPluginEntries = function buildAdsPluginEntries({
   root: inputRoot = process.cwd(),
   serverUrl,
   oauthClientId,
+  oauthClientMode,
 } = {}) {
   const root = path.resolve(inputRoot);
   const { source, errors } = validateAdsPluginSource(root);
@@ -54,7 +72,7 @@ export const buildAdsPluginEntries = function buildAdsPluginEntries({
     throw new Error(errors.join("\n"));
   }
 
-  const deployment = deploymentConfiguration(source, serverUrl, oauthClientId);
+  const deployment = deploymentConfiguration(source, serverUrl, oauthClientId, oauthClientMode);
   assertNoUntrackedReleaseInputs(root, [
     ADS_PLUGIN_SOURCE,
     "plugins/stark-ai-ads.source.schema.json",
@@ -156,6 +174,7 @@ export const parseAdsPluginArgs = function parseAdsPluginArgs(argv, { validation
     "--root",
     "--server-url",
     "--oauth-client-id",
+    "--oauth-client-mode",
     validation ? "--archive" : "--output",
   ]);
 
@@ -178,6 +197,7 @@ export const parseAdsPluginArgs = function parseAdsPluginArgs(argv, { validation
     root: values["--root"] ?? process.cwd(),
     serverUrl: values["--server-url"],
     oauthClientId: values["--oauth-client-id"],
+    oauthClientMode: values["--oauth-client-mode"],
     output: values["--output"],
     archive: values["--archive"],
     help: values.help ?? false,
@@ -190,7 +210,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
 
     if (args.help) {
       console.log(
-        "Usage: node scripts/plugin/package-ads-plugin.mjs --server-url HTTPS_MCP_URL [--oauth-client-id ID] [--root PATH] [--output PATH.zip]\nWrites a deterministic plugin ZIP; requires tracked canonical sources. Does not deploy, connect or publish.",
+        "Usage: node scripts/plugin/package-ads-plugin.mjs --server-url HTTPS_MCP_URL [--oauth-client-id ID | --oauth-client-mode dcr] [--root PATH] [--output PATH.zip]\nWrites a deterministic plugin ZIP; requires tracked canonical sources. Does not deploy, connect or publish.",
       );
     } else {
       const result = packageAdsPlugin(args);

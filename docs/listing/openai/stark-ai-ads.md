@@ -46,6 +46,8 @@ The package includes four dedicated, independently branded PNG assets: 512 × 51
 
 The default archive is `dist/openai/stark-ai-ads-0.1.1.zip`. Use `--output` for a different file in `dist/openai/` or an explicit external build directory. After the first published version, changing package metadata or the skill requires a new package version and archive. The repository release contains the canonical source and assets; the independent Ads ZIP must be built from the exact released tag with the actual selected MCP URL. Do not upload a fixture or placeholder archive.
 
+To build a preview ZIP for a deployment that advertises the shared OAuth provider's registration endpoint, pass `--oauth-client-mode dcr` in both package and validation commands, in place of `--oauth-client-id`. This mode uses `/oauth/v2/authorize` and `/oauth/v2/token`. Use it only after the preview deployment exposes those routes and its Discovery metadata advertises `/oauth/v2/register`. The current production ZIP uses the provided public client.
+
 ## Deployment and public submission
 
 Follow the [MCP runtime guide](../../../packages/openai-ads-mcp/README.md) to configure the dedicated Vercel project, external PostgreSQL, explicit migrations, isolated preview state, HTTPS, the OAuth client and its exact callback URI. The [service map](../../services.md) owns repository and deployment boundaries. The package's public client ID must match the runtime configuration. The authorization and token URLs use the same public origin as `/mcp`. The client uses OAuth authorization code flow with S256 PKCE and `token_endpoint_auth_method=none`; it has no embedded client secret. Dynamic registration and arbitrary redirect URIs are not part of this implementation.
