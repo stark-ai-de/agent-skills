@@ -1,4 +1,4 @@
-import manifest from "../../package.json" with { type: "json" };
+import rootManifest from "../../package.json" with { type: "json" };
 import { piSkillRoutes } from "../../scripts/lib/agent-memory.mjs";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -108,7 +108,7 @@ const validatePiInstallations = function validatePiInstallations() {
   const collection = copyCommands("collections/agent-memory");
   const installs = copyCommands("install/pi");
   const names = piSkillRoutes.map(({ skill }) => skill);
-  const repo = githubRepositorySlug(manifest.repository);
+  const repo = githubRepositorySlug(rootManifest.repository);
   const expected = (skills) => `npx skills@1.5.23 add ${repo} --skill ${skills} -a pi --copy`;
 
   assert(names.length === 4 && new Set(names).size === 4, "Expected four distinct Pi skills");

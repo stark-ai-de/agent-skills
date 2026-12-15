@@ -27,6 +27,7 @@ writeFixtureFile(repositoryRoot, "candidate-note.md", "candidate\n");
 writeFixtureFile(repositoryRoot, ".claude/private.md", "private\n");
 
 writeFixtureFile(repositoryRoot, ".pi/mcp.json", "{}\n");
+
 writeFixtureFile(repositoryRoot, ".pi/skills/helper/SKILL.md", "name: helper\n");
 
 writeFixtureFile(repositoryRoot, "docs/specs/do-not-publish/private.md", "private spec\n");

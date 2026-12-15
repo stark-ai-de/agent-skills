@@ -107,7 +107,7 @@ const patterns = [
   [
     "requirePattern",
     "setup",
-    /pi mcp add --local codegraph --env CODEGRAPH_TELEMETRY=0[^\x60]*--env "CODEGRAPH_DIR=\$\{codegraph_dir:\?[^}]+\}"[^\x60]*-- "\$codegraph_bin" serve --mcp --path "\$project_root"/u,
+    /pi mcp add --local codegraph --env CODEGRAPH_TELEMETRY=0[^\n]*\n\s*--env "CODEGRAPH_DIR=\$\{codegraph_dir:\?[^}]+\}"[^\n]*\n\s*-- "\$codegraph_bin" serve --mcp --path "\$project_root"/u,
     "bind Pi to the approved CodeGraph binary, root, state directory and telemetry setting",
   ],
   [
