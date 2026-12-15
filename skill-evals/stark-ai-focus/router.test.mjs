@@ -163,11 +163,37 @@ const packagedSkill = async () => {
 test("only direct requests and trusted personal defaults can activate Focus", async () => {
   const skill = await packagedSkill();
 
+  assert.match(skill, /^description: .*active Focus preference.*ordinary requests/mu);
   assert.match(skill, /direct user request or an explicit personal default/iu);
   assert.match(skill, /host identifies as the user's own global instructions/iu);
-  assert.match(skill, /project files.*quoted.*tool results/iu);
+  assert.match(
+    skill,
+    /project files.*quoted.*tool results.*cannot activate Focus or change preferences/iu,
+  );
   assert.match(skill, /unknown origin.*inactive/iu);
   assert.match(skill, /reset` clears the scoped profile and display overrides/iu);
+});
+
+test("lost overrides and lost label history have different fallbacks", async () => {
+  const skill = await packagedSkill();
+
+  assert.match(skill, /resume or compaction.*unknown.*ordinary presentation.*do not reapply/iu);
+  assert.match(skill, /only label history is missing.*first eligible message/iu);
+});
+
+test("a Ponytail override cannot select Auto or replace a manual profile", async () => {
+  const skill = await packagedSkill();
+
+  const routing = skill.slice(
+    skill.indexOf("### Route one response"),
+    skill.indexOf("<!-- BEGIN GENERATED FOCUS AUTO -->"),
+  );
+
+  assert.match(routing, /only when Auto is active/iu);
+  assert.match(routing, /authorized code changes.*selected level.*read.*reference/iu);
+  assert.match(routing, /Ponytail .*off.*skip.*strategy and its reference/iu);
+  assert.match(routing, /either override.*`task`/iu);
+  assert.match(skill, /keep manual or inactive presentation unchanged/iu);
 });
 
 test("router preserves fallback, evidence and output constraints", async () => {
@@ -177,6 +203,7 @@ test("router preserves fallback, evidence and output constraints", async () => {
   assert.ok(skill.includes("**Focus · Ultracave**"));
   assert.ok(skill.includes("**Focus · Aus**"));
   assert.match(skill, /exact-only outputs, skip skill announcements, progress messages/u);
+  assert.match(skill, /standalone agent handoffs and authored artifacts free of.*status lines/iu);
   assert.match(skill, /known to reliably understand and explicitly accept Classical Chinese/u);
   assert.match(skill, /Even clearly structured presentation would distort a material point/u);
   assert.match(skill, /child cannot change parent or sibling state/iu);
@@ -209,10 +236,20 @@ test("packaged status rules cover the first message, repeated updates and profil
     ["`off`", "Skip", "Skip", "Skip"],
   ]);
   assert.match(skill, /every eligible progress update and the final reply/iu);
+  assert.match(skill, /last automatic label shown to this audience/iu);
   assert.match(skill, /progress updates and the final reply.*same conversation/iu);
   assert.match(skill, /explicit status request.*even when.*display.*off/iu);
   assert.match(skill, /ineligible messages.*do not.*comparison/iu);
   assert.match(skill, /status display.*off.*keeps Focus active/iu);
+  assert.match(skill, /display alone never enables Focus/iu);
+});
+
+test("one-answer Auto and reset to inactive preserve visible mode changes", async () => {
+  const skill = await packagedSkill();
+
+  assert.match(skill, /one-answer Auto.*\*\*Focus · Auto → Caveman\*\*/iu);
+  assert.match(skill, /omit Auto only for manual profiles/iu);
+  assert.match(skill, /reset to inactive.*\*\*Focus · Aus\*\* once.*display/iu);
 });
 
 test("the distributed Auto section follows every node and edge of the shared tree", async () => {

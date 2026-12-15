@@ -28,13 +28,13 @@ To carry an explicit preference into new conversations, use a host that distingu
 Use stark-ai-focus:focus-mode in Auto for replies to me. Set status display to on-change and Ponytail to off.
 ```
 
-With the standalone skill, use `focus-mode` as the name. The host supplies the preference each time. Focus does not save it or treat a repository file as consent. If the source is unclear, enable Focus directly in the chat.
+With the standalone skill, use `focus-mode` as the name. The host supplies the preference each time. Focus does not save it or treat a repository file as consent. If the source is unclear, enable Focus directly in the chat. A resumed chat that has lost its override state uses ordinary replies until you select a mode or reset Focus.
 
 - “Show the Focus status line on every reply” selects `always`.
-- “Show the status line only when the profile changes” selects `on-change`. A progress update can show the first label. The final reply then omits it if unchanged.
+- “Show the status line only when it changes” selects `on-change`. A progress update can show the first label. The final reply then omits it if unchanged. Switching between manual Caveman and Auto → Caveman changes the label even though both use Caveman.
 - “Turn the status display off” hides automatic labels while keeping the profile. “Show my Focus status” still works.
 
-“Turn Focus off for this chat” suspends the personal default here. “Reset Focus” restores the inherited preference. Exact outputs, selected text and standalone agent handoffs stay free of automatic labels.
+“Turn Focus off for this chat” suspends the personal default here. “Reset Focus” restores the inherited profile and display. Without an inherited profile, Focus stays off. Exact outputs, selected text, authored artifacts and standalone agent handoffs stay free of automatic labels.
 
 ### Read a passage
 
