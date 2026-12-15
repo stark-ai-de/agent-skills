@@ -53,7 +53,7 @@ const validatePageIdentity = function validatePageIdentity({ title, relativePath
   const ids = [...html.matchAll(/<[a-z][^>]*\sid="(?<id>[^"]+)"/giu)].map((match) => match[1]);
   assert(ids.length === new Set(ids).size, `${relativePath}: duplicate document IDs`);
 
-  const expectedLanguage = relativePath === "plugins/stark-ai-focus/modi/index.html" ? "de" : "en";
+  const expectedLanguage = "en";
   assert(
     getTags(html, "html")[0]?.lang === expectedLanguage,
     `${relativePath}: invalid document locale`,

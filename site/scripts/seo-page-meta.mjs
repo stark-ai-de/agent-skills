@@ -104,7 +104,7 @@ export const validatePageMeta = function validatePageMeta(context) {
   validateLinks(context);
   validateRobots(context.metaTags, context.relativePath);
   const { relativePath, metaTags } = context;
-  const locale = relativePath === "plugins/stark-ai-focus/modi/index.html" ? "de_DE" : "en_US";
+  const locale = "en_US";
   assert(
     getMetaContent(metaTags, "property", "og:locale") === locale,
     `${relativePath}: invalid Open Graph locale`,

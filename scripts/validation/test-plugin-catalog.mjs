@@ -32,7 +32,16 @@ assert.deepEqual(
   ["directory", "portable-marketplace", "native-archive"],
 );
 
-assert.ok(focus.skillRefs.every(({ channel }) => channel === "candidate"));
+assert.equal(focus.availability.outcome, "available");
+assert.match(focus.listingUrl, /^https:\/\/chatgpt[.]com\/plugins\/plugin_asdk_app_/u);
+
+assert.deepEqual(
+  focus.skillRefs.map(({ name, channel, source }) => [name, channel, source]),
+  [
+    ["bionic-reading", "public", "skills/productivity/bionic-reading"],
+    ["focus-mode", "public", "skills/productivity/focus-mode"],
+  ],
+);
 
 assert.equal(ads.availability.outcome, "unknown");
 

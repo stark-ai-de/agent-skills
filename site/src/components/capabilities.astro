@@ -1,0 +1,120 @@
+---
+import type { Product } from "../lib/product-catalog";
+
+interface Props {
+  product: Product;
+}
+
+const { product } = Astro.props;
+const developer = product.pluginId === "stark-ai-developer";
+
+const groups = [
+  { title: "Plan & architect", pattern: /^(?:Turn|Plan|Compare) /u },
+  { title: "Review & improve", pattern: /^(?:Set up|Build|Recommend) /u },
+  { title: "Search & understand", pattern: /^(?:Search|Connect) /u },
+  { title: "Remember & document", pattern: /^(?:Create|Curate) /u },
+];
+
+const focusDescriptions = new Map([
+  [
+    "Adaptive replies",
+    "Ask for shorter paragraphs and a clear next step without changing the source text.",
+  ],
+  [
+    "Bionic Reading",
+    "Emphasize the start of words. Turn it on or off separately from adaptive replies.",
+  ],
+  [
+    "Reader",
+    "Read a selected passage in an interactive view. A compatible MCP Apps host sends the selection to Focus for formatting.",
+  ],
+]);
+
+const packs = developer
+  ? groups.map(({ title, pattern }) => ({
+      title,
+      items: product.capabilities.filter((item: string) => pattern.test(item)),
+    }))
+  : [];
+
+const ungrouped = product.capabilities.filter(
+  (item: string) => !groups.some((group) => group.pattern.test(item)),
+);
+
+if (developer && ungrouped.length) {
+  packs.push({ title: "Other workflows", items: ungrouped });
+}
+---
+
+<div class="cap-grid">
+  {developer
+    ? packs
+        .filter((pack) => pack.items.length)
+        .map((pack) => (
+          <div class="cap-pack">
+            <h3>{pack.title}</h3>
+            <ul>
+              {pack.items.map((item: string) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </div>
+        ))
+    : product.capabilities.map((item: string) => (
+        <div class="cap-pack">
+          {focusDescriptions.has(item) ? (
+            <>
+              <h3>{item}</h3>
+              <p>{focusDescriptions.get(item)}</p>
+            </>
+          ) : (
+            <p>{item}</p>
+          )}
+        </div>
+      ))}
+</div>
+<style>
+  .cap-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+    gap: 16px;
+  }
+  .cap-grid:has(ul) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cap-pack {
+    border: 1px solid var(--border);
+    background: var(--surface-solid);
+    border-radius: var(--panel-radius);
+    padding: clamp(18px, 2.1vw, 28px);
+    box-shadow: var(--lift);
+  }
+  .cap-pack h3 {
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .cap-pack h3:before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    background: radial-gradient(var(--primary) 1.6px, transparent 1.8px) center/5px 5px;
+  }
+  .cap-pack ul {
+    padding-left: 1.2em;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .cap-pack li + li {
+    margin-top: 7px;
+  }
+  .cap-pack li::marker {
+    color: var(--primary);
+  }
+  @media (max-width: 740px) {
+    .cap-grid:has(ul) {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

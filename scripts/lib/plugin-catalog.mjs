@@ -59,6 +59,7 @@ const optionalIdentity = (read, source) => {
 
   return {
     pluginId: source.name,
+    listingUrl: source.chatgptPlugin,
     displayName: source.displayName,
     version: source.version,
     transport: focus ? source.connection.type : "OAuth MCP",

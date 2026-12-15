@@ -1,5 +1,8 @@
 ---
 import "../styles/global.css";
+import "../styles/tokens.css";
+import "../styles/motion.css";
+import headingFont from "../assets/fonts/manrope-latin-variable.woff2?url";
 import interFont from "../assets/fonts/inter-latin-variable.woff2?url";
 import TracingBeamBehavior from "../components/tracing-beam-behavior.astro";
 import CommandCopyBehavior from "../components/command-copy-behavior.astro";
@@ -11,7 +14,7 @@ import { SITE_BUILD } from "../lib/site-build.mjs";
 import { baseStructuredData } from "../lib/seo";
 import type { JsonLdNode } from '../lib/seo';
 
-const { DEFAULT_OG_IMAGE_HEIGHT, DEFAULT_OG_IMAGE_PATH, DEFAULT_OG_IMAGE_WIDTH, GITHUB_ORG_URL, GITHUB_REPO_URL, LOOPLATCH_LOGO_PATH, LOOPLATCH_URL, PUBLIC_POLICY_PAGES, SEO_KEYWORDS, SITE_DESCRIPTION, SITE_TITLE, STARK_AI_NAME, STARK_AI_URL } = siteContent;
+const { DEFAULT_OG_IMAGE_HEIGHT, DEFAULT_OG_IMAGE_PATH, DEFAULT_OG_IMAGE_WIDTH, GITHUB_ORG_URL, GITHUB_REPO_URL, PUBLIC_POLICY_PAGES, SEO_KEYWORDS, SITE_DESCRIPTION, SITE_TITLE, STARK_AI_NAME, STARK_AI_URL } = siteContent;
 
 interface Props {
   canonicalPath?: string;
@@ -64,8 +67,9 @@ const schema = {
 };
 
 const mainNavigation = [
-  ["Plugins", "/plugins/"],
+  ["Home", "/"],
   ["Skills", "/skills/"],
+  ["Plugins", "/plugins/"],
   ["Install", "/install/"],
   ["Docs", "/docs/"],
 ];
@@ -76,15 +80,17 @@ const isPublicRoute = canonicalPath === "/skills/" || canonicalPath.startsWith("
 const isIncubatorRoute =
   canonicalPath === "/incubator/" || canonicalPath.startsWith("/incubator/");
 
+const currentSection = (route: string) => {
+  if (route === "/") {return isCatalogHome;}
+
+  if (route === "/skills/") {return isPublicRoute || isIncubatorRoute || canonicalPath.startsWith("/collections/");}
+
+  return canonicalPath.startsWith(route);
+};
+
 const isPolicyRoute = PUBLIC_POLICY_PAGES.some((page) => page.path === canonicalPath);
 
-let tracingMode;
-
-if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
-  tracingMode = "listing";
-} else if (isPublicRoute || isIncubatorRoute || isPolicyRoute) {
-  tracingMode = "detail";
-}
+const tracingMode = ((isPublicRoute || isIncubatorRoute) && !["/skills/", "/incubator/"].includes(canonicalPath)) || isPolicyRoute ? "detail" : undefined;
 ---
 
 <!doctype html>
@@ -118,6 +124,7 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
+    {isCatalogHome && <link rel="preload" as="font" href={headingFont} type="font/woff2" crossorigin="anonymous" />}
     <link rel="preload" as="font" href={interFont} type="font/woff2" crossorigin="anonymous" />
     <meta name="description" content={metaDescription} />
     <meta name="application-name" content={withStarkAi(SITE_TITLE)} />
@@ -202,12 +209,12 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
     <header class="site-header">
       <slot name="announcement" />
       <nav class="topbar" aria-label="Primary navigation">
-        <a class="brand-link" href={withBase("/")} aria-current={isCatalogHome ? "page" : undefined}>
-          <img src={withBase("/agent-skills-full-logo.svg")} alt="Agent Skills home" width="2172" height="724" fetchpriority="high" />
+        <a class="brand-link" href={withBase("/")}>
+          <img src={withBase("/agent-skills-full-logo.svg")} alt="Agent Skills home" width="2172" height="724" fetchpriority="low" />
         </a>
         <div class="nav-capsule">
           <div class="nav-links nav-links--desktop">
-              {mainNavigation.map(([label, route]) => <a href={withBase(route)} aria-current={canonicalPath.startsWith(route) ? "page" : undefined}>{label}</a>)}
+              {mainNavigation.map(([label, route]) => <a href={withBase(route)} aria-current={currentSection(route) ? "page" : undefined}>{label}</a>)}
             </div>
           <a
             class="github-link"
@@ -233,7 +240,7 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
               <span class="sr-only">Navigation menu</span>
             </summary>
             <div class="mobile-nav__panel">
-              {mainNavigation.map(([label, route]) => <a href={withBase(route)} aria-current={canonicalPath.startsWith(route) ? "page" : undefined}>{label}</a>)}
+              {mainNavigation.map(([label, route]) => <a href={withBase(route)} aria-current={currentSection(route) ? "page" : undefined}>{label}</a>)}
             </div>
           </details>
         </div>
@@ -245,7 +252,7 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
     <footer class="site-footer">
       <div class="site-footer__identity">
         <p>
-          agent-skills by
+          Built by
           <a
             class="site-footer__brand"
             href={STARK_AI_URL}
@@ -257,10 +264,11 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
             <img
               src={withBase("/logo-auto.svg")}
               alt=""
-              width="56"
-              height="56"
+              width="26"
+              height="26"
               loading="lazy"
             />
+            stark AI
           </a>
           <a
             class="site-footer__github"
@@ -291,10 +299,6 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
       <div class="site-footer__links">
         <a href={withBase("/incubator/")}>Incubator</a>
         <a href={withBase("/docs/contributing/")}>Contributing</a>
-        <a class="site-footer__product" href={LOOPLATCH_URL} rel="noreferrer" target="_blank">
-          <img loading="lazy" src={withBase(LOOPLATCH_LOGO_PATH)} alt="" width="24" height="24" />
-          <span>LoopLatch for bounded Codex loops</span>
-        </a>
         <a class="scroll-top" href="#top" aria-label="Back to top" data-scroll-top>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="m5 12 7-7 7 7" />
@@ -513,56 +517,6 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
           }, 1600);
         };
 
-        const keepExpandedDescriptionVisible = (disclosure) => {
-          if (!(disclosure instanceof HTMLDetailsElement) || !disclosure.open) {
-            return;
-          }
-
-          window.requestAnimationFrame(() => {
-            if (!disclosure.open) {
-              return;
-            }
-
-            const header = document.querySelector(".site-header");
-
-            const headerBottom =
-              header instanceof HTMLElement ? header.getBoundingClientRect().bottom : 0;
-
-            const viewportTop = Math.max(headerBottom + 12, 12);
-            const viewportBottom = window.innerHeight - 12;
-            const viewportHeight = viewportBottom - viewportTop;
-            const rect = disclosure.getBoundingClientRect();
-            let scrollDelta = 0;
-
-            if (rect.height > viewportHeight) {
-              scrollDelta = rect.top - viewportTop;
-            } else if (rect.bottom > viewportBottom) {
-              scrollDelta = rect.bottom - viewportBottom;
-            } else if (rect.top < viewportTop) {
-              scrollDelta = rect.top - viewportTop;
-            }
-
-            if (Math.abs(scrollDelta) < 1) {
-              return;
-            }
-
-            window.scrollBy({
-              top: scrollDelta,
-              behavior: reducedMotionMedia.matches ? "auto" : "smooth"
-            });
-          });
-        };
-
-        const setupDescriptionDisclosures = () => {
-          const disclosures = document.querySelectorAll("[data-description-disclosure]");
-
-          for (const disclosure of disclosures) {
-            disclosure.addEventListener("toggle", () => {
-              keepExpandedDescriptionVisible(disclosure);
-            });
-          }
-        };
-
         const setupScrollTop = () => {
           const button = layoutDocument.querySelector("[data-scroll-top]");
 
@@ -586,11 +540,10 @@ if (canonicalPath === "/skills/" || canonicalPath === "/incubator/") {
         };
 
         setupReveals();
-        setupDescriptionDisclosures();
         setupScrollTop();
       }
     </script>
-    {(isCatalogHome || isPublicRoute || isIncubatorRoute || tracingMode || canonicalPath.startsWith("/install/")) && <CommandCopyBehavior />}
+    <CommandCopyBehavior />
     {tracingMode && <TracingBeamBehavior />}
   </body>
 </html>

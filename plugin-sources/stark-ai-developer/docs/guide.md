@@ -129,9 +129,9 @@ These commands include every public portable skill and the named host's runtime 
 <!-- plugin-facts:full-catalog -->
 
 ```bash
-npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator codex-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory jev-capability-advisor karakeep-knowledge openai-advertiser-api telegram-serverless visual-reports -g -a codex -y
-npx skills@latest add stark-ai-de/agent-skills --skill cursor-memory-curator cursor-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory jev-capability-advisor karakeep-knowledge openai-advertiser-api telegram-serverless visual-reports -g -a cursor -y
-npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator claude-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory jev-capability-advisor karakeep-knowledge openai-advertiser-api telegram-serverless visual-reports -g -a claude-code -y
+npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator codex-spec-interviewer animated-readme-logo architecture-compass architecture-zoom bionic-reading code-quality codegraph-ast-grep drawio-diagrams focus-mode grepai-repo-setup hindsight-project-memory jev-capability-advisor karakeep-knowledge openai-advertiser-api telegram-serverless visual-reports -g -a codex -y
+npx skills@latest add stark-ai-de/agent-skills --skill cursor-memory-curator cursor-spec-interviewer animated-readme-logo architecture-compass architecture-zoom bionic-reading code-quality codegraph-ast-grep drawio-diagrams focus-mode grepai-repo-setup hindsight-project-memory jev-capability-advisor karakeep-knowledge openai-advertiser-api telegram-serverless visual-reports -g -a cursor -y
+npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator claude-spec-interviewer animated-readme-logo architecture-compass architecture-zoom bionic-reading code-quality codegraph-ast-grep drawio-diagrams focus-mode grepai-repo-setup hindsight-project-memory jev-capability-advisor karakeep-knowledge openai-advertiser-api telegram-serverless visual-reports -g -a claude-code -y
 ```
 
 <!-- /plugin-facts:full-catalog -->

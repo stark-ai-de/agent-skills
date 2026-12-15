@@ -29,7 +29,7 @@ export const assertPayload = (files, openaiTarget = false) => {
     }
 
     if (name.startsWith("skills/")) {
-      assert.deepEqual(data, readFileSync(`incubator/skills/productivity/${name.slice(7)}`));
+      assert.deepEqual(data, readFileSync(`skills/productivity/${name.slice(7)}`));
     }
 
     if (openaiTarget && name === ".codex-plugin/plugin.json") {

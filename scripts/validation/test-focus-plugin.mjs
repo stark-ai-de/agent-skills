@@ -1,3 +1,4 @@
+import { pluginSkillErrors } from "../catalog/plugin-skills.mjs";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -170,4 +171,28 @@ test("the OpenAI ZIP can be built directly from the Focus sources", async (t) =>
   await packageFocus({ output, target: "openai" });
 
   assert.deepEqual(readFileSync(output), encodeZipStoreV1(entries));
+});
+
+test("plugin entry points require public standalone metadata across descriptor shapes", () => {
+  const entry = { name: "focus-mode", source: "skills/productivity/focus-mode" };
+  const catalog = new Map([[entry.source, { name: entry.name }]]);
+
+  for (const descriptor of [
+    { name: "stark-ai-focus", skills: [entry.name] },
+    { skills: [entry] },
+    { skill: entry },
+  ]) {
+    assert.deepEqual(pluginSkillErrors(descriptor, catalog), []);
+    assert.equal(pluginSkillErrors(descriptor, new Map()).length, 1);
+  }
+
+  catalog.set(entry.source, { name: entry.name, metadata: { internal: true } });
+  assert.equal(
+    pluginSkillErrors({ name: "stark-ai-focus", skills: [entry.name] }, catalog).length,
+    1,
+  );
+  assert.equal(
+    pluginSkillErrors({ skill: { ...entry, source: `incubator/${entry.source}` } }, catalog).length,
+    1,
+  );
 });

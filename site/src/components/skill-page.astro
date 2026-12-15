@@ -3,6 +3,9 @@ import { products } from "../lib/product-catalog";
 import { productPath } from "../lib/product-routes.mjs";
 import Breadcrumbs from "./breadcrumbs.astro";
 import CommandBlock from "./command-block.astro";
+import { isMemorySkill, memoryPath } from "../lib/agent-memory";
+import MemoryIcon from "./memory-icon.astro";
+import HostMark from "./host-mark.astro";
 import OperationBadge from "./operation-badge.astro";
 import SkillFileTree from "./skill-file-tree.astro";
 import JevBenchmarkPromo from "./jev-benchmark-promo.astro";
@@ -29,15 +32,7 @@ const installHostLabelText = hasCrossHostInstalls
   ? "Supported install hosts"
   : "Supported install host";
 
-const installAction = skill.kind === "public" ? "Install" : "Local test";
-const installSectionTitle = `${installAction} ${hasCrossHostInstalls ? "hosts" : "host"}`;
-let installContext = "This portable, target-neutral contract can be installed into any supported execution host.";
-
-if (targetRuntime) {
-  installContext = hasCrossHostInstalls
-    ? `The ${targetRuntime} target contract stays unchanged when installed into another supported execution host.`
-    : `This ${targetRuntime} target contract currently supports installation into ${defaultInstallHost} only.`;
-}
+const installSectionTitle = skill.kind === "public" ? "Project install" : "Local test";
 ---
 
 {hasJevBenchmarks && <JevBenchmarkLink />}
@@ -53,6 +48,13 @@ if (targetRuntime) {
   <p class="eyebrow">{skill.kind === "public" ? "Promoted public skill" : "Incubator candidate"}</p>
   <h1>{skill.title}</h1>
   <p>{skill.description}</p>
+  {skill.kind === "public" && isMemorySkill(skill.name) && (
+    <a class="memory-guide" href={withBase(memoryPath)}>
+      <MemoryIcon width={26} />
+      <strong>Agent Memory</strong>
+      <span>See how the four skills work together →</span>
+    </a>
+  )}
   <ul class="meta-pills" aria-label={`${skill.name} metadata`}>
     <OperationBadge label={skill.categoryLabel} tag="li" />
     {skill.version && <li>Version {skill.version}</li>}
@@ -66,6 +68,35 @@ if (targetRuntime) {
 
 <div class="detail-layout" data-tracing-detail>
   <aside class="detail-panel" aria-label={`${skill.name} details`} data-tracing-sidebar>
+    <section class="detail-panel__command">
+      <h2>{installSectionTitle}</h2>
+      {
+        skill.installCommands.map(({ command, globalCommand, host }) => {
+          const hostLabel = installHostLabel(host);
+          const isDefault = host === skill.defaultInstallHost;
+          const action = skill.kind === "public" ? "Project-local install for" : "Test in";
+
+          return (
+            <details class="install-option" open={isDefault}>
+              <summary>
+                <HostMark {host} size={19} />
+                {isDefault && <small>Default</small>}
+              </summary>
+              <CommandBlock
+                command={command}
+                iconOnly
+                label={`${skill.name} ${action.toLowerCase()} ${hostLabel}`}
+              />
+              {host === "pi" && <a href={withBase(`/install/pi/#${skill.name}`)}>Linux / WSL setup and verification</a>}
+              {globalCommand && <details>
+                <summary>Global install</summary>
+                <CommandBlock command={globalCommand} iconOnly label={`${skill.name} global install for ${hostLabel}`} />
+              </details>}
+            </details>
+          );
+        })
+      }
+    </section>
     <section>
       <h2>Source</h2>
       <p>{skill.sourcePath}</p>
@@ -78,34 +109,6 @@ if (targetRuntime) {
         <a href={skill.documentationUrl} rel="noreferrer" target="_blank">Read the guide on GitHub</a>
       </section>
     )}
-    <section class="detail-panel__command">
-      <h2>{installSectionTitle}</h2>
-      <p>{installContext}</p>
-      {
-        skill.installCommands.map(({ command, globalCommand, host }) => {
-          const hostLabel = installHostLabel(host);
-          const isDefault = host === skill.defaultInstallHost;
-          const action = skill.kind === "public" ? "Project-local install for" : "Test in";
-
-          return (
-            <div class="install-option">
-              <p>
-                <strong>{action} {hostLabel}{isDefault ? " (default)" : ""}</strong>
-              </p>
-              <CommandBlock
-                command={command}
-                iconOnly
-                label={`${skill.name} ${action.toLowerCase()} ${hostLabel}`}
-              />
-              {globalCommand && <details>
-                <summary>Global install for {hostLabel}</summary>
-                <CommandBlock command={globalCommand} iconOnly label={`${skill.name} global install for ${hostLabel}`} />
-              </details>}
-            </div>
-          );
-        })
-      }
-    </section>
     {
       skill.evalUrl && (
         <section>
@@ -149,13 +152,40 @@ if (targetRuntime) {
   .skill-main { min-width: 0; }
   .skill-promotion { width: min(1440px, calc(100% - 1.5rem)); margin: 1.25rem auto 4rem; }
   #skill-guide { scroll-margin-top: 7rem; }
-  .install-option {
-    display: grid;
-    gap: 0.35rem;
-    margin-top: 0.8rem;
+  .memory-guide {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 16px;
+    padding: 12px 16px;
+    gap: 8px 12px;
+    border-radius: var(--control-radius);
+    background: var(--wash);
+    color: var(--primary);
+    font-size: 14px;
+    border: 1px solid var(--border);
   }
-
-  .install-option p {
-    margin: 0;
+  .memory-guide:hover { border-color: currentColor; }
+  .install-option {
+    border-top: 1px solid var(--border);
+    min-width: 0;
+  }
+  .install-option > summary {
+    font-weight: 600;
+    line-height: 1.8;
+  }
+  .install-option small {
+    float: right;
+    color: var(--primary);
+    font-weight: 500;
+  }
+  .install-option details {
+    padding: 10px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .install-option a {
+    display: inline-block;
+    margin-top: 10px;
   }
 </style>

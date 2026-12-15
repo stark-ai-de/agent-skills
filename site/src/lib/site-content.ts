@@ -26,8 +26,6 @@ const GITHUB_SECURITY_ADVISORIES_URL = `${GITHUB_REPO_URL}/security/advisories/n
 const LICENSE_URL = `${GITHUB_REPO_URL}/blob/main/LICENSE`;
 const STARK_AI_URL = "https://stark-ai.de/";
 const STARK_AI_PRIVACY_URL = "https://stark-ai.de/en/datenschutz";
-const LOOPLATCH_URL = "https://loop-latch-opal.vercel.app/";
-const LOOPLATCH_LOGO_PATH = "/looplatch-logo.svg";
 const FOCUS_PLUGIN_PATH = "/plugins/stark-ai-focus/";
 const PLUGIN_PATH = "/plugins/stark-ai-developer/";
 const PUBLISHER_LEGAL_NAME = "servrox solutions UG";
@@ -93,8 +91,6 @@ export const siteContent = {
   LICENSE_URL,
   STARK_AI_URL,
   STARK_AI_PRIVACY_URL,
-  LOOPLATCH_URL,
-  LOOPLATCH_LOGO_PATH,
   PLUGIN_PATH,
   FOCUS_PLUGIN_PATH,
   PUBLISHER_LEGAL_NAME,

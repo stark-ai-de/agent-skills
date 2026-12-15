@@ -19,7 +19,7 @@ const productLinks = () =>
 const documentationLinks = () => [
   `- [Documentation](${absoluteSiteUrl("/docs/")}): Setup, support and contributor guides.`,
   `- [Troubleshooting](${absoluteSiteUrl("/docs/troubleshooting/")}): Check installation and connections.`,
-  `- [Focus: Modi und Profile](${absoluteSiteUrl("/plugins/stark-ai-focus/modi/")}): German language guide.`,
+  "- [Focus Auto](https://focus-mcp.stark-ai.de/explorer/): Interactive decision tree.",
 ];
 
 export const renderLlmsTxt = function renderLlmsTxt({
@@ -40,6 +40,7 @@ export const renderLlmsTxt = function renderLlmsTxt({
     `- [Public skills](${absoluteSiteUrl("/skills/")}): Promoted, installable Agent Skills.`,
     `- [Plugins](${absoluteSiteUrl("/plugins/")}): Compare products and distributions.`,
     `- [Install](${absoluteSiteUrl("/install/")}): Choose a host.`,
+    `- [Agent Memory](${absoluteSiteUrl("/collections/agent-memory/")}): Explore search, code relationships, project memory and sources.`,
     ...documentationLinks(),
     ...productLinks(),
     ...hosts.map(

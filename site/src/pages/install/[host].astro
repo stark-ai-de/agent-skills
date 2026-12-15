@@ -30,7 +30,7 @@ const standalone = standaloneRoutes.filter((route) => route.host === host).map((
 
 const codex = routes.find(({ route }) => route.installationKind === "portable-marketplace");
 const steps = codex && "commands" in codex.route ? codex.route.commands : undefined;
-const title = `Install with ${label}`;
+const title = `Install with ${host === "pi" ? "Pi" : label}`;
 ---
 
 <ProductLayout title={`Install ${routes.length ? "Plugins" : "Agent Skills"} for ${label}`} description={`Set up ${routes.length ? "plugins" : "individual skills"} in ${label}. Check prerequisites, follow the installation steps and verify your setup.`} canonicalPath={hostPath(host)}

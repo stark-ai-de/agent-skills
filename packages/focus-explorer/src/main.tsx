@@ -6,15 +6,13 @@ import { ExampleControls } from "./auto/example-controls";
 import { Graphic } from "./auto/graphic";
 import { LanguageMenu } from "./auto/language-menu";
 import { useSelection } from "./auto/selection";
-import { translate } from "./locale";
 import type { Language } from "./locale";
 import "./canvas.css";
 
 const App = () => {
-  const [lang, setLang] = createSignal<Language>("de");
+  const [lang, setLang] = createSignal<Language>("en");
   const [direction, setDirection] = createSignal<Direction>("DOWN");
   const selection = useSelection();
-  const t = translate(lang);
 
   const selectLanguage = (language: Language) => {
     document.documentElement.lang = language;
@@ -34,9 +32,6 @@ const App = () => {
           }}
         />
         <ExampleControls lang={lang()} selection={selection} />
-        <a class="workbench-link" href="./workbench.html">
-          {t("Varianten vergleichen", "Compare variants")}
-        </a>
       </div>
       <For each={[direction()]}>
         {(layout) => <Graphic direction={layout} lang={lang()} selection={selection} />}

@@ -1,0 +1,300 @@
+---
+import ToolIcon from "./memory-tool-icon.astro";
+
+interface Props {
+  tools: { name: string; purpose: string; example: string; icon: string }[];
+}
+
+const { tools } = Astro.props;
+
+const questions = [
+  {
+    label: "Why did this change?",
+    nodes: "0123",
+    note: "Find the change, follow its callers, then compare the recorded decision with its original source.",
+  },
+  {
+    label: "What calls this code?",
+    nodes: "01",
+    note: "Search by meaning in GrepAI, then use CodeGraph to check the actual callers in the checkout.",
+  },
+  {
+    label: "What did we decide?",
+    nodes: "23",
+    note: "Recall the approved decision in Hindsight. Open the source in Karakeep to check its context.",
+  },
+];
+---
+
+<div class="memory-map">
+  <div class="questions" role="group" aria-label="Choose a question" hidden>
+    {questions.map(({ label, nodes, note }, i) => (
+      <button
+        type="button"
+        data-question
+        data-nodes={nodes}
+        data-note={note}
+        aria-pressed={i === 0}
+      >
+        {label}
+      </button>
+    ))}
+  </div>
+  <div class="circuit">
+    <div class="agent">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+        {[4, 12, 20].map((x) =>
+          [4, 12, 20].map((y) => <circle cx={x} cy={y} r={y === x ? 3.2 : 1.8} />),
+        )}
+      </svg>
+      AI agent
+    </div>
+    <svg
+      class="wires"
+      aria-hidden="true"
+      viewBox="0 0 800 106"
+      preserveAspectRatio="none"
+      fill="none"
+    >
+      {tools.map((_, i) => {
+        const x = 100 + 200 * i;
+        const d = `M400 0 C400 58 ${x} 31 ${x} 106`;
+        return (
+          <g data-wire>
+            <path d={d} vector-effect="non-scaling-stroke" />
+            <path class="pulse" d={d} pathLength="100" vector-effect="non-scaling-stroke" />
+          </g>
+        );
+      })}
+    </svg>
+    <div class="nodes" role="group" aria-label="Inspect a tool">
+      {tools.map(({ name, purpose, example, icon }, i) => (
+        <button
+          data-node
+          type="button"
+          aria-pressed="true"
+          data-nodes={String(i)}
+          data-note={example}
+          disabled
+        >
+          <ToolIcon {icon} size={38} />
+          <strong>{name}</strong>
+          <span>{purpose}</span>
+        </button>
+      ))}
+    </div>
+  </div>
+  <p class="map-note" role="status">
+    {questions[0].note}
+  </p>
+</div>
+<script>
+  const signal = (pulse: Element | null, animate: boolean) => {
+    if (!pulse) {
+      return;
+    }
+
+    for (const animation of pulse.getAnimations()) {
+      animation.cancel();
+    }
+
+    if (animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      pulse.animate(
+        [
+          { strokeDashoffset: 12, opacity: 1 },
+          { strokeDashoffset: -100, opacity: 1 },
+        ],
+        { duration: 570, easing: "ease-out" },
+      );
+    }
+  };
+
+  const map = document.querySelector<HTMLElement>(".memory-map");
+  const note = map?.querySelector<HTMLElement>(".map-note");
+  const toolbar = map?.querySelector<HTMLElement>(".questions");
+
+  if (map && note && toolbar) {
+    const nodes = map.querySelectorAll<HTMLButtonElement>("[data-node]");
+    const wires = map.querySelectorAll<SVGGElement>("[data-wire]");
+
+    const questions = map.querySelectorAll<HTMLButtonElement>("[data-question]");
+
+    toolbar.hidden = false;
+
+    for (const control of [...nodes, ...questions]) {
+      control.disabled = false;
+      control.addEventListener("click", (event) => {
+        const selected = control.dataset.nodes ?? "";
+
+        note.textContent = control.dataset.note ?? "";
+
+        for (const button of questions) {
+          button.setAttribute("aria-pressed", String(button === control));
+        }
+
+        for (const [index, node] of nodes.entries()) {
+          const active = selected.includes(String(index));
+          const pulse = wires[index].querySelector(".pulse");
+
+          node.setAttribute("aria-pressed", String(active));
+          wires[index].classList.toggle("dim", !active);
+
+          signal(pulse, active && event.detail > 0);
+        }
+      });
+    }
+  }
+</script>
+<style>
+  .memory-map {
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--lift);
+    overflow: hidden;
+  }
+  .questions,
+  .agent,
+  .nodes button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .questions[hidden] {
+    display: none;
+  }
+  .questions {
+    padding: 16px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+  }
+  .memory-map button {
+    font: 550 14px/1.4 var(--font-body);
+    color: var(--muted);
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    cursor: pointer;
+    padding: 9px 14px;
+  }
+  .memory-map button[aria-pressed="true"] {
+    color: var(--primary);
+    border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+    background: var(--wash);
+  }
+  .memory-map button:disabled {
+    opacity: 1;
+    cursor: default;
+  }
+  .memory-map button:enabled:hover {
+    border-color: var(--primary);
+  }
+  .circuit {
+    padding: 36px 5%;
+    background: radial-gradient(var(--border) 0.8px, transparent 1px) center/14px 14px;
+  }
+  .agent {
+    font: 650 16px var(--signal-type);
+    background: var(--foreground);
+    color: var(--background);
+    border-radius: 9px;
+    width: fit-content;
+    margin: auto;
+    padding: 14px 24px;
+    gap: 12px;
+    box-shadow: var(--lift);
+  }
+  .wires {
+    width: 100%;
+    height: 106px;
+    display: block;
+    stroke: var(--primary);
+  }
+  .wires g > path:first-child {
+    opacity: 0.52;
+    stroke-width: 1.4px;
+  }
+  .dim {
+    opacity: 0.16;
+  }
+  .pulse {
+    stroke-width: 3px;
+    stroke-linecap: round;
+    stroke-dasharray: 12 110;
+    opacity: 0;
+  }
+  .nodes {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .nodes button {
+    margin-inline: 5%;
+    border-radius: 12px;
+    flex-direction: column;
+    padding: 22px 4px;
+    box-shadow: var(--lift);
+  }
+  .nodes strong {
+    font: 720 19px var(--signal-type);
+    letter-spacing: -0.04em;
+    color: var(--foreground);
+  }
+  .nodes span {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .memory-map .map-note {
+    text-align: center;
+    border-top: 1px solid var(--border);
+    padding: 18px 5%;
+    font-size: 15px;
+    text-wrap: balance;
+    min-height: 86px;
+    display: grid;
+    align-items: center;
+  }
+  @media (max-width: 680px) {
+    .nodes {
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding-top: 24px;
+      position: relative;
+    }
+    .nodes:before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 50%;
+      background: var(--primary);
+      width: 1px;
+      opacity: 0.5;
+    }
+    .nodes button {
+      margin: 0;
+      padding: 14px 4px;
+    }
+    .nodes strong {
+      font-size: 16px;
+    }
+    .nodes span {
+      font-size: 12px;
+    }
+    .wires {
+      display: none;
+    }
+    .circuit {
+      padding: 24px 12px;
+    }
+    .questions {
+      padding: 12px;
+    }
+    .questions button {
+      flex-grow: 1;
+      font-size: 13px;
+    }
+    .memory-map .map-note {
+      text-align: left;
+      min-height: 140px;
+    }
+  }
+</style>

@@ -3,20 +3,19 @@ import { hostEntries as hosts } from "../../../scripts/lib/plugin-installation.m
 import { hostPath } from "../lib/product-routes.mjs";
 import { withBase } from "../lib/site";
 
-const marks = new Map([
-  ["chatgpt", "chatgpt-blossom-black"],
-  ["codex", "codex-color"],
-  ["claude-code", "claude-spark-clay"],
-  ["cursor", "cursor-cube-light"],
-]);
-
-const darkMarks = new Map([["chatgpt", "chatgpt-blossom-white"], ["cursor", "cursor-cube-dark"]]);
+import HostMark from "./host-mark.astro";
 ---
 
 <ul class="host-choices">
-  {hosts.map(([host, name]) => <li><a data-host={host} href={withBase(hostPath(host))} aria-current={Astro.url.pathname === withBase(hostPath(host)) ? "page" : undefined}>
-    {marks.has(host) ? <img class:list={[{ "light-mark": darkMarks.has(host) }]} src={withBase(`/brands/${marks.get(host)}.svg`)} alt="" width="24" height="24" /> : <span aria-hidden="true">π</span>}
-    {darkMarks.has(host) && <img class="dark-mark" src={withBase(`/brands/${darkMarks.get(host)}.svg`)} alt="" width="24" height="24" />}
-    {name}
-  </a></li>)}
+  {hosts.map(([host]) => (
+    <li>
+      <a
+        data-host={host}
+        href={withBase(hostPath(host))}
+        aria-current={Astro.url.pathname === withBase(hostPath(host)) ? "page" : undefined}
+      >
+        <HostMark {host} size={22} />
+      </a>
+    </li>
+  ))}
 </ul>

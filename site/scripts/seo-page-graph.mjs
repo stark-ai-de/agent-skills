@@ -59,7 +59,7 @@ const validateTrail = (graph, relativePath, expected) => {
 
 const validatePageIdentity = (graph, relativePath) => {
   const page = graph.find((node) => ["CollectionPage", "WebPage"].includes(node["@type"]));
-  const locale = relativePath === "plugins/stark-ai-focus/modi/index.html" ? "de-DE" : "en-US";
+  const locale = "en-US";
   const expected = `${SITE_URL_PREFIX}${relativePath.replace(/index\.html$/u, "")}`;
 
   assert(

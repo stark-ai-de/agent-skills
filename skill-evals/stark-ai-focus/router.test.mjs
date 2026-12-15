@@ -51,7 +51,7 @@ const builderFixture = async (t) => {
   const directory = await mkdtemp(path.join(tmpdir(), "focus-profile-builder-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const repository = path.join(directory, "checkout");
-  const skill = "incubator/skills/productivity/focus-mode";
+  const skill = "skills/productivity/focus-mode";
   await Promise.all(
     [skill, "scripts/focus-profiles"].map((relative) =>
       cp(path.join(root, relative), path.join(repository, relative), { recursive: true }),

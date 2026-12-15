@@ -1,6 +1,6 @@
-# ADR-0090: Keep editable plugin families in canonical source homes
+# ADR-0091: Keep editable plugin families in canonical source homes
 
-ID: ADR-0090
+ID: ADR-0091
 Title: Keep editable plugin families in canonical source homes
 Status: Proposed
 Date: 2026-12-11
@@ -17,7 +17,7 @@ Superseded by: None
 Guide verified: 2026-12-11
 Gist: Each plugin family has one editable source home and an explicit pointer shared by packaging and product discovery.
 
-Variants: [Short](0090-keep-editable-plugin-families-in-canonical-source-homes.short.md) · **Long, canonical** · [Guide](0090-keep-editable-plugin-families-in-canonical-source-homes.guide.md)
+Variants: [Short](0091-keep-editable-plugin-families-in-canonical-source-homes.short.md) · **Long, canonical** · [Guide](0091-keep-editable-plugin-families-in-canonical-source-homes.guide.md)
 
 ## Decision
 

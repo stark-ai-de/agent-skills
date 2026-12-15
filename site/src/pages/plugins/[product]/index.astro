@@ -1,20 +1,29 @@
 ---
-import { hostEntries as hosts } from "../../../../../scripts/lib/plugin-installation.mjs";
+import AvailabilityAction from "../../../components/availability-action.astro";
+import Capabilities from "../../../components/capabilities.astro";
+import FocusTree from "../../../components/focus-tree.astro";
+import FocusWordmark from "../../../components/focus-wordmark.astro";
+import ReadingDemo from "../../../components/reading-demo.astro";
+import PluginLogo from "../../../components/plugin-logo.astro";
+import ShaderSurface from "../../../components/shader-surface.astro";
+import HostMark from "../../../components/host-mark.astro";
+import CommandBlock from "../../../components/command-block.astro";
 import ProductLayout from "../../../layouts/product-layout.astro";
 import { catalogLink, products } from "../../../lib/product-catalog";
 import { familyGuidePath, hostPath, productPath } from "../../../lib/product-routes.mjs";
-import { evidenceUrl, repoUrl } from "../../../lib/repository-links";
+import { repoUrl } from "../../../lib/repository-links";
 import { absoluteSiteUrl, withBase } from "../../../lib/site";
 
-export const getStaticPaths = () => products.map((product) => ({ params: { product: product.pluginId }, props: { product } }));
+export const getStaticPaths = () =>
+  products.map((product) => ({ params: { product: product.pluginId }, props: { product } }));
 
 const { product } = Astro.props;
 const canonicalPath = productPath(product.pluginId);
 const focus = product.family === "stark-ai-focus";
 const tools = product.pluginId === "stark-ai-developer-tools";
 const guide = `${familyGuidePath(product.family)}${tools ? "#developer-tools" : ""}`;
-const hostLabels = Object.fromEntries(hosts);
-const [intro, ...details] = product.description.split(/(?<=\.)\s+/u);
+const key = product.pluginId.replace("stark-ai-", "");
+const [, ...details] = product.description.split(/(?<=\.)\s+/u);
 
 const policies = [
   ["Support", product.policies.support],
@@ -23,63 +32,278 @@ const policies = [
 ];
 ---
 
-<ProductLayout title={product.displayName} description={product.summary} {canonicalPath}
-  structuredData={[{
-    "@type": "SoftwareApplication",
-    "@id": `${absoluteSiteUrl(canonicalPath)}#software`,
-    applicationCategory: "ProductivityApplication",
-    mainEntityOfPage: { "@id": `${absoluteSiteUrl(canonicalPath)}#webpage` },
-    name: product.displayName,
-    description: product.description,
-    url: absoluteSiteUrl(canonicalPath),
-    softwareVersion: product.version,
-    ...(product.listingUrl && { sameAs: product.listingUrl }),
-  }]}
+<ProductLayout
+  title={product.displayName}
+  description={product.summary}
+  {canonicalPath}
+  structuredData={[
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${absoluteSiteUrl(canonicalPath)}#software`,
+      applicationCategory: "ProductivityApplication",
+      mainEntityOfPage: { "@id": `${absoluteSiteUrl(canonicalPath)}#webpage` },
+      name: product.displayName,
+      description: product.description,
+      url: absoluteSiteUrl(canonicalPath),
+      softwareVersion: product.version,
+      ...(product.listingUrl && { sameAs: product.listingUrl }),
+    },
+  ]}
 >
-  <header class="product-hero">
-    <a class="parent-page" href={withBase("/plugins/")}>← All plugins</a>
-    <img src={withBase(`/catalog/${product.family.replace("stark-ai-", "")}.webp`)} width="86" height="86" alt="" />
-    <h1>{product.displayName}</h1>
-    <p>{intro}</p>
-    {focus && <p>Enable adaptive replies and Bionic Reading separately in a conversation. Reader requires a host with MCP Apps support and sends the selected passage to the Focus service for formatting.</p>}
-    <a class="button button--primary" href={withBase(guide)}>Open user guide <span aria-hidden="true">→</span></a>
+  <header class="product-stage">
+    <div class="product-hero">
+      <a class="parent-page" href={withBase("/plugins/")}>
+        ← All plugins
+      </a>
+      <h1>{product.displayName}</h1>
+      <p>{product.summary}</p>
+      <div class="stage-actions">
+        <a class="button button--primary" href="#install">
+          Get started ↓
+        </a>
+        <a href={withBase(guide)}>Open user guide ↗</a>
+      </div>
+    </div>
+    {focus ? (
+      <FocusWordmark />
+    ) : (
+      <div class="product-art">
+        <ShaderSurface variant={key} />
+        <PluginLogo {product} size={155} />
+      </div>
+    )}
   </header>
-  <section id="install">
+  <div id="install" class="get-plugin">
     <h2>Install</h2>
-    <p>Directory · {product.availability.label}
-      {product.availability.observedVersion && ` · version ${product.availability.observedVersion}`}
-      {product.availability.evidenceRefs.map((ref: string) => <a class="product-inline" href={evidenceUrl(ref)}>Observation</a>)}
-    </p>
+    <AvailabilityAction {product} showObservation={!focus} />
     <ul class="product-links">
-      {product.routes.map((route) => <li><a href={withBase(`${hostPath(route.host)}#${route.id}`)}>{hostLabels[route.host]}</a></li>)}
-      {product.listingUrl && <li><a href={product.listingUrl}>View listing</a></li>}
+      {product.routes.map((route) => (
+        <li>
+          <a href={withBase(`${hostPath(route.host)}#${route.id}`)}>
+            <HostMark host={route.host} /> setup
+          </a>
+        </li>
+      ))}
     </ul>
-    {product.family === "stark-ai-developer" && <p><a href={withBase(productPath(tools ? "stark-ai-developer" : "stark-ai-developer-tools"))}>{tools ? "Compare Developer" : "Compare Developer Tools"}</a></p>}
-  </section>
-  <section>
+  </div>
+  {product.family === "stark-ai-developer" && (
+    <p class="compare-note">
+      {tools
+        ? "Need skills without a remote metadata connection?"
+        : "Need connected metadata checks?"}{" "}
+      <a href={withBase(productPath(tools ? "stark-ai-developer" : "stark-ai-developer-tools"))}>
+        {tools ? "Compare Developer" : "Compare Developer Tools"} →
+      </a>
+    </p>
+  )}
+  {focus && (
+    <>
+      <ReadingDemo />
+      <section class="product-part" id="focus-auto">
+        <h2>How Focus chooses a reply</h2>
+        <p>
+          Turn on Focus in Auto mode and it picks a style for each request.
+          Ask for a command and <a href="https://github.com/JuliusBrussee/caveman">Caveman</a>{" "}
+          keeps the technical answer short. Ask for help weighing options and
+          {" "}<a href="https://github.com/ayghri/i-have-adhd">I Have ADHD</a> puts the
+          recommendation first, then walks through the tradeoffs. You can also choose a profile yourself.
+        </p>
+        <FocusTree />
+      </section>
+    </>
+  )}
+  {key === "ads" && (
+    <section class="product-part" id="ads-toolkit">
+      <h2>Three plugins for your OpenAI Ads workflow</h2>
+      <p>
+        Together, these three plugins cover campaign setup, conversion tracking and day-to-day
+        management, including the advanced API operations enabled for your account.
+      </p>
+      <ol class="toolkit">
+        <li>
+          <small>OpenAI</small>
+          <h3>ChatGPT Ads Manager</h3>
+          <p>Set up campaigns, manage ads and check performance in ChatGPT.</p>
+          <a href="https://chatgpt.com/apps/ads-manager/connector_openai_ads_manager">View in ChatGPT ↗</a>
+        </li>
+        <li>
+          <small>OpenAI</small>
+          <h3>OpenAI Ads Conversions</h3>
+          <p>Use Codex to add the Measurement Pixel and connect server-side events with the Conversions API.</p>
+          <a href="https://github.com/openai/plugins/tree/main/plugins/openai-ads-conversions">View the plugin ↗</a>
+        </li>
+        <li>
+          <small>Independent integration</small>
+          <h3>{product.displayName}</h3>
+          <p>Go beyond the controls in Ads Manager with bulk updates, product feeds and audience operations.</p>
+          <a href={withBase(guide)}>Connect your Advertiser API key →</a>
+        </li>
+      </ol>
+    </section>
+  )}
+  <div class="product-part">
     <h2 id={focus ? "focus-capabilities" : "capabilities-title"}>What you can do</h2>
-    <ul class="capabilities">{product.capabilities.map((item: string) => <li>{item}</li>)}</ul>
-  </section>
-  <section>
+    <Capabilities {product} />
+  </div>
+  <div class="product-part">
     <h2 id={focus ? "focus-prompts" : "starter-prompts-title"}>Try it</h2>
-    <ul class="examples">{product.starters.map((item: string) => <li>{item}</li>)}</ul>
-  </section>
+    <div class="starters">
+      {product.starters.map((item: string, index: number) => (
+        <CommandBlock command={item} label={`Prompt ${index + 1}`} kind="prompt" />
+      ))}
+    </div>
+  </div>
   <section>
     <h2 id="plugin-skills-title">Included skills and connections</h2>
     {details.length > 0 && <p>{details.join(" ")}</p>}
-    <p>Catalog source version {product.version}. Connection: {product.transport === "none" ? "skills only" : product.transport}.</p>
+    <p>
+      Catalog source version {product.version}. Connection:{" "}
+      {product.transport === "none" ? "skills only" : product.transport}.
+    </p>
     <ul class="product-links">
-      {product.skillRefs.map(({ name, channel }) => <li><a href={withBase(`/${channel === "public" ? "skills" : "incubator"}/${name}/`)}>{name}</a>{channel === "candidate" && " (candidate)"}</li>)}
+      {product.skillRefs.map(({ name, channel }) => (
+        <li>
+          <a href={withBase(`/${channel === "public" ? "skills" : "incubator"}/${name}/`)}>
+            {name}
+          </a>
+          {channel === "candidate" && " (candidate)"}
+        </li>
+      ))}
     </ul>
-    {product.routes.some(({ host }) => host === "codex") && <p>Local Developer packages include SSH management. See the <a href={withBase("/plugins/stark-ai-developer/ssh/")}>local SSH requirements</a>.</p>}
+    {product.routes.some(({ host }) => host === "codex") && (
+      <p>
+        Local Developer packages include SSH management. See the{" "}
+        <a href={withBase("/plugins/stark-ai-developer/ssh/")}>local SSH requirements</a>.
+      </p>
+    )}
   </section>
   <section id={focus ? "focus-help" : "help"}>
     <h2>Guidance and policies</h2>
     <ul class="product-links">
-      <li><a href={withBase(guide)}>User guide</a></li>
-      {focus && <li><a href={withBase("/plugins/stark-ai-focus/modi/")}>Modi und Profile</a></li>}
-      {policies.map(([label, url]) => url && <li><a href={catalogLink(url)}>{label}</a></li>)}
-      <li><a href={repoUrl(`plugin-sources/${product.family}/README.md`)}>Editable source</a></li>
+      <li>
+        <a href={withBase(guide)}>User guide</a>
+      </li>
+      {policies.map(
+        ([label, url]) =>
+          url && (
+            <li>
+              <a href={catalogLink(url)}>{label}</a>
+            </li>
+          ),
+      )}
+      <li>
+        <a href={repoUrl(`plugin-sources/${product.family}/README.md`)}>Editable source</a>
+      </li>
     </ul>
   </section>
 </ProductLayout>
+<style>
+  ol.toolkit {
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+    gap: 16px;
+  }
+  .toolkit li {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 22px;
+    border-radius: var(--panel-radius);
+    border: 1px solid var(--border);
+    background: var(--surface-solid);
+  }
+  .toolkit li:last-child { background: var(--wash); }
+  .toolkit small { color: var(--muted); }
+  .toolkit a { margin-top: auto; }
+  .product-stage {
+    display: grid;
+    grid-template-columns: 7fr 5fr;
+    gap: clamp(24px, 5vw, 70px);
+    align-items: center;
+  }
+  .product-stage h1 {
+    font-family: var(--signal-type);
+    font-size: clamp(36px, 4.7vw, 62px);
+    line-height: 1.08;
+    letter-spacing: -0.06em;
+  }
+  .stage-actions,
+  .get-plugin {
+    display: flex;
+    align-items: center;
+    gap: 14px 24px;
+    flex-wrap: wrap;
+    font-size: 15px;
+    font-weight: 550;
+  }
+  .stage-actions > a:not(.button) {
+    color: var(--primary);
+  }
+  .product-art {
+    isolation: isolate;
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 240px;
+    background: var(--wash);
+    border-radius: var(--panel-radius);
+    border: 1px solid var(--border);
+  }
+  .product-art :global(.plugin-logo) {
+    object-fit: contain;
+    filter: drop-shadow(0 16px 15px #1016231a);
+  }
+  .get-plugin {
+    padding: 18px 24px;
+    background: var(--surface-solid);
+    box-shadow: var(--lift);
+    border-radius: var(--panel-radius);
+    border: 1px solid var(--border);
+    scroll-margin-top: 9rem;
+  }
+  .get-plugin h2 {
+    font-size: 20px;
+  }
+  .get-plugin ul {
+    margin-left: auto;
+  }
+  .compare-note {
+    font-size: 15px;
+    margin-top: -12px;
+  }
+  .product-part {
+    display: grid;
+    gap: 20px;
+  }
+  .starters {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  }
+  .starters :global(.command-copy) {
+    margin: 0;
+  }
+  .starters :global(.command-line code) {
+    font: 15px/1.6 var(--font-body);
+  }
+  @media (max-width: 760px) {
+    .product-stage {
+      grid-template-columns: 1fr;
+    }
+    .product-art {
+      min-height: 165px;
+    }
+    .product-art :global(.plugin-logo) {
+      width: 113px;
+      height: 113px;
+    }
+    .get-plugin ul {
+      margin-left: 0;
+    }
+    .get-plugin {
+      padding: 16px;
+    }
+  }
+</style>

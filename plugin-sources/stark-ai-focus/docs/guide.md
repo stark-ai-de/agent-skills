@@ -38,4 +38,4 @@ Reader controls affect only the supplied passage. Neither opening Reader nor for
 
 Use the host's plugin controls to update or remove the integration. Ask Focus to turn off adaptive replies or Bionic Reading to change the corresponding conversation preference. For unexpected formatting, ask which mode is active and specify the passage you want formatted.
 
-See the [German modes guide](https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/modi/) and [Focus support](https://stark-ai-de.github.io/agent-skills/support/#focus).
+See the [Focus Auto decision tree](https://focus-mcp.stark-ai.de/explorer/) and [Focus support](https://stark-ai-de.github.io/agent-skills/support/#focus).

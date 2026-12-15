@@ -70,7 +70,6 @@ const routes = new Set([
   "/docs/contributing/",
   "/docs/plugins-and-skills/",
   "/docs/troubleshooting/",
-  "/plugins/stark-ai-focus/modi/",
   ...guideRoutes.values(),
   ...products.map(({ pluginId }) => productPath(pluginId)),
   ...hostEntries.map(([host]) => hostPath(host)),

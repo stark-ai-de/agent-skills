@@ -1,3 +1,4 @@
+import { focusSkillSource } from "../lib/focus-skill-source.mjs";
 import { isPublicDnsHostname } from "../lib/openai-listing-url.mjs";
 import crypto from "node:crypto";
 
@@ -93,10 +94,7 @@ export const buildFocusEntries = async ({
   }
 
   const generated = await generateProfileEntries(root, {
-    skillRoot: path.join(
-      root,
-      `${channel === "candidate" ? "incubator/" : ""}skills/productivity/focus-mode`,
-    ),
+    skillRoot: path.join(root, focusSkillSource(root, channel, "focus-mode")),
   });
 
   verifyGeneratedProfiles(entries, generated);

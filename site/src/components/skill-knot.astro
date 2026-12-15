@@ -75,7 +75,9 @@
 
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
-    let paused = motion.matches;
+    let manualPause = false;
+    let optIn = false;
+    let ink = getComputedStyle(canvas).color;
     let visible = false;
     let frame = 0;
     let last = 0;
@@ -158,7 +160,7 @@
 
       context.putImageData(pixels, 0, 0);
       context.globalCompositeOperation = "source-in";
-      context.fillStyle = getComputedStyle(canvas).color;
+      context.fillStyle = ink;
       context.fillRect(0, 0, canvas.width, canvas.height);
     };
 
@@ -176,7 +178,11 @@
       paint();
     };
 
+    const isPaused = () => manualPause || (motion.matches && !optIn);
+
     const update = function update() {
+      const paused = isPaused();
+
       cancelAnimationFrame(frame);
 
       if (visible && !paused && !document.hidden) {
@@ -199,11 +205,12 @@
       pointerY = 0;
     });
     button.addEventListener("click", () => {
-      paused = !paused;
+      manualPause = !isPaused();
+      optIn = !manualPause && motion.matches;
       update();
     });
     motion.addEventListener("change", () => {
-      paused = motion.matches;
+      optIn = false;
       update();
     });
     document.addEventListener("visibilitychange", update);
@@ -211,7 +218,10 @@
       visible = entry.isIntersecting;
       update();
     }).observe(canvas);
-    new MutationObserver(paint).observe(document.documentElement, {
+    new MutationObserver(() => {
+      ink = getComputedStyle(canvas).color;
+      paint();
+    }).observe(document.documentElement, {
       attributeFilter: ["data-theme"],
     });
     new ResizeObserver(() => {

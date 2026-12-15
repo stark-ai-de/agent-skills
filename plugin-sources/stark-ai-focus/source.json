@@ -1,7 +1,7 @@
 {
   "$schema": "./source.schema.json",
   "name": "stark-ai-focus",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "skills": ["bionic-reading", "focus-mode"],
   "connection": {
     "name": "focus",
@@ -16,6 +16,7 @@
   "support": "https://stark-ai-de.github.io/agent-skills/support/#focus",
   "privacyPolicy": "https://stark-ai-de.github.io/agent-skills/privacy/#focus",
   "termsOfService": "https://stark-ai-de.github.io/agent-skills/terms/#focus",
+  "chatgptPlugin": "https://chatgpt.com/plugins/plugin_asdk_app_6b12116230508191b9ad4468141a5286",
   "listing": "https://github.com/stark-ai-de/agent-skills/blob/main/docs/listing/openai/stark-ai-focus.md",
   "starters": [
     "Enable adaptive replies in this chat.",

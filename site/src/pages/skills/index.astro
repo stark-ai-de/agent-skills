@@ -1,20 +1,16 @@
 ---
-import CategoryNav from "../../components/category-nav.astro";
-import SkillSearch from "../../components/skill-search.astro";
-import CategorySection from "../../components/category-section.astro";
-import FeaturedSkill from "../../components/featured-skill.astro";
-import JevBenchmarkLink from "../../components/jev-benchmark-link.astro";
+import SkillTable from "../../components/skill-table.astro";
+import Announcement from "../../components/announcement.astro";
 import BaseLayout from "../../layouts/base-layout.astro";
 import { breadcrumbStructuredData, webPageStructuredData } from "../../lib/seo";
 import { skillListStructuredData } from "../../lib/seo-skills";
 import { getPublicSkills, groupByCategory } from "../../lib/skills";
-import { absoluteSiteUrl } from "../../lib/site";
+import { absoluteSiteUrl, withBase } from "../../lib/site";
 import { siteContent } from "../../lib/site-content";
 
 const { PUBLIC_SKILLS_DESCRIPTION } = siteContent;
 
 const skills = await getPublicSkills();
-const featuredSkill = skills.find((skill) => skill.featured);
 const groups = groupByCategory(skills);
 const description = PUBLIC_SKILLS_DESCRIPTION;
 const canonicalUrl = absoluteSiteUrl("/skills/");
@@ -25,13 +21,13 @@ const structuredData = [
     description,
     title: "Agent Skills for Coding and Repository Workflows",
     mainEntityId: `${canonicalUrl}#skills`,
-    type: "CollectionPage"
+    type: "CollectionPage",
   }),
   breadcrumbStructuredData([
     { name: "Catalog", url: absoluteSiteUrl("/") },
-    { name: "Public Skills", url: canonicalUrl }
+    { name: "Public Skills", url: canonicalUrl },
   ]),
-  skillListStructuredData(skills, canonicalUrl)
+  skillListStructuredData(skills, canonicalUrl),
 ];
 ---
 
@@ -41,17 +37,15 @@ const structuredData = [
   canonicalPath="/skills/"
   structuredData={structuredData}
 >
-  <Fragment slot="announcement">
-    {featuredSkill?.name === "jev-capability-advisor" && <JevBenchmarkLink placement="announcement" />}
-  </Fragment>
-  <section class="collection-hero">
-    <h1>Public skills</h1>
-    <p>Browse {skills.length} workflows. Open a skill for installation options, examples, and source files.</p>
-    <SkillSearch />
-  </section>
-  {featuredSkill && featuredSkill.name !== "jev-capability-advisor" && <FeaturedSkill skill={featuredSkill} />}
-  <CategoryNav groups={groups} label="Public skill categories" />
-  <div class="collection-stack">
-    {groups.map((group) => <CategorySection group={group} />)}
+  <Announcement slot="announcement" />
+  <div class="index-shell">
+    <header class="index-heading">
+      <h1>Public skills</h1>
+      <p>Choose a workflow, check host support and copy its install command.</p>
+    </header>
+    <SkillTable {groups} title="Directory" />
+    <a class="index-more" href={withBase("/incubator/")}>
+      Explore incubator candidates →
+    </a>
   </div>
 </BaseLayout>

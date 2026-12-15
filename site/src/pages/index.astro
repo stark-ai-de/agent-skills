@@ -1,57 +1,95 @@
 ---
+import MemoryIcon from "../components/memory-icon.astro";
 import SkillKnot from "../components/skill-knot.astro";
-import CommandBlock from "../components/command-block.astro";
-import { catalog } from "../lib/product-catalog";
 import HeroLogo from "../components/hero-logo.astro";
+import Announcement from "../components/announcement.astro";
+import SkillTable from "../components/skill-table.astro";
 import HostChoices from "../components/host-choices.astro";
 import ProductChoices from "../components/product-choices.astro";
 import ProductLayout from "../layouts/product-layout.astro";
 import { withBase } from "../lib/site";
 import { siteContent } from "../lib/site-content";
-import { getPublicSkills } from "../lib/skills";
+import { getPublicSkills, groupByCategory } from "../lib/skills";
 
-const skills = await getPublicSkills();
+const groups = groupByCategory(await getPublicSkills());
 ---
 
-<ProductLayout title="Agent Skills and Plugins for AI Assistants" description={siteContent.SITE_DESCRIPTION} canonicalPath="/">
+<ProductLayout
+  title="Agent Skills and Plugins for AI Assistants"
+  description={siteContent.SITE_DESCRIPTION}
+  canonicalPath="/"
+>
+  <Announcement slot="announcement" />
   <section class="catalog-intro">
     <div class="catalog-copy">
-      <p class="byline">Open source by <a href={siteContent.STARK_AI_URL}>stark AI</a></p>
       <h1>Agent Skills</h1>
-      <p>Open-source skills and plugins for coding, focused reading, and managing ad campaigns.</p>
+      <p>Open-source skills and plugins for coding, focused reading and managing ad campaigns.</p>
       <div class="hero-actions">
-        <a class="button button--primary" href={withBase("/plugins/")}>Explore plugins <span aria-hidden="true">→</span></a>
-        <a class="button button--secondary" href={withBase("/skills/")}>Browse {skills.length} skills</a>
+        <a class="button button--primary" href="#skills">
+          Browse skills <span aria-hidden="true">↓</span>
+        </a>
+        <a class="button button--secondary" href={withBase("/plugins/")}>
+          Compare plugins
+        </a>
       </div>
     </div>
     <SkillKnot />
-    <noscript><HeroLogo /></noscript>
+    <noscript>
+      <HeroLogo />
+    </noscript>
   </section>
-  <section class="plugin-showcase">
-    <header><h2>Plugins</h2><a href={withBase("/plugins/")}>Compare plugins <span aria-hidden="true">→</span></a></header>
-    <ProductChoices />
-  </section>
+  <ProductChoices compact />
+  <SkillTable {groups} title="Skills" />
+  <a class="memory-link" href={withBase("/collections/agent-memory/")}>
+    <MemoryIcon width={78} />
+    <div>
+      <h2>Agent Memory</h2>
+      <p>Trace a change from the code to the decision behind it.</p>
+    </div>
+    <span>Explore the collection ↗</span>
+  </a>
   <section class="host-bar">
     <h2>Install for</h2>
     <HostChoices />
   </section>
-  <section class="catalog-resources">
-    <h2>Try a task</h2>
-    <dl class="sample-tasks">
-      {catalog.map(({ identities: [product] }) => <div><dt>{product.displayName}</dt><dd>{product.starters[0]}</dd></div>)}
-    </dl>
-  </section>
-  <section class="catalog-resources">
-    <h2><img src={withBase("/catalog/mascot.webp")} alt="" width="48" height="48" loading="lazy" />Individual skills</h2>
-    <div><p>Pick one workflow for your project.</p>
-      <ul class="product-links">{skills.filter(({name}) => ["architecture-compass", "code-quality", "hindsight-project-memory"].includes(name)).map(skill => <li><a href={withBase(`/skills/${skill.name}/`)}>{skill.title}</a></li>)}<li><a href={withBase("/skills/")}>All skills →</a></li></ul>
-      <CommandBlock command={siteContent.LIST_PUBLIC_SKILLS_COMMAND} label="List public skills" iconOnly />
-    </div>
-  </section>
-  <section class="catalog-resources">
-    <h2>Help and source</h2>
-    <div><p><a href={withBase("/support/")}>Support</a> · <a href={withBase("/docs/contributing/plugin-sources/")}>Contribute</a> · <a href={siteContent.GITHUB_REPO_URL}>GitHub</a></p>
-      <p>See the <a href={withBase("/docs/")}>documentation</a> for setup help or try <a href={siteContent.LOOPLATCH_URL}>LoopLatch for bounded Codex loops</a>.</p>
-    </div>
-  </section>
+  <div class="home-end">
+    <a href={withBase("/skills/")}>Full skill directory →</a>
+    <a href={withBase("/incubator/")}>Explore incubator candidates →</a>
+  </div>
 </ProductLayout>
+<style>
+  .memory-link,
+  .home-end {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    font-weight: 580;
+    color: var(--primary);
+  }
+  .memory-link {
+    margin-block: 48px 24px;
+    padding: clamp(20px, 3vw, 36px);
+    background: var(--wash);
+    border: 1px solid var(--border);
+    border-radius: var(--panel-radius);
+  }
+  .memory-link div {
+    flex: 1 1 260px;
+  }
+  .memory-link:hover {
+    border-color: var(--primary);
+  }
+  .memory-link h2 {
+    color: var(--foreground);
+    margin-bottom: 8px;
+  }
+  .memory-link p {
+    font-weight: 400;
+  }
+  .home-end {
+    margin-top: 24px;
+    font-size: 14px;
+  }
+</style>

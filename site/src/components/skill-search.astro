@@ -1,106 +1,203 @@
-<div class="skill-search" hidden>
-  <input type="search" aria-label="Search skills" placeholder="Search skills by name or topic" autocomplete="off" />
-  <button type="button" hidden>Clear</button>
-  <output aria-live="polite"></output>
+---
+import type { CategoryGroup } from "../lib/skill-catalog-types";
+import { skillCollections } from "../lib/skill-collections";
+import { withBase } from "../lib/site";
+import MemoryIcon from "./memory-icon.astro";
+import HostMark from "./host-mark.astro";
+
+interface Props {
+  groups: CategoryGroup[];
+}
+
+const { groups } = Astro.props;
+
+const collections = skillCollections.filter((collection) =>
+  groups.some((group) =>
+    group.skills.some((skill) => skill.kind === "public" && collection.includes(skill.name)),
+  ),
+);
+
+const supported = new Set(
+  groups.flatMap((group) => group.skills.flatMap((skill) => skill.supportedInstallHosts)),
+);
+
+const hosts = (["codex", "claude-code", "cursor", "pi"] as const).filter((host) =>
+  supported.has(host),
+);
+
+const labels = new Map([
+  ["engineering-workflows", "Engineering"],
+  ["skill-maintenance", "Maintenance"],
+  ["repo-maintenance", "Repositories"],
+]);
+---
+
+<div class="search-tools" hidden>
+  <label class="search-box">
+    <svg
+      viewBox="0 0 24 24"
+      width="19"
+      height="19"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.7"
+      aria-hidden="true"
+    >
+      <circle cx="10" cy="10" r="7" />
+      <path d="m15 15 6 6" />
+    </svg>
+    <input
+      type="search"
+      aria-label="Search skills"
+      placeholder="Search skills, workflows and tools"
+      autocomplete="off"
+    />
+    <kbd aria-hidden="true">/</kbd>
+  </label>
+  <button type="button" data-reset hidden>
+    Reset
+  </button>
 </div>
-
+<div class="filters" hidden>
+  <div role="group" aria-label="Categories">
+    <button type="button" aria-pressed="true" data-all>
+      All <small></small>
+    </button>
+    {groups.map(({ category, label }) => (
+      <button type="button" data-filter="category" value={category} aria-pressed="false">
+        {labels.get(category) ?? label.replace(/ Operations?$/u, "")} <small></small>
+      </button>
+    ))}
+  </div>
+  <div class="filter-stack">
+    <div role="group" aria-label="Install hosts" class="hosts">
+      <span>Install for</span>
+      {hosts.map((host) => (
+        <button type="button" aria-pressed="false" data-filter="host" value={host}>
+          <HostMark {host} iconOnly size={17} />
+          <small class="sr-only"></small>
+        </button>
+      ))}
+    </div>
+    {collections.length > 0 && (
+      <div role="group" aria-label="Collections" class="hosts collections">
+        <span>Collections</span>
+        {collections.map(({ id, label }) => (
+          <button type="button" aria-pressed="false" data-filter="collection" value={id}>
+            {id === "agent-memory" ? <MemoryIcon width={21} /> : (
+              <svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M7 1h6v5H7zM1 12h6v5H1zM13 12h6v5h-6zM10 6v3M4 12V9h12v3" />
+              </svg>
+            )}
+            <span class="sr-only">{label}</span>
+            <small class="sr-only"></small>
+          </button>
+        ))}
+        <div class="collection-legend">
+          {collections.map(({ id, label, diagram }) => (
+            <span data-collection-key={id}>
+              <span aria-hidden="true">{label}</span>
+              {diagram && (
+                <a href={withBase(diagram)} aria-label={`Explore the ${label} diagram`}>Diagram <span aria-hidden="true">↗</span></a>
+              )}
+            </span>
+          ))}
+        </div>
+      </div>
+    )}
+  </div>
+</div>
 <script>
-  const search = document.querySelector<HTMLElement>(".skill-search");
-  const input = search?.querySelector("input");
-  const clear = search?.querySelector("button");
-  const status = search?.querySelector("output");
+  import { mountExplorer } from "../lib/explorer";
 
-  if (search && input && status && clear) {
-    const sections = [...document.querySelectorAll<HTMLElement>(".category-section")].map(
-      (section) => ({
-        section,
-        link: document.querySelector<HTMLAnchorElement>(`.category-nav a[href="#${section.id}"]`),
-        cards: [...section.querySelectorAll<HTMLElement>(".skill-card")].map((element) => ({
-          element,
-          text: [
-            section.id,
-            ...Array.from(
-              element.querySelectorAll(
-                "h3, .skill-card__meta code, [data-description-content], .skill-card__summary",
-              ),
-              (node) => node.textContent,
-            ),
-          ]
-            .join(" ")
-            .toLowerCase(),
-        })),
-      }),
-    );
+  // Keep the command readable without JS. Clone controls only for rows that open.
+  const addCopyControls = (block: HTMLElement, template: HTMLTemplateElement) => {
+    const toolbar = block.querySelector(".command-copy__toolbar");
+    const command = block.querySelector("code")?.textContent;
+    const fragment = document.importNode(template.content, true);
+    const button = fragment.querySelector<HTMLButtonElement>("button");
+    const status = fragment.querySelector("[data-copy-status]");
 
-    const filterGroup = ({ section, link, cards }: (typeof sections)[number], query: string) => {
-      const matches = cards.filter(({ element, text }) => {
-        element.hidden = !text.includes(query);
+    if (!toolbar || !command || !button || !status) {
+      return;
+    }
 
-        return !element.hidden;
-      });
+    const label = `Copy ${toolbar.textContent?.trim()}`;
 
-      const count = matches.length;
-      const summary = section.querySelector(".section-heading p");
-      const badge = link?.querySelector("small");
-      section.hidden = count === 0;
+    button.dataset.copyCommand = command;
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    toolbar.append(button);
+    block.append(status);
+  };
 
-      if (summary) {
-        summary.textContent = `${count} skill${count === 1 ? "" : "s"}`;
-      }
+  const setupCommands = (root: HTMLElement) => {
+    const template = root.querySelector<HTMLTemplateElement>("[data-copy-controls]");
 
-      if (link && badge) {
-        link.hidden = section.hidden;
-        badge.textContent = String(count);
-      }
+    if (!template) {
+      return;
+    }
 
-      return count;
+    for (const details of root.querySelectorAll("details")) {
+      const prepare = () => {
+        if (details.open) {
+          for (const block of details.querySelectorAll<HTMLElement>("[data-command-block]")) {
+            addCopyControls(block, template);
+          }
+
+          details.removeEventListener("toggle", prepare);
+        }
+      };
+
+      details.addEventListener("toggle", prepare);
+      prepare();
+    }
+  };
+
+  const previewCollections = (group: HTMLElement) => {
+    const touch = matchMedia("(hover: none), (pointer: coarse)");
+    let timer: number | undefined;
+
+    const reveal = () => {
+      window.clearTimeout(timer);
+      group.dataset.preview = "";
+      timer = window.setTimeout(() => delete group.dataset.preview, 4000);
     };
 
-    const filter = () => {
-      const query = input.value.trim().toLowerCase();
-      let total = 0;
-
-      for (const section of sections) {
-        total += filterGroup(section, query);
+    new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && touch.matches) {
+        reveal();
       }
+    }, { threshold: 0.75, rootMargin: "-80px 0px 0px" }).observe(group);
+    group.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "touch") reveal();
+    });
+  };
 
-      clear.hidden = input.value === "";
-      status.textContent = query === "" ? "" : `${total} matching skill${total === 1 ? "" : "s"}`;
-    };
-
-    document.addEventListener("keydown", (event) => {
+  for (const root of document.querySelectorAll<HTMLElement>("[data-explorer]")) {
+    mountExplorer(root);
+    setupCommands(root);
+    const group = root.querySelector<HTMLElement>(".collections");
+    if (group) previewCollections(group);
+    root.addEventListener("click", (event) => {
       if (
-        event.key !== "/" ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        (event.target instanceof Element &&
-          event.target.closest("input, textarea, select, [contenteditable]"))
+        !event.detail ||
+        !(event.target instanceof Element) ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches
       ) {
         return;
       }
 
-      event.preventDefault();
-      input.focus();
-      search.scrollIntoView({ block: "center" });
+      const details = event.target.closest("summary")?.closest("details");
+
+      if (details && !details.open && !Object.hasOwn(details.dataset, "swept")) {
+        details.dataset.swept = "";
+        details.addEventListener("animationend", (animation) => {
+          if (animation.animationName === "sweep") {
+            details.dataset.swept = "done";
+          }
+        });
+      }
     });
-    search.hidden = false;
-    input.addEventListener("input", filter);
-    clear.addEventListener("click", () => {
-      input.value = "";
-      filter();
-      input.focus();
-    });
-    window.addEventListener("pageshow", filter);
   }
 </script>
-
-<style>
-  .skill-search { position: relative; margin-top: 1.75rem; max-width: 44rem; }
-  input { width: 100%; font: inherit; background: var(--surface-solid); color: var(--foreground); padding: .92rem 4.2rem .92rem 1.1rem; border-radius: var(--radius); border: 1px solid var(--border-strong); }
-  input::-webkit-search-cancel-button { display: none; }
-  button { position: absolute; top: .4rem; right: .5rem; font: inherit; padding: .55rem; color: var(--primary); border: none; cursor: pointer; background: transparent; }
-  input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-  output { display: block; margin-top: .6rem; font-size: .91rem; color: var(--muted); }
-  output:empty { display: none; }
-</style>

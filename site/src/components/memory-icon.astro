@@ -1,0 +1,13 @@
+---
+interface Props { width: number }
+const { width } = Astro.props;
+---
+<svg aria-hidden="true" viewBox="0 0 26 22" width={width} height={width * 22 / 26} fill="currentColor" shape-rendering="crispEdges">
+  {[false, true].map((mirror) => (
+    <g transform={mirror ? "translate(26 0) scale(-1 1)" : undefined}>
+      <path opacity=".15" d="M12 2H7v2H4v3H2v4H1v5h3v2h3v2h5z" />
+      <path d="M12 1H6v2H3v3H1v4H0v7h3v2h3v2h6v-8h-2v6H8v-2H5v-2H2v-3h4v-2H3V8h2V5h3V3h2v5h2z"/>
+      <path d="M6 6h2v4h4v2H8v3H5v-2h1z"/>
+    </g>
+  ))}
+</svg>

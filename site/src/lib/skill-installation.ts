@@ -1,4 +1,7 @@
-import { standaloneSkillInstallCommand } from "../../../scripts/lib/standalone-installation.mjs";
+import {
+  piSkillRoutes,
+  standaloneSkillInstallCommand,
+} from "../../../scripts/lib/standalone-installation.mjs";
 import type { CatalogSkill, SkillKind } from "./skill-catalog-types";
 import type {
   SkillInstallCommand,
@@ -33,6 +36,10 @@ export const installHostLabel = function installHostLabel(host: SkillInstallHost
       return "Codex";
     }
 
+    case "pi": {
+      return "Pi";
+    }
+
     case "cursor": {
       return "Cursor";
     }
@@ -57,9 +64,14 @@ export const targetRuntimeForCategory = function targetRuntimeForCategory(
 
 export const supportedInstallHostsFor = function supportedInstallHostsFor(
   name: string,
+  kind: SkillKind,
   targetRuntime: SkillTargetRuntime | undefined,
 ): SkillInstallHost[] {
   if (!targetRuntime) {
+    if (kind === "public" && piSkillRoutes.some((route) => route.skill === name)) {
+      return [...ALL_INSTALL_HOSTS, "pi"];
+    }
+
     return [...ALL_INSTALL_HOSTS];
   }
 
@@ -93,16 +105,28 @@ export const installCommandsFor = function installCommandsFor(
   supportedInstallHosts: readonly SkillInstallHost[],
 ): SkillInstallCommand[] {
   return orderInstallHosts(defaultInstallHost, supportedInstallHosts).map(
-    (host): SkillInstallCommand => ({
-      command:
-        kind === "public"
-          ? standaloneSkillInstallCommand(host, name)
-          : `INSTALL_INTERNAL_SKILLS=1 npx skills add ./incubator/skills --skill ${name} -a ${host} --copy -y`,
-      host,
-      ...(kind === "public" && {
-        globalCommand: standaloneSkillInstallCommand(host, name, "global"),
-      }),
-    }),
+    (host): SkillInstallCommand => {
+      if (host === "pi") {
+        const route = piSkillRoutes.find((entry) => entry.skill === name);
+
+        if (!route || kind !== "public") {
+          throw new Error(`Missing Pi route for ${name}`);
+        }
+
+        return { command: route.commands[0], host };
+      }
+
+      return {
+        command:
+          kind === "public"
+            ? standaloneSkillInstallCommand(host, name)
+            : `INSTALL_INTERNAL_SKILLS=1 npx skills add ./incubator/skills --skill ${name} -a ${host} --copy -y`,
+        host,
+        ...(kind === "public" && {
+          globalCommand: standaloneSkillInstallCommand(host, name, "global"),
+        }),
+      };
+    },
   );
 };
 

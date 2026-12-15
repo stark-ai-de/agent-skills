@@ -14,7 +14,7 @@ interface Props {
 
 const { title, description, canonicalPath, structuredData = [] } = Astro.props;
 const canonicalUrl = absoluteSiteUrl(canonicalPath);
-const collections = new Set(["/", "/plugins/", "/install/", "/docs/", "/docs/contributing/"]);
+const collections = new Set(["/collections/agent-memory/", "/", "/plugins/", "/install/", "/docs/", "/docs/contributing/"]);
 
 const sections = new Map([
   ["/plugins/", "Plugins"],
@@ -46,6 +46,7 @@ const page = webPageStructuredData({
   {canonicalPath}
   structuredData={[page, ...(canonicalPath === "/" ? [] : [breadcrumbStructuredData(trail)]), ...structuredData]}
 >
+  <slot name="announcement" slot="announcement" />
   <div class="product-shell" data-section={canonicalPath.split("/")[1] || "home"}>
     <slot />
   </div>

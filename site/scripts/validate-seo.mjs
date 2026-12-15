@@ -77,7 +77,26 @@ const validateCatalogCoverage = function validateCatalogCoverage() {
   ]) {
     const sourceDirectory = path.join(repoRoot, sourceRoot);
 
-    for (const skillFile of walkSkillFiles(sourceDirectory)) {
+    const skills = walkSkillFiles(sourceDirectory);
+    const directories = routeRoot === "skills" ? ["", routeRoot] : [routeRoot];
+
+    for (const directory of directories) {
+      const page = readCached(path.join(distRoot, directory, "index.html"));
+
+      const names = getTags(page, "article")
+        .map((row) => row["data-skill"])
+        .filter(Boolean);
+
+      assert(names.length === skills.length, `${directory}/: incorrect explorer size`);
+
+      for (const file of skills) {
+        const name = path.basename(path.dirname(file));
+
+        assert(names.includes(name), `${directory}/: missing explorer entry ${name}`);
+      }
+    }
+
+    for (const skillFile of skills) {
       const skillName = path.basename(path.dirname(skillFile));
       const generatedPage = path.join(distRoot, routeRoot, skillName, "index.html");
       assert(
@@ -88,22 +107,15 @@ const validateCatalogCoverage = function validateCatalogCoverage() {
   }
 };
 
-const validateLoopLatchBacklinks = function validateLoopLatchBacklinks(htmlFiles) {
+const validateRetiredLinks = function validateRetiredLinks(htmlFiles) {
   for (const htmlFile of htmlFiles) {
-    const links = getTags(readCached(htmlFile), "a").filter(({ href }) => href === LOOPLATCH_URL);
-    assert(links.length > 0, `${normalizeRelativePath(htmlFile)}: missing LoopLatch backlink`);
+    const links = getTags(readCached(htmlFile), "a");
 
-    for (const link of links) {
-      assert(
-        !/(?:^|\s)(?:nofollow|sponsored)(?:\s|$)/iu.test(link.rel ?? ""),
-        `${normalizeRelativePath(htmlFile)}: LoopLatch backlink must be followable`,
-      );
-    }
+    assert(
+      !links.some(({ href }) => href?.startsWith(LOOPLATCH_URL)),
+      `${normalizeRelativePath(htmlFile)}: retired LoopLatch link`,
+    );
   }
-
-  const homePath = path.join(distRoot, "index.html");
-  const homeLinks = getTags(readCached(homePath), "a").filter(({ href }) => href === LOOPLATCH_URL);
-  assert(homeLinks.length >= 2, "index.html must include contextual and sitewide LoopLatch links");
 };
 
 const validateLlmsTxt = function validateLlmsTxt() {
@@ -188,7 +200,7 @@ validateManifest();
 
 validateCatalogCoverage();
 
-validateLoopLatchBacklinks(htmlFiles);
+validateRetiredLinks(htmlFiles);
 
 const sitemapUrls = SITE_BUILD.isPreview ? [] : collectSitemapPageUrls(sitemapPath);
 
