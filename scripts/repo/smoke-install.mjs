@@ -1,3 +1,4 @@
+import { piSkillRoutes } from "../lib/agent-memory.mjs";
 import { walkFiles } from "../lib/source-walk.mjs";
 import fs from "node:fs";
 import os from "node:os";
@@ -34,11 +35,11 @@ const installCases = [
     destination: path.join(".agents", "skills", "hindsight-project-memory"),
     skill: "hindsight-project-memory",
   },
-  {
+  ...piSkillRoutes.map(({ skill }) => ({
     agent: "pi",
-    destination: path.join(".pi", "skills", "hindsight-project-memory"),
-    skill: "hindsight-project-memory",
-  },
+    destination: path.join(".pi", "skills", skill),
+    skill,
+  })),
   {
     agent: "claude-code",
     destination: path.join(".claude", "skills", "hindsight-project-memory"),
@@ -135,7 +136,7 @@ const installAndAssertDestination = function installAndAssertDestination({
   destination,
   skill,
 }) {
-  const projectRoot = path.join(installRoot, agent);
+  const projectRoot = path.join(installRoot, agent, agent === "pi" ? skill : "");
   fs.mkdirSync(projectRoot, { recursive: true });
   fs.writeFileSync(
     path.join(projectRoot, "package.json"),
@@ -174,12 +175,12 @@ const assertInstallation = function assertInstallation({ agent, destination, ski
 
   assertNoAlternativeDestination({ agent, destination, skill, projectRoot });
 
-  if (skill === "hindsight-project-memory") {
+  if (agent === "pi" || skill === "hindsight-project-memory") {
     assertInstalledSkillPayload(
       path.join(copyRoot, "skills", "engineering-workflows", skill),
       path.dirname(installedSkillFile),
     );
-    console.log(`Hindsight Project Memory payload matches the source for ${agent}.`);
+    console.log(`${skill} payload matches the source for ${agent}.`);
   }
 
   console.log(`Smoke installed ${skill} for ${agent} at ${destination}.`);
@@ -192,6 +193,38 @@ const assertInstallation = function assertInstallation({ agent, destination, ski
         decisionLineageHash,
       }),
     );
+  }
+};
+
+const assertPiCollection = function assertPiCollection() {
+  const projectRoot = path.join(installRoot, "pi-collection");
+
+  fs.mkdirSync(projectRoot);
+
+  const skills = piSkillRoutes.map(({ skill }) => skill);
+
+  const result = runSkills(
+    ["add", copyRoot, "--skill", ...skills, "-a", "pi", "--copy", "--yes"],
+    projectRoot,
+  );
+
+  if (result.status !== 0) {
+    throw new Error(`Pi collection install failed: ${result.stdout}\n${result.stderr}`);
+  }
+
+  const installed = fs.readdirSync(path.join(projectRoot, ".pi", "skills")).toSorted();
+
+  if (JSON.stringify(installed) !== JSON.stringify(skills.toSorted())) {
+    throw new Error(`Unexpected Pi collection contents: ${installed.join(", ")}`);
+  }
+
+  for (const skill of skills) {
+    assertInstallation({
+      agent: "pi",
+      destination: path.join(".pi", "skills", skill),
+      skill,
+      projectRoot,
+    });
   }
 };
 
@@ -238,6 +271,8 @@ try {
   for (const installCase of installCases) {
     installAndAssertDestination(installCase);
   }
+
+  assertPiCollection();
 
   const manifestValues = [...architectureManifests.values()];
 

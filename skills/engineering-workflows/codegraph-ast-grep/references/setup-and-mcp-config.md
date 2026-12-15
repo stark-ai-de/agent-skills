@@ -287,6 +287,28 @@ Reviewed first-party CodeGraph setup can touch `CLAUDE.md`, permissions, legacy 
 
 For a Team-pinned Claude project, use the same approved JSON `mcpServers.codegraph` entry shown for Cursor in project `.mcp.json`, then verify the stored entry and connected tools with current Claude CLI/UI behavior. Do not translate the Codex TOML shape into Claude JSON.
 
+### Pi
+
+On Linux or WSL, inspect `/mcp` in the active profile and check for an existing
+server first. Reuse an extension's configuration if it owns MCP. With Pi's
+built-in client and an approved, already indexed root, register only a missing
+server from that root. Review the project before granting trust.
+
+```bash
+pi mcp add --local codegraph -- codegraph serve --mcp
+```
+
+In a fresh session, confirm skill discovery and use the advertised exploration
+tool with an explicit `projectPath` equal to the resolved root. Ask for the
+callers of a known symbol. Check one call site in the working tree and compare
+it with a bounded `ast-grep run` query using the actual language and pattern.
+Run ast-grep as a CLI. No additional MCP server or prompt hook is required.
+
+When persistent guidance is authorized, merge the root selection and verification
+steps into the applicable `AGENTS.md` once. Preserve existing rules. A missing
+or stale index needs a separate setup or update decision. A working stdio
+connection alone cannot qualify the graph.
+
 ### Other MCP clients
 
 Read the client's current MCP documentation, choose its project/user scope, show the stdio entry and destination, and verify the server/tool list. Do not transpose Codex TOML, Cursor JSON, or Claude scope commands into another client.

@@ -107,6 +107,12 @@ const patterns = [
   [
     "requirePattern",
     "setup",
+    /pi mcp add --local codegraph -- codegraph serve --mcp/u,
+    "document the project-local Pi server",
+  ],
+  [
+    "requirePattern",
+    "setup",
     /Team-pinned[\s\S]*node_modules\/\.bin\/codegraph[\s\S]*codegraph\.cmd/isu,
     "Team-pinned CodeGraph setup must use exact POSIX and Windows project-local shims",
   ],

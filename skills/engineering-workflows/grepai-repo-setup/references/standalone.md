@@ -80,6 +80,30 @@ args = ["mcp-serve", "/absolute/project"]
 - A declared MCP table is not evidence that the current session loaded it.
 - Installation of this skill does not register MCP, index code, or enable any memory system.
 
+## Pi connection
+
+On Linux or WSL, inspect the active `/mcp` owner and existing registrations first.
+If an extension owns MCP, use its configuration. For Pi's built-in client, run
+one of the following from the approved Git root after reviewing the project
+and confirming the name is free. Use the actual registered workspace name.
+
+```bash
+# Standalone, with a prepared and indexed project
+pi mcp add --local grepai -- grepai mcp-serve "$(git rev-parse --show-toplevel)"
+
+# Alternatively, for an existing shared workspace
+pi mcp add --local grepai -- grepai mcp-serve --workspace "$workspace"
+```
+
+Keep machine-specific paths out of Git. Check that the index excludes `.pi/`
+before starting the watcher. Existing configurations need separate review.
+Start Pi in the trusted root, confirm the skill and server are loaded and run
+`grepai_search` for a known behavior. For shared search, first match the
+registered path exactly, then pass both `workspace` and `projects` (the matched
+project ID). Check a returned range against the local file. A missing project,
+a stale match and an unavailable server need different remedies. Never
+substitute a sibling checkout or broaden the query to make the check pass.
+
 ## Evidence and recovery
 
 - Record exact tool/model versions and roots, install result, retrieval, changes, deletions, exclusions, repeated setup and the client route separately.

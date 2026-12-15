@@ -89,6 +89,7 @@ if (targetRuntime) {
             <div class="install-option">
               <p>
                 <strong>{action} {hostLabel}{isDefault ? " (default)" : ""}</strong>
+                {host === "pi" && <a href={withBase(`/install/pi/#${skill.name}`)}> · Linux / WSL setup and checks</a>}
               </p>
               <CommandBlock
                 command={command}

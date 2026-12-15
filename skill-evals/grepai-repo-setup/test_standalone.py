@@ -94,6 +94,7 @@ class StandaloneTests(unittest.TestCase):
         self.assertEqual(config["embedder"]["dimensions"], 1024)
         self.assertEqual(config["store"]["backend"], "gob")
         self.assertIn(".env.*", config["ignore"])
+        self.assertIn(".pi", config["ignore"])
         self.assertEqual(file.stat().st_mode & 0o777, 0o600)
         self.assertEqual(self.prepare(apply=True)["status"], "existing")
         self.assertEqual(file.read_bytes(), contents)

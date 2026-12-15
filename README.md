@@ -90,11 +90,30 @@ npx skills@latest add stark-ai-de/agent-skills --skill code-quality
 
 Architecture Compass routes authorized adoption through the same skill.
 
+### Agent Memory for Pi
+
+From a trusted Linux or WSL project, copy the four independent skills into `.pi/skills/`:
+
+```bash
+npx skills@1.5.23 add stark-ai-de/agent-skills --skill grepai-repo-setup codegraph-ast-grep hindsight-project-memory karakeep-knowledge -a pi --copy
+```
+
+Keep the installer pin for `.pi/skills/`. Version 1.11.0 uses the shared `.agents/skills/` directory for Pi. Check both locations before adding a second copy.
+For one skill, keep only its name after `--skill`. Inspect the active MCP owner in Pi
+before configuring [GrepAI](skills/engineering-workflows/grepai-repo-setup/references/standalone.md#pi-connection),
+[CodeGraph and ast-grep](skills/engineering-workflows/codegraph-ast-grep/references/setup-and-mcp-config.md#pi),
+[Hindsight](skills/engineering-workflows/hindsight-project-memory/references/linux-quickstart.md#connect-a-client)
+or [Karakeep](skills/engineering-workflows/karakeep-knowledge/references/mcp.md#pi).
+Verify each connection in a fresh session. Services, indexing, capture and writes
+require separate setup and permission.
+
+### Individual installations
+
 Install [Hindsight Project Memory](skills/engineering-workflows/hindsight-project-memory/SKILL.md) for scoped local memory in Codex CLI or pi on Linux and WSL.
 
 ```bash
 npx skills@latest add stark-ai-de/agent-skills --skill hindsight-project-memory -a codex --copy
-npx skills@latest add stark-ai-de/agent-skills --skill hindsight-project-memory -a pi --copy
+npx skills@1.5.23 add stark-ai-de/agent-skills --skill hindsight-project-memory -a pi --copy
 ```
 
 Already connected to an approved Hindsight bank? See [manual use](skills/engineering-workflows/hindsight-project-memory/references/use.md) for retrieval, corrections and handoffs in a compatible MCP client.

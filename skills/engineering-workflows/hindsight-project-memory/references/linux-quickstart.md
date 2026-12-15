@@ -14,7 +14,7 @@ before replacing helpers. The new public skill name does not require new storage
 
 ## Prepare a private service
 
-1. Install the skill with `npx skills@latest add stark-ai-de/agent-skills --skill hindsight-project-memory -a codex --copy` or replace `codex` with `pi`. The project-local destinations are `.agents/skills/hindsight-project-memory` for Codex and `.pi/skills/hindsight-project-memory` for pi. Confirm the installer output and set `skill_dir` to that directory's absolute path. Set `model` to an approved **local** Ollama generative model. Ensure that model and `bge-m3` are available on the loopback Ollama instance. Install `mcp-proxy` 0.10.0 through your package owner, for example `uv tool install mcp-proxy==0.10.0`.
+1. Install the skill with `npx skills@latest add stark-ai-de/agent-skills --skill hindsight-project-memory -a codex --copy` or `npx skills@1.5.23 add stark-ai-de/agent-skills --skill hindsight-project-memory -a pi --copy`. The Pi pin preserves the project-specific destination. Check both directories for existing copies. The project-local destinations are `.agents/skills/hindsight-project-memory` for Codex and `.pi/skills/hindsight-project-memory` for pi. Confirm the installer output and set `skill_dir` to that directory's absolute path. Set `model` to an approved **local** Ollama generative model. Ensure that model and `bge-m3` are available on the loopback Ollama instance. Install `mcp-proxy` 0.10.0 through your package owner, for example `uv tool install mcp-proxy==0.10.0`.
 2. Run the following in a shell, with `skill_dir` and `model` set. The initializer creates mode-0600 settings and refuses to replace an existing environment. The Compose file uses durable named volumes and a loopback listener. The replacement for `@CODEX@` is a file for the unused optional login profile.
 
    ```bash
@@ -60,12 +60,19 @@ codex mcp add hindsight-project-memory -- "$python_path" \
   "$skill_dir/scripts/mcp_launcher.py" "$runtime_env" "$proxy_path" \
   --workspace-policy "$workspace_policy"
 
-pi mcp add hindsight-project-memory -- "$python_path" \
+pi mcp add --local hindsight-project-memory -- "$python_path" \
   "$skill_dir/scripts/mcp_launcher.py" "$runtime_env" "$proxy_path" \
   --workspace-policy "$workspace_policy"
 ```
 
-For pi, first check which component owns `/mcp` in the actual interactive profile.
+For Pi on Linux or WSL, `--local` targets `.pi/mcp.json` in the exact repository.
+Review project trust before loading the skill and server. Keep deployment paths
+private and check both user and project entries before adding a name. A local
+entry can shadow an existing user connection. In a fresh session, confirm
+the selected bank with a scoped read. Leave session capture off unless separately
+enabled.
+
+First check which component owns `/mcp` in the actual interactive profile.
 The commands above configure pi 1.7.0's built-in MCP implementation. An extension
 such as `pi-mcp-adapter` can replace it: shell registration still succeeds, but
 the TUI ignores the built-in entries. Reuse that extension's owned configuration

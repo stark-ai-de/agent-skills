@@ -107,6 +107,8 @@ def qualify():
             source = repo / "searchable.py"
             source.write_text('def example_lookup():\n    """Return the original public fixture value."""\n    return "ORIGINAL_FIXTURE_VALUE"\n')
             (repo / ".env.private.py").write_text('def excluded_fixture():\n    return "EXCLUDED_SENTINEL"\n')
+            (repo / ".pi").mkdir()
+            (repo / ".pi/session.py").write_text('def pi_fixture(): return "EXCLUDED_SENTINEL"\n')
             with (root / "watch.log").open("w+") as log:
                 watcher = subprocess.Popen(["grepai", "watch", "--no-ui"], cwd=repo, env=env, stdout=log, stderr=log)
                 try:

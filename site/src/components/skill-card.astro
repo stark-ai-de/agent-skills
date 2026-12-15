@@ -31,6 +31,7 @@ const contractLabel = targetRuntime ? `Target contract: ${targetRuntime}` : "Por
     `skill-card--${skill.kind}`,
     { "skill-card--compact": compact }
   ]}
+  data-pi={skill.supportedInstallHosts.includes("pi") || undefined}
   data-reveal
 >
   <div class="skill-card__topline">
@@ -73,6 +74,7 @@ const contractLabel = targetRuntime ? `Target contract: ${targetRuntime}` : "Por
   )}
   <div class="skill-card__links">
     <a href={withBase(href)}>View skill</a>
+    {skill.supportedInstallHosts.includes("pi") && <a href={withBase(`/install/pi/#${skill.name}`)}>Install in Pi</a>}
     <a href={skill.sourceUrl} rel="noreferrer" target="_blank">Source</a>
     {skill.evalUrl && <a href={skill.evalUrl} rel="noreferrer" target="_blank">Proof</a>}
   </div>

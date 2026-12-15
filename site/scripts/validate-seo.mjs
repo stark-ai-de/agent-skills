@@ -1,3 +1,4 @@
+import { piCollectionCommand, piSkillRoutes } from "../../scripts/lib/agent-memory.mjs";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -95,6 +96,28 @@ const validateCatalogCoverage = function validateCatalogCoverage() {
   }
 };
 
+const copyCommands = (route) =>
+  getTags(readCached(path.join(distRoot, route, "index.html")), "button").map(
+    (button) => button["data-copy-command"],
+  );
+
+const validatePiInstallations = function validatePiInstallations() {
+  const collection = copyCommands("collections/agent-memory");
+  const installs = copyCommands("install/pi");
+
+  assert(piCollectionCommand.startsWith("npx skills@1.5.23 add "), "Pi installer drift");
+  assert(collection.includes(piCollectionCommand), "Missing Agent Memory install command");
+  assert(piSkillRoutes.length === 4, "Expected four independent Agent Memory skills");
+
+  for (const { skill, command } of piSkillRoutes) {
+    assert(installs.includes(command), `Missing Pi setup command for ${skill}`);
+    assert(
+      copyCommands(`skills/${skill}`).includes(command),
+      `Missing Pi detail command for ${skill}`,
+    );
+  }
+};
+
 const validateLoopLatchBacklinks = function validateLoopLatchBacklinks(htmlFiles) {
   for (const htmlFile of htmlFiles) {
     const links = getTags(readCached(htmlFile), "a").filter(({ href }) => href === LOOPLATCH_URL);
@@ -174,6 +197,8 @@ if (SITE_BUILD.isPreview) {
 validateManifest();
 
 validateCatalogCoverage();
+
+validatePiInstallations();
 
 validateLoopLatchBacklinks(htmlFiles);
 
