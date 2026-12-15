@@ -1,11 +1,15 @@
 ---
 import ProductLayout from "../../../layouts/product-layout.astro";
+import CommandBlock from "../../../components/command-block.astro";
+import PiInstallNote from "../../../components/pi-install-note.astro";
+import { piCollectionCommand } from "../../../../../scripts/lib/agent-memory.mjs";
 import ToolIcon from "../../../components/memory-tool-icon.astro";
 import MemoryDiagram from "../../../components/memory-diagram.astro";
 import { getPublicSkills } from "../../../lib/skills";
 import { absoluteSiteUrl, withBase } from "../../../lib/site";
 
 import { memoryPath as canonicalPath, memoryTools } from "../../../lib/agent-memory";
+
 const skills = await getPublicSkills();
 
 const tools = memoryTools.map((tool) => {
@@ -21,7 +25,7 @@ const tools = memoryTools.map((tool) => {
 
 <ProductLayout
   title="Agent Memory: Search, Code and Project Decisions"
-  description="Explore four independent workflows for finding code, following relationships, recalling project decisions and checking their sources."
+  description="Find code, trace callers, recall project decisions and check original sources. Install one or all four Agent Memory skills in Pi."
   {canonicalPath}
   structuredData={[
     {
@@ -44,25 +48,37 @@ const tools = memoryTools.map((tool) => {
     <h1>Agent Memory</h1>
     <p>
       Find the code, follow its connections and recover the reasons behind a change. Choose a
-      question or inspect a tool below.
+      question, inspect a tool or <a href="#install-pi">install all four in Pi</a>.
     </p>
   </header>
   <MemoryDiagram {tools} />
   <div class="tool-guide">
     <h2>Choose a workflow</h2>
     <p>
-      These paths illustrate how you can investigate a question. The tools work independently. This
-      collection does not install a bundle, connect services or enable recording.
+      Each skill works independently. You can start with one and add others as you need them.
     </p>
     <div class="tool-list">
       {tools.map(({ skill, example, name, icon }) => (
         <article>
           <h3><ToolIcon {icon} size={24} /> {name}</h3>
           <p>{example}</p>
-          <a href={withBase(`/skills/${skill.name}/`)}>Set up {skill.title} →</a>
+          <div>
+            <a href={withBase(`/skills/${skill.name}/`)}>Set up {skill.title}</a>
+            {" · "}<a href={withBase(`/install/pi/#${skill.name}`)}>Install in Pi →</a>
+          </div>
         </article>
       ))}
     </div>
+    <section class="install-route" id="install-pi">
+      <h2>Install all four in Pi</h2>
+      <PiInstallNote />
+      <CommandBlock label="Agent Memory for Pi" command={piCollectionCommand} />
+      <p>
+        Restart Pi and confirm the four loaded paths. Connecting services, indexing and recording
+        require separate setup and permission.
+      </p>
+      <a href={withBase("/install/pi/")}>Install one skill or verify each connection →</a>
+    </section>
     <aside>
       <h3>Working across repositories?</h3>
       <p>
@@ -104,8 +120,10 @@ const tools = memoryTools.map((tool) => {
   aside {
     background: var(--wash);
   }
-  article a {
+  article > div {
     align-self: end;
+  }
+  article a {
     color: var(--primary);
     font-weight: 550;
     font-size: 15px;

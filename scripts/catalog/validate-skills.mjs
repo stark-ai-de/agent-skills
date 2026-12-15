@@ -38,6 +38,10 @@ const validateSkillRoot = function validateSkillRoot(skillRoot) {
   validateCategoryReadmes(skillRoot, skillRecords, { root, errors });
   validateScripts(walkFiles(skillRoot.dir), skillRoot, { root, warnings });
 
+  if (skillRoot.dir === publicSkillsDir) {
+    errors.push(...validatePluginSkills(root, skillRecords));
+  }
+
   return skillFiles.length;
 };
 
@@ -159,7 +163,7 @@ if (fs.existsSync(guidePath)) {
   errors.push(`${installGuide} missing`);
 }
 
-errors.push(...validatePluginSkills(root, publicSkillFiles), ...validateInterviewerContracts(root));
+errors.push(...validateInterviewerContracts(root));
 
 if (warnings.length) {
   console.log("Warnings:");

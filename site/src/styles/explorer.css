@@ -189,7 +189,9 @@
   color: var(--muted);
   visibility: hidden;
   opacity: 0;
-  transition: opacity 160ms ease, visibility 160ms;
+  transition:
+    opacity 160ms ease,
+    visibility 160ms;
 }
 .collection-legend > span {
   display: inline-flex;

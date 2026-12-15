@@ -61,7 +61,7 @@ Inspect only relevant config names and paths before reading content:
 
 ```bash
 find . -maxdepth 3 \
-  \( -path '*/.codex/config.toml' -o -path '*/.cursor/mcp.json' -o -name '.mcp.json' \
+  \( -path '*/.codex/config.toml' -o -path '*/.cursor/mcp.json' -o -path '*/.pi/mcp.json' -o -name '.mcp.json' \
      -o -name 'codegraph.json' -o -name 'sgconfig.yml' -o -name 'sgconfig.yaml' \) \
   -print 2>/dev/null
 ```
@@ -286,6 +286,38 @@ Approved Team-pinned POSIX project shape; use the native Windows shim from the t
 Reviewed first-party CodeGraph setup can touch `CLAUDE.md`, permissions, legacy hooks, or a prompt hook in addition to MCP configuration. Use runtime-native MCP-only configuration when those writes were not requested. This path is documentation-verified when a Claude CLI is unavailable locally.
 
 For a Team-pinned Claude project, use the same approved JSON `mcpServers.codegraph` entry shown for Cursor in project `.mcp.json`, then verify the stored entry and connected tools with current Claude CLI/UI behavior. Do not translate the Codex TOML shape into Claude JSON.
+
+### Pi
+
+On Linux or WSL, inspect `/mcp` in the active profile. Reuse an extension's
+configuration if it owns MCP. For Pi's built-in client, check the user
+`~/.pi/agent/mcp.json` and project `.pi/mcp.json` first. Register only a missing
+server from the approved, already indexed root. Review the project before
+granting trust and keep machine-specific paths out of Git.
+
+Set `project_root` to that absolute root, `codegraph_bin` to the verified
+absolute executable and `codegraph_dir` to the approved plain index directory
+name (for example `.codegraph-wsl`). For a Team-pinned dependency, use the
+exact local shim verified above. Confirm installed help supports `--path` and
+the selected version supports `CODEGRAPH_DIR`.
+
+```bash
+[ "$(pwd -P)" = "$project_root" ] && [ -x "$codegraph_bin" ] &&
+  pi mcp add --local codegraph --env CODEGRAPH_TELEMETRY=0 \
+    --env "CODEGRAPH_DIR=${codegraph_dir:?Set the approved index directory name}" \
+    -- "$codegraph_bin" serve --mcp --path "$project_root"
+```
+
+In a fresh session, confirm skill discovery and use the advertised exploration
+tool with an explicit `projectPath` equal to the resolved root. Ask for the
+callers of a known symbol. Check one call site in the working tree and compare
+it with a bounded `ast-grep run` query using the actual language and pattern.
+Run ast-grep as a CLI. No additional MCP server or prompt hook is required.
+
+When persistent guidance is authorized, merge the root selection and verification
+steps into the applicable `AGENTS.md` once. Preserve existing rules. A missing
+or stale index needs a separate setup or update decision. A working stdio
+connection alone cannot qualify the graph.
 
 ### Other MCP clients
 

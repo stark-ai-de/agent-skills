@@ -3,6 +3,8 @@ import { hostEntries as hosts } from "../../../../scripts/lib/plugin-installatio
 import CommandBlock from "../../components/command-block.astro";
 import HostChoices from "../../components/host-choices.astro";
 import InstallRoute from "../../components/install-route.astro";
+import PiInstallNote from "../../components/pi-install-note.astro";
+import { memoryPath } from "../../lib/agent-memory";
 import ProductLayout from "../../layouts/product-layout.astro";
 import { products, renderProductGuide } from "../../lib/product-catalog";
 import { hostPath } from "../../lib/product-routes.mjs";
@@ -30,10 +32,15 @@ const standalone = standaloneRoutes.filter((route) => route.host === host).map((
 
 const codex = routes.find(({ route }) => route.installationKind === "portable-marketplace");
 const steps = codex && "commands" in codex.route ? codex.route.commands : undefined;
-const title = `Install with ${host === "pi" ? "Pi" : label}`;
+const isPi = host === "pi";
+const title = isPi ? "Install Agent Memory skills in Pi" : `Install with ${label}`;
+
+const description = isPi
+  ? "Install GrepAI, CodeGraph, Hindsight or Karakeep in a Pi project on Linux or WSL. Check prerequisites and verify each connection."
+  : `Set up ${routes.length ? "plugins" : "individual skills"} in ${label}. Check prerequisites, follow the installation steps and verify your setup.`;
 ---
 
-<ProductLayout title={`Install ${routes.length ? "Plugins" : "Agent Skills"} for ${label}`} description={`Set up ${routes.length ? "plugins" : "individual skills"} in ${label}. Check prerequisites, follow the installation steps and verify your setup.`} canonicalPath={hostPath(host)}
+<ProductLayout title={isPi ? title : `Install ${routes.length ? "Plugins" : "Agent Skills"} for ${label}`} {description} canonicalPath={hostPath(host)}
   structuredData={steps ? [{
     "@type": "HowTo",
     name: "Install Developer from the Codex marketplace",
@@ -42,16 +49,27 @@ const title = `Install with ${host === "pi" ? "Pi" : label}`;
   <header class="product-hero">
     <p><a href={withBase("/install/")}>All hosts</a></p>
     <h1>{title}</h1>
+    {isPi && (
+      <>
+        <p>Choose an individual skill below or <a href={withBase(`${memoryPath}#install-pi`)}>install all four together</a>.</p>
+        <PiInstallNote />
+        <p>
+          Restart Pi and confirm the loaded paths. Check whether an extension owns <code>/mcp</code>
+          before configuring the built-in client. Preserve existing connections, keep secrets out of Git
+          and verify each tool in a fresh session.
+        </p>
+      </>
+    )}
   </header>
-  {routes.length > 0 && <ul class="product-links" aria-label="On this page">
+  {(routes.length > 0 || standalone.length > 1) && <ul class="product-links" aria-label="On this page">
     {routes.map(({ product, route }) => <li><a href={`#${route.id}`}>{product.displayName}</a></li>)}
-    {standalone.map(({ route }) => <li><a href={`#${route.id}`}>Individual skill</a></li>)}
+    {standalone.map(({ route, skill }) => <li><a href={`#${route.id}`}>{isPi ? skill.title : "Individual skill"}</a></li>)}
   </ul>}
   {routes.map(({ product, route }) => <InstallRoute {product} {route} />)}
   {standalone.map(({ route, skill, command, globalCommand }) => <section class="install-route" id={route.id}>
     <h2>Install {skill.title}</h2>
     <div class="markdown" data-markdown-region={route.id} set:html={renderProductGuide({ ...route.guide, idPrefix: route.id })} />
-    <CommandBlock label="Project-local install" command={command} />
+    <CommandBlock label={isPi ? `Install ${skill.title} in Pi` : "Project-local install"} command={command} />
     {globalCommand && <details><summary>Global install</summary><CommandBlock label="Global install" command={globalCommand} /></details>}
     <div class="markdown" data-markdown-region={`${route.id}-check`} set:html={renderProductGuide({ ...route.verification, idPrefix: route.id })} />
     <p><a href={withBase(`/plugins/stark-ai-developer/guide/#${route.guide.sectionId}`)}>Installation guide</a> · <a href={withBase(`/skills/${route.skill}/#skill-guide`)}>Skill guide</a> · <a href={withBase("/docs/troubleshooting/")}>Troubleshooting</a></p>

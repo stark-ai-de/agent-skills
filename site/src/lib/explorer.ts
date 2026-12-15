@@ -18,11 +18,6 @@ const getControls = (root: HTMLElement) => ({
   filters: [...root.querySelectorAll<HTMLButtonElement>("[data-filter]")],
 });
 
-const updateButton = (button: HTMLButtonElement, active: boolean, count: number) => {
-  button.setAttribute("aria-pressed", String(active));
-  required(button.querySelector<HTMLElement>("small")).textContent = String(count);
-};
-
 const renderResults = (
   ui: ReturnType<typeof getControls>,
   rows: ReturnType<typeof readRows>,
@@ -32,15 +27,16 @@ const renderResults = (
   const counts = matchRows(rows, query.split(/\s+/u), selected);
   const total = counts.get("visible") ?? 0;
 
+  const updateButton = (button: HTMLButtonElement, active: boolean, key: string) => {
+    button.setAttribute("aria-pressed", String(active));
+    required(button.querySelector<HTMLElement>("small")).textContent = String(counts.get(key) ?? 0);
+  };
+
   for (const button of ui.filters) {
-    updateButton(
-      button,
-      selected[facetOf(button)].has(button.value),
-      counts.get(button.value) ?? 0,
-    );
+    updateButton(button, selected[facetOf(button)].has(button.value), button.value);
   }
 
-  updateButton(ui.all, !selected.category.size, counts.get("all") ?? 0);
+  updateButton(ui.all, !selected.category.size, "all");
   ui.status.textContent = `${total} ${total === 1 ? "result" : "results"}`;
   ui.empty.hidden = total !== 0;
   ui.reset.hidden = !query && facets.every((facet) => !selected[facet].size);
@@ -105,35 +101,11 @@ const bindSearch = (input: HTMLInputElement, commit: (push: boolean) => void) =>
   });
 };
 
-export const mountExplorer = (root: HTMLElement) => {
-  const ui = getControls(root);
-  const rows = readRows(root);
-  const selected: Choice = { category: new Set(), host: new Set(), collection: new Set() };
-
-  const commit = (push: boolean) => {
-    renderResults(ui, rows, selected);
-    syncAddress(ui.input.value.trim(), selected, push);
-  };
-
-  const restore = () => {
-    const params = new URLSearchParams(location.search);
-
-    ui.input.value = params.get("q") ?? "";
-    for (const facet of facets) {
-      selected[facet].clear();
-    }
-
-    for (const button of ui.filters) {
-      const facet = facetOf(button);
-
-      if (params.getAll(facet).includes(button.value)) {
-        selected[facet].add(button.value);
-      }
-    }
-
-    renderResults(ui, rows, selected);
-  };
-
+const bindFilters = (
+  ui: ReturnType<typeof getControls>,
+  selected: Choice,
+  commit: (push: boolean) => void,
+) => {
   for (const button of ui.filters) {
     button.addEventListener("click", () => {
       const group = selected[facetOf(button)];
@@ -154,10 +126,44 @@ export const mountExplorer = (root: HTMLElement) => {
     for (const facet of facets) {
       selected[facet].clear();
     }
+
     ui.input.value = "";
     commit(true);
     ui.input.focus();
   });
+};
+
+export const mountExplorer = (root: HTMLElement) => {
+  const ui = getControls(root);
+  const rows = readRows(root);
+  const selected: Choice = { category: new Set(), host: new Set(), collection: new Set() };
+
+  const commit = (push: boolean) => {
+    renderResults(ui, rows, selected);
+    syncAddress(ui.input.value.trim(), selected, push);
+  };
+
+  const restore = () => {
+    const params = new URLSearchParams(location.search);
+
+    ui.input.value = params.get("q") ?? "";
+
+    for (const facet of facets) {
+      selected[facet].clear();
+    }
+
+    for (const button of ui.filters) {
+      const facet = facetOf(button);
+
+      if (params.getAll(facet).includes(button.value)) {
+        selected[facet].add(button.value);
+      }
+    }
+
+    renderResults(ui, rows, selected);
+  };
+
+  bindFilters(ui, selected, commit);
   bindSearch(ui.input, commit);
   window.addEventListener("popstate", restore);
   window.addEventListener("pageshow", restore);

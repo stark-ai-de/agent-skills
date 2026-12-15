@@ -45,6 +45,8 @@ adr
 
 For installation, see the [standalone skill guide](../skills/README.md#install-a-skill) or the [complete public catalog commands](../plugin-sources/stark-ai-developer/docs/guide.md#install-the-full-public-catalog-for-one-host).
 
+For Pi on Linux or WSL, follow the [Agent Memory project and duplicate checks](../README.md#agent-memory-for-pi). Use the pinned `skills@1.5.23` installer, select **Project** and verify `.pi/skills/`.
+
 The Developer release bundle uses the explicit, ordered allowlist in [its source descriptor](../plugin-sources/stark-ai-developer/source.json).
 
 Avoid `--skill '*'` scoped to one runtime: the wildcard also selects runtime-specific skills for the other runtime, such as `cursor-spec-interviewer` and `claude-spec-interviewer` for Codex.
@@ -67,7 +69,7 @@ pnpm run smoke:install
 
 `pnpm run smoke:fingerprint` reads the exact candidate set without copying or changing repository state. Its deterministic SHA-256 binds each sorted repository-relative path, normalized permission mode, byte size, and content hash. Run it immediately before and after the broader gates used by a validation receipt and require an exact match.
 
-`pnpm run smoke:install` creates a temporary candidate copy from existing Git-indexed files plus non-ignored untracked files through the same selection and safe-read pipeline. Before copying, it checks every repository-relative path component with `lstat`, rejects parent or leaf symlinks, identity-checks each open file before and after reading, and stages regular files transactionally so a rejected candidate exposes neither external bytes nor a partial destination. It emits the fingerprint of the bytes it actually copied. It excludes `.git/`, local agent state, private `docs/specs/do-not-publish/` content, lock state, dependencies, and generated build or temporary directories even if such a path is indexed. It requires the CLI's `Available Skills` output to equal the public `skills/` catalog exactly, then performs disposable project-local Codex, Cursor, and Claude Code installs and asserts their exact destinations before removing only its own temporary tree. Telemetry is disabled and no global skills are installed.
+`pnpm run smoke:install` creates a temporary candidate copy from existing Git-indexed files plus non-ignored untracked files through the same selection and safe-read pipeline. Before copying, it checks every repository-relative path component with `lstat`, rejects parent or leaf symlinks, identity-checks each open file before and after reading, and stages regular files transactionally so a rejected candidate exposes neither external bytes nor a partial destination. It emits the fingerprint of the bytes it actually copied. It excludes `.git/`, local agent state, private `docs/specs/do-not-publish/` content, lock state, dependencies, and generated build or temporary directories even if such a path is indexed. It requires the CLI's `Available Skills` output to equal the public `skills/` catalog exactly, then performs disposable project-local Codex, Cursor, Claude Code and Pi installs with telemetry disabled. It verifies destinations, compares Architecture Compass across its three hosts, checks Bionic Reading and Focus Mode separately in isolated projects and compares the four Pi skills individually and together with their source files. It removes only its own temporary tree.
 
 Do not publish, push, tag, send telemetry-triggering installs, or install globally unless the maintainer explicitly asks for that action.
 

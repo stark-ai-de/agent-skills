@@ -107,6 +107,18 @@ const patterns = [
   [
     "requirePattern",
     "setup",
+    /set -euo pipefail[\s\S]*mktemp -d[\s\S]*sha256sum -c -[\s\S]*tar -tzf/u,
+    "standalone checksum example must fail closed in a temporary directory",
+  ],
+  [
+    "requirePattern",
+    "setup",
+    /pi mcp add --local codegraph --env CODEGRAPH_TELEMETRY=0[^\n]*\n\s*--env "CODEGRAPH_DIR=\$\{codegraph_dir:\?[^}]+\}"[^\n]*\n\s*-- "\$codegraph_bin" serve --mcp --path "\$project_root"/u,
+    "bind Pi to the approved CodeGraph binary, root, state directory and telemetry setting",
+  ],
+  [
+    "requirePattern",
+    "setup",
     /Team-pinned[\s\S]*node_modules\/\.bin\/codegraph[\s\S]*codegraph\.cmd/isu,
     "Team-pinned CodeGraph setup must use exact POSIX and Windows project-local shims",
   ],

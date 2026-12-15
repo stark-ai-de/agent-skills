@@ -80,6 +80,39 @@ args = ["mcp-serve", "/absolute/project"]
 - A declared MCP table is not evidence that the current session loaded it.
 - Installation of this skill does not register MCP, index code, or enable any memory system.
 
+## Pi connection
+
+On Linux or WSL, inspect the active `/mcp` owner and existing registrations first.
+If an extension owns MCP, use its configuration. For Pi's built-in client, run
+only the command for the chosen mode from the approved Git root. Inspect
+`~/.pi/agent/mcp.json` and `.pi/mcp.json` first. Adding an existing name can
+replace a project entry or shadow a user entry. Keep local paths out of Git.
+Check that the index excludes `.pi/` before starting a watcher. Review existing
+configurations separately.
+
+For a prepared standalone project, bind the server to the indexed root.
+
+```bash
+root=$(git rev-parse --show-toplevel) && [ "$(pwd -P)" = "$root" ] &&
+  pi mcp add --local grepai -- grepai mcp-serve "$root"
+```
+
+For shared search, match the exact root in the registered project list first.
+Set `workspace` to its workspace name and record its assigned project ID.
+
+```bash
+pi mcp add --local grepai -- grepai mcp-serve --workspace "${workspace:?Set the registered workspace name}"
+```
+
+In a fresh trusted session, confirm the skill and server are loaded. For an
+authorized standalone qualification, run `grepai_search` for a known behavior.
+For shared setup or diagnosis, first verify that the exact search route leaves
+the store, locks, usage statistics and watcher state unchanged. Otherwise mark
+search as pending. For shared queries pass both `workspace` and `projects`
+(the matched project ID). Check a returned range against the local file.
+A missing project, a stale match and an unavailable server need different
+remedies. Never substitute a sibling checkout or broaden the query to make the check pass.
+
 ## Evidence and recovery
 
 - Record exact tool/model versions and roots, install result, retrieval, changes, deletions, exclusions, repeated setup and the client route separately.

@@ -114,6 +114,7 @@ for (const excluded of [
   ".git",
   ".claude/private.md",
   ".claude/private-link",
+  ".pi",
   "docs/specs/do-not-publish/private.md",
   "node_modules/private-package/index.js",
   "build/generated.js",

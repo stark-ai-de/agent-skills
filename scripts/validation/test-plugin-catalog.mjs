@@ -1,3 +1,4 @@
+import { piCollectionCommand } from "../lib/agent-memory.mjs";
 import assert from "node:assert/strict";
 import { selectAvailability } from "../lib/plugin-availability.mjs";
 import { loadPluginCatalog } from "../lib/plugin-catalog.mjs";
@@ -33,6 +34,7 @@ assert.deepEqual(
 );
 
 assert.equal(focus.availability.outcome, "available");
+
 assert.match(focus.listingUrl, /^https:\/\/chatgpt[.]com\/plugins\/plugin_asdk_app_/u);
 
 assert.deepEqual(
@@ -47,7 +49,12 @@ assert.equal(ads.availability.outcome, "unknown");
 
 assert.deepEqual(
   piSkillRoutes.map(({ skill }) => skill),
-  ["hindsight-project-memory"],
+  ["grepai-repo-setup", "codegraph-ast-grep", "hindsight-project-memory", "karakeep-knowledge"],
+);
+
+assert.equal(
+  piCollectionCommand,
+  "npx skills@1.5.23 add stark-ai-de/agent-skills --skill grepai-repo-setup codegraph-ast-grep hindsight-project-memory karakeep-knowledge -a pi --copy",
 );
 
 for (const route of standaloneRoutes) {
@@ -55,6 +62,10 @@ for (const route of standaloneRoutes) {
 
   if (route.host === "pi") {
     assert.deepEqual(route.scopes, ["project"]);
+    assert.deepEqual(route.platforms, ["Linux", "WSL"]);
+    assert.deepEqual(route.commands, [
+      `npx skills@1.5.23 add stark-ai-de/agent-skills --skill ${route.skill} -a pi --copy`,
+    ]);
     continue;
   }
 

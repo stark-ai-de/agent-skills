@@ -12,11 +12,13 @@ interface Props {
 }
 
 const { product, size = 48 } = Astro.props;
-const [light, dark] = product.family === "stark-ai-focus"
-  ? [focus.src, focusDark.src]
-  : product.family === "stark-ai-ads"
-    ? [ads.src, adsDark.src]
-    : [withBase("/logo.png"), withBase("/logo-dark.png")];
+
+const logos = new Map([
+  ["stark-ai-focus", [focus.src, focusDark.src]],
+  ["stark-ai-ads", [ads.src, adsDark.src]],
+]);
+
+const [light, dark] = logos.get(product.family) ?? [withBase("/logo.png"), withBase("/logo-dark.png")];
 ---
 
 <span class="plugin-logo">

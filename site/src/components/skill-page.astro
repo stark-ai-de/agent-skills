@@ -3,6 +3,7 @@ import { products } from "../lib/product-catalog";
 import { productPath } from "../lib/product-routes.mjs";
 import Breadcrumbs from "./breadcrumbs.astro";
 import CommandBlock from "./command-block.astro";
+import PiInstallNote from "./pi-install-note.astro";
 import { isMemorySkill, memoryPath } from "../lib/agent-memory";
 import MemoryIcon from "./memory-icon.astro";
 import HostMark from "./host-mark.astro";
@@ -82,6 +83,7 @@ const installSectionTitle = skill.kind === "public" ? "Project install" : "Local
                 <HostMark {host} size={19} />
                 {isDefault && <small>Default</small>}
               </summary>
+              {host === "pi" && <PiInstallNote />}
               <CommandBlock
                 command={command}
                 iconOnly

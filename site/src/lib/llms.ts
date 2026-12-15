@@ -40,7 +40,7 @@ export const renderLlmsTxt = function renderLlmsTxt({
     `- [Public skills](${absoluteSiteUrl("/skills/")}): Promoted, installable Agent Skills.`,
     `- [Plugins](${absoluteSiteUrl("/plugins/")}): Compare products and distributions.`,
     `- [Install](${absoluteSiteUrl("/install/")}): Choose a host.`,
-    `- [Agent Memory](${absoluteSiteUrl("/collections/agent-memory/")}): Explore search, code relationships, project memory and sources.`,
+    `- [Agent Memory](${absoluteSiteUrl("/collections/agent-memory/")}): Explore search, code relationships, project memory and sources. Install one or all four skills in Pi.`,
     ...documentationLinks(),
     ...productLinks(),
     ...hosts.map(

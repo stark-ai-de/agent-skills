@@ -80,13 +80,51 @@ Open a terminal in your project and choose the command for your host in the [sin
 
 Check that your agent lists Architecture Compass, then ask it to outline your project's architecture. If the skill is missing, confirm the host and scope. [Update the skill](../../../skills/README.md#update-a-skill) or remove it from the same scope through the host's skill manager.
 
-### Prepare Hindsight for pi
+### Agent Memory for Pi
 
-Use Linux or WSL and an approved project memory bank. Local setup requires Python 3.11+, Docker Compose and Ollama. From the project directory, install Hindsight Project Memory for pi.
+Use a trusted project on Linux or WSL. Check `.pi/skills/` and `.agents/skills/` for existing copies and save local changes. Keep one copy per skill. From the project root, use the pinned installer to copy all four skills or keep just one name after `--skill`. Select **Project** and confirm the destination is `.pi/skills/`. Other installer versions can use the shared `.agents/skills/` directory.
 
-### Check Hindsight in pi
+<!-- plugin-facts:pi-collection -->
 
-Follow the [Hindsight setup and checks](../../../skills/engineering-workflows/hindsight-project-memory/SKILL.md) and confirm that pi lists the skill. Try recalling a prior project decision from the approved bank. [Update the project installation](../../../skills/README.md#update-a-skill) or remove the skill from that project. Manage the memory service and capture settings separately.
+```bash
+npx skills@1.5.23 add stark-ai-de/agent-skills --skill grepai-repo-setup codegraph-ast-grep hindsight-project-memory karakeep-knowledge -a pi --copy
+```
+
+<!-- /plugin-facts:pi-collection -->
+
+Restart Pi and verify each loaded path. Check which client owns `/mcp` before registering a server. An extension can replace the built-in client. Preserve existing connections, keep secrets out of Git and verify each connection in a fresh session. Installing the skills leaves services, indexing, capture and write permissions unchanged.
+
+### Prepare GrepAI for Pi
+
+Choose an indexed repository or its exact registration in a shared GrepAI workspace. Confirm that the index excludes `.pi/` before starting a watcher.
+
+### Check GrepAI in Pi
+
+Follow the [GrepAI connection guide](../../../skills/engineering-workflows/grepai-repo-setup/references/standalone.md#pi-connection). Run an approved search in the selected project and compare a result with its source.
+
+### Prepare CodeGraph for Pi
+
+Check the approved project root, CodeGraph index, state directory and ast-grep executable.
+
+### Check CodeGraph in Pi
+
+Use the [CodeGraph setup guide](../../../skills/engineering-workflows/codegraph-ast-grep/references/setup-and-mcp-config.md#pi). Trace a known caller with an explicit `projectPath` and confirm the call with ast-grep.
+
+### Prepare Hindsight for Pi
+
+Choose an approved project memory bank. Local setup requires Python 3.11+, Docker Compose and Ollama.
+
+### Check Hindsight in Pi
+
+Follow the [Hindsight quickstart](../../../skills/engineering-workflows/hindsight-project-memory/references/linux-quickstart.md#connect-a-client) and recall a known decision from the approved bank. Session capture requires separate opt-in.
+
+### Prepare Karakeep for Pi
+
+Use the official Karakeep MCP server and a private read credential. Check for an existing connection before adding one.
+
+### Check Karakeep in Pi
+
+Follow the [Karakeep connection guide](../../../skills/engineering-workflows/karakeep-knowledge/references/mcp.md#pi). Find a saved bookmark, read its content by ID and confirm the original URL.
 
 ### Standalone skill bundles
 

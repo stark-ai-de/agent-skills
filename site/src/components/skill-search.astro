@@ -142,7 +142,9 @@ const labels = new Map([
       const prepare = () => {
         if (details.open) {
           for (const block of details.querySelectorAll<HTMLElement>("[data-command-block]")) {
-            addCopyControls(block, template);
+            if (!block.querySelector("[data-copy-command]")) {
+              addCopyControls(block, template);
+            }
           }
 
           details.removeEventListener("toggle", prepare);
@@ -170,7 +172,9 @@ const labels = new Map([
       }
     }, { threshold: 0.75, rootMargin: "-80px 0px 0px" }).observe(group);
     group.addEventListener("pointerdown", (event) => {
-      if (event.pointerType === "touch") reveal();
+      if (event.pointerType === "touch") {
+        reveal();
+      }
     });
   };
 
@@ -178,7 +182,11 @@ const labels = new Map([
     mountExplorer(root);
     setupCommands(root);
     const group = root.querySelector<HTMLElement>(".collections");
-    if (group) previewCollections(group);
+
+    if (group) {
+      previewCollections(group);
+    }
+
     root.addEventListener("click", (event) => {
       if (
         !event.detail ||

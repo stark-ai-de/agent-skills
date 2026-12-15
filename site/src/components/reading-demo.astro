@@ -4,6 +4,7 @@ import { wordEdits } from "../../../packages/bionic-reading/src/core/words";
 
 const text =
   "Small changes in emphasis can help you find your place in a paragraph. Try reading this sentence with the beginnings of words in bold.";
+
 const edits = wordEdits(text, DEFAULT_BIONIC_OPTIONS, false, false);
 ---
 
@@ -57,8 +58,13 @@ const edits = wordEdits(text, DEFAULT_BIONIC_OPTIONS, false, false);
 
     const schedule = () => {
       window.clearTimeout(timer);
-      if (manual) return;
+
+      if (manual) {
+        return;
+      }
+
       show(false);
+
       if (visible && !document.hidden && !reduced.matches) {
         timer = window.setTimeout(preview, 4000);
       }

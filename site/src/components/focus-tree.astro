@@ -24,6 +24,7 @@ const explorer = "https://focus-mcp.stark-ai.de/explorer/";
 
   if (tree && button && label && (document.fullscreenEnabled || "showPopover" in tree)) {
     button.hidden = false;
+
     const update = () => {
       const expanded = document.fullscreenElement === tree || tree.hasAttribute("popover");
       label.textContent = expanded ? "Exit fullscreen" : "Fullscreen";
@@ -34,6 +35,7 @@ const explorer = "https://focus-mcp.stark-ai.de/explorer/";
       if (event.newState === "closed") {
         tree.removeAttribute("popover");
       }
+
       update();
     });
     button.addEventListener("click", async () => {

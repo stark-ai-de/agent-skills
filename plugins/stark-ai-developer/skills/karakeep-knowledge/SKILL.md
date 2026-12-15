@@ -5,7 +5,7 @@ license: Apache-2.0
 metadata:
   author: stark-ai-de
   category: engineering-workflows
-  version: "0.6.6"
+  version: "0.7.0"
   hermes:
     tags: [knowledge, karakeep, repositories]
     category: engineering-workflows
@@ -133,7 +133,7 @@ An explicitly adopted collection `codeRecords` grant permits `code-record` creat
 ## References
 
 - [Setup](references/setup.md): environment inspection, new stack, adoption and acceptance.
-- [MCP](references/mcp.md): official runtime, private credentials and client configuration.
+- [MCP](references/mcp.md): official runtime, private credentials and client configuration, including [Pi on Linux or WSL](references/mcp.md#pi).
 - [Use](references/use.md): efficient retrieval, citations and bounded imports.
 - [CLI](references/cli.md): optional official-CLI reads with explicit local account mapping.
 - [Handoffs](references/handoffs.md): optional independent readers and one authorized writer.

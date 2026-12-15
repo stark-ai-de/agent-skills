@@ -40,7 +40,7 @@ Reusable skills and plugins for development workflows, focused reading and OpenA
 | Codex       | [Repository marketplace](plugin-sources/stark-ai-developer/docs/guide.md#install-with-codex) or [one skill](skills/README.md#install-a-skill)                                                                                                               |
 | Claude Code | [Native package](plugin-sources/stark-ai-developer/docs/guide.md#install-with-claude-code) or [one skill](skills/README.md#install-a-skill)                                                                                                                 |
 | Cursor      | [Standalone skills](skills/README.md#install-a-skill)                                                                                                                                                                                                       |
-| pi          | [Hindsight Project Memory](skills/engineering-workflows/hindsight-project-memory/SKILL.md) on Linux or WSL                                                                                                                                                  |
+| Pi          | [Agent Memory](#agent-memory-for-pi) on Linux or WSL · [Install one skill](https://stark-ai-de.github.io/agent-skills/install/pi/)                                                                                                                          |
 
 ## Start with one skill
 
@@ -54,6 +54,22 @@ npx skills@latest add stark-ai-de/agent-skills --skill architecture-compass
 For a complete host-specific set, see [install the full public catalog](plugin-sources/stark-ai-developer/docs/guide.md#install-the-full-public-catalog-for-one-host).
 
 See [installation and update scopes](skills/README.md#install-a-skill) and [Search, orchestration and memory](docs/search-orchestration-memory.md) for the separate GrepAI, Greppy and Hindsight roles.
+
+## Agent Memory for Pi
+
+Use [GrepAI](skills/engineering-workflows/grepai-repo-setup/references/standalone.md#pi-connection) for semantic search, [CodeGraph and ast-grep](skills/engineering-workflows/codegraph-ast-grep/references/setup-and-mcp-config.md#pi) for callers and syntax, [Hindsight](skills/engineering-workflows/hindsight-project-memory/references/linux-quickstart.md#connect-a-client) for project decisions and [Karakeep](skills/engineering-workflows/karakeep-knowledge/references/mcp.md#pi) for saved sources.
+
+In a trusted Linux or WSL project, check `.pi/skills/` and `.agents/skills/` for duplicates and save any local edits. From the project root, run the pinned installer for all four skills or keep just one name after `--skill`. Choose **Project** and confirm the destination is `.pi/skills/`.
+
+<!-- plugin-facts:pi-collection -->
+
+```bash
+npx skills@1.5.23 add stark-ai-de/agent-skills --skill grepai-repo-setup codegraph-ast-grep hindsight-project-memory karakeep-knowledge -a pi --copy
+```
+
+<!-- /plugin-facts:pi-collection -->
+
+Restart Pi and verify the loaded paths. Check [which client manages MCP](plugin-sources/stark-ai-developer/docs/guide.md#agent-memory-for-pi) before connecting any service. Indexing, recording and writes require separate permission.
 
 ## Repository map
 

@@ -20,6 +20,26 @@ Enable Focus and Bionic Reading independently in the current conversation. Insta
 
 Ask to turn Focus or Bionic Reading off to change only the named preference. Conversational Bionic formatting is best effort and is designed to preserve code, links and exact output. These prompts do not configure other chats.
 
+### Personal defaults and the status line
+
+To carry an explicit preference into new conversations, use a host that distinguishes your personal instructions from project instructions. For example, put this line in your personal Codex `AGENTS.md` when using the plugin.
+
+```text
+Use stark-ai-focus:focus-mode in Auto for replies to me. Set status display to on-change and Ponytail to off.
+```
+
+With the standalone skill, use `focus-mode` as the name. The host supplies the preference each time. Focus does not save it or treat a repository file as consent. If the source is unclear, enable Focus directly in the chat. A resumed chat that has lost its override state uses ordinary replies until you select a mode or reset Focus.
+
+- “Show the Focus status line on every reply” selects `always`, the default for eligible updates and final replies.
+- “Show the status line only when it changes” selects `on-change`. A progress update can show the first label. The final reply then omits it if unchanged. Switching between manual Caveman and Auto → Caveman changes the label even though both use Caveman.
+- “Turn the status display off” selects `off` and hides automatic labels while keeping the profile. “Show my Focus status” still works.
+
+Changing the display alone never activates Focus. A one-reply Auto override still shows Auto when a label is due.
+
+“Turn Focus off for this chat” suspends the personal default here. “Reset Focus” restores the inherited profile and display. Without an inherited profile, Focus stays off. Exact outputs, selected text, authored artifacts and standalone agent handoffs stay free of automatic labels.
+
+### Read a passage
+
 For a single passage, open the Reader:
 
 ```text

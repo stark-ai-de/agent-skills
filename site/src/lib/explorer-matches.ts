@@ -1,4 +1,5 @@
 export const facets = ["category", "host", "collection"] as const;
+
 type Facet = (typeof facets)[number];
 
 export type Choice = Record<Facet, Set<string>>;
@@ -12,6 +13,7 @@ export const readRows = (root: HTMLElement) =>
     collection: element.dataset.collection,
     category: element.dataset.category ?? "",
     hosts: (element.dataset.hosts ?? "").split(" "),
+    commands: element.querySelectorAll<HTMLElement>("[data-install-host]"),
     text: [
       element.dataset.skill,
       element.dataset.collection?.replaceAll("-", " "),
@@ -24,52 +26,72 @@ export const readRows = (root: HTMLElement) =>
       .toLowerCase(),
   }));
 
-const matchesHost = (hosts: string[], selected: Choice) =>
-  !selected.host.size || hosts.some((id) => selected.host.has(id));
+const matchesFacet = (value: string | undefined, selected: Set<string>) =>
+  !selected.size || selected.has(value ?? "");
 
-const matchesCategory = (category: string, selected: Choice) =>
-  !selected.category.size || selected.category.has(category);
+type Row = ReturnType<typeof readRows>[number];
 
-const countHosts = (hosts: string[], count: (id: string) => void, include: boolean) => {
-  if (!include) {
-    return;
+// Each facet count ignores its own selection and respects the other two.
+const matchFacets = (row: Row, selected: Choice) => {
+  const category = matchesFacet(row.category, selected.category);
+  const collection = matchesFacet(row.collection, selected.collection);
+  const host = row.hosts.some((id) => matchesFacet(id, selected.host));
+
+  return {
+    category: host && collection,
+    collection: host && category,
+    host: collection && category,
+    visible: category && host && collection,
+  };
+};
+
+const countFacets = (
+  row: Row,
+  matches: ReturnType<typeof matchFacets>,
+  count: (id: string) => void,
+) => {
+  if (matches.category) {
+    count(row.category);
+    count("all");
   }
 
-  for (const id of hosts) {
-    count(id);
+  if (matches.collection && row.collection !== undefined) {
+    count(row.collection);
+  }
+
+  if (matches.host) {
+    for (const host of row.hosts) {
+      count(host);
+    }
   }
 };
 
 export const matchRows = (rows: ReturnType<typeof readRows>, terms: string[], selected: Choice) => {
   const counts = new Map<string, number>();
 
-  const count = (id: string) => counts.set(id, (counts.get(id) ?? 0) + 1);
+  const count = (id: string) => {
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  };
 
-  for (const { element, category, collection, hosts, text } of rows) {
-    const search = terms.every((term) => text.includes(term));
-    const topic = matchesCategory(category, selected);
-    const host = matchesHost(hosts, selected);
-    const member = !selected.collection.size || selected.collection.has(collection ?? "");
-    const passesHost = search && host && member;
+  for (const row of rows) {
+    const matches = matchFacets(row, selected);
+    const search = terms.every((term) => row.text.includes(term));
 
-    if (collection && search && topic && host) {
-      count(collection);
+    row.element.hidden = !search || !matches.visible;
+
+    if (!search) {
+      continue;
     }
 
-    const visible = passesHost && topic;
+    countFacets(row, matches, count);
 
-    element.hidden = !visible;
-
-    if (visible) {
+    if (matches.visible) {
       count("visible");
-    }
 
-    if (passesHost) {
-      count(category);
-      count("all");
+      for (const command of row.commands) {
+        command.hidden = !matchesFacet(command.dataset.installHost, selected.host);
+      }
     }
-
-    countHosts(hosts, count, search && topic && member);
   }
 
   return counts;

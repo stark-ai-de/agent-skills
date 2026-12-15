@@ -1,3 +1,4 @@
+import { piSkillRoutes } from "./agent-memory.mjs";
 import { githubRepositorySlug } from "./listing-identity.mjs";
 import manifest from "../../package.json" with { type: "json" };
 
@@ -9,20 +10,7 @@ if (!repository) {
 
 const guidePath = "plugin-sources/stark-ai-developer/docs/guide.md";
 
-export const piSkillRoutes = [
-  {
-    id: "hindsight-project-memory",
-    skill: "hindsight-project-memory",
-    installationKind: "standalone-skill",
-    host: "pi",
-    scopes: ["project"],
-    platforms: ["Linux", "WSL"],
-    guide: { guidePath, sectionId: "prepare-hindsight-for-pi" },
-    verification: { guidePath, sectionId: "check-hindsight-in-pi" },
-    prerequisiteRefs: ["skills/engineering-workflows/hindsight-project-memory/SKILL.md"],
-    commands: [`npx skills@latest add ${repository} --skill hindsight-project-memory -a pi --copy`],
-  },
-];
+export { piSkillRoutes };
 
 const globalBundle = (host, names) =>
   `npx skills@latest add ${repository} --skill ${names.join(" ")} -g -a ${host} -y`;

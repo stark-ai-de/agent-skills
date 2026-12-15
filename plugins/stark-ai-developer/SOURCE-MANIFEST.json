@@ -94,7 +94,7 @@
       "byteLength": 756,
       "mode": "0644",
       "path": "plugin.json",
-      "sha256": "896745cd37905344419bfe399be222011de3692399d93d1823490a755bb0a4bc"
+      "sha256": "e4f2044e528949262a612d8febcb259fa853603cb11ce864f8562decb599d5ff"
     },
     {
       "byteLength": 2128,
@@ -2299,10 +2299,10 @@
       "sha256": "f7aae9afe28935c83700b753d5847f1b15d3df9ee24b3286d416ade236c1770f"
     },
     {
-      "byteLength": 13285,
+      "byteLength": 13357,
       "mode": "0644",
       "path": "skills/codegraph-ast-grep/SKILL.md",
-      "sha256": "a4f444ff4fa51dcacf7a7496b371052b0942ab2e3c50c9853790b9888508bb9b"
+      "sha256": "33b861e82a003a73b410eb3b96423a56a0ca38f102a13e0b0d2862978356a15b"
     },
     {
       "byteLength": 967,
@@ -2335,10 +2335,10 @@
       "sha256": "52441808dbe2589a25ba4b29f55717e44b86d4071839b698fffe34acc393b473"
     },
     {
-      "byteLength": 28039,
+      "byteLength": 29737,
       "mode": "0644",
       "path": "skills/codegraph-ast-grep/references/setup-and-mcp-config.md",
-      "sha256": "f0fbf53d456bb7572e869b6811d9c16b89d5485e717dd14a70ae8d3057ad39cc"
+      "sha256": "bbd59b8eefee3bb5d512d005aa4e9ba11f0ce1e71d2d627b8538b506f4f334cc"
     },
     {
       "byteLength": 10024,
@@ -3487,10 +3487,10 @@
       "sha256": "7f89290ef095005fa50242f8243fe36aea2b867716f922de01a312e77343bae6"
     },
     {
-      "byteLength": 12797,
+      "byteLength": 12851,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/SKILL.md",
-      "sha256": "8b4ded3c0d86d8030d2ed4122a50d3b162a2b61ef8d1107fabf3fda068a1c024"
+      "sha256": "4f2ee26e0e79d4c6289852595bf123f3c11d965a5ddb6dd4044ef7f3c4fee7f7"
     },
     {
       "byteLength": 488,
@@ -3589,10 +3589,10 @@
       "sha256": "73011f0fcda95f31baeec588ba4a03f9728714697fbe5a95ac3021aa8fa74a65"
     },
     {
-      "byteLength": 6414,
+      "byteLength": 7672,
       "mode": "0644",
       "path": "skills/karakeep-knowledge/references/mcp.md",
-      "sha256": "1b536660dc3718dd39927f10b76e53b8e8ac5e1d068c047adde787b141774170"
+      "sha256": "2713187a5951a37520143bd7719c6c205b2e1162fbf672331c416813814e5759"
     },
     {
       "byteLength": 5680,
@@ -4593,9 +4593,9 @@
   ],
   "plugin": {
     "id": "stark-ai-developer",
-    "version": "1.26.3"
+    "version": "1.26.4"
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "e0a666f8ded8342e3f010fe436546d606b680817c2e8d2198781e50c460735f2"
+  "treeHash": "c24f7d7df9a191cc4dec094e40f8af90c2ec3920cfd25eafb4a33409930d55ca"
 }

@@ -1,6 +1,8 @@
 ---
 import { collectionFor } from "../lib/skill-collections";
+import CommandBlock from "./command-block.astro";
 import HostMark from "./host-mark.astro";
+import PiInstallNote from "./pi-install-note.astro";
 import type { CatalogSkill } from "../lib/skill-catalog-types";
 import { installHostLabel } from "../lib/skill-installation";
 import { withBase } from "../lib/site";
@@ -60,16 +62,21 @@ const href = withBase(`/${candidate ? "incubator" : "skills"}/${skill.name}/`);
         {skill.targetRuntime && <span>Target: {installHostLabel(skill.targetRuntime)}</span>}
       </div>
       {skill.installCommands.map(({ host, command }) => (
-        <div>
-          {host === "pi" && (
-            <a href={withBase(`/install/pi/#${skill.name}`)}>Linux / WSL prerequisites for Pi</a>
-          )}
-          <div class="command-copy" data-command-block>
-            <div class="command-copy__toolbar">
-              <span class="command-copy__label">{candidate ? "Local test" : "Project install"} · {installHostLabel(host)}</span>
+        <div data-install-host={host}>
+          {host === "pi" ? (
+            <>
+              <PiInstallNote />
+              <a href={withBase(`/install/pi/#${skill.name}`)}>Pi setup and verification</a>
+              <CommandBlock {command} label={`Install ${skill.title} in Pi`} />
+            </>
+          ) : (
+            <div class="command-copy" data-command-block>
+              <div class="command-copy__toolbar">
+                <span class="command-copy__label">{candidate ? "Local test" : "Project install"} · {installHostLabel(host)}</span>
+              </div>
+              <pre class="command-line"><code tabindex="0">{command}</code></pre>
             </div>
-            <pre class="command-line"><code tabindex="0">{command}</code></pre>
-          </div>
+          )}
         </div>
       ))}
     </div>

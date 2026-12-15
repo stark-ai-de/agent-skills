@@ -2,13 +2,13 @@
 
 [Open stark AI Focus in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b12116230508191b9ad4468141a5286). See the [public Focus page](https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/) for product information. This document covers qualification and release operations.
 
-Enable adaptive presentation for a conversation or select a profile yourself. Each eligible reply shows the active mode, for example **Focus · Auto → Caveman**. Human replies and subagent reports have independent defaults. Choose Bionic emphasis separately. Opening the Reader displays only the selected passage and lets you adjust emphasis or copy Markdown. Auto chooses a Ponytail strategy for authorized code changes. A scoped Ponytail selection or off setting takes precedence.
+Enable adaptive presentation for a conversation or select a profile yourself. By default, each eligible reply shows the active mode, for example **Focus · Auto → Caveman**. Human replies and subagent reports have independent defaults. Choose Bionic emphasis separately. Opening the Reader displays only the selected passage and lets you adjust emphasis or copy Markdown. Auto chooses a Ponytail strategy for authorized code changes. A scoped Ponytail selection or off setting takes precedence.
 
 [Focus Auto decision tree](https://focus-mcp.stark-ai.de/explorer/)
 
 ## Use Focus and Bionic Reading
 
-See the [Focus user guide](../../plugin-sources/stark-ai-focus/docs/guide.md#use-focus-and-bionic-reading).
+See the [Focus user guide](../../plugin-sources/stark-ai-focus/docs/guide.md#use-focus-and-bionic-reading) for chat controls and [personal defaults and status display](../../plugin-sources/stark-ai-focus/docs/guide.md#personal-defaults-and-the-status-line).
 
 ## Privacy
 

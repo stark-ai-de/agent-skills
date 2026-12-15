@@ -177,5 +177,5 @@ export const validateSkillFile = function validateSkillFile(file, skillRoot, con
     root,
   });
 
-  return { category, description, name, rel };
+  return { category, description, metadata, name, rel };
 };

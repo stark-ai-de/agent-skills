@@ -1,3 +1,4 @@
+import { piCollectionCommand } from "../lib/agent-memory.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { publicPortableSkills } from "../catalog/public-portable-skills.mjs";
@@ -68,6 +69,7 @@ const sync = (file, blocks) => {
 };
 
 sync("README.md", {
+  "pi-collection": fence([piCollectionCommand]),
   products: table(
     ["Plugin", "Choose"],
     [
@@ -106,6 +108,7 @@ const skills = developer.skillRefs.map(({ name }) => name);
 const portable = publicPortableSkills(path.join(root, "skills"));
 
 sync(developerFamily.guidePath, {
+  "pi-collection": fence([piCollectionCommand]),
   "developer-directory": `[View the Developer listing](${developer.listingUrl})`,
   "tools-directory": `[View the Developer Tools listing](${tools.listingUrl})`,
   "codex-marketplace": fence(developerLocalRoutes[0].commands),
