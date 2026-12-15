@@ -1,0 +1,305 @@
+.eco {
+  width: min(1180px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: clamp(2rem, 6vw, 5rem) 0;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+  --line: var(--border-strong);
+}
+.eco header p,
+.eco-explain,
+.eco-group li span,
+.eco-side h3,
+.eco-side small,
+.eco-empty,
+.eco #projects p {
+  color: var(--muted);
+}
+.eco .eco-kicker,
+.eco-side h3,
+.eco-focus > small,
+.eco-group h3 {
+  font-size: 0.78rem;
+  letter-spacing: 0.11em;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.eco .eco-kicker {
+  color: var(--secondary);
+}
+.eco h1,
+.eco h2 {
+  font-family: Manrope, Inter, sans-serif;
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+  margin: 0.55em 0 0.4em;
+}
+.eco h1 {
+  font-size: clamp(2.5rem, 5.5vw, 4.75rem);
+  margin-top: 0.24em;
+}
+.eco h2 {
+  font-size: clamp(2rem, 3vw, 2.7rem);
+}
+.eco p {
+  line-height: 1.6;
+  margin: 0 0 1.2rem;
+}
+.eco-picks,
+.eco-groups,
+.eco-explain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+.eco-picks a,
+.eco-groups a {
+  font-size: 0.86rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  border-radius: 2rem;
+  text-decoration: none;
+  font-weight: 600;
+}
+.eco-picks a:last-child {
+  color: var(--primary);
+}
+.eco-map {
+  border-radius: 1.65rem;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(var(--border) 0.8px, transparent 1px) 0 0/16px 16px,
+    var(--surface-muted);
+  margin-top: 1.2rem;
+}
+.eco-node {
+  display: none;
+  min-height: 400px;
+  padding: clamp(1rem, 3vw, 2.6rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr) minmax(0, 1fr);
+  grid-template-areas: "from center to";
+  --channel: clamp(2rem, 4vw, 4rem);
+  gap: var(--channel);
+  align-items: center;
+  scroll-margin-top: 135px;
+}
+.eco-node:target,
+.eco-map:not(:has(:target)) #map-quality {
+  display: grid;
+}
+.eco-node:focus {
+  outline: 0;
+}
+.eco-focus {
+  grid-area: center;
+  background: linear-gradient(142deg, #143ed5, #001b98);
+  color: white;
+  padding: clamp(1.3rem, 2.5vw, 2.2rem);
+  border-radius: 1.25rem;
+  box-shadow: 0 14px 36px -17px #062dafa3;
+}
+.eco-focus h2 {
+  font-size: clamp(1.45rem, 2.3vw, 2rem);
+  color: white;
+  line-height: 1.18;
+}
+.eco-focus p {
+  font-size: 1rem;
+  color: #eef3ff;
+}
+.eco-focus > small,
+.eco-mark {
+  color: #b9f5e1;
+}
+.eco-mark {
+  margin-bottom: 1.2rem;
+}
+.eco-focus a {
+  display: block;
+  width: fit-content;
+  color: white;
+  text-decoration: underline;
+  margin-top: 1.25rem;
+}
+.eco-focus summary {
+  cursor: pointer;
+  font-size: 0.95rem;
+  margin-top: 1rem;
+}
+.eco-focus li {
+  font-family: monospace;
+  font-size: 0.88rem;
+  margin: 0.5rem 0;
+}
+.eco-focus .eco-note {
+  font-size: 0.875rem;
+}
+.eco-from {
+  grid-area: from;
+}
+.eco-to {
+  grid-area: to;
+}
+.eco-side ul,
+.eco-group ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.eco-side li {
+  position: relative;
+  margin: 0.65rem 0;
+}
+.eco-side a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.85rem 1rem;
+  color: var(--foreground);
+  font-weight: 650;
+  text-decoration: none;
+  border-radius: 0.9rem;
+  border: 1px solid var(--line);
+  background: var(--surface-solid);
+}
+.eco-side small {
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+.eco-side li[data-planned="yes"] a {
+  border-style: dashed;
+}
+.eco-side li[data-planned="yes"] small {
+  color: var(--amber);
+}
+.eco-side ul:has([data-planned]) {
+  position: relative;
+}
+@media (min-width: 781px) {
+  .eco-side ul:has([data-planned])::before,
+  .eco-side ul:has([data-planned])::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: calc(var(--channel) / 2);
+    border-top: 2px solid var(--secondary);
+  }
+  .eco-side ul:has([data-planned])::after {
+    top: 2.45rem;
+    bottom: 2.45rem;
+    width: 0;
+    border-top: 0;
+    border-left: 2px solid var(--secondary);
+  }
+  .eco-to ul::before {
+    right: calc(100% + var(--channel) / 2);
+  }
+  .eco-to ul::after {
+    right: calc(100% + var(--channel) / 2 - 1px);
+  }
+  .eco-from ul::before {
+    left: calc(100% + var(--channel) / 2);
+  }
+  .eco-from ul::after {
+    left: calc(100% + var(--channel) / 2 - 1px);
+  }
+}
+.eco-side li[data-planned]::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: calc(var(--channel) / 2);
+  border-top: 2px solid var(--secondary);
+}
+.eco-from li::before {
+  left: 100%;
+}
+.eco-to li::before {
+  right: 100%;
+}
+.eco-side li[data-planned="yes"]::before {
+  border-top: 2px dotted var(--amber);
+}
+.eco-side a:hover,
+.eco-picks a:hover,
+.eco-groups a:hover {
+  color: var(--primary);
+  border-color: currentColor;
+}
+.eco a:focus-visible,
+.eco summary:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.eco-explain {
+  justify-content: space-between;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  padding: 1rem 0;
+}
+.eco #projects {
+  margin-top: 3rem;
+}
+.eco #projects,
+.eco-group {
+  scroll-margin-top: 110px;
+}
+.eco-group {
+  margin: 2.55rem 0;
+}
+.eco-group h3 {
+  color: var(--secondary);
+}
+.eco-group li {
+  display: grid;
+  grid-template-columns: 1.25fr 2fr 0.85fr 5rem;
+  gap: 1rem;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding: 1rem 0;
+  font-size: 0.93rem;
+  line-height: 1.5;
+}
+.eco-group small {
+  display: block;
+}
+.eco-group li a:first-child {
+  font-weight: 650;
+}
+@media (max-width: 780px) {
+  .eco-node {
+    grid-template-columns: 1fr;
+    grid-template-areas: "center" "from" "to";
+    gap: 0.55rem;
+    scroll-margin-top: 92px;
+  }
+  .eco-side li[data-planned]::before {
+    display: none;
+  }
+  .eco-side a {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .eco-side small {
+    flex-shrink: 0;
+  }
+  .eco-group li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.4rem;
+  }
+  .eco-group li span:first-of-type {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .eco-group li span:last-of-type {
+    grid-row: 3;
+  }
+  .eco-group li a:last-child {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}

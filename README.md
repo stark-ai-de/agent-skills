@@ -30,6 +30,8 @@
   ·
   <a href="skills/README.md">Explore public skills</a>
   ·
+  <a href="docs/architecture/README.md">Explore the ecosystem</a>
+  ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
