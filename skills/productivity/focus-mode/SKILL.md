@@ -31,6 +31,8 @@ Inspect the direct instruction, recipient, requested deliverable, task complexit
 
 On onboarding or an open-ended options request, offer the presentation controls below, Ponytail, Bionic Reading, and Reader. Follow an already clear request directly.
 
+Standalone Focus Mode includes the presentation profiles and Ponytail. If a request needs the separate `bionic-reading` skill and it is absent, explain how to add it and leave the preference unchanged. Use Reader tools only through the configured stark AI Focus connection. If that connection or the requested tool is missing, report that Reader is unavailable and send no text to another service, even if it offers a tool with the same name.
+
 - To change future replies in this chat, use the presentation controls or the `bionic-reading` conversation instructions. These routes need no tool call, even when a shell is available.
 - To configure a named local coding agent, follow the `bionic-reading` setup, update, doctor, or uninstall workflow for that machine and personal profile.
 - To read a passage interactively, call `open_reader` once. To convert a passage without a view, call `format_text` and return the requested formatted text from `structuredContent`.

@@ -1,6 +1,7 @@
-import { pluginSkillErrors } from "../catalog/plugin-skills.mjs";
+import { pluginSkillErrors, validatePluginSkills } from "../catalog/plugin-skills.mjs";
+import { focusSkillSource } from "../lib/focus-skill-source.mjs";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { readAttestedReceipt } from "../../packages/focus-mcp/scripts/component-receipt.mjs";
@@ -184,6 +185,8 @@ test("plugin entry points require public standalone metadata across descriptor s
   ]) {
     assert.deepEqual(pluginSkillErrors(descriptor, catalog), []);
     assert.equal(pluginSkillErrors(descriptor, new Map()).length, 1);
+    const renamed = new Map([[entry.source, { name: "different" }]]);
+    assert.equal(pluginSkillErrors(descriptor, renamed).length, 1);
   }
 
   catalog.set(entry.source, { name: entry.name, metadata: { internal: true } });
@@ -195,4 +198,61 @@ test("plugin entry points require public standalone metadata across descriptor s
     pluginSkillErrors({ skill: { ...entry, source: `incubator/${entry.source}` } }, catalog).length,
     1,
   );
+});
+
+test("malformed descriptors cannot hide a missing standalone skill or abort validation", () => {
+  const member = { name: "focus-mode", source: "skills/productivity/focus-mode" };
+  const catalog = new Map([[member.source, member]]);
+
+  for (const descriptor of [
+    null,
+    {},
+    { skills: [] },
+    { skills: "focus-mode" },
+    { skills: [null] },
+    { skill: member, skills: [] },
+    { skill: { ...member, source: "incubator/hidden" }, skills: [member] },
+    { name: "stark-ai-focus", skills: [member] },
+    { name: "stark-ai-focus", skill: member.name },
+  ]) {
+    assert.ok(pluginSkillErrors(descriptor, catalog).length > 0);
+  }
+});
+
+test("catalog reports every invalid descriptor by filename and excludes nested references", (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), "plugin-catalog-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const plugins = path.join(root, "plugins");
+  mkdirSync(plugins);
+  const name = "nested";
+  const source = "skills/productivity/focus-mode/references/nested";
+  writeFileSync(path.join(plugins, "bad.source.json"), "{");
+  writeFileSync(
+    path.join(plugins, "nested.source.json"),
+    JSON.stringify({ skill: { name, source } }),
+  );
+
+  const errors = validatePluginSkills(root, [
+    { category: "productivity", name, rel: path.join(source, "SKILL.md") },
+  ]);
+
+  assert.equal(errors.length, 2);
+  assert.ok(errors.some((error) => error.includes("bad.source.json")));
+  assert.ok(errors.some((error) => error.includes("nested.source.json") && error.includes(source)));
+});
+
+test("only candidate builds may fall back to an internal Focus source before promotion", (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), "focus-source-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const name = "focus-mode";
+  const source = `skills/productivity/${name}`;
+  const candidate = `incubator/${source}`;
+  mkdirSync(path.join(root, candidate), { recursive: true });
+  writeFileSync(path.join(root, candidate, "SKILL.md"), "internal");
+  assert.equal(focusSkillSource(root, "candidate", name), candidate);
+  assert.equal(focusSkillSource(root, "public", name), source);
+  mkdirSync(path.join(root, source), { recursive: true });
+  writeFileSync(path.join(root, source, "SKILL.md"), "public");
+  assert.equal(focusSkillSource(root, "candidate", name), source);
+  assert.equal(focusSkillSource(root, "public", name), source);
 });

@@ -19,7 +19,7 @@ Use this skill when the user asks to enable, update, diagnose, disable, or remov
 
 ## When not to use
 
-One-time reading or conversion of a specific passage follows the selected-text route in `focus-mode`. Do not invoke this preference for general Focus routing, exact/plain output, medical advice, or an unsupported host where the user did not request a manual prompt.
+One-time reading or conversion of a specific passage follows the selected-text route in `focus-mode`. If that skill or its stark AI Focus Reader connection is unavailable, explain the missing requirement and keep the passage local. Do not invoke this preference for general Focus routing, exact/plain output, medical advice, or an unsupported host where the user did not request a manual prompt.
 
 ## Inputs to inspect
 
