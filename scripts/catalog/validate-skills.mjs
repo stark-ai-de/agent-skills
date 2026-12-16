@@ -1,3 +1,4 @@
+import { validatePluginSkills } from "./plugin-skills.mjs";
 import { walkFiles } from "../lib/source-walk.mjs";
 import { validateSkillFile } from "./skill-file-validation.mjs";
 import { validateCategoryReadmes, validateScripts } from "./catalog-content-validation.mjs";
@@ -35,6 +36,10 @@ const validateSkillRoot = function validateSkillRoot(skillRoot) {
 
   validateCategoryReadmes(skillRoot, skillRecords, { root, errors });
   validateScripts(walkFiles(skillRoot.dir), skillRoot, { root, warnings });
+
+  if (skillRoot.dir === publicSkillsDir) {
+    errors.push(...validatePluginSkills(root, skillRecords));
+  }
 
   return skillFiles.length;
 };

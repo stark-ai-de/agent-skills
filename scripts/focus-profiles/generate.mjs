@@ -101,7 +101,7 @@ const buildLicenseEntries = (exact, bundle) =>
     return { path: entryPath, data };
   });
 
-/** Complete allowlisted package tree. `root` is repository root; `skillRoot` may select admitted public source. */
+/** Generate the public Focus Mode tree by default, or use the packager's selected skill root. */
 // The explicit allowlist stays together so reviewers can audit the complete package tree in one place.
 // eslint-disable-next-line max-lines-per-function
 export const generateProfileEntries = async (root, { skillRoot, dependencyFile } = {}) => {
@@ -109,7 +109,7 @@ export const generateProfileEntries = async (root, { skillRoot, dependencyFile }
 
   const resolvedSkillRoot = skillRoot
     ? path.resolve(skillRoot)
-    : path.join(resolvedRoot, "incubator/skills/productivity/focus-mode");
+    : path.join(resolvedRoot, "skills/productivity/focus-mode");
 
   const lockBytes = await readFile(path.join(scriptDir, "source-lock.json"));
 
