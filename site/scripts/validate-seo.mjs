@@ -8,6 +8,7 @@ import { validateSiteReference } from "./seo-references.mjs";
 import { collectSitemapPageUrls, validateSitemapCoverage } from "./seo-sitemap.mjs";
 import { validateHtmlPage } from "./seo-page.mjs";
 import { validatePiInstallations } from "./seo-pi-installations.mjs";
+import { validatePiInstallations as validateIndependentPiInstallations } from "./pi-installation-contract.mjs";
 
 import { loadPluginCatalog } from "../../scripts/lib/plugin-catalog.mjs";
 import { installHosts } from "../../scripts/lib/plugin-installation.mjs";
@@ -220,6 +221,8 @@ validateManifest();
 validateCatalogCoverage();
 
 validatePiInstallations();
+
+validateIndependentPiInstallations({ siteRoot, outputRoot: distRoot });
 
 validateRetiredLinks(htmlFiles);
 
