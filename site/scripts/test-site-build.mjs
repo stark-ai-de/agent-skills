@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
 import { resolveSiteBuild } from "../src/lib/site-build.mjs";
 import { matchRows } from "../src/lib/explorer-matches.ts";
+
+const installPages = readdirSync(new URL("../src/pages/install/", import.meta.url));
+
+assert.ok(installPages.includes("[host].astro"), "Install pages must use the dynamic host route.");
+
+assert.ok(
+  !installPages.some((name) => name === "pi" || name.startsWith("pi.")),
+  "Pi must use /install/[host]; a static Pi page or directory would shadow that route.",
+);
 
 assert.deepEqual(resolveSiteBuild({}), { basePath: "/agent-skills", isPreview: false });
 

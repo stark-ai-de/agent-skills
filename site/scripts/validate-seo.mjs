@@ -131,6 +131,18 @@ const validatePiInstallations = () => {
 
   assert(names.length === 4 && new Set(names).size === 4, "Expected four distinct Pi skills");
 
+  const piPage = readCached(path.join(distRoot, "install/pi/index.html"));
+
+  const anchors = getTags(piPage, "section")
+    .filter((section) => section.class?.split(/\s+/u).includes("install-route"))
+    .map((section) => section.id);
+
+  assert(
+    anchors.length === names.length &&
+      names.every((name) => anchors.filter((anchor) => anchor === name).length === 1),
+    "install/pi/: each of the four Pi skill anchors must identify exactly one installation section",
+  );
+
   for (const route of ["", "skills"]) {
     assert(
       buttons(route).some((item) => item["data-filter"] === "host" && item.value === "pi"),
@@ -243,7 +255,7 @@ const htmlFiles = walkHtmlFiles(distRoot).filter(
 assert(htmlFiles.length > 0, "No generated HTML pages found.");
 
 for (const htmlFile of htmlFiles) {
-  validateHtmlPage(htmlFile);
+  validateHtmlPage(htmlFile, families);
 }
 
 const robotsPath = path.join(distRoot, "robots.txt");

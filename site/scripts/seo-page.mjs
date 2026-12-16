@@ -64,7 +64,35 @@ const validatePageIdentity = function validatePageIdentity({ title, relativePath
   }
 };
 
-export const validateHtmlPage = function validateHtmlPage(filePath) {
+const validateProductObservation = (html, relativePath, families) => {
+  const identity = families
+    .flatMap(({ identities }) => identities)
+    .find(({ pluginId }) => relativePath === `plugins/${pluginId}/index.html`);
+
+  if (!identity) {
+    return;
+  }
+
+  const { pluginId, availability } = identity;
+
+  if (availability.outcome === "unknown") {
+    assert(html.includes("Listing status unavailable"), `${pluginId}: missing listing status`);
+
+    return;
+  }
+
+  assert(html.includes(availability.label), `${pluginId}: missing dated listing observation`);
+  assert(
+    html.includes(
+      availability.observedVersion
+        ? `Observed listing version ${availability.observedVersion}.`
+        : "No listing version was recorded.",
+    ),
+    `${pluginId}: listing evidence must not imply acceptance of the catalog source version`,
+  );
+};
+
+export const validateHtmlPage = function validateHtmlPage(filePath, families) {
   const html = readCached(filePath);
   const relativePath = normalizeRelativePath(filePath);
   const metaTags = getTags(html, "meta");
@@ -79,5 +107,6 @@ export const validateHtmlPage = function validateHtmlPage(filePath) {
   validatePageMeta({ description, canonicalUrl, linkTags, metaTags, relativePath });
   validatePageGraph(jsonLdBlocks, relativePath, html);
   validateRenderedMarkdown(html, relativePath);
+  validateProductObservation(html, relativePath, families);
   validateLocalReferences(filePath, html, linkTags, metaTags);
 };

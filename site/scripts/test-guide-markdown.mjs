@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { Marked } from "marked";
 import { renderGuideMarkdown } from "../src/lib/guide-markdown.mjs";
 import { rebaseCatalogLink } from "../src/lib/product-routes.mjs";
 
@@ -78,3 +81,28 @@ assert.throws(
   () => renderGuideMarkdown(markdown, { ...config, sectionId: "unknown" }),
   /does not exist/u,
 );
+
+const root = path.resolve(import.meta.dirname, "../..");
+
+for (const name of ["stark-ai-focus", "stark-ai-ads"]) {
+  const document = path.join(root, "docs/listing/openai", `${name}.md`);
+  const parser = new Marked();
+  const tokens = parser.lexer(readFileSync(document, "utf-8"));
+  let guideLinks = 0;
+
+  void parser.walkTokens(tokens, (token) => {
+    if (token.type !== "link" || !token.href.includes("plugin-sources/")) {
+      return;
+    }
+
+    const [target] = token.href.split("#");
+    const resolved = path.resolve(path.dirname(document), target);
+    assert.ok(existsSync(resolved), `${name}: missing linked plugin source ${token.href}`);
+
+    if (resolved === path.join(root, "plugin-sources", name, "docs/guide.md")) {
+      guideLinks += 1;
+    }
+  });
+
+  assert.ok(guideLinks > 0, `${name}: listing must link to its canonical user guide`);
+}

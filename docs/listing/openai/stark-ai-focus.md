@@ -8,7 +8,7 @@ Enable adaptive presentation for a conversation or select a profile yourself. By
 
 ## Use Focus and Bionic Reading
 
-See the [Focus user guide](../../plugin-sources/stark-ai-focus/docs/guide.md#use-focus-and-bionic-reading) for chat controls and [personal defaults and status display](../../plugin-sources/stark-ai-focus/docs/guide.md#personal-defaults-and-the-status-line).
+See the [Focus user guide](../../../plugin-sources/stark-ai-focus/docs/guide.md#use-focus-and-bionic-reading) for chat controls and [personal defaults and status display](../../../plugin-sources/stark-ai-focus/docs/guide.md#personal-defaults-and-the-status-line).
 
 ## Privacy
 
