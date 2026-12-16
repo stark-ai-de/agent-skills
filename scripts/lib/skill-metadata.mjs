@@ -6,6 +6,20 @@ import { load as parseYaml } from "js-yaml";
 const FRONTMATTER_PATTERN = /^---\s*\r?\n(?<yaml>[\s\S]*?)\r?\n---(?:\r?\n|$)/u;
 const isMetadataMapping = new Ajv2020().compile({ type: "object" });
 
+export const skillVisibility = (metadata) => {
+  if (metadata !== undefined && !isMetadataMapping(metadata)) {
+    return null;
+  }
+
+  const internal = metadata?.internal;
+
+  if (internal === true || internal === "true") {
+    return "internal";
+  }
+
+  return [undefined, false, "false"].includes(internal) ? "public" : null;
+};
+
 export const readSkillMetadata = (skillRoot) => {
   const content = fs.readFileSync(path.join(skillRoot, "SKILL.md"), "utf-8");
   const frontmatter = content.match(FRONTMATTER_PATTERN);

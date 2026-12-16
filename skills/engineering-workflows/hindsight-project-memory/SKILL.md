@@ -6,7 +6,7 @@ compatibility: Manual use requires an approved Hindsight MCP bank. Local setup u
 metadata:
   author: stark-ai-de
   category: engineering-workflows
-  version: "0.4.0"
+  version: "0.4.1"
 ---
 
 # Hindsight Project Memory

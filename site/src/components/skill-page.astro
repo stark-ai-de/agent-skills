@@ -1,4 +1,5 @@
 ---
+import PiInstallNote from "./pi-install-note.astro";
 import Breadcrumbs from "./breadcrumbs.astro";
 import CommandBlock from "./command-block.astro";
 import OperationBadge from "./operation-badge.astro";
@@ -89,7 +90,9 @@ if (targetRuntime) {
             <div class="install-option">
               <p>
                 <strong>{action} {hostLabel}{isDefault ? " (default)" : ""}</strong>
+                {host === "pi" && <a href={withBase(`/install/pi/#${skill.name}`)}> · Linux / WSL setup and checks</a>}
               </p>
+              {host === "pi" && <PiInstallNote />}
               <CommandBlock
                 command={command}
                 iconOnly

@@ -20,6 +20,7 @@ const defaultInstallCommand = skill.installCommands.find(
   ({ host }) => host === skill.defaultInstallHost,
 );
 
+const piInstallCommand = skill.installCommands.find(({ host }) => host === "pi");
 const defaultInstallHost = installHostLabel(skill.defaultInstallHost);
 const targetRuntime = skill.targetRuntime ? installHostLabel(skill.targetRuntime) : undefined;
 const contractLabel = targetRuntime ? `Target contract: ${targetRuntime}` : "Portable contract";
@@ -31,6 +32,7 @@ const contractLabel = targetRuntime ? `Target contract: ${targetRuntime}` : "Por
     `skill-card--${skill.kind}`,
     { "skill-card--compact": compact }
   ]}
+  data-pi={piInstallCommand && skill.name}
   data-reveal
 >
   <div class="skill-card__topline">
@@ -61,19 +63,39 @@ const contractLabel = targetRuntime ? `Target contract: ${targetRuntime}` : "Por
     <li><code>{skill.name}</code></li>
     {skill.version && <li class="skill-card__version">v{skill.version}</li>}
     <li>{contractLabel}</li>
-    <li>Install into: {defaultInstallHost}</li>
+    <li>
+      Install into: <span data-default-install>{defaultInstallHost}</span>
+      {!compact && piInstallCommand && <span data-pi-install>Pi (project)</span>}
+    </li>
     {skill.hasOpenAiMetadata && <li>Codex metadata</li>}
     {skill.evalUrl && <li class="skill-card__proof">Eval proof</li>}
   </ul>
   {!compact && defaultInstallCommand && (
-    <CommandBlock
-      command={defaultInstallCommand.command}
-      label={`${skill.name} install into ${defaultInstallHost}`}
-    />
+    <div data-default-install>
+      <CommandBlock
+        command={defaultInstallCommand.command}
+        label={`${skill.name} install into ${defaultInstallHost}`}
+      />
+    </div>
+  )}
+  {!compact && piInstallCommand && (
+    <div data-pi-install>
+      <CommandBlock command={piInstallCommand.command} label={`${skill.name} install into Pi`} />
+    </div>
   )}
   <div class="skill-card__links">
     <a href={withBase(href)}>View skill</a>
+    {piInstallCommand && <a href={withBase(`/install/pi/#${skill.name}`)}>Install in Pi</a>}
     <a href={skill.sourceUrl} rel="noreferrer" target="_blank">Source</a>
     {skill.evalUrl && <a href={skill.evalUrl} rel="noreferrer" target="_blank">Proof</a>}
   </div>
 </article>
+
+<style>
+  div[data-default-install] {
+    display: contents;
+  }
+  [data-pi-install] {
+    display: none;
+  }
+</style>

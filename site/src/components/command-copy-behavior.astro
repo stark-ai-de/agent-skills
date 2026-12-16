@@ -19,7 +19,9 @@
       textArea.select();
 
       try {
-        layoutDocument.execCommand("copy");
+        if (!layoutDocument.execCommand("copy")) {
+          throw new Error("Clipboard unavailable");
+        }
       } finally {
         textArea.remove();
       }

@@ -14,7 +14,7 @@ import yaml
 
 MODEL = "bge-m3"
 MODEL_DIGEST = "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab"
-EXCLUSIONS = [".env", ".env.*", "*.pem", "*.key", "id_rsa", "id_ed25519", ".codegraph", ".local", ".codex", ".aws"]
+EXCLUSIONS = [".env", ".env.*", "*.pem", "*.key", "id_rsa", "id_ed25519", ".codegraph", ".local", ".codex", ".pi", ".aws"]
 # Pinned GrepAI 1.1.0 defaults let preview run without invoking the CLI.
 # Apply rechecks the generated configuration before publishing it.
 NATIVE_IGNORED_DIRECTORIES = (

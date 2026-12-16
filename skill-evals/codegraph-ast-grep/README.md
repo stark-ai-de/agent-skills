@@ -5,7 +5,10 @@ deterministic contract checks, an unchanged historical internal reviewer capture
 reproducible historical behavioral evidence. It is maintainer evidence, not
 installed runtime content.
 
-Current v0.4.0 adds visualization and action-boundary scenario and source-contract checks. These checks are not live native rendering or agent-action evidence.
+The v0.5.0 Pi setup is covered by the documentation contract and the
+[shared Pi session check](../hindsight-project-memory/qualification.md#agent-memory-in-pi).
+
+Version 0.4.0 added visualization and action-boundary scenario and source-contract checks. These checks are not live native rendering or agent-action evidence.
 
 ## Current contract coverage
 

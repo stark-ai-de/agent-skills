@@ -24,9 +24,9 @@ docs/listing/openai/requirement-traceability.json
 vendor/ssh-manager/runtime
 
 # These reviewed profile bytes and upstream notices are regenerated and digest-checked.
-incubator/skills/productivity/focus-mode/references/profiles/
-incubator/skills/productivity/focus-mode/licenses/
-incubator/skills/productivity/focus-mode/THIRD_PARTY_NOTICES.md
+skills/productivity/focus-mode/references/profiles/
+skills/productivity/focus-mode/licenses/
+skills/productivity/focus-mode/THIRD_PARTY_NOTICES.md
 scripts/focus-profiles/dependencies/
 
 # Pinned upstream MCP schema bytes are verified against their source checksum.

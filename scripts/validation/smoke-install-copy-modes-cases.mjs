@@ -8,6 +8,7 @@ import {
   gitOutput,
 } from "./smoke-install-fixture-cases.mjs";
 import {
+  listGitCandidatePaths,
   fingerprintGitCandidateRepository,
   copyGitCandidateRepository,
 } from "./smoke-install-contract.mjs";
@@ -114,6 +115,10 @@ for (const excluded of [
   ".git",
   ".claude/private.md",
   ".claude/private-link",
+  ".pi",
+  "packages/app/.pi",
+  "packages/ignored-app/.pi",
+  "packages/new-app/.pi",
   "docs/specs/do-not-publish/private.md",
   "node_modules/private-package/index.js",
   "build/generated.js",
@@ -179,7 +184,7 @@ writeFixtureFile(reverseCreationRepositoryRoot, "candidate-note.md", "candidate\
 writeFixtureFile(
   reverseCreationRepositoryRoot,
   ".gitignore",
-  [".claude/", "docs/specs/do-not-publish/*", "node_modules/", "build/", "temp/", ""].join("\n"),
+  fs.readFileSync(path.join(repositoryRoot, ".gitignore"), "utf-8"),
 );
 
 for (const candidatePath of candidatePaths.toReversed()) {
@@ -192,3 +197,50 @@ assert.deepEqual(
   fingerprintGitCandidateRepository(reverseCreationRepositoryRoot),
   firstFingerprint,
 );
+
+const piIgnoreRepositoryRoot = path.join(tmpRoot, "pi-ignore-source");
+
+fs.mkdirSync(piIgnoreRepositoryRoot);
+
+gitOutput(["init", "--quiet"], piIgnoreRepositoryRoot);
+
+writeFixtureFile(
+  piIgnoreRepositoryRoot,
+  ".gitignore",
+  fs.readFileSync(new URL("../../.gitignore", import.meta.url), "utf-8"),
+);
+
+const piStatePaths = [".pi/mcp.json", "packages/app/.pi/mcp.json"];
+const piGuidePaths = [".pi-guide.md", "skills/public-skill/.pi-guides/guide.md"];
+
+for (const statePath of piStatePaths) {
+  writeFixtureFile(piIgnoreRepositoryRoot, statePath, "private Pi state\n");
+}
+
+for (const guidePath of piGuidePaths) {
+  writeFixtureFile(piIgnoreRepositoryRoot, guidePath, "public Pi guide\n");
+}
+
+assert.deepEqual(
+  gitOutput(["check-ignore", ...piStatePaths], piIgnoreRepositoryRoot)
+    .trim()
+    .split("\n"),
+  piStatePaths,
+);
+
+assert.deepEqual(listGitCandidatePaths(piIgnoreRepositoryRoot), [".gitignore", ...piGuidePaths]);
+
+const piGuideCopyRoot = path.join(tmpRoot, "pi-guide-copy");
+
+copyGitCandidateRepository(piIgnoreRepositoryRoot, piGuideCopyRoot);
+
+for (const guidePath of piGuidePaths) {
+  assert.equal(
+    fs.readFileSync(path.join(piGuideCopyRoot, guidePath), "utf-8"),
+    "public Pi guide\n",
+  );
+}
+
+for (const statePath of piStatePaths) {
+  assert.equal(fs.existsSync(path.join(piGuideCopyRoot, statePath)), false);
+}

@@ -1,6 +1,35 @@
 # Hindsight Project Memory qualification
 
-## Current review payload
+## Agent Memory in Pi
+
+On December 15, 2026, Pi 1.7.0 discovered four project-local copies in an
+isolated Linux project on WSL. The pinned skills installer was 1.5.23.
+A separate install with 1.11.0 selected the shared `.agents/skills/` directory.
+Recheck the destination and file contents before changing the Pi pin.
+A loopback provider supplied scripted assistant responses and tool selections.
+Pi and the tool servers actually executed the calls. This checks integration
+and readback, not a model's ability to choose tools independently.
+
+- A persisted Pi TUI turn using the v0.4.1 checkpoint extension queued one
+  synthetic outcome. The intake job retained it once. A fresh Pi process
+  recalled the postal-code decision from the project bank via native MCP.
+  Two disposable banks passed isolation and readback with raw text disabled.
+- In the same read session, GrepAI Repository Setup v0.3.0 located the
+  fixture, CodeGraph + ast-grep v0.5.0 found one caller and the CLI matched
+  the call on line 6. Karakeep Knowledge v0.7.0 found a saved public source
+  and read the bookmark content by ID. No bookmark was modified.
+- A separate Pi connection queried a registered GrepAI workspace using its
+  exact project ID. The standalone search used local embeddings and a
+  separate index. No orchestrator was needed.
+
+Repeat with the [four-skill install](../../README.md#agent-memory-for-pi),
+a trusted disposable repository, a known function and caller, a saved
+public bookmark and a qualified test bank. Verify the four skills before
+enabling [synthetic capture](../../skills/engineering-workflows/hindsight-project-memory/references/linux-quickstart.md#opt-in-to-compact-session-capture).
+Check the retained outcome in a fresh session. Keep transcripts, credentials,
+paths and bank IDs private.
+
+## Previous review payload
 
 Reviewed on December 11, 2026 (Europe/Berlin), as part of PR #244.
 The public v0.4.0 skill contains 24 source files with payload SHA-256
