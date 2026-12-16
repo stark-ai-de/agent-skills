@@ -7,7 +7,7 @@ import { assertExactPublicSkillSet } from "../validation/smoke-skill-list.mjs";
 import { createSkillsCliRunner } from "./smoke-cli-runner.mjs";
 
 import { architectureManifest } from "./smoke-architecture-payload.mjs";
-import { assertInstalledSkillPayload } from "./smoke-skill-payload.mjs";
+import { assertInstalledSkillPayload, assertStandaloneSkill } from "./smoke-skill-payload.mjs";
 
 import { copyGitCandidateRepository } from "../validation/smoke-install-contract.mjs";
 
@@ -134,20 +134,11 @@ const installAndAssertDestination = function installAndAssertDestination({
   assertInstallation({ agent, destination, skill, projectRoot });
 };
 
-const assertSingleSkill = function assertSingleSkill(projectRoot, installed, skill) {
-  const manifests = walkFiles(projectRoot, (file) => path.basename(file) === "SKILL.md");
-  const siblings = fs.readdirSync(path.dirname(installed));
-
-  if (manifests.length !== 1 || siblings.length !== 1) {
-    throw new Error(`Standalone installation of ${skill} included another skill.`);
-  }
-};
-
 const assertPayloadForHost = (agent, skill, projectRoot, installed) => {
   const category = standaloneSkills.get(skill);
 
   if (category) {
-    assertSingleSkill(projectRoot, installed, skill);
+    assertStandaloneSkill(projectRoot, installed, skill);
   }
 
   if (category || agent === "pi" || skill === "hindsight-project-memory") {
