@@ -20,7 +20,7 @@
 
       try {
         if (!layoutDocument.execCommand("copy")) {
-          throw new Error("Clipboard copy was rejected.");
+          throw new Error("Clipboard unavailable");
         }
       } finally {
         textArea.remove();

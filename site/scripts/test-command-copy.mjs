@@ -4,11 +4,13 @@ import { Script } from "node:vm";
 
 const sourcePath = new URL("../src/components/command-copy-behavior.astro", import.meta.url);
 const source = readFileSync(sourcePath, "utf-8");
-const inlineScript = source.match(/<script is:inline>(?<body>[\s\S]*?)<\/script>/u)?.groups.body;
 
-assert.ok(inlineScript, "Command copy behavior must expose its production inline script");
+const scriptBody = source.match(/<script(?:\s+is:inline)?>(?<body>[\s\S]*?)<\/script>/u)?.groups
+  .body;
 
-const script = new Script(inlineScript, { filename: sourcePath.pathname });
+assert.ok(scriptBody, "Command copy behavior must expose its production script");
+
+const script = new Script(scriptBody, { filename: sourcePath.pathname });
 
 const command =
   "npx skills@1.5.23 add stark-ai-de/agent-skills --skill grepai-repo-setup -a pi --copy";
