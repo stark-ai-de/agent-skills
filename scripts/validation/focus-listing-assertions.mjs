@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { load as parseYaml } from "js-yaml";
+import path from "node:path";
+import { listTrackedSourceFiles } from "../lib/git-source-files.mjs";
+import { focusSkillSource } from "../lib/focus-skill-source.mjs";
 
 export const assertFocusListing = (plugin, readme) => {
   const site = "https://stark-ai-de.github.io/agent-skills";
@@ -18,10 +21,30 @@ export const assertFocusListing = (plugin, readme) => {
   assert.ok(readme.toString().includes(website));
 };
 
-export const assertPayload = (files, openaiTarget = false) => {
+export const assertPayload = (files, openaiTarget = false, root = process.cwd()) => {
   const skills = [...files.keys()].filter((file) => file.endsWith("/SKILL.md")).toSorted();
   assert.deepEqual(skills, ["skills/bionic-reading/SKILL.md", "skills/focus-mode/SKILL.md"]);
   const provenance = JSON.parse(files.get("source-manifest.json"));
+
+  const canonical = new Map(
+    ["bionic-reading", "focus-mode"].flatMap((name) => {
+      const source = focusSkillSource(root, provenance.channel, name);
+
+      return listTrackedSourceFiles(root, path.join(root, source), source).map((file) => [
+        `skills/${name}/${file.relative}`,
+        readFileSync(path.join(root, file.gitPath)),
+      ]);
+    }),
+  );
+
+  assert.deepEqual(
+    [...files.keys()].filter((name) => name.startsWith("skills/")).toSorted(),
+    [...canonical.keys()].toSorted(),
+  );
+  assert.deepEqual(
+    Object.keys(provenance.files).toSorted(),
+    [...files.keys()].filter((name) => name !== "source-manifest.json").toSorted(),
+  );
 
   for (const [name, data] of files) {
     if (name !== "source-manifest.json") {
@@ -29,7 +52,7 @@ export const assertPayload = (files, openaiTarget = false) => {
     }
 
     if (name.startsWith("skills/")) {
-      assert.deepEqual(data, readFileSync(`skills/productivity/${name.slice(7)}`));
+      assert.deepEqual(data, canonical.get(name));
     }
 
     if (openaiTarget && name === ".codex-plugin/plugin.json") {

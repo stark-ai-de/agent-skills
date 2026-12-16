@@ -34,11 +34,7 @@ const sharedInstallCases = (skill) =>
   }));
 
 const installCases = [
-  ...focusSkills.map((skill) => ({
-    agent: "codex",
-    destination: path.join(".agents", "skills", skill),
-    skill,
-  })),
+  ...focusSkills.flatMap(sharedInstallCases),
   ...sharedInstallCases("hindsight-project-memory"),
   ...sharedInstallCases("telegram-serverless"),
   {
