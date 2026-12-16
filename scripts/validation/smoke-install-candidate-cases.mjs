@@ -17,7 +17,15 @@ gitOutput(["init", "--quiet"], repositoryRoot);
 writeFixtureFile(
   repositoryRoot,
   ".gitignore",
-  [".claude/", "docs/specs/do-not-publish/*", "node_modules/", "build/", "temp/", ""].join("\n"),
+  [
+    ".claude/",
+    "packages/ignored-app/.pi/",
+    "docs/specs/do-not-publish/*",
+    "node_modules/",
+    "build/",
+    "temp/",
+    "",
+  ].join("\n"),
 );
 
 writeFixtureFile(repositoryRoot, "skills/public-skill/SKILL.md", "name: public-skill\n");
@@ -29,6 +37,11 @@ writeFixtureFile(repositoryRoot, ".claude/private.md", "private\n");
 writeFixtureFile(repositoryRoot, ".pi/mcp.json", "{}\n");
 
 writeFixtureFile(repositoryRoot, ".pi/skills/helper/SKILL.md", "name: helper\n");
+
+for (const project of ["packages/app", "packages/ignored-app"]) {
+  writeFixtureFile(repositoryRoot, `${project}/.pi/mcp.json`, "{}\n");
+  writeFixtureFile(repositoryRoot, `${project}/.pi/skills/helper/SKILL.md`, "name: helper\n");
+}
 
 writeFixtureFile(repositoryRoot, "docs/specs/do-not-publish/private.md", "private spec\n");
 
@@ -42,7 +55,31 @@ for (const candidatePath of [".gitignore", "candidate-note.md", "skills/public-s
   fs.chmodSync(path.join(repositoryRoot, ...candidatePath.split("/")), 0o644);
 }
 
-gitOutput(["add", ".gitignore", ".pi/mcp.json", "skills/public-skill/SKILL.md"], repositoryRoot);
+gitOutput(
+  [
+    "add",
+    ".gitignore",
+    ".pi/mcp.json",
+    "packages/app/.pi/mcp.json",
+    "skills/public-skill/SKILL.md",
+  ],
+  repositoryRoot,
+);
+
+gitOutput(["add", "--force", "packages/ignored-app/.pi/mcp.json"], repositoryRoot);
+
+const rawGitPaths = gitOutput(
+  ["ls-files", "--cached", "--others", "--exclude-standard"],
+  repositoryRoot,
+).split("\n");
+
+assert.ok(rawGitPaths.includes("packages/app/.pi/mcp.json"));
+
+assert.ok(rawGitPaths.includes("packages/app/.pi/skills/helper/SKILL.md"));
+
+assert.ok(rawGitPaths.includes("packages/ignored-app/.pi/mcp.json"));
+
+assert.equal(rawGitPaths.includes("packages/ignored-app/.pi/skills/helper/SKILL.md"), false);
 
 const outsideSecret = path.join(tmpRoot, "outside-secret");
 
@@ -92,6 +129,18 @@ assert.deepEqual(
   fs.readFileSync(path.join(repositoryRoot, ".git", "index")),
   indexBeforeFingerprint,
 );
+
+for (const statePath of [
+  ".pi/mcp.json",
+  "packages/app/.pi/mcp.json",
+  "packages/app/.pi/skills/helper/SKILL.md",
+  "packages/ignored-app/.pi/mcp.json",
+  "packages/ignored-app/.pi/skills/helper/SKILL.md",
+  "packages/new-app/.pi/sessions/session.jsonl",
+]) {
+  writeFixtureFile(repositoryRoot, statePath, "changed private Pi state\n");
+  assert.deepEqual(fingerprintGitCandidateRepository(repositoryRoot), firstFingerprint);
+}
 
 const descriptorFailureRepositoryRoot = path.join(tmpRoot, "descriptor-failure-source");
 

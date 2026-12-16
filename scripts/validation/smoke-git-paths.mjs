@@ -6,7 +6,6 @@ const EXCLUDED_ROOTS = new Set([
   ".claude",
   ".codegraph",
   ".git",
-  ".pi",
   ".worktrees",
   "skills-lock.json",
 ]);
@@ -14,6 +13,7 @@ const EXCLUDED_ROOTS = new Set([
 const EXCLUDED_DIRECTORY_SEGMENTS = new Set([
   ".astro",
   ".next",
+  ".pi",
   ".turbo",
   "build",
   "coverage",
