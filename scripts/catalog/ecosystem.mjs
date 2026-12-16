@@ -14,6 +14,8 @@ export const relations = {
   plannedBuild: "Planned CI",
 };
 
+export const solidRelations = ["source", "runtime", "includes"];
+
 // A dependency on a repository does not automatically make it public.
 const approvedLinks = [
   ...[

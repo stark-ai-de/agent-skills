@@ -220,6 +220,9 @@
 .eco-to li::before {
   right: 100%;
 }
+.eco-side li[data-line="dotted"]::before {
+  border-top-style: dotted;
+}
 .eco-side li[data-planned="yes"]::before {
   border-top: 2px dotted var(--amber);
 }

@@ -81,12 +81,12 @@ flowchart LR
   n_ads-api -->|Runtime| n_ads-server
   n_oauth -.->|Planned| n_ads-server
   n_ui -.->|Planned| n_ads-server
-  n_quality -.->|Planned CI| n_ads-server
+  n_quality -.->|Build / CI| n_ads-server
   n_sdk -->|Runtime| n_reader
   n_sdk-ui -->|Runtime| n_reader
   n_bionic -->|Runtime| n_reader
   n_ui -.->|Planned| n_reader
-  n_quality -.->|Planned CI| n_reader
+  n_quality -.->|Build / CI| n_reader
   n_explorer -->|Included| n_reader
   n_sdk -->|Runtime| n_gateway
   n_sdk-ui -->|Runtime| n_gateway
@@ -136,20 +136,20 @@ flowchart LR
 
 ## Product dependencies
 
-The matrix includes dependencies reached through a bundled skill or service. Build tools run during development. A blank cell means no relationship is recorded at this level. The graph above also covers tooling and library internals.
+The matrix includes dependencies reached through a bundled skill or service. When an input has several relationship types, all are listed. Build tools run during development. A blank cell means no relationship is recorded at this level. The graph above also covers tooling and library internals.
 
 | Input | stark AI Developer | stark AI Developer Tools | Ads API by stark AI | stark AI Focus | Server Connector | Developer local editions | Standalone installs | Skills catalog |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | agent-skills | Source | Source | Source | Source |  | Source | Source | Build / CI |
-| @servrox/code-quality | Build / CI | Build / CI | Planned CI | Planned CI | Build / CI | Build / CI | Build / CI | Build / CI |
+| @servrox/code-quality | Build / CI, Reference | Build / CI, Reference | Build / CI | Build / CI | Build / CI | Build / CI, Reference | Build / CI, Reference | Build / CI |
 | @stark-ai-de/mcp-oauth |  |  | Planned |  | Planned |  |  |  |
 | @stark-ai-de/mcp-ui |  |  | Planned | Planned | Planned |  |  |  |
-| @stark-ai-de/bionic-reading |  |  |  | Optional |  |  | Optional | Planned |
+| @stark-ai-de/bionic-reading |  |  |  | Runtime, Optional |  |  | Optional | Planned |
 | @stark-ai/ssh-manager-runtime |  |  |  |  |  | Runtime |  |  |
 | @stark-ai/ssh-manager-mcp |  |  |  |  |  | Included |  |  |
 | Skill Metadata MCP |  | Runtime |  |  |  |  |  |  |
-| Ads MCP |  |  | Runtime |  |  |  | Optional |  |
-| Focus MCP |  |  |  | Runtime |  |  | Optional |  |
+| Ads MCP |  |  | Runtime, Optional |  |  |  | Optional |  |
+| Focus MCP |  |  |  | Runtime, Optional |  |  | Optional |  |
 | Connector gateway |  |  |  |  | Runtime |  |  |  |
 | Developer skills | Included | Included |  |  |  | Included | Included |  |
 | code-quality | Included | Included |  |  |  | Included | Included |  |

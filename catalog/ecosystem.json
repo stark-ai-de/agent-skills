@@ -204,7 +204,7 @@
     "uses": {
       "runtime": ["sdk", "postgres", "ads-api"],
       "planned": ["oauth", "ui"],
-      "plannedBuild": ["quality"]
+      "build": ["quality"]
     }
   },
   {
@@ -216,7 +216,7 @@
     "uses": {
       "runtime": ["sdk", "sdk-ui", "bionic"],
       "planned": ["ui"],
-      "plannedBuild": ["quality"],
+      "build": ["quality"],
       "includes": ["explorer"]
     }
   },

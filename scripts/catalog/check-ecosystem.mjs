@@ -36,9 +36,22 @@ const expectedEdges = nodes.flatMap(({ id, uses }) =>
   ),
 );
 
+const lineStyles = {
+  Source: "solid",
+  Runtime: "solid",
+  Included: "solid",
+  Optional: "dotted",
+  "Build / CI": "dotted",
+  Reference: "dotted",
+  Planned: "dotted",
+  "Planned CI": "dotted",
+};
+
 const verifyEdges = (edges) => {
-  const actual = edges.map(({ source, target, label, hasArrowStart, hasArrowEnd }) => {
+  const actual = edges.map(({ source, target, label, style, hasArrowStart, hasArrowEnd }) => {
     assert.ok(hasArrowEnd && !hasArrowStart, "Expected a dependency-to-consumer arrow");
+
+    assert.equal(style, lineStyles[label], "Line style must match the relationship legend.");
 
     return `${source}|${label}|${target}`;
   });
@@ -56,6 +69,42 @@ assert.throws(
 );
 
 assert.throws(() => verifyEdges([{ ...edge, label: "unknown" }, ...rest]), assert.AssertionError);
+
+assert.throws(
+  () => verifyEdges([{ ...edge, style: edge.style === "solid" ? "dotted" : "solid" }, ...rest]),
+  assert.AssertionError,
+);
+
+// A bundled skill may use a package optionally while the plugin's service requires it.
+// Neither traversal order may erase the runtime requirement or the optional relationship.
+const matrixFixture = [
+  {
+    id: "plugin",
+    name: "Plugin",
+    kind: "Plugin",
+    uses: { includes: ["skill"], runtime: ["service"] },
+  },
+  { id: "skill", name: "Skill", kind: "Skill", uses: { optional: ["engine"] } },
+  { id: "service", name: "Service", kind: "MCP service", uses: { runtime: ["engine"] } },
+  { id: "engine", name: "Engine", kind: "Package", uses: {} },
+];
+
+for (const uses of [
+  { includes: ["skill"], runtime: ["service"] },
+  { runtime: ["service"], includes: ["skill"] },
+]) {
+  const [plugin, ...inputs] = matrixFixture;
+
+  const row = overview([{ ...plugin, uses }, ...inputs])
+    .split("\n")
+    .find((line) => line.startsWith("| Engine |"));
+
+  assert.equal(
+    row,
+    "| Engine | Runtime, Optional |",
+    "The matrix must retain every dependency relationship.",
+  );
+}
 
 const expected = overview(nodes);
 

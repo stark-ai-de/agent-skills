@@ -3,7 +3,7 @@ import BaseLayout from "../layouts/base-layout.astro";
 import { findRepoRoot } from "../lib/repo-root";
 import { breadcrumbStructuredData, webPageStructuredData } from "../lib/seo";
 import { absoluteSiteUrl, withBase } from "../lib/site";
-import { readEcosystem, relations } from "../../../scripts/catalog/ecosystem.mjs";
+import { readEcosystem, relations, solidRelations } from "../../../scripts/catalog/ecosystem.mjs";
 import "../styles/ecosystem.css";
 
 interface Entry {
@@ -59,7 +59,7 @@ const groups = [...new Set(nodes.map(n=>n.kind))];
             return <div class={"eco-side eco-"+direction}>
               <h3>{direction==="from"?"Depends on":"Used by"}</h3>
               <ul>
-                {neighbors.map(link=><li data-planned={link.kind.startsWith("planned")?"yes":"no"}>
+                {neighbors.map(link=><li data-planned={link.kind.startsWith("planned")?"yes":"no"} data-line={solidRelations.includes(link.kind)?"solid":"dotted"}>
                   <a href={"#map-"+link[direction].id}>
                     <span>{link[direction].name}</span>
                     <small>{labels[link.kind]}</small>

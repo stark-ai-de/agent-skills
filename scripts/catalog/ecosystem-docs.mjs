@@ -1,11 +1,11 @@
-import { relations } from "./ecosystem.mjs";
+import { relations, solidRelations } from "./ecosystem.mjs";
 
 const code = (name) => `\`${name}\``;
 const link = (node) => (node.url ? `[${node.name}](${node.url})` : node.name);
 
 const linesFor = (node) =>
   Object.entries(node.uses).flatMap(([kind, refs]) => {
-    const arrow = ["runtime", "includes", "source"].includes(kind) ? " -->" : " -.->";
+    const arrow = solidRelations.includes(kind) ? " -->" : " -.->";
 
     return refs.map((ref) => `  n_${ref}${arrow}|${relations[kind]}| n_${node.id}`);
   });
@@ -33,8 +33,10 @@ const requirements = (nodes, product) => {
 
   const record = (kind, ref) => {
     if (!cells.has(ref)) {
-      cells.set(ref, relations[kind]);
+      cells.set(ref, new Set());
     }
+
+    cells.get(ref).add(kind);
 
     const entry = lookup.get(ref);
 
@@ -51,7 +53,15 @@ const requirements = (nodes, product) => {
     }
   }
 
-  return cells;
+  return new Map(
+    [...cells].map(([ref, kinds]) => [
+      ref,
+      Object.entries(relations)
+        .filter(([kind]) => kinds.has(kind))
+        .map(([, label]) => label)
+        .join(", "),
+    ]),
+  );
 };
 
 const matrix = (nodes) => {
@@ -87,7 +97,7 @@ export const overview = (nodes) =>
     "",
     "## Product dependencies",
     "",
-    "The matrix includes dependencies reached through a bundled skill or service. Build tools run during development. A blank cell means no relationship is recorded at this level. The graph above also covers tooling and library internals.",
+    "The matrix includes dependencies reached through a bundled skill or service. When an input has several relationship types, all are listed. Build tools run during development. A blank cell means no relationship is recorded at this level. The graph above also covers tooling and library internals.",
     "",
     ...matrix(nodes),
     "",
