@@ -26,7 +26,7 @@ const { values } = parseArgs({
   },
 });
 
-const output = path.resolve(repoRoot, values.output ?? "incubator/skills/productivity/focus-mode");
+const output = path.resolve(repoRoot, values.output ?? "skills/productivity/focus-mode");
 
 // Check every existing component, including the first one above a missing directory.
 const directoryExists = (target) => {

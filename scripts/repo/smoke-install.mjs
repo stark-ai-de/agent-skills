@@ -24,37 +24,18 @@ const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "skills-smoke-"));
 const copyRoot = path.join(tmpRoot, "repo");
 const installRoot = path.join(tmpRoot, "installs");
 
+const focusSkills = ["bionic-reading", "focus-mode"];
+
 const installCases = [
-  {
-    agent: "codex",
-    destination: path.join(".agents", "skills", "hindsight-project-memory"),
-    skill: "hindsight-project-memory",
-  },
-  {
-    agent: "cursor",
-    destination: path.join(".agents", "skills", "hindsight-project-memory"),
-    skill: "hindsight-project-memory",
-  },
-  {
-    agent: "claude-code",
-    destination: path.join(".claude", "skills", "hindsight-project-memory"),
-    skill: "hindsight-project-memory",
-  },
-  {
-    agent: "codex",
-    destination: path.join(".agents", "skills", "telegram-serverless"),
-    skill: "telegram-serverless",
-  },
-  {
-    agent: "cursor",
-    destination: path.join(".agents", "skills", "telegram-serverless"),
-    skill: "telegram-serverless",
-  },
-  {
-    agent: "claude-code",
-    destination: path.join(".claude", "skills", "telegram-serverless"),
-    skill: "telegram-serverless",
-  },
+  ...["codex", "cursor", "claude-code"].flatMap((agent) =>
+    [...focusSkills, "hindsight-project-memory", "telegram-serverless", "architecture-compass"].map(
+      (skill) => ({
+        agent,
+        destination: path.join(agent === "claude-code" ? ".claude" : ".agents", "skills", skill),
+        skill,
+      }),
+    ),
+  ),
   {
     agent: "codex",
     destination: path.join(".agents", "skills", "jev-capability-advisor"),
@@ -74,21 +55,6 @@ const installCases = [
     agent: "claude-code",
     destination: path.join(".claude", "skills", "claude-spec-interviewer"),
     skill: "claude-spec-interviewer",
-  },
-  {
-    agent: "codex",
-    destination: path.join(".agents", "skills", "architecture-compass"),
-    skill: "architecture-compass",
-  },
-  {
-    agent: "cursor",
-    destination: path.join(".agents", "skills", "architecture-compass"),
-    skill: "architecture-compass",
-  },
-  {
-    agent: "claude-code",
-    destination: path.join(".claude", "skills", "architecture-compass"),
-    skill: "architecture-compass",
   },
 ];
 
@@ -131,7 +97,7 @@ const installAndAssertDestination = function installAndAssertDestination({
   destination,
   skill,
 }) {
-  const projectRoot = path.join(installRoot, agent);
+  const projectRoot = path.join(installRoot, agent, skill);
   fs.mkdirSync(projectRoot, { recursive: true });
   fs.writeFileSync(
     path.join(projectRoot, "package.json"),
@@ -169,6 +135,17 @@ const assertInstallation = function assertInstallation({ agent, destination, ski
   }
 
   assertNoAlternativeDestination({ agent, destination, skill, projectRoot });
+
+  if (focusSkills.includes(skill)) {
+    const installed = path.dirname(installedSkillFile);
+    assertInstalledSkillPayload(path.join(copyRoot, "skills", "productivity", skill), installed);
+
+    if (fs.readdirSync(path.dirname(installed)).some((name) => name !== skill)) {
+      throw new Error(`Standalone installation of ${skill} included another skill.`);
+    }
+
+    console.log(`${skill} payload matches the source for ${agent}.`);
+  }
 
   if (agent === "pi" || skill === "hindsight-project-memory") {
     assertInstalledSkillPayload(

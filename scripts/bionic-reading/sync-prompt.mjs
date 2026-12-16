@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 const source = new URL("../../packages/bionic-reading/assets/fallback-prompt.md", import.meta.url);
 
 const target = new URL(
-  "../../incubator/skills/productivity/bionic-reading/assets/fallback-prompt.md",
+  "../../skills/productivity/bionic-reading/assets/fallback-prompt.md",
   import.meta.url,
 );
 
