@@ -1,0 +1,482 @@
+[
+  {
+    "id": "agent-skills",
+    "name": "agent-skills",
+    "kind": "Repository",
+    "status": "Public",
+    "description": "Source for public skills, the catalog and Developer editions.",
+    "url": "https://github.com/stark-ai-de/agent-skills",
+    "license": "Apache-2.0",
+    "uses": {
+      "build": ["quality"]
+    }
+  },
+  {
+    "id": "shared",
+    "name": "shared-packages",
+    "kind": "Repository",
+    "status": "Planned",
+    "description": "One workspace for independently versioned libraries.",
+    "uses": {
+      "plannedBuild": ["quality"]
+    }
+  },
+  {
+    "id": "quality-source",
+    "name": "servrox/code-quality",
+    "kind": "Repository",
+    "status": "Public",
+    "description": "Shared JavaScript and TypeScript checks.",
+    "url": "https://github.com/servrox/code-quality",
+    "license": "Apache-2.0",
+    "uses": {}
+  },
+  {
+    "id": "ssh",
+    "name": "ssh-manager",
+    "kind": "Repository",
+    "status": "Public",
+    "description": "Library, local runtime and MCP adapter.",
+    "url": "https://github.com/stark-ai-de/ssh-manager",
+    "license": "Apache-2.0",
+    "uses": {}
+  },
+  {
+    "id": "draw-site",
+    "name": "drawio-diagrams",
+    "kind": "Website",
+    "status": "Public",
+    "description": "Companion website for the Draw.io skill.",
+    "url": "https://github.com/stark-ai-de/drawio-diagrams",
+    "license": "Apache-2.0",
+    "uses": {
+      "reference": ["draw"]
+    }
+  },
+  {
+    "id": "preview",
+    "name": "agent-skills-preview",
+    "kind": "Website",
+    "status": "Public",
+    "description": "Opt-in previews of a specific pull request revision.",
+    "url": "https://github.com/stark-ai-de/agent-skills-preview",
+    "license": "Unspecified",
+    "uses": {
+      "build": ["agent-skills"]
+    }
+  },
+  {
+    "id": "analytics",
+    "name": "codex-analytics",
+    "kind": "Repository",
+    "status": "Placeholder",
+    "description": "Independent dashboard project with a README only.",
+    "url": "https://github.com/stark-ai-de/codex-analytics",
+    "license": "Unspecified",
+    "uses": {}
+  },
+  {
+    "id": "mgdga",
+    "name": "mgdga",
+    "kind": "Repository",
+    "status": "Public",
+    "description": "Talk materials and hands-on examples for developers.",
+    "url": "https://github.com/stark-ai-de/mgdga",
+    "license": "Unspecified",
+    "uses": {}
+  },
+  {
+    "id": "profile",
+    "name": "Organization profile",
+    "kind": "Website",
+    "status": "Public",
+    "description": "The public GitHub profile links to the skills catalog.",
+    "url": "https://github.com/stark-ai-de/.github",
+    "license": "Unspecified",
+    "uses": {
+      "reference": ["agent-skills"]
+    }
+  },
+  {
+    "id": "quality",
+    "name": "@servrox/code-quality",
+    "kind": "Package",
+    "status": "Public",
+    "description": "Development checks for formatting, lint, unused code, duplication and architecture.",
+    "url": "https://www.npmjs.com/package/@servrox/code-quality",
+    "license": "Apache-2.0",
+    "uses": {
+      "source": ["quality-source"],
+      "build": ["quality-tools"]
+    }
+  },
+  {
+    "id": "old-oauth",
+    "name": "@servrox/mcp-oauth",
+    "kind": "Package",
+    "status": "Public",
+    "description": "Published OAuth library. Consumers pin the package and verify its integrity.",
+    "url": "https://www.npmjs.com/package/@servrox/mcp-oauth",
+    "license": "Apache-2.0",
+    "uses": {
+      "runtime": ["oidc", "postgres"]
+    }
+  },
+  {
+    "id": "oauth",
+    "name": "@stark-ai-de/mcp-oauth",
+    "kind": "Package",
+    "status": "Planned",
+    "description": "Shared storage and grant checks with product-specific authorization policies.",
+    "uses": {
+      "planned": ["shared", "oidc", "postgres"],
+      "reference": ["old-oauth"]
+    }
+  },
+  {
+    "id": "ui",
+    "name": "@stark-ai-de/mcp-ui",
+    "kind": "Package",
+    "status": "Planned",
+    "description": "Shared controls for consent forms, connection management and widgets.",
+    "uses": {
+      "planned": ["shared", "sdk-ui"]
+    }
+  },
+  {
+    "id": "bionic",
+    "name": "@stark-ai-de/bionic-reading",
+    "kind": "Package",
+    "status": "Workspace",
+    "description": "Reading engine and installer. Public registry distribution is planned.",
+    "uses": {
+      "source": ["agent-skills"],
+      "planned": ["shared"]
+    }
+  },
+  {
+    "id": "ssh-lib",
+    "name": "@stark-ai/ssh-manager",
+    "kind": "Package",
+    "status": "Public",
+    "description": "SSH management library.",
+    "uses": {
+      "source": ["ssh"]
+    }
+  },
+  {
+    "id": "ssh-runtime",
+    "name": "@stark-ai/ssh-manager-runtime",
+    "kind": "Package",
+    "status": "Public",
+    "description": "Local SSH API and terminal viewer.",
+    "uses": {
+      "runtime": ["ssh-lib"]
+    }
+  },
+  {
+    "id": "ssh-mcp",
+    "name": "@stark-ai/ssh-manager-mcp",
+    "kind": "MCP service",
+    "status": "Public",
+    "description": "Local adapter included only in supported distributions.",
+    "uses": {
+      "runtime": ["ssh-runtime", "sdk"]
+    }
+  },
+  {
+    "id": "metadata",
+    "name": "Skill Metadata MCP",
+    "kind": "MCP service",
+    "status": "Public",
+    "description": "Validates explicitly supplied metadata for the Developer Tools edition.",
+    "uses": {
+      "source": ["agent-skills"],
+      "runtime": ["sdk"]
+    }
+  },
+  {
+    "id": "ads-server",
+    "name": "Ads MCP",
+    "kind": "MCP service",
+    "status": "Integration",
+    "description": "Account-scoped access to the Advertiser API.",
+    "uses": {
+      "runtime": ["sdk", "postgres", "ads-api"],
+      "planned": ["oauth", "ui"],
+      "build": ["quality"]
+    }
+  },
+  {
+    "id": "reader",
+    "name": "Focus MCP",
+    "kind": "MCP service",
+    "status": "Integration",
+    "description": "Provides the interactive Reader and formatting tools.",
+    "uses": {
+      "runtime": ["sdk", "sdk-ui", "bionic"],
+      "planned": ["ui"],
+      "build": ["quality"],
+      "includes": ["explorer"]
+    }
+  },
+  {
+    "id": "gateway",
+    "name": "Connector gateway",
+    "kind": "MCP service",
+    "status": "Integration",
+    "description": "Manages approved tools and connection grants.",
+    "uses": {
+      "runtime": ["sdk", "sdk-ui", "postgres", "oidc"],
+      "build": ["quality"],
+      "planned": ["oauth", "ui"]
+    }
+  },
+  {
+    "id": "dev-skills",
+    "name": "Developer skills",
+    "kind": "Skill bundle",
+    "status": "Public",
+    "description": "Reviewed skill set shared across Developer editions.",
+    "uses": {
+      "source": ["agent-skills"],
+      "includes": ["quality-skill", "draw"],
+      "build": ["quality"]
+    }
+  },
+  {
+    "id": "quality-skill",
+    "name": "code-quality",
+    "kind": "Skill",
+    "status": "Public",
+    "description": "Guides adoption of the quality tool in a project.",
+    "uses": {
+      "reference": ["quality"]
+    }
+  },
+  {
+    "id": "draw",
+    "name": "drawio-diagrams",
+    "kind": "Skill",
+    "status": "Public",
+    "description": "Create editable diagrams and exports.",
+    "uses": {}
+  },
+  {
+    "id": "advertiser",
+    "name": "openai-advertiser-api",
+    "kind": "Skill",
+    "status": "Public",
+    "description": "Use the API directly or use connected Ads tools when available.",
+    "uses": {
+      "source": ["agent-skills"],
+      "runtime": ["ads-api"],
+      "optional": ["ads-server"]
+    }
+  },
+  {
+    "id": "profiles",
+    "name": "Focus Auto rules",
+    "kind": "Skill data",
+    "status": "Public",
+    "description": "One decision tree feeds the skill instructions and Explorer.",
+    "uses": {
+      "source": ["agent-skills"]
+    }
+  },
+  {
+    "id": "focus-mode",
+    "name": "focus-mode",
+    "kind": "Skill",
+    "status": "Candidate",
+    "description": "Presentation profiles with optional Reader operations.",
+    "uses": {
+      "source": ["agent-skills"],
+      "build": ["profiles"],
+      "optional": ["reader"]
+    }
+  },
+  {
+    "id": "reading",
+    "name": "bionic-reading",
+    "kind": "Skill",
+    "status": "Candidate",
+    "description": "Reading preference with a prompt fallback when the installer is unavailable.",
+    "uses": {
+      "source": ["agent-skills"],
+      "optional": ["bionic"]
+    }
+  },
+  {
+    "id": "developer",
+    "name": "stark AI Developer",
+    "kind": "Plugin",
+    "status": "Listing",
+    "description": "Skills-only ChatGPT edition.",
+    "uses": {
+      "includes": ["dev-skills"]
+    }
+  },
+  {
+    "id": "tools",
+    "name": "stark AI Developer Tools",
+    "kind": "Plugin",
+    "status": "Listing",
+    "description": "Developer skills plus remote metadata validation.",
+    "uses": {
+      "includes": ["dev-skills"],
+      "runtime": ["metadata"]
+    }
+  },
+  {
+    "id": "ads",
+    "name": "Ads API by stark AI",
+    "kind": "Plugin",
+    "status": "Integration",
+    "description": "Combine advertiser workflows with account-bound MCP operations.",
+    "uses": {
+      "includes": ["advertiser"],
+      "runtime": ["ads-server"]
+    }
+  },
+  {
+    "id": "focus",
+    "name": "stark AI Focus",
+    "kind": "Plugin",
+    "status": "Integration",
+    "description": "Reading and presentation workflows with a selected-text Reader.",
+    "uses": {
+      "includes": ["reading", "focus-mode"],
+      "runtime": ["reader"]
+    }
+  },
+  {
+    "id": "connector",
+    "name": "Server Connector",
+    "kind": "Plugin",
+    "status": "Integration",
+    "description": "Connect an API-key MCP endpoint and select individual tools.",
+    "url": "https://wrapper-mcp.stark-ai.de",
+    "uses": {
+      "includes": ["setup"],
+      "runtime": ["gateway"]
+    }
+  },
+  {
+    "id": "setup",
+    "name": "Connection setup",
+    "kind": "Onboarding",
+    "status": "Bundled",
+    "description": "Guides the user through the Connector consent page.",
+    "uses": {}
+  },
+  {
+    "id": "portable",
+    "name": "Developer local editions",
+    "kind": "Distribution",
+    "status": "Public",
+    "description": "Portable and Claude editions include the reviewed SSH artifact.",
+    "uses": {
+      "includes": ["dev-skills", "ssh-mcp"]
+    }
+  },
+  {
+    "id": "standalone",
+    "name": "Standalone installs",
+    "kind": "Distribution",
+    "status": "Public",
+    "description": "Install public skills independently of the plugin release schedule.",
+    "url": "https://stark-ai-de.github.io/agent-skills/skills/",
+    "uses": {
+      "source": ["agent-skills"],
+      "includes": ["advertiser", "dev-skills"],
+      "planned": ["reading", "focus-mode"]
+    }
+  },
+  {
+    "id": "catalog",
+    "name": "Skills catalog",
+    "kind": "Website",
+    "status": "Public",
+    "description": "Browse skills, installation paths and product listings.",
+    "url": "https://stark-ai-de.github.io/agent-skills/",
+    "uses": {
+      "build": ["agent-skills", "quality"],
+      "planned": ["bionic"]
+    }
+  },
+  {
+    "id": "showcase",
+    "name": "UI Storybook",
+    "kind": "Website",
+    "status": "Planned",
+    "description": "Visual examples for shared components and complete flows.",
+    "uses": {
+      "planned": ["ui"]
+    }
+  },
+  {
+    "id": "explorer",
+    "name": "Focus Explorer",
+    "kind": "Website",
+    "status": "Integration",
+    "description": "Explore the same rules used by Focus Mode.",
+    "uses": {
+      "build": ["profiles"],
+      "planned": ["ui"]
+    }
+  },
+  {
+    "id": "quality-tools",
+    "name": "Quality toolchain",
+    "kind": "External",
+    "status": "Public",
+    "description": "Ultracite, Oxlint, Oxlint Type-Aware, Oxfmt, Knip, jscpd and dependency-cruiser.",
+    "uses": {}
+  },
+  {
+    "id": "sdk-ui",
+    "name": "OpenAI Apps SDK UI",
+    "kind": "External",
+    "status": "Public",
+    "description": "Official components and styles for ChatGPT interfaces.",
+    "url": "https://github.com/openai/apps-sdk-ui",
+    "license": "MIT",
+    "uses": {}
+  },
+  {
+    "id": "sdk",
+    "name": "MCP SDK",
+    "kind": "External",
+    "status": "Public",
+    "description": "Protocol implementation used by the servers.",
+    "url": "https://github.com/modelcontextprotocol/typescript-sdk",
+    "uses": {}
+  },
+  {
+    "id": "oidc",
+    "name": "oidc-provider",
+    "kind": "External",
+    "status": "Public",
+    "description": "OAuth protocol implementation.",
+    "url": "https://www.npmjs.com/package/oidc-provider",
+    "uses": {}
+  },
+  {
+    "id": "postgres",
+    "name": "PostgreSQL",
+    "kind": "External",
+    "status": "Public",
+    "description": "Durable grant and account data.",
+    "url": "https://www.postgresql.org/",
+    "uses": {}
+  },
+  {
+    "id": "ads-api",
+    "name": "Advertiser API",
+    "kind": "External",
+    "status": "Public",
+    "description": "Account-authorized advertising operations.",
+    "uses": {}
+  }
+]
