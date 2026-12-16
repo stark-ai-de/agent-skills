@@ -1,0 +1,175 @@
+---
+import { hostPath, productPath } from "../lib/product-routes.mjs";
+import type { Product } from "../lib/product-catalog";
+import { withBase } from "../lib/site";
+import PluginLogo from "./plugin-logo.astro";
+import HostMark from "./host-mark.astro";
+import ShaderSurface from "./shader-surface.astro";
+
+interface Props {
+  product: Product;
+  compact: boolean;
+}
+
+const { product, compact } = Astro.props;
+const key = product.pluginId.replace("stark-ai-", "");
+
+const captions = new Map([
+  ["developer", "Engineering skills"],
+  ["developer-tools", "Metadata checks"],
+  ["focus", "Adaptive reading"],
+  ["ads", "Campaign insights"],
+]);
+
+const short = product.displayName.replace("stark AI ", "").replace(" by stark AI", "");
+---
+
+<article class:list={["edition", { mini: compact }]} data-product={key}>
+  <ShaderSurface variant={key} />
+  <a class="edition-link" href={withBase(productPath(product.pluginId))}>
+    <PluginLogo {product} />
+    <div>
+      <strong>{compact ? short : product.displayName}</strong>
+      {compact && <span>{captions.get(key)}</span>}
+    </div>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      width="15"
+      height="15"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+    >
+      <path d="M3 13 13 3M4 3h9v9" />
+    </svg>
+  </a>
+  {!compact && (
+    <>
+      <p>{product.summary}</p>
+      <div class="edition-hosts">
+        {product.routes.map((route) => (
+          <a href={route.host === "chatgpt" && product.availability.outcome === "available" && product.listingUrl
+            ? product.listingUrl
+            : withBase(`${hostPath(route.host)}#${route.id}`)}>
+            <HostMark host={route.host} />
+          </a>
+        ))}
+      </div>
+    </>
+  )}
+</article>
+<style>
+  .edition {
+    position: relative;
+    isolation: isolate;
+    border-radius: var(--panel-radius);
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    box-shadow: var(--lift);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 24px;
+    transition: border-color var(--motion-standard);
+  }
+  .edition:has(.edition-link:is(:hover, :focus-visible)) {
+    border-color: color-mix(in srgb, var(--primary) 56%, transparent);
+  }
+  .edition-link {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    color: var(--foreground);
+    min-width: 0;
+  }
+  .edition-link svg {
+    margin-left: auto;
+    align-self: flex-start;
+    color: var(--muted);
+    flex: none;
+    transition: transform var(--motion-standard) var(--ease-out);
+  }
+  .edition-link:hover svg {
+    transform: translate(2px, -2px);
+    color: var(--primary);
+  }
+  .edition-link :global(.plugin-logo) {
+    object-fit: contain;
+    flex: none;
+  }
+  .edition-link strong {
+    font: 730 22px/1.26 var(--signal-type);
+    letter-spacing: -0.04em;
+  }
+  .edition-hosts {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 8px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .edition-hosts a:hover {
+    color: var(--primary);
+  }
+  .edition.mini {
+    padding: 0;
+    border-radius: 12px;
+  }
+  .mini .edition-link {
+    padding: 20px 16px;
+    gap: 13px;
+    border-radius: inherit;
+    height: 100%;
+  }
+  .mini :global(.plugin-logo) {
+    width: 37px;
+    height: 37px;
+  }
+  .mini strong {
+    font: 640 16px/1.35 var(--font-body);
+    letter-spacing: -0.028em;
+  }
+  .mini .edition-link > div span {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 3px;
+  }
+  @media (max-width: 600px) {
+    .mini .edition-link {
+      padding: 12px 9px;
+      gap: 7px;
+    }
+    .mini .edition-link svg {
+      display: none;
+    }
+    .mini strong {
+      font-size: clamp(13px, 3.55vw, 15px);
+    }
+    .mini :global(.plugin-logo) {
+      width: 23px;
+      height: 23px;
+    }
+    .mini .edition-link > div span {
+      font-size: 12px;
+    }
+    .edition:not(.mini) {
+      padding: 18px;
+    }
+    .edition-link {
+      gap: 10px;
+    }
+  }
+  @media (max-width: 365px) {
+    .mini .edition-link {
+      display: block;
+      padding: 10px;
+    }
+    .mini :global(.plugin-logo) {
+      margin-bottom: 4px;
+    }
+  }
+</style>

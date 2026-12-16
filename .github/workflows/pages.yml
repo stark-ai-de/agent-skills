@@ -13,13 +13,22 @@ on:
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - docs/skills/**
+      - docs/publishing.md
+      - docs/validation.md
       - incubator/**
       - skill-evals/**
       - scripts/focus-profiles/**
-      - scripts/lib/agent-memory.mjs
+      - packages/bionic-reading/**
       - site/**
-      - plugins/stark-ai-focus.source.json
-      - plugins/assets/stark-ai-focus/**
+      - plugin-sources/**
+      - docs/listing/openai/stark-ai-developer.json
+      - scripts/lib/plugin-*.mjs
+      - scripts/lib/agent-memory.mjs
+      - scripts/lib/standalone-installation.mjs
+      - scripts/lib/plugin-*.json
+      - scripts/lib/listing-identity.mjs
+      - scripts/lib/openai-*-identity.mjs
+      - scripts/lib/openai-profile-presentation.mjs
       - skills/**
 
 permissions:

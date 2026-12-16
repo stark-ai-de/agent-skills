@@ -1,0 +1,79 @@
+---
+interface Props {
+  variant: string;
+}
+
+const { variant } = Astro.props;
+---
+
+<span aria-hidden="true" class="texture" data-ink={variant}></span>
+<style>
+  .texture {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    border-radius: inherit;
+    overflow: hidden;
+    mask-image: linear-gradient(115deg, transparent 44%, black 112%);
+    background: radial-gradient(var(--primary) 0.85px, transparent 1px) 0 0 / 5px 5px;
+    opacity: 0.24;
+    transition: opacity var(--motion-illustration) ease;
+  }
+  .texture[data-ink="developer-tools"] {
+    background: repeating-linear-gradient(130deg, transparent 0 6px, var(--primary) 6px 7px);
+  }
+  .texture[data-ink="focus"] {
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0 4px,
+      #8952ff 4px 5px,
+      transparent 5px 11px,
+      #8952ff 11px 14px
+    );
+  }
+  .texture[data-ink="ads"] {
+    background: repeating-radial-gradient(ellipse at 95% 150%, transparent 0 6px, #df731a 6px 7px);
+  }
+  .texture :global(canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    mask-image: linear-gradient(to right, transparent, black 32%);
+    opacity: 0;
+    transform: translateX(-20%);
+    transition:
+      opacity var(--motion-illustration) ease,
+      transform var(--motion-illustration) var(--ease-out);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.edition:hover) .texture,
+    :global(.product-art:hover) .texture {
+      opacity: 0.42;
+    }
+    :global(.edition:hover) .texture :global(canvas),
+    :global(.product-art:hover) .texture :global(canvas) {
+      opacity: 1;
+      transform: none;
+    }
+    @starting-style {
+      :global(.edition:hover) .texture :global(canvas),
+      :global(.product-art:hover) .texture :global(canvas) {
+        opacity: 0;
+        transform: translateX(-20%);
+      }
+    }
+  }
+</style>
+<script>
+  import { printSurface } from "../lib/motion/print";
+
+  for (const texture of document.querySelectorAll<HTMLElement>("[data-ink]")) {
+    texture.parentElement?.addEventListener("pointerenter", () => {
+      if (!texture.firstChild && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        printSurface(texture);
+      }
+    });
+  }
+</script>

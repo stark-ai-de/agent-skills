@@ -30,7 +30,7 @@ This repository publishes public Agent Skills for repo maintenance, Codex operat
 ## Relationships
 
 - `skills/` contains only stable public skills and remains the author-maintained source.
-- `plugins/stark-ai-developer.source.json` is the allowlist and identity for the stark AI Developer package; `plugins/stark-ai-developer/` is the generated portable copy, as required by [ADR-0043](docs/adrs/0043-package-portable-agent-plugins-and-separate-client-adapters.short.md) ([Long, canonical](docs/adrs/0043-package-portable-agent-plugins-and-separate-client-adapters.long.md) · [Guide](docs/adrs/0043-package-portable-agent-plugins-and-separate-client-adapters.guide.md)).
+- `plugin-sources/stark-ai-developer/source.json` is the allowlist and identity for the stark AI Developer package; `plugins/stark-ai-developer/` is the generated portable copy, as required by [ADR-0043](docs/adrs/0043-package-portable-agent-plugins-and-separate-client-adapters.short.md) ([Long, canonical](docs/adrs/0043-package-portable-agent-plugins-and-separate-client-adapters.long.md) · [Guide](docs/adrs/0043-package-portable-agent-plugins-and-separate-client-adapters.guide.md)).
 - `.agents/plugins/marketplace.json` is the one committed `.agents/` file. The rest of `.agents/`, `skills-lock.json`, `.cursor/`, and `.claude/` stay local-only and ignored.
 - `docs/adrs/` records long-lived decisions about repository policy or architecture.
 - `docs/out-of-scope/` records useful boundaries that are not architectural decisions.

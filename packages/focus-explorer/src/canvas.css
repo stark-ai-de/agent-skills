@@ -1,20 +1,23 @@
 @import "@ui-sdk/core/layer.css";
 
 :root {
-  color-scheme: dark;
-  color: #f4f4f5;
-  background: #212223;
+  color-scheme: light dark;
+  --canvas: light-dark(#fafbfd, #0c1019);
+  --surface: light-dark(#fff, #141b29);
+  --foreground: light-dark(#101623, #f4f8ff);
+  --muted: light-dark(#4f5c70, #aab9c9);
+  --path: light-dark(#234ff2, #7fa0ff);
+  --grid: color-mix(in srgb, var(--muted) 32%, var(--canvas));
+  --edge: color-mix(in srgb, var(--muted) 78%, var(--canvas));
+  --border: color-mix(in srgb, var(--foreground) 18%, transparent);
+  --wash: color-mix(in srgb, var(--path) 9%, var(--surface));
+  --soft-shadow: 0 2px 3px #10162308, 0 8px 18px -10px #10162333;
+  color: var(--foreground);
+  background: var(--canvas);
   font:
     16px/1.45 Inter,
     system-ui,
     sans-serif;
-  --canvas: #212223;
-  --surface: #292b2d;
-  --elevated: #303234;
-  --path: #00c896;
-  --socket: #00e6a0;
-  --soft-shadow: 7px 8px 14px #00000052, -2px -2px 6px #ffffff05;
-  --raised: linear-gradient(145deg, #303234, #26282a);
 }
 * {
   box-sizing: border-box;
@@ -52,7 +55,7 @@ button {
   padding: 0;
 }
 .instrument-node {
-  --ink: #e2e5e3;
+  --ink: var(--foreground);
   width: 100%;
   height: 100%;
   position: relative;
@@ -61,14 +64,11 @@ button {
   gap: 13px;
   padding: 10px 18px;
   text-align: left;
-  color: #f4f4f5;
-  background: var(--raised);
-  border: 1.5px solid #444749;
+  color: var(--foreground);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
   border-radius: 18px;
-  box-shadow:
-    var(--soft-shadow),
-    inset 0 1px 0 #ffffff0f,
-    inset 0 -1px 0 #151616;
+  box-shadow: var(--soft-shadow);
   transition:
     box-shadow 140ms ease-out,
     border-color 140ms ease-out;
@@ -76,11 +76,9 @@ button {
 .instrument-node > svg {
   flex: 0 0 auto;
   color: var(--ink);
-  filter: drop-shadow(0 1px 0 #000)
-    drop-shadow(0 0 3px color-mix(in srgb, var(--ink) 24%, transparent));
 }
 .instrument-node .node-title {
-  color: #f1f3f2;
+  color: var(--foreground);
   font-size: 15px;
   font-weight: 580;
   line-height: 1.35;
@@ -88,48 +86,47 @@ button {
   overflow-wrap: anywhere;
 }
 .instrument-node[data-tone="focus"] {
-  --ink: #16e9a1;
+  --ink: var(--path);
 }
 .instrument-node[data-tone="reader"] {
-  --ink: #00c9f0;
+  --ink: light-dark(#087791, #67d9f0);
 }
 .instrument-node[data-tone="adhd"] {
-  --ink: #7ce6ab;
+  --ink: light-dark(#08734d, #7ce6ab);
 }
 .instrument-node[data-tone="cave"] {
-  --ink: #ffa276;
+  --ink: light-dark(#a6420c, #ffa276);
 }
 .instrument-node[data-tone="mega"] {
-  --ink: #cf98fa;
+  --ink: light-dark(#743ac0, #cf98fa);
 }
 .instrument-node[data-tone="prose"] {
-  --ink: #fa9db4;
+  --ink: light-dark(#b12951, #fa9db4);
 }
 .instrument-node[data-tone="ponytail"] {
-  --ink: #f0cc71;
+  --ink: light-dark(#855b00, #f0cc71);
 }
 .instrument-node[data-kind="question"]:not([data-tone="ponytail"]) {
-  --ink: #c99be8;
+  --ink: light-dark(#743ac0, #cf98fa);
 }
 .instrument-node[data-kind="note"] {
   border-radius: 30px;
 }
 .instrument-node[data-path="on"] {
   border-color: var(--path);
+  background: var(--wash);
   box-shadow:
-    0 0 0 1px #007b59,
-    var(--soft-shadow),
-    inset 0 1px 0 #ffffff12,
-    0 0 12px #00c89618;
+    0 0 0 1px var(--path),
+    var(--soft-shadow);
 }
 .instrument-node[data-path="on"] .node-title {
   font-weight: 680;
 }
 .flow-chart .solid-flow__node:hover .instrument-node {
-  border-color: #9aa8a2;
+  border-color: var(--muted);
 }
 .flow-chart .solid-flow__node:focus-visible {
-  outline: 2px solid #f4f4f5;
+  outline: 2px solid var(--foreground);
   outline-offset: 4px;
   border-radius: 18px;
 }
@@ -138,12 +135,10 @@ button {
   height: 13px;
   min-width: 13px;
   min-height: 13px;
-  background: #747d79;
-  border: 1.5px solid #252b29;
+  background: var(--edge);
+  border: 1.5px solid var(--surface);
   border-radius: 50%;
-  box-shadow:
-    inset 0 1px 1px #ffffff34,
-    1px 2px 3px #0006;
+  box-shadow: var(--soft-shadow);
   pointer-events: none;
 }
 .flow-chart .solid-flow__handle-left {
@@ -155,11 +150,9 @@ button {
   right: 0;
 }
 .flow-chart .solid-flow__handle.live-port {
-  background: var(--socket);
-  border-color: #00c88f;
-  box-shadow:
-    inset 0 1px 0 #b5ffe5b3,
-    0 0 8px #00d89645;
+  background: var(--path);
+  border-color: var(--path);
+  box-shadow: var(--soft-shadow);
 }
 .flow-chart .solid-flow__edge-path {
   stroke-linecap: round;
@@ -167,10 +160,10 @@ button {
   transition: stroke 160ms ease;
 }
 .flow-chart .solid-flow__edge.chosen .solid-flow__edge-path {
-  filter: drop-shadow(0 0 2px #00c89642);
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--path) 42%, transparent));
 }
 .flow-chart .solid-flow__edge:focus-visible .solid-flow__edge-path {
-  stroke: white !important;
+  stroke: var(--foreground) !important;
 }
 .flow-chart .solid-flow__edge-label {
   padding: 0;
@@ -182,24 +175,24 @@ button {
   position: absolute;
   pointer-events: auto;
   white-space: pre;
-  color: #c3c6c5;
-  background: #262829;
+  color: var(--muted);
+  background: var(--surface);
   font:
     540 12px/1.4 Inter,
     system-ui,
     sans-serif;
-  border: 1px solid #484d4a;
+  border: 1px solid var(--border);
   padding: 3px 7px;
   border-radius: 6px;
   cursor: pointer;
 }
 .branch-label[data-path="on"] {
-  color: #9ef4d4;
-  border-color: #40715d;
+  color: var(--path);
+  border-color: var(--path);
   font-weight: 680;
 }
 .branch-label:focus-visible {
-  outline: 2px solid #f4f4f5;
+  outline: 2px solid var(--foreground);
   outline-offset: 2px;
 }
 .floating-menu {
@@ -209,21 +202,18 @@ button {
   z-index: 8;
 }
 [data-slot="menu-trigger"],
-.view-controls button,
-.workbench-link {
+.view-controls button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 9px;
   min-height: 44px;
   min-width: 44px;
-  border: 1px solid #444748;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  color: #eeefee;
-  background: var(--raised);
-  box-shadow:
-    4px 5px 9px #0005,
-    inset 0 1px 0 #ffffff13;
+  color: var(--foreground);
+  background: var(--surface);
+  box-shadow: var(--soft-shadow);
   cursor: pointer;
 }
 [data-slot="menu-trigger"] {
@@ -243,7 +233,7 @@ button {
   min-width: 150px;
   padding: 5px;
   margin: 0;
-  border: 1px solid #494d4d;
+  border: 1px solid var(--border);
   background: var(--surface);
   border-radius: 11px;
   box-shadow: var(--soft-shadow);
@@ -259,15 +249,15 @@ button {
   border: none;
   border-radius: 7px;
   background: transparent;
-  color: #f2f4f3;
+  color: var(--foreground);
   cursor: pointer;
 }
 [data-slot="menu-radio-item"][aria-checked="true"]::after {
   content: "✓";
-  color: var(--socket);
+  color: var(--path);
 }
 [data-slot="menu-radio-item"]:is(:hover, :focus-visible, [data-highlighted]) {
-  background: #37433d;
+  background: var(--wash);
 }
 .view-controls {
   display: flex;
@@ -280,20 +270,18 @@ button {
   stroke-width: 1.8;
 }
 [data-slot="menu-trigger"]:focus-visible,
-.view-controls button:focus-visible,
-.workbench-link:focus-visible {
-  outline: 2px solid var(--socket);
+.view-controls button:focus-visible {
+  outline: 2px solid var(--path);
   outline-offset: 3px;
 }
 .view-controls button:hover,
-[data-slot="menu-trigger"]:hover,
-.workbench-link:hover {
-  color: var(--socket);
-  border-color: #587366;
+[data-slot="menu-trigger"]:hover {
+  color: var(--path);
+  border-color: var(--path);
 }
 .view-controls button:active,
 [data-slot="menu-trigger"][aria-expanded="true"] {
-  box-shadow: inset 2px 3px 6px #0006;
+  background: var(--wash);
 }
 @keyframes focus-edge-in {
   from {
@@ -334,7 +322,7 @@ button {
 
 .graph-toolbar button[aria-pressed="true"] {
   border-color: var(--path);
-  color: var(--socket);
+  color: var(--path);
 }
 
 .example-controls {
@@ -348,10 +336,10 @@ button {
   min-width: 0;
   min-height: 44px;
   padding: 6px 10px;
-  border: 1px solid #444748;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  color: #eeefee;
-  background: #292b2d;
+  color: var(--foreground);
+  background: var(--surface);
   font: inherit;
   text-overflow: ellipsis;
 }
@@ -360,8 +348,8 @@ button {
   justify-self: start;
   padding: 3px 8px;
   border-radius: 8px;
-  color: #a7f4d7;
-  background: #212b28;
+  color: var(--path);
+  background: var(--wash);
   overflow-wrap: anywhere;
 }
 
@@ -369,7 +357,7 @@ button {
   content: "";
   position: absolute;
   inset: -5px;
-  border: 2px solid #47f0b5;
+  border: 2px solid var(--path);
   border-radius: inherit;
   pointer-events: none;
 }
@@ -378,11 +366,11 @@ button {
   0%,
   100% {
     opacity: 0.85;
-    box-shadow: 0 0 2px #47f0b5;
+    box-shadow: 0 0 2px var(--path);
   }
   50% {
     opacity: 1;
-    box-shadow: 0 0 20px #47f0b59c;
+    box-shadow: 0 0 20px color-mix(in srgb, var(--path) 42%, transparent);
   }
 }
 
@@ -390,17 +378,6 @@ button {
   .instrument-node[data-result="on"]::after {
     animation: focus-result 2.2s ease-in-out infinite;
   }
-}
-
-.workbench-link {
-  flex: 0 0 auto;
-  padding: 8px 12px;
-  max-width: 13ch;
-  font-size: 0.8rem;
-  font-weight: 650;
-  line-height: 1.15;
-  text-align: center;
-  text-decoration: none;
 }
 
 @media (max-width: 540px) {

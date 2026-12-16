@@ -6,7 +6,7 @@ metadata:
   internal: true
   author: stark-ai-de
   category: skill-maintenance
-  version: "0.1.1"
+  version: "0.1.2"
 ---
 
 # Skill Repo Curator

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { pluginRegistryPath, pluginSourcePath } from "../lib/plugin-source-path.mjs";
 import { argument } from "../lib/cli-arguments.mjs";
 import { runCliWhenInvoked } from "../lib/cli-entry.mjs";
 import fs from "node:fs";
@@ -102,8 +103,28 @@ const validateRuns = (repository, sha, filter) =>
     "databaseId,status,conclusion,event,headBranch,headSha,createdAt",
   ]);
 
-const candidateFiles = ({ repository, releaseOriginSha, candidateSha }) =>
-  PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS.map((relativePath) => {
+const candidateFiles = ({ repository, releaseOriginSha, candidateSha }) => {
+  const registryAt = (ref) =>
+    repositoryFile(repository, pluginRegistryPath, ref, { allowNotFound: true });
+
+  const originRegistry = registryAt(releaseOriginSha);
+  const candidateRegistry = registryAt(candidateSha);
+  const originPath = pluginSourcePath(() => originRegistry?.text, "stark-ai-developer");
+  const candidatePath = pluginSourcePath(() => candidateRegistry?.text, "stark-ai-developer");
+
+  if (originPath !== candidatePath || originRegistry?.blobSha !== candidateRegistry?.blobSha) {
+    throw new Error(
+      "Plugin source registry or Developer descriptor pointer changed during recovery",
+    );
+  }
+
+  const fixedPaths = PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS.filter(
+    (file) => !file.endsWith("stark-ai-developer.source.json"),
+  );
+
+  const paths = [...fixedPaths, originPath];
+
+  return paths.map((relativePath) => {
     const origin = repositoryFile(repository, relativePath, releaseOriginSha);
     const candidate = repositoryFile(repository, relativePath, candidateSha);
 
@@ -114,6 +135,7 @@ const candidateFiles = ({ repository, releaseOriginSha, candidateSha }) =>
       candidateText: candidate.text,
     };
   });
+};
 
 const collectRecoveryEvidence = (options, provenance) => {
   const { repository, releaseOriginSha, candidateSha, allowContainedCandidate } = options;
@@ -172,6 +194,7 @@ const collectRecoveryEvidence = (options, provenance) => {
     releasePullRequestFiles,
     releasePullRequestValidateRuns,
     immutableFiles,
+    immutablePaths: immutableFiles.map(({ path: file }) => file),
     releaseExists: release !== null,
     tagExists: tagReference !== null,
   };

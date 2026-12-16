@@ -3,15 +3,36 @@ import { assert } from "./seo-validation-context.mjs";
 
 const SITE_URL_PREFIX = `${SITE_ORIGIN}${SITE_BASE_PATH}/`;
 
+const validateHowTo = (graph, relativePath, html) => {
+  const howTo = graph.find((node) => node["@type"] === "HowTo");
+
+  if (relativePath === "install/codex/index.html") {
+    assert(howTo?.step?.length, `${relativePath}: missing HowTo schema`);
+  }
+
+  if (howTo) {
+    const visible = html.replaceAll(/<script\b[^>]*>[\s\S]*?<\/script>/giu, "");
+
+    for (const step of howTo.step) {
+      assert(
+        visible.includes(step.text),
+        `${relativePath}: HowTo step is absent from the rendered page`,
+      );
+    }
+  }
+};
+
 const validateSpecializedGraph = function validateSpecializedGraph(graph, relativePath) {
-  if (relativePath === "plugins/stark-ai-developer/index.html") {
+  const product = /^plugins\/stark-ai-(?:developer(?:-tools)?|focus|ads)\/index\.html$/u.test(
+    relativePath,
+  );
+
+  if (product) {
     assert(
-      graph.some((node) => node["@type"] === "SoftwareApplication"),
-      `${relativePath}: missing SoftwareApplication schema`,
-    );
-    assert(
-      graph.some((node) => node["@type"] === "HowTo"),
-      `${relativePath}: missing HowTo schema`,
+      graph.some(
+        (node) => node["@type"] === "SoftwareApplication" && node.softwareVersion && node.name,
+      ),
+      `${relativePath}: missing product SoftwareApplication schema`,
     );
   }
 
@@ -29,7 +50,34 @@ const validateSpecializedGraph = function validateSpecializedGraph(graph, relati
   }
 };
 
-export const validatePageGraph = function validatePageGraph(jsonLdBlocks, relativePath) {
+const validateTrail = (graph, relativePath, expected) => {
+  if (relativePath !== "index.html" && relativePath !== "404.html") {
+    const trail = graph.find((node) => node["@type"] === "BreadcrumbList")?.itemListElement;
+    assert(trail?.at(-1)?.item === expected, `${relativePath}: breadcrumb must end at this page`);
+  }
+};
+
+const validatePageIdentity = (graph, relativePath) => {
+  const page = graph.find((node) => ["CollectionPage", "WebPage"].includes(node["@type"]));
+  const locale = "en-US";
+  const expected = `${SITE_URL_PREFIX}${relativePath.replace(/index\.html$/u, "")}`;
+
+  assert(
+    page?.url === expected && page.inLanguage === locale,
+    `${relativePath}: page URL or locale mismatch`,
+  );
+
+  if (page.mainEntity) {
+    assert(
+      graph.some((node) => node["@id"] === page.mainEntity["@id"]),
+      `${relativePath}: missing main entity`,
+    );
+  }
+
+  validateTrail(graph, relativePath, expected);
+};
+
+export const validatePageGraph = function validatePageGraph(jsonLdBlocks, relativePath, html) {
   assert(jsonLdBlocks.length > 0, `${relativePath}: missing JSON-LD`);
 
   const graph = jsonLdBlocks.flatMap((block) =>
@@ -61,5 +109,7 @@ export const validatePageGraph = function validatePageGraph(jsonLdBlocks, relati
     `${relativePath}: Organization logo must be hosted on this catalog`,
   );
 
+  validatePageIdentity(graph, relativePath);
+  validateHowTo(graph, relativePath, html);
   validateSpecializedGraph(graph, relativePath);
 };

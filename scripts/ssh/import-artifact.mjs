@@ -1,3 +1,4 @@
+import { developerDescriptorPath } from "../lib/plugin-source-reader.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { ARTIFACT_PATH, validateRuntimeArtifact } from "../lib/ssh-runtime-artifact.mjs";
@@ -14,7 +15,7 @@ const pin = JSON.parse(fs.readFileSync(pinFile));
 const verified = validateRuntimeArtifact(path.resolve(input), pin);
 const root = process.cwd();
 const destination = path.join(root, ARTIFACT_PATH);
-const sourcePath = path.join(root, "plugins/stark-ai-developer.source.json");
+const sourcePath = path.join(root, developerDescriptorPath(root));
 const source = JSON.parse(fs.readFileSync(sourcePath));
 const entry = source.mcp?.find((item) => item.name === "ssh-management");
 

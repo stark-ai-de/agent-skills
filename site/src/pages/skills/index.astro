@@ -1,9 +1,6 @@
 ---
-import PiInstallNote from "../../components/pi-install-note.astro";
-import CategoryNav from "../../components/category-nav.astro";
-import CategorySection from "../../components/category-section.astro";
-import FeaturedSkill from "../../components/featured-skill.astro";
-import JevBenchmarkLink from "../../components/jev-benchmark-link.astro";
+import SkillTable from "../../components/skill-table.astro";
+import Announcement from "../../components/announcement.astro";
 import BaseLayout from "../../layouts/base-layout.astro";
 import { breadcrumbStructuredData, webPageStructuredData } from "../../lib/seo";
 import { skillListStructuredData } from "../../lib/seo-skills";
@@ -14,7 +11,6 @@ import { siteContent } from "../../lib/site-content";
 const { PUBLIC_SKILLS_DESCRIPTION } = siteContent;
 
 const skills = await getPublicSkills();
-const featuredSkill = skills.find((skill) => skill.featured);
 const groups = groupByCategory(skills);
 const description = PUBLIC_SKILLS_DESCRIPTION;
 const canonicalUrl = absoluteSiteUrl("/skills/");
@@ -23,72 +19,33 @@ const structuredData = [
   webPageStructuredData({
     canonicalUrl,
     description,
-    title: "Public Agent Skills",
-    type: "CollectionPage"
+    title: "Agent Skills for Coding and Repository Workflows",
+    mainEntityId: `${canonicalUrl}#skills`,
+    type: "CollectionPage",
   }),
   breadcrumbStructuredData([
     { name: "Catalog", url: absoluteSiteUrl("/") },
-    { name: "Public Skills", url: canonicalUrl }
+    { name: "Public Skills", url: canonicalUrl },
   ]),
-  skillListStructuredData(skills, canonicalUrl)
+  skillListStructuredData(skills, canonicalUrl),
 ];
 ---
 
 <BaseLayout
-  title="Public Agent Skills"
+  title="Agent Skills for Coding and Repository Workflows"
   description={description}
   canonicalPath="/skills/"
   structuredData={structuredData}
 >
-  <Fragment slot="announcement">
-    {featuredSkill?.name === "jev-capability-advisor" && <JevBenchmarkLink placement="announcement" />}
-  </Fragment>
-  <section class="collection-hero">
-    <p class="eyebrow">Promoted public catalog</p>
-    <h1>Public skills</h1>
-    <p>
-      These skills are installable through the public catalog and include
-      versioned metadata, source links, and available eval proof.
-    </p>
-  </section>
-  {featuredSkill && featuredSkill.name !== "jev-capability-advisor" && <FeaturedSkill skill={featuredSkill} />}
-  <nav class="category-nav memory-links" aria-label="Skill collections">
-    <a href={withBase("/collections/agent-memory/")}>Agent Memory →</a>
-    <a href={withBase("/install/pi/")}>Install in Pi →</a>
-    <label><input id="pi-only" type="checkbox" /> Show only Pi skills</label>
-  </nav>
-  <div class="pi-note"><PiInstallNote /></div>
-  <CategoryNav groups={groups} label="Public skill categories" />
-  <div class="collection-stack">
-    {groups.map((group) => <CategorySection group={group} />)}
+  <Announcement slot="announcement" />
+  <div class="index-shell">
+    <header class="index-heading">
+      <h1>Public skills</h1>
+      <p>Choose a workflow, check host support and copy its install command.</p>
+    </header>
+    <SkillTable {groups} title="Directory" />
+    <a class="index-more" href={withBase("/incubator/")}>
+      Explore incubator candidates →
+    </a>
   </div>
 </BaseLayout>
-
-<style>
-  .memory-links,
-  .pi-note,
-  .memory-links ~ :global(.category-nav) {
-    width: min(1180px, calc(100% - 2rem));
-    align-items: center;
-    margin-inline: auto;
-  }
-  .memory-links label {
-    cursor: pointer;
-  }
-  .pi-note {
-    display: none;
-  }
-  .memory-links:has(:checked) ~ .pi-note {
-    display: block;
-  }
-  .memory-links:has(:checked) ~ .collection-stack :global([data-pi-install]) {
-    display: contents;
-  }
-  .memory-links:has(:checked) ~ .collection-stack :global([data-default-install]),
-  .memory-links:has(:checked) ~ :global(.category-nav),
-  .memory-links:has(:checked) ~ .collection-stack :global(.category-section:not(:has([data-pi]))),
-  .memory-links:has(:checked) ~ .collection-stack :global(.section-heading p),
-  .memory-links:has(:checked) ~ .collection-stack :global(.skill-card:not([data-pi])) {
-    display: none;
-  }
-</style>

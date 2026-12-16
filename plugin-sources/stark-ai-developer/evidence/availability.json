@@ -1,0 +1,22 @@
+[
+  {
+    "distributionId": "stark-ai-developer",
+    "profileId": "existing-skills-only",
+    "kind": "directory",
+    "observedAt": "2026-11-28",
+    "outcome": "available",
+    "observedVersion": "1.24.0",
+    "host": "chatgpt",
+    "evidenceRef": "https://github.com/stark-ai-de/agent-skills/issues/211#issuecomment-7246154725"
+  },
+  {
+    "distributionId": "stark-ai-developer-tools",
+    "profileId": "new-remote",
+    "kind": "directory",
+    "observedAt": "2026-11-28",
+    "outcome": "available",
+    "observedVersion": "1.4.1",
+    "host": "chatgpt",
+    "evidenceRef": "https://github.com/stark-ai-de/agent-skills/issues/204#issuecomment-7246155035"
+  }
+]

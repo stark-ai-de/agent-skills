@@ -1,4 +1,9 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { pluginSourcePointers } from "../lib/plugin-source-path.mjs";
+import {
+  descriptorSchemaPath,
+  readPluginSource,
+  readPluginSourceFile,
+} from "../lib/plugin-source-reader.mjs";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import { publicFocusSkillSource } from "../lib/focus-skill-source.mjs";
@@ -16,13 +21,14 @@ const skillEntry = (plugin, member) => {
 };
 
 export const pluginSkillErrors = (descriptor, catalog) => {
-  const { skill, skills, name } = descriptor ?? {};
+  const source = descriptor ?? {};
+  const singular = Object.hasOwn(source, "skill");
 
-  if (skill !== undefined && (skills !== undefined || name === "stark-ai-focus")) {
+  if (singular && (Object.hasOwn(source, "skills") || source.name === "stark-ai-focus")) {
     return ["Unexpected singular skill field alongside skills or in a Focus descriptor"];
   }
 
-  const members = skill === undefined ? skills : [skill];
+  const members = singular ? [source.skill] : source.skills;
 
   if (!Array.isArray(members) || members.length === 0) {
     return ["Expected a non-empty skills array"];
@@ -32,7 +38,7 @@ export const pluginSkillErrors = (descriptor, catalog) => {
   const sources = new Set();
 
   return members.flatMap((member, index) => {
-    const entry = skillEntry(name, member);
+    const entry = skillEntry(source.name, member);
 
     if (!entry) {
       return [`Invalid skill entry at index ${index}`];
@@ -65,30 +71,28 @@ export const validatePluginSkills = (root, records) => {
     }
   }
 
-  const directory = path.join(root, "plugins");
-  const errors = [];
+  const read = readPluginSourceFile(root);
 
-  for (const file of readdirSync(directory).filter((name) => name.endsWith(".source.json"))) {
+  return Object.entries(pluginSourcePointers(read)).flatMap(([family, descriptor]) => {
     try {
-      const descriptor = JSON.parse(readFileSync(path.join(directory, file), "utf-8"));
-      const schemaFile = file.replace(/\.json$/u, ".schema.json");
+      const { source } = readPluginSource(read, family);
+      const schemaFile = descriptorSchemaPath(descriptor);
+      const schemaPointer = `./${path.posix.basename(schemaFile)}`;
 
-      if (descriptor?.$schema !== `./${schemaFile}`) {
-        throw new Error(`Expected $schema to name ./${schemaFile}`);
+      if (source.$schema !== schemaPointer) {
+        throw new Error(`Expected $schema to name ${schemaPointer}`);
       }
 
-      const schema = JSON.parse(readFileSync(path.join(directory, schemaFile), "utf-8"));
+      const schema = JSON.parse(read(schemaFile));
       const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
 
-      const diagnostics = validate(descriptor)
-        ? pluginSkillErrors(descriptor, catalog)
+      const diagnostics = validate(source)
+        ? pluginSkillErrors(source, catalog)
         : formatAjvErrors(validate.errors);
 
-      errors.push(...diagnostics.map((error) => `${file}: ${error}`));
+      return diagnostics.map((error) => `${descriptor}: ${error}`);
     } catch (error) {
-      errors.push(`${file}: ${error.message}`);
+      return [`${descriptor}: ${error.message}`];
     }
-  }
-
-  return errors;
+  });
 };

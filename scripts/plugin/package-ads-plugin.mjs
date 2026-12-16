@@ -1,6 +1,6 @@
 import { adsPluginMetadataEntries, adsSourceManifestEntry } from "./ads-plugin-manifests.mjs";
 import {
-  ADS_PLUGIN_SOURCE,
+  adsDescriptorPath,
   publicHttpsUrl,
   regularFile,
   validateAdsPluginSource,
@@ -12,6 +12,7 @@ import process from "node:process";
 
 import Ajv2020 from "ajv/dist/2020.js";
 import { assertNoUntrackedReleaseInputs } from "../lib/git-index.mjs";
+import { descriptorSchemaPath } from "../lib/plugin-source-reader.mjs";
 import { listTrackedSourceFiles } from "../lib/git-source-files.mjs";
 import { assertInside } from "../lib/projection-paths.mjs";
 import { encodeZipStoreV1, writeZipStoreV1 } from "../lib/reproducible-archive.mjs";
@@ -54,10 +55,12 @@ export const buildAdsPluginEntries = function buildAdsPluginEntries({
     throw new Error(errors.join("\n"));
   }
 
+  const descriptor = adsDescriptorPath(root);
   const deployment = deploymentConfiguration(source, serverUrl, oauthClientId);
   assertNoUntrackedReleaseInputs(root, [
-    ADS_PLUGIN_SOURCE,
-    "plugins/stark-ai-ads.source.schema.json",
+    "plugin-sources/registry.json",
+    descriptor,
+    descriptorSchemaPath(descriptor),
     source.skill.source,
     ...Object.values(source.assets),
     "LICENSE",
@@ -83,7 +86,7 @@ export const buildAdsPluginEntries = function buildAdsPluginEntries({
     adsSourceManifestEntry(entries, source, deployment, {
       digest,
       json,
-      sourceSha256: digest(regularFile(root, ADS_PLUGIN_SOURCE)),
+      sourceSha256: digest(regularFile(root, descriptor)),
     }),
   );
 

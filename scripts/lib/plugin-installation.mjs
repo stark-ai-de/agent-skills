@@ -1,0 +1,53 @@
+export const installHosts = {
+  chatgpt: "ChatGPT",
+  codex: "Codex",
+  "claude-code": "Claude Code",
+  cursor: "Cursor",
+  pi: "pi",
+};
+
+export const hostEntries = Object.entries(installHosts);
+
+const developer = "stark-ai-developer";
+
+const guide = (family, sectionId) => ({
+  guidePath: `plugin-sources/${family}/docs/guide.md`,
+  sectionId,
+});
+
+export const directoryRoute = (family, id, sectionId) => ({
+  id,
+  family,
+  host: "chatgpt",
+  installationKind: "directory",
+  scopes: ["account"],
+  prerequisiteRefs: [],
+  guide: guide(family, sectionId),
+});
+
+export const developerLocalRoutes = [
+  {
+    id: developer,
+    family: developer,
+    host: "codex",
+    installationKind: "portable-marketplace",
+    scopes: ["user"],
+    minimumVersion: "0.147.0",
+    prerequisiteRefs: ["plugin-sources/stark-ai-developer/docs/local-ssh.md"],
+    guide: guide(developer, "install-with-codex"),
+    commands: [
+      "codex plugin marketplace add stark-ai-de/agent-skills",
+      "codex plugin add stark-ai-developer@stark-ai-developer-local",
+    ],
+  },
+  {
+    id: developer,
+    family: developer,
+    host: "claude-code",
+    installationKind: "native-archive",
+    scopes: ["session"],
+    prerequisiteRefs: ["package.json", "CONTRIBUTING.md#validation"],
+    guide: guide(developer, "install-with-claude-code"),
+    commands: ["pnpm run package:claude-plugin", "pnpm run validate:claude-plugin"],
+  },
+];

@@ -13,7 +13,10 @@ import { decodedPngInfo } from "./lib/visual-png-info.mjs";
 const repositoryRoot = path.resolve(import.meta.dirname, "../..");
 
 const bundle = JSON.parse(
-  fs.readFileSync(path.join(repositoryRoot, "plugins/stark-ai-developer.source.json"), "utf-8"),
+  fs.readFileSync(
+    path.join(repositoryRoot, "plugin-sources/stark-ai-developer/source.json"),
+    "utf-8",
+  ),
 );
 
 const listing = JSON.parse(

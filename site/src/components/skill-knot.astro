@@ -1,0 +1,236 @@
+<div class="knot">
+  <canvas aria-hidden="true"></canvas>
+  <button type="button" aria-label="Pause animation" hidden>
+    <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+      <path d="M4 3h3v10H4zm5 0h3v10H9z" />
+    </svg>
+  </button>
+</div>
+
+<script>
+  // Project a tube around a trefoil onto a halftone screen. Each cell
+  // keeps only the nearest sample, so crossings stay crisp as it turns.
+  const { sin, cos, hypot, PI } = Math;
+
+  const centerline = function centerline(t: number) {
+    return {
+      x: sin(t) + 2 * sin(2 * t),
+      y: cos(t) - 2 * cos(2 * t),
+      z: -sin(3 * t),
+      dx: cos(t) + 4 * cos(2 * t),
+      dy: -sin(t) + 4 * sin(2 * t),
+      dz: -3 * cos(3 * t),
+    };
+  };
+
+  const surface = function surface() {
+    const ring = Array.from({ length: 108 }, (_, j) => {
+      const angle = (j * PI) / 54;
+
+      return { cosine: cos(angle), sine: sin(angle) };
+    });
+
+    const points = new Float32Array(960 * ring.length * 6);
+
+    let offset = 0;
+
+    const writePoint = (x: number, y: number, z: number) => {
+      points[offset] = x;
+      points[offset + 1] = y;
+      points[offset + 2] = z;
+      offset += 3;
+    };
+
+    for (let i = 0; i < 960; i += 1) {
+      const { x, y, z, dx, dy, dz } = centerline((i * PI) / 480);
+      const flat = hypot(dx, dy);
+      const length = hypot(flat, dz);
+
+      for (const { cosine, sine } of ring) {
+        const u = cosine / flat;
+        const v = sine / length;
+
+        const nx = -dy * u - (dx * dz * v) / flat;
+        const ny = dx * u - (dy * dz * v) / flat;
+        const nz = flat * v;
+
+        writePoint(x + 0.72 * nx, y + 0.72 * ny, z + 0.72 * nz);
+        writePoint(nx, ny, nz);
+      }
+    }
+
+    return points;
+  };
+
+  const canvas = document.querySelector<HTMLCanvasElement>(".knot canvas");
+  const context = canvas?.getContext("2d");
+  const button = canvas?.parentElement?.querySelector("button");
+
+  if (canvas && context && button) {
+    const points = surface();
+    const side = 160;
+
+    const depth = new Float32Array(side * side);
+    const shade = new Float32Array(side * side);
+
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+
+    let manualPause = false;
+    let optIn = false;
+    let ink = getComputedStyle(canvas).color;
+    let visible = false;
+    let frame = 0;
+    let last = 0;
+    let time = 0;
+
+    let pointerX = 0;
+    let pointerY = 0;
+    let tilt = 0;
+    let turn = 0;
+
+    const rotation = function rotation() {
+      const yaw = 0.24 * sin(time * 0.57) + turn;
+      const pitch = 0.24 * cos(time * 0.48) + tilt;
+      const roll = -0.23 + 0.3 * sin(time * 0.32);
+
+      return { c: cos(yaw), s: sin(yaw), p: cos(pitch), q: sin(pitch), r: cos(roll), h: sin(roll) };
+    };
+
+    const project = function project() {
+      const { c, s, p, q, r, h } = rotation();
+
+      depth.fill(-Infinity);
+
+      for (let i = 0; i < points.length; i += 6) {
+        const x = c * points[i] + s * points[i + 2];
+        const z = c * points[i + 2] - s * points[i];
+        const y = p * points[i + 1] - q * z;
+        const d = p * z + q * points[i + 1];
+        const col = Math.round(80 + 20 * (r * x - h * y));
+        const row = Math.round(81 + 20 * (r * y + h * x));
+        const cell = row * side + col;
+
+        if (depth[cell] >= d) {
+          continue;
+        }
+
+        const normal = p * (c * points[i + 5] - s * points[i + 3]) + q * points[i + 4];
+        depth[cell] = d;
+        const radius = 0.32 + 0.115 * d + 0.095 * normal + 0.17 * points[i + 4] + 0.13 * points[i + 3];
+
+        shade[cell] = Math.max(0.105, Math.min(0.64, radius));
+      }
+    };
+
+    // Cache the radial distances once per resize. Rasterizing alpha directly
+    // avoids tessellating thousands of overlapping circles for every frame.
+    let pixels = context.createImageData(1, 1);
+    let cells = new Uint32Array(1);
+    let distances = new Float32Array(1);
+    let scale = 1;
+
+    const resize = function resize(size: number) {
+      canvas.width = size;
+      canvas.height = size;
+      scale = size / side;
+      pixels = context.createImageData(size, size);
+      cells = new Uint32Array(size * size);
+      distances = new Float32Array(size * size);
+
+      for (let i = 0; i < cells.length; i += 1) {
+        const x = ((i % size) + 0.5) / scale;
+        const y = (Math.floor(i / size) + 0.5) / scale;
+        const col = Math.round(x);
+        const row = Math.round(y);
+
+        cells[i] = row * side + col;
+        distances[i] = hypot(x - col, y - row) * scale;
+      }
+    };
+
+    const paint = function paint() {
+      shade.fill(-1);
+      project();
+
+      for (let i = 0; i < cells.length; i += 1) {
+        const radius = shade[cells[i]];
+
+        pixels.data[4 * i + 3] = radius > 0 ? 255 * (radius * scale - distances[i] + 0.5) : 0;
+      }
+
+      context.putImageData(pixels, 0, 0);
+      context.globalCompositeOperation = "source-in";
+      context.fillStyle = ink;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+    };
+
+    const tick = function tick(now: number) {
+      frame = requestAnimationFrame(tick);
+
+      if (now - last < 32) {
+        return;
+      }
+
+      time += Math.min(60, now - last) / 1000;
+      last = now;
+      turn += (pointerX - turn) * 0.12;
+      tilt += (pointerY - tilt) * 0.12;
+      paint();
+    };
+
+    const isPaused = () => manualPause || (motion.matches && !optIn);
+
+    const update = function update() {
+      const paused = isPaused();
+
+      cancelAnimationFrame(frame);
+
+      if (visible && !paused && !document.hidden) {
+        frame = requestAnimationFrame(tick);
+      }
+
+      button.hidden = false;
+      button.setAttribute("aria-label", paused ? "Play animation" : "Pause animation");
+      button
+        .querySelector("path")
+        ?.setAttribute("d", paused ? "M4 2v12l10-6z" : "M4 3h3v10H4zm5 0h3v10H9z");
+    };
+
+    canvas.addEventListener("pointermove", (event) => {
+      pointerX = event.offsetX / canvas.clientWidth - 0.5;
+      pointerY = 0.5 - event.offsetY / canvas.clientHeight;
+    });
+    canvas.addEventListener("pointerleave", () => {
+      pointerX = 0;
+      pointerY = 0;
+    });
+    button.addEventListener("click", () => {
+      manualPause = !isPaused();
+      optIn = !manualPause && motion.matches;
+      update();
+    });
+    motion.addEventListener("change", () => {
+      optIn = false;
+      update();
+    });
+    document.addEventListener("visibilitychange", update);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    }).observe(canvas);
+    new MutationObserver(() => {
+      ink = getComputedStyle(canvas).color;
+      paint();
+    }).observe(document.documentElement, {
+      attributeFilter: ["data-theme"],
+    });
+    new ResizeObserver(() => {
+      const size = Math.min(920, Math.round(canvas.clientWidth * devicePixelRatio));
+
+      if (size > 0 && size !== pixels.width) {
+        resize(size);
+        paint();
+      }
+    }).observe(canvas);
+  }
+</script>

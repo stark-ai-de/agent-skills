@@ -12,7 +12,12 @@ const validateLinks = function validateLinks({
 }) {
   assert(description, `${relativePath}: missing meta description`);
   assert(description.length <= 160, `${relativePath}: meta description exceeds 160 characters`);
-  assert(canonicalUrl?.startsWith(SITE_URL_PREFIX), `${relativePath}: invalid canonical URL`);
+  const expected = `${SITE_URL_PREFIX}${relativePath.replace(/index\.html$/u, "")}`;
+  assert(canonicalUrl === expected, `${relativePath}: expected canonical URL ${expected}`);
+  assert(
+    linkTags.filter(({ rel }) => rel === "canonical").length === 1,
+    `${relativePath}: expected one canonical link`,
+  );
   assert(
     getLinkHref(linkTags, "icon") === `${SITE_BASE_PATH}/agent-skills-head.svg`,
     `${relativePath}: missing SVG favicon link`,
@@ -98,5 +103,12 @@ const validateSocial = function validateSocial({ metaTags, canonicalUrl, relativ
 export const validatePageMeta = function validatePageMeta(context) {
   validateLinks(context);
   validateRobots(context.metaTags, context.relativePath);
+  const { relativePath, metaTags } = context;
+  const locale = "en_US";
+  assert(
+    getMetaContent(metaTags, "property", "og:locale") === locale,
+    `${relativePath}: invalid Open Graph locale`,
+  );
+
   validateSocial(context);
 };

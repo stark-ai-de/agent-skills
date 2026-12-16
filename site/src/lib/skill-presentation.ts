@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { marked } from "marked";
-import sanitizeHtml from "sanitize-html";
+import { sanitizeMarkdownHtml } from "./sanitize-markdown.mjs";
 
 import { repoUrl } from "./repository-links";
 import { normalizeSkillMarkdown } from "./skill-markdown";
@@ -42,50 +42,8 @@ marked.use({
   gfm: true,
 });
 
-const skillHtmlSanitizerOptions: sanitizeHtml.IOptions = {
-  allowedTags: [
-    "a",
-    "blockquote",
-    "br",
-    "code",
-    "del",
-    "em",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-    "hr",
-    "img",
-    "li",
-    "ol",
-    "p",
-    "pre",
-    "strong",
-    "table",
-    "tbody",
-    "td",
-    "th",
-    "thead",
-    "tr",
-    "ul",
-  ],
-  allowedAttributes: {
-    a: ["href", "title"],
-    img: ["alt", "height", "src", "title", "width"],
-    th: ["align"],
-    td: ["align"],
-  },
-  allowedSchemes: ["http", "https", "mailto"],
-  allowProtocolRelative: false,
-};
-
-const sanitizeSkillHtml = function sanitizeSkillHtml(html: string) {
-  return sanitizeHtml(html, skillHtmlSanitizerOptions);
-};
-
 const assertSanitizerBehavior = function assertSanitizerBehavior() {
-  const sanitized = sanitizeSkillHtml(
+  const sanitized = sanitizeMarkdownHtml(
     '<script>alert(1)</script><a href="javascript:alert(1)" onclick="alert(1)">x</a><img src="https://example.com/x.png" onerror="alert(1)">',
   );
 
@@ -152,7 +110,7 @@ export const readSkillPresentation = async function readSkillPresentation({
 
   const pageSourceDir = path.dirname(documentationPath ?? sourcePath);
 
-  const html = sanitizeSkillHtml(
+  const html = sanitizeMarkdownHtml(
     await marked.parse(normalizeSkillMarkdown(pageMarkdown, pageSourceDir)),
   );
 

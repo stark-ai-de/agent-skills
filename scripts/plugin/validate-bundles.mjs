@@ -1,4 +1,4 @@
-import { PLUGIN_SOURCE_PATH } from "../lib/release-descriptor-paths.mjs";
+import { developerDescriptorPath } from "../lib/plugin-source-reader.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -10,7 +10,7 @@ const parseCommandTokens = function parseCommandTokens(command) {
 };
 
 const extractCodexCommand = function extractCodexCommand(readme) {
-  const summary = "<summary><strong>Install the Codex bundle</strong></summary>";
+  const summary = "<!-- plugin-facts:codex-bundle -->";
   const summaryIndex = readme.indexOf(summary);
 
   if (summaryIndex === -1) {
@@ -61,6 +61,13 @@ const validateReadme = function validateReadme(root, bundle) {
     return ["README.md is missing"];
   }
 
+  const guideRelative = "plugin-sources/stark-ai-developer/docs/guide.md";
+  const guidePath = path.join(root, guideRelative);
+
+  if (!fs.readFileSync(readmePath, "utf-8").includes(guideRelative)) {
+    return ["README.md must link the canonical Developer guide"];
+  }
+
   const expectedTokens = [
     "npx",
     "skills@latest",
@@ -74,16 +81,16 @@ const validateReadme = function validateReadme(root, bundle) {
     "-y",
   ];
 
-  const command = extractCodexCommand(fs.readFileSync(readmePath, "utf-8"));
+  const command = extractCodexCommand(fs.readFileSync(guidePath, "utf-8"));
   const actualTokens = command === null ? null : parseCommandTokens(command);
 
   if (!actualTokens) {
-    return ["README.md: Codex bundle install command is missing"];
+    return ["Developer guide: Codex bundle install command is missing"];
   }
 
   if (JSON.stringify(actualTokens) !== JSON.stringify(expectedTokens)) {
     return [
-      `README.md: Codex bundle command tokens must be exactly ${JSON.stringify(expectedTokens)}; found ${JSON.stringify(actualTokens)}`,
+      `Developer guide: Codex bundle command tokens must be exactly ${JSON.stringify(expectedTokens)}; found ${JSON.stringify(actualTokens)}`,
     ];
   }
 
@@ -94,7 +101,7 @@ try {
   const { root } = parseArgs(process.argv.slice(2));
   const result = validateAllBundles(root);
   const errors = [...result.errors];
-  const codexResult = validateBundleFile(root, PLUGIN_SOURCE_PATH);
+  const codexResult = validateBundleFile(root, developerDescriptorPath(root));
 
   if (codexResult.bundle) {
     errors.push(...validateReadme(root, codexResult.bundle));

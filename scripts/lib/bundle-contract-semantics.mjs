@@ -1,6 +1,6 @@
 import { validateSkillSource } from "./bundle-skill-paths.mjs";
 import { loadReleaseDescriptorFile } from "./release-descriptor.mjs";
-import { PLUGIN_SOURCE_PATH } from "./release-descriptor-paths.mjs";
+import { developerDescriptorPath } from "./plugin-source-reader.mjs";
 
 const checkMembership = ({ root, bundle, bundleFile, allowedProducts }, errors) => {
   const skillNames = new Set();
@@ -50,7 +50,7 @@ const checkDistributionIdentity = ({ root, bundle, bundleFile }, errors) => {
   errors.push(...releaseResult.errors);
   const { release } = releaseResult;
 
-  if (release && bundleFile === PLUGIN_SOURCE_PATH) {
+  if (release && bundleFile === developerDescriptorPath(root)) {
     if (bundle.id !== release.bundleId) {
       errors.push(`[BND-001] ${bundleFile}: membership id must match plugin source id`);
     }

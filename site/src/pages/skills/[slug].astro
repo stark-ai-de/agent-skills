@@ -34,7 +34,7 @@ const structuredData = [
     canonicalUrl,
     dateModified: skill.modifiedAt,
     datePublished: skill.publishedAt,
-    description: skill.description,
+    description: skill.summary,
     mainEntityId: `${canonicalUrl}#article`,
     title: pageTitle
   }),
@@ -49,7 +49,7 @@ const structuredData = [
 
 <BaseLayout
   title={pageTitle}
-  description={skill.description}
+  description={skill.summary}
   canonicalPath={canonicalPath}
   imageAlt={`${skill.title} Agent Skill catalog preview`}
   ogType="article"

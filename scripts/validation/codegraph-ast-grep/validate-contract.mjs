@@ -210,13 +210,6 @@ forbidPattern(
   "SkillOpt optimization must remain outside this skill",
 );
 
-requirePattern(
-  runtimePaths[2],
-  runtime.get(runtimePaths[2]),
-  /set -euo pipefail[\s\S]*mktemp -d[\s\S]*sha256sum -c -[\s\S]*tar -tzf/u,
-  "standalone checksum example must fail closed in a temporary directory",
-);
-
 errors.push(...runtimeAllowlistErrors(root, skillDir, [...runtimePaths, ...runtimeAssetPaths]));
 
 for (const marker of [

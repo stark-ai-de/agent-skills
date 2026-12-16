@@ -1,0 +1,7 @@
+{
+  "sources": {
+    "stark-ai-developer": "plugin-sources/stark-ai-developer/source.json",
+    "stark-ai-focus": "plugin-sources/stark-ai-focus/source.json",
+    "stark-ai-ads": "plugin-sources/stark-ai-ads/source.json"
+  }
+}

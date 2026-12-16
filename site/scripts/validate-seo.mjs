@@ -7,12 +7,11 @@ import { getTags, readCached } from "./seo-html.mjs";
 import { validateSiteReference } from "./seo-references.mjs";
 import { collectSitemapPageUrls, validateSitemapCoverage } from "./seo-sitemap.mjs";
 import { validateHtmlPage } from "./seo-page.mjs";
-import { validatePiInstallations } from "./pi-installation-contract.mjs";
+import { validatePiInstallations } from "./seo-pi-installations.mjs";
+import { validatePiInstallations as validateIndependentPiInstallations } from "./pi-installation-contract.mjs";
 
-import {
-  listingArtifactPaths,
-  listingIdentityFromSource,
-} from "../../scripts/lib/listing-identity.mjs";
+import { loadPluginCatalog } from "../../scripts/lib/plugin-catalog.mjs";
+import { installHosts } from "../../scripts/lib/plugin-installation.mjs";
 
 const SITE_URL_PREFIX = `${SITE_ORIGIN}${SITE_BASE_PATH}/`;
 const isString = new Ajv2020().compile({ type: "string" });
@@ -21,12 +20,7 @@ const { dirname } = import.meta;
 const siteRoot = path.resolve(dirname, "..");
 const repoRoot = path.resolve(siteRoot, "..");
 
-const pluginSource = JSON.parse(
-  readFileSync(path.join(repoRoot, "plugins/stark-ai-developer.source.json"), "utf-8"),
-);
-
-const listingRelativePath = listingArtifactPaths(listingIdentityFromSource(pluginSource)).listing;
-const listingSource = JSON.parse(readFileSync(path.join(repoRoot, listingRelativePath), "utf-8"));
+const families = loadPluginCatalog(repoRoot);
 
 const walkHtmlFiles = function walkHtmlFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -85,7 +79,26 @@ const validateCatalogCoverage = function validateCatalogCoverage() {
   ]) {
     const sourceDirectory = path.join(repoRoot, sourceRoot);
 
-    for (const skillFile of walkSkillFiles(sourceDirectory)) {
+    const skills = walkSkillFiles(sourceDirectory);
+    const directories = routeRoot === "skills" ? ["", routeRoot] : [routeRoot];
+
+    for (const directory of directories) {
+      const page = readCached(path.join(distRoot, directory, "index.html"));
+
+      const names = getTags(page, "article")
+        .map((row) => row["data-skill"])
+        .filter(Boolean);
+
+      assert(names.length === skills.length, `${directory}/: incorrect explorer size`);
+
+      for (const file of skills) {
+        const name = path.basename(path.dirname(file));
+
+        assert(names.includes(name), `${directory}/: missing explorer entry ${name}`);
+      }
+    }
+
+    for (const skillFile of skills) {
       const skillName = path.basename(path.dirname(skillFile));
       const generatedPage = path.join(distRoot, routeRoot, skillName, "index.html");
       assert(
@@ -96,22 +109,15 @@ const validateCatalogCoverage = function validateCatalogCoverage() {
   }
 };
 
-const validateLoopLatchBacklinks = function validateLoopLatchBacklinks(htmlFiles) {
+const validateRetiredLinks = function validateRetiredLinks(htmlFiles) {
   for (const htmlFile of htmlFiles) {
-    const links = getTags(readCached(htmlFile), "a").filter(({ href }) => href === LOOPLATCH_URL);
-    assert(links.length > 0, `${normalizeRelativePath(htmlFile)}: missing LoopLatch backlink`);
+    const links = getTags(readCached(htmlFile), "a");
 
-    for (const link of links) {
-      assert(
-        !/(?:^|\s)(?:nofollow|sponsored)(?:\s|$)/iu.test(link.rel ?? ""),
-        `${normalizeRelativePath(htmlFile)}: LoopLatch backlink must be followable`,
-      );
-    }
+    assert(
+      !links.some(({ href }) => href?.startsWith(LOOPLATCH_URL)),
+      `${normalizeRelativePath(htmlFile)}: retired LoopLatch link`,
+    );
   }
-
-  const homePath = path.join(distRoot, "index.html");
-  const homeLinks = getTags(readCached(homePath), "a").filter(({ href }) => href === LOOPLATCH_URL);
-  assert(homeLinks.length >= 2, "index.html must include contextual and sitewide LoopLatch links");
 };
 
 const validateLlmsTxt = function validateLlmsTxt() {
@@ -119,20 +125,40 @@ const validateLlmsTxt = function validateLlmsTxt() {
   assert(existsSync(llmsPath), "llms.txt was not generated.");
 
   const content = readFileSync(llmsPath, "utf-8");
-  const pluginWebsiteUrl = listingSource.plugin?.urls?.website;
-  const chatgptPluginUrl = listingSource.plugin?.urls?.chatgptPlugin;
   assert(content.startsWith("# "), "llms.txt must start with an H1.");
   assert(!content.includes("/incubator/"), "llms.txt must not list incubator pages.");
-  assert(
-    isString(pluginWebsiteUrl) && pluginWebsiteUrl.length > 0,
-    "listing source missing plugin website URL",
-  );
-  assert(content.includes(pluginWebsiteUrl), "llms.txt missing plugin URL");
-  assert(
-    isString(chatgptPluginUrl) && chatgptPluginUrl.length > 0,
-    "listing source missing ChatGPT plugin URL",
-  );
-  assert(content.includes(chatgptPluginUrl), "llms.txt missing ChatGPT plugin URL");
+
+  for (const { identities, family } of families) {
+    for (const identity of identities) {
+      const relative = `plugins/${identity.pluginId}/`;
+      assert(
+        content.includes(`${SITE_URL_PREFIX}${relative}`),
+        `llms.txt missing ${identity.pluginId}`,
+      );
+      assert(
+        existsSync(path.join(distRoot, relative, "index.html")),
+        `Missing ${identity.pluginId} page`,
+      );
+
+      if (identity.listingUrl) {
+        assert(
+          content.includes(identity.listingUrl),
+          `llms.txt missing ${identity.pluginId} listing URL`,
+        );
+      }
+    }
+
+    assert(
+      existsSync(path.join(distRoot, "plugins", family, "guide/index.html")),
+      `Missing ${family} canonical guide`,
+    );
+  }
+
+  for (const host of Object.keys(installHosts)) {
+    const relative = `install/${host}/`;
+    assert(content.includes(`${SITE_URL_PREFIX}${relative}`), `llms.txt missing ${host}`);
+    assert(existsSync(path.join(distRoot, relative, "index.html")), `Missing ${host} install page`);
+  }
 
   for (const skillFile of walkSkillFiles(path.join(repoRoot, "skills"))) {
     const skillName = path.basename(path.dirname(skillFile));
@@ -145,12 +171,30 @@ const validateLlmsTxt = function validateLlmsTxt() {
 
 assert(existsSync(distRoot), "site/dist does not exist. Run astro build before SEO validation.");
 
-const htmlFiles = walkHtmlFiles(distRoot);
+const focusRedirect = "plugins/stark-ai-focus/modi/index.html";
+const redirectHtml = readCached(path.join(distRoot, focusRedirect));
+const target = `${SITE_BASE_PATH}/plugins/stark-ai-focus/#focus-auto`;
+
+assert(
+  getTags(redirectHtml, "meta").some(
+    (tag) => tag["http-equiv"] === "refresh" && tag.content === `0;url=${target}`,
+  ) && getTags(redirectHtml, "a").some((tag) => tag.href === target),
+  "The former Focus modes page must redirect to Focus Auto.",
+);
+
+assert(
+  readCached(path.join(distRoot, "plugins/stark-ai-focus/index.html")).includes('id="focus-auto"'),
+  "Missing Focus Auto redirect target.",
+);
+
+const htmlFiles = walkHtmlFiles(distRoot).filter(
+  (file) => normalizeRelativePath(file) !== focusRedirect,
+);
 
 assert(htmlFiles.length > 0, "No generated HTML pages found.");
 
 for (const htmlFile of htmlFiles) {
-  validateHtmlPage(htmlFile);
+  validateHtmlPage(htmlFile, families);
 }
 
 const robotsPath = path.join(distRoot, "robots.txt");
@@ -178,9 +222,16 @@ validateCatalogCoverage();
 
 validatePiInstallations();
 
-validateLoopLatchBacklinks(htmlFiles);
+validateIndependentPiInstallations({ siteRoot, outputRoot: distRoot });
+
+validateRetiredLinks(htmlFiles);
 
 const sitemapUrls = SITE_BUILD.isPreview ? [] : collectSitemapPageUrls(sitemapPath);
+
+assert(
+  !sitemapUrls.some((url) => url.endsWith("/plugins/stark-ai-focus/modi/")),
+  "The Focus redirect must stay out of the sitemap.",
+);
 
 validateSitemapCoverage(htmlFiles, sitemapUrls);
 

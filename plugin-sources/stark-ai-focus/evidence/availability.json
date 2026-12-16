@@ -1,0 +1,10 @@
+[
+  {
+    "distributionId": "stark-ai-focus",
+    "kind": "directory",
+    "observedAt": "2026-12-15",
+    "outcome": "available",
+    "host": "chatgpt",
+    "evidenceRef": "https://chatgpt.com/plugins/plugin_asdk_app_6b12116230508191b9ad4468141a5286"
+  }
+]

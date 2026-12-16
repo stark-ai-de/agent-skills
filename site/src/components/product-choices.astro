@@ -1,0 +1,41 @@
+---
+import ProductCard from "./product-card.astro";
+import { products } from "../lib/product-catalog";
+
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+---
+
+<div class:list={["comparison", { compact }]}>
+  {products.map((product) => (
+    <ProductCard {product} {compact} />
+  ))}
+</div>
+<style>
+  .comparison {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .comparison.compact {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 clamp(36px, 4.4vw, 60px);
+  }
+  @media (max-width: 1040px) {
+    .comparison.compact {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 700px) {
+    .comparison:not(.compact) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .comparison.compact {
+      gap: 8px;
+    }
+  }
+</style>

@@ -1,0 +1,56 @@
+---
+import type { Product } from "../lib/product-catalog";
+import { evidenceUrl } from "../lib/repository-links";
+
+interface Props {
+  product: Product;
+}
+
+const { product } = Astro.props;
+const { availability: status, listingUrl } = product;
+
+const available =
+  status.outcome === "available" &&
+  listingUrl &&
+  new URL(listingUrl).origin === "https://chatgpt.com";
+---
+
+<div class="availability">
+  {available && (
+    <a class="button button--primary" href={listingUrl}>
+      Open in ChatGPT <span aria-hidden="true">↗</span>
+    </a>
+  )}
+  {status.outcome === "unknown" ? (
+    <span>Listing status unavailable</span>
+  ) : (
+    <details>
+      <summary>{status.label}</summary>
+      <span>{status.observedVersion
+        ? `Observed listing version ${status.observedVersion}.`
+        : "No listing version was recorded."} Features can differ from the catalog source version.</span>
+      {status.evidenceRefs.map((ref: string) => (
+        <a href={evidenceUrl(ref)}>View observation</a>
+      ))}
+    </details>
+  )}
+</div>
+<style>
+  .availability {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  summary {
+    cursor: pointer;
+    padding: 6px 0;
+  }
+  details a {
+    display: inline-block;
+    margin-left: 12px;
+    color: var(--primary);
+  }
+</style>

@@ -1,0 +1,106 @@
+---
+const explorer = "https://focus-mcp.stark-ai.de/explorer/";
+---
+
+<div class="tree" data-focus-tree>
+  <div class="tree-heading">
+    <h3>Follow the decision tree</h3>
+    <a href={explorer} target="_blank" rel="noreferrer">Open separately ↗</a>
+    <button class="button button--secondary" type="button" hidden>
+      <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M2 7V2h5m6 0h5v5m0 6v5h-5m-6 0H2v-5" />
+      </svg>
+      <span>Fullscreen</span>
+    </button>
+  </div>
+  <iframe src={explorer} title="Focus Auto interactive decision tree" loading="lazy"
+    referrerpolicy="no-referrer"></iframe>
+</div>
+
+<script>
+  const tree = document.querySelector<HTMLElement>("[data-focus-tree]");
+  const button = tree?.querySelector("button");
+  const label = button?.querySelector("span");
+
+  if (tree && button && label && (document.fullscreenEnabled || "showPopover" in tree)) {
+    button.hidden = false;
+
+    const update = () => {
+      const expanded = document.fullscreenElement === tree || tree.hasAttribute("popover");
+      label.textContent = expanded ? "Exit fullscreen" : "Fullscreen";
+    };
+
+    document.addEventListener("fullscreenchange", update);
+    tree.addEventListener("toggle", (event) => {
+      if (event.newState === "closed") {
+        tree.removeAttribute("popover");
+      }
+
+      update();
+    });
+    button.addEventListener("click", async () => {
+      if (document.fullscreenElement === tree) {
+        await document.exitFullscreen();
+      } else if (tree.hasAttribute("popover")) {
+        tree.hidePopover();
+      } else {
+        try {
+          await tree.requestFullscreen();
+        } catch {
+          // Some embedded browsers only allow expansion within the tab.
+          if ("showPopover" in tree) {
+            tree.popover = "auto";
+            tree.showPopover();
+          } else {
+            button.hidden = true;
+          }
+        }
+      }
+    });
+  }
+</script>
+
+<style>
+  .tree {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .tree-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+  }
+  .tree-heading a { margin-left: auto; }
+  a { color: var(--primary); font-size: 14px; }
+  button { font-size: 14px; min-height: 40px; padding: 8px 14px; }
+  iframe {
+    color-scheme: inherit;
+    width: 100%;
+    height: clamp(400px, 65vh, 720px);
+    border-radius: var(--panel-radius);
+    border: 1px solid var(--border);
+  }
+  .tree[popover] {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    color: var(--foreground);
+  }
+  .tree:is(:fullscreen, [popover]) {
+    background: var(--background);
+    padding: 12px;
+  }
+  .tree:is(:fullscreen, [popover]) iframe {
+    flex: 1;
+    min-height: 0;
+  }
+  @media (max-width: 640px) {
+    h3 { width: 100%; }
+    .tree-heading a { margin-left: 0; }
+    button { margin-left: auto; }
+  }
+</style>

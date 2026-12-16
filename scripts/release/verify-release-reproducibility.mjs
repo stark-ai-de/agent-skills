@@ -8,11 +8,8 @@ import path from "node:path";
 import process from "node:process";
 import Ajv2020 from "ajv/dist/2020.js";
 
-import {
-  assertEvidenceHashes,
-  SOURCE_TREE_HASH_RECIPE,
-  sourceTreeSha256,
-} from "../lib/release-input-digest.mjs";
+import { assertEvidenceHashes, sourceTreeSha256 } from "../lib/release-input-digest.mjs";
+import { SOURCE_TREE_HASH_RECIPE } from "../lib/release-input-paths.mjs";
 import { createReleaseSubject } from "../lib/release-subject.mjs";
 import {
   writeReleaseSubjects,
