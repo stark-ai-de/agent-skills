@@ -7,6 +7,7 @@ import { getTags, readCached } from "./seo-html.mjs";
 import { validateSiteReference } from "./seo-references.mjs";
 import { collectSitemapPageUrls, validateSitemapCoverage } from "./seo-sitemap.mjs";
 import { validateHtmlPage } from "./seo-page.mjs";
+import { validatePiInstallations } from "./pi-installation-contract.mjs";
 
 import {
   listingArtifactPaths,
@@ -174,6 +175,8 @@ if (SITE_BUILD.isPreview) {
 validateManifest();
 
 validateCatalogCoverage();
+
+validatePiInstallations();
 
 validateLoopLatchBacklinks(htmlFiles);
 

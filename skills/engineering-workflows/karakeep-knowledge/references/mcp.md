@@ -85,6 +85,34 @@ start a fresh session when necessary. Check **tools actually callable in that
 session**, run `search-bookmarks`, then `get-bookmark-content`. A settings row or a
 saved receipt does not prove the agent can call tools.
 
+## Pi
+
+On Linux or WSL, check which component owns `/mcp` and reuse the intended
+connection. For native Pi, first inspect both configuration layers for an
+existing name. For a new registration use a private, stable, owner-managed
+launcher that starts the official MCP process with the selected read credential.
+Keep it outside untrusted project code. With the verified launcher on PATH:
+
+```bash
+pi mcp add --local karakeep -- karakeep-mcp
+```
+
+Here `karakeep-mcp` must be the verified wrapper described above. If the
+executable is the bare official server, use the bundled launcher instead.
+Resolve the following paths privately and review the launcher before use:
+
+```bash
+pi mcp add --local karakeep -- "$python_path" \
+  "$skill_dir/scripts/mcp_launcher.py" --env-file "$private_env" -- "$official_mcp"
+```
+
+Choose one registration. Keep credentials and machine-specific settings out
+of Git. Never put key values in Pi JSON or shell arguments. In a trusted
+project, start a fresh Pi session, confirm the correct server, search for a
+known bookmark and read its content by the returned ID. Verify its URL.
+If authentication fails, check the selected account and credential owner.
+Keep writes disabled unless separately granted by the account and policy.
+
 ## Other clients and host boundaries
 
 For Hermes skill installation and startup checks, follow the [Hermes adapter](hermes.md).

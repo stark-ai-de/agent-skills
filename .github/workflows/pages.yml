@@ -16,6 +16,7 @@ on:
       - incubator/**
       - skill-evals/**
       - scripts/focus-profiles/**
+      - scripts/lib/agent-memory.mjs
       - site/**
       - plugins/stark-ai-focus.source.json
       - plugins/assets/stark-ai-focus/**

@@ -5,7 +5,7 @@ license: Apache-2.0
 metadata:
   author: stark-ai-de
   category: engineering-workflows
-  version: "0.2.2"
+  version: "0.3.0"
 ---
 
 # GrepAI repository setup
@@ -121,6 +121,7 @@ loopback refusal or an unavailable host route.
 
 ## References
 
+- For Pi on Linux or WSL, use the [native Pi connection](references/standalone.md#pi-connection) for either standalone or shared search.
 - Use [fresh Linux setup](references/standalone.md), installed GrepAI help and exposed MCP tool schemas for current arguments.
 - Consult the adopted workspace owner's local operations guidance for managed discovery, exclusions, and query formatting.
 

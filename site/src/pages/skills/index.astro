@@ -1,4 +1,5 @@
 ---
+import PiInstallNote from "../../components/pi-install-note.astro";
 import CategoryNav from "../../components/category-nav.astro";
 import CategorySection from "../../components/category-section.astro";
 import FeaturedSkill from "../../components/featured-skill.astro";
@@ -7,7 +8,7 @@ import BaseLayout from "../../layouts/base-layout.astro";
 import { breadcrumbStructuredData, webPageStructuredData } from "../../lib/seo";
 import { skillListStructuredData } from "../../lib/seo-skills";
 import { getPublicSkills, groupByCategory } from "../../lib/skills";
-import { absoluteSiteUrl } from "../../lib/site";
+import { absoluteSiteUrl, withBase } from "../../lib/site";
 import { siteContent } from "../../lib/site-content";
 
 const { PUBLIC_SKILLS_DESCRIPTION } = siteContent;
@@ -51,8 +52,43 @@ const structuredData = [
     </p>
   </section>
   {featuredSkill && featuredSkill.name !== "jev-capability-advisor" && <FeaturedSkill skill={featuredSkill} />}
+  <nav class="category-nav memory-links" aria-label="Skill collections">
+    <a href={withBase("/collections/agent-memory/")}>Agent Memory →</a>
+    <a href={withBase("/install/pi/")}>Install in Pi →</a>
+    <label><input id="pi-only" type="checkbox" /> Show only Pi skills</label>
+  </nav>
+  <div class="pi-note"><PiInstallNote /></div>
   <CategoryNav groups={groups} label="Public skill categories" />
   <div class="collection-stack">
     {groups.map((group) => <CategorySection group={group} />)}
   </div>
 </BaseLayout>
+
+<style>
+  .memory-links,
+  .pi-note,
+  .memory-links ~ :global(.category-nav) {
+    width: min(1180px, calc(100% - 2rem));
+    align-items: center;
+    margin-inline: auto;
+  }
+  .memory-links label {
+    cursor: pointer;
+  }
+  .pi-note {
+    display: none;
+  }
+  .memory-links:has(:checked) ~ .pi-note {
+    display: block;
+  }
+  .memory-links:has(:checked) ~ .collection-stack :global([data-pi-install]) {
+    display: contents;
+  }
+  .memory-links:has(:checked) ~ .collection-stack :global([data-default-install]),
+  .memory-links:has(:checked) ~ :global(.category-nav),
+  .memory-links:has(:checked) ~ .collection-stack :global(.category-section:not(:has([data-pi]))),
+  .memory-links:has(:checked) ~ .collection-stack :global(.section-heading p),
+  .memory-links:has(:checked) ~ .collection-stack :global(.skill-card:not([data-pi])) {
+    display: none;
+  }
+</style>

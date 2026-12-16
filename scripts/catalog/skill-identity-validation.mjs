@@ -1,6 +1,19 @@
 import Ajv2020 from "ajv/dist/2020.js";
+import { skillVisibility } from "../lib/skill-metadata.mjs";
 
 const isString = new Ajv2020().compile({ type: "string" });
+
+export const validateMetadataVisibility = (metadata, skillRoot, { errors, rel }) => {
+  const visibility = skillVisibility(metadata);
+
+  if (visibility === null) {
+    errors.push(`${rel}: metadata must be a mapping with an optional boolean internal flag`);
+  } else if (skillRoot.requireInternalMetadata && visibility !== "internal") {
+    errors.push(`${rel}: incubator skills must set metadata.internal: true`);
+  } else if (skillRoot.label === "public catalog" && visibility !== "public") {
+    errors.push(`${rel}: public skills must not set metadata.internal: true`);
+  }
+};
 
 export const validateMetadataCategory = function validateMetadataCategory(fields, context) {
   const { metadata, metadataCategory } = fields;
