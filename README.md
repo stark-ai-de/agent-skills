@@ -9,7 +9,7 @@
 
 Reusable skills and plugins for development workflows, focused reading and OpenAI Ads operations. Choose a plugin for a complete workflow, or install an individual skill in a compatible coding agent.
 
-[Explore plugins](https://stark-ai-de.github.io/agent-skills/plugins/) · [Browse skills](https://stark-ai-de.github.io/agent-skills/skills/) · [Releases](https://github.com/stark-ai-de/agent-skills/releases)
+[Explore plugins](https://stark-ai-de.github.io/agent-skills/plugins/) · [Browse skills](https://stark-ai-de.github.io/agent-skills/skills/) · [Explore the ecosystem](docs/architecture/README.md) · [Releases](https://github.com/stark-ai-de/agent-skills/releases)
 
 [![Release](https://img.shields.io/github/v/release/stark-ai-de/agent-skills?color=brightgreen)](https://github.com/stark-ai-de/agent-skills/releases)
 [![Validate](https://github.com/stark-ai-de/agent-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/stark-ai-de/agent-skills/actions/workflows/validate.yml)

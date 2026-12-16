@@ -1,0 +1,116 @@
+---
+import BaseLayout from "../layouts/base-layout.astro";
+import { findRepoRoot } from "../lib/repo-root";
+import { breadcrumbStructuredData, webPageStructuredData } from "../lib/seo";
+import { absoluteSiteUrl, withBase } from "../lib/site";
+import { readEcosystem, relations, solidRelations } from "../../../scripts/catalog/ecosystem.mjs";
+import "../styles/ecosystem.css";
+
+interface Entry {
+  id: string;
+  name: string;
+  kind: string;
+  description: string;
+  status: string;
+  license?: string;
+  note?: string;
+  url?: string;
+  members?: string[];
+  uses: Record<string, string[]>;
+}
+
+const nodes: Entry[] = readEcosystem(findRepoRoot());
+const labels: Record<string,string> = relations;
+const byId = Object.fromEntries(nodes.map((node) => [node.id, node]));
+
+const links = nodes.flatMap(to => Object.entries(to.uses).flatMap(([kind,refs]) =>
+  refs.map(id => ({kind,to,from:byId[id]}))));
+
+const title = "stark AI ecosystem";
+const description = "Trace the skills, libraries and MCP services behind stark AI plugins. Explore public projects, distribution channels and planned integrations.";
+const canonicalPath = "/ecosystem/";
+const canonicalUrl = absoluteSiteUrl(canonicalPath);
+
+const structuredData = [
+  webPageStructuredData({canonicalUrl,description,title,type:"CollectionPage"}),
+  breadcrumbStructuredData([{name:"Catalog",url:absoluteSiteUrl("/")},{name:"Ecosystem",url:canonicalUrl}]),
+];
+
+const highlights = ["quality","tools","focus","ads","gateway","ssh-mcp"];
+const groups = [...new Set(nodes.map(n=>n.kind))];
+---
+<BaseLayout {title} {description} {canonicalPath} {structuredData}>
+  <div class="eco">
+    <header>
+      <p class="eco-kicker">Architecture / {nodes.length} entries / {links.length} connections</p>
+      <h1>stark AI ecosystem</h1>
+      <p>Follow a dependency in either direction. Dotted lines distinguish CI, optional integrations, references, and planned work.</p>
+    </header>
+    <nav class="eco-picks" aria-label="Explore a project">
+      {highlights.map(id => <a href={"#map-"+id}>{byId[id].name}</a>)}
+      <a href="#projects">All projects ↓</a>
+      <a href={withBase("/ecosystem/map.svg")}>Full map ↗</a>
+    </nav>
+    <div class="eco-map">
+      {nodes.map(node => (
+        <section class="eco-node" id={"map-"+node.id} tabindex="-1" aria-label={node.name}>
+          {(["from","to"] as const).map(direction => {
+            const neighbors = links.filter(link=>link[direction==="from"?"to":"from"]===node);
+            return <div class={"eco-side eco-"+direction}>
+              <h3>{direction==="from"?"Depends on":"Used by"}</h3>
+              <ul>
+                {neighbors.map(link=><li data-planned={link.kind.startsWith("planned")?"yes":"no"} data-line={solidRelations.includes(link.kind)?"solid":"dotted"}>
+                  <a href={"#map-"+link[direction].id}>
+                    <span>{link[direction].name}</span>
+                    <small>{labels[link.kind]}</small>
+                  </a>
+                </li>)}
+                {neighbors.length===0 && <li class="eco-empty">None recorded</li>}
+              </ul>
+            </div>;
+          })}
+          <div class="eco-focus">
+            <div class="eco-mark" aria-hidden="true">
+              <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M22 8v14m0 0L8 35m14-13 14 13"/>
+                {[ [22,8],[22,22],[8,35],[36,35] ].map(([cx,cy])=><circle cx={cx} cy={cy} r="4" fill="currentColor"/>)}
+              </svg>
+            </div>
+            <small>{node.kind} · {node.status}</small>
+            <h2>{node.name}</h2>
+            <p>{node.description}</p>
+            {node.note && <p class="eco-note">{node.note}</p>}
+            {node.license && <small>License · {node.license}</small>}
+            {node.members && <details><summary>{node.members.length} bundled skills</summary>
+              <ul>{node.members.map(name=><li>{name}</li>)}</ul>
+            </details>}
+            {node.url && <a class="eco-source" href={node.url}>{node.status==="Listing"?"View listing":"View project"} ↗</a>}
+          </div>
+        </section>
+      ))}
+    </div>
+    <div class="eco-explain">
+      <span>Build / CI tools run during development. An integration may still be under review.</span>
+      <a href="https://github.com/stark-ai-de/agent-skills/blob/main/docs/architecture/README.md">Read the dependency matrix ↗</a>
+    </div>
+    <section id="projects">
+      <h2>Project directory</h2>
+      <p>Choose an entry to trace its connections. A public repository may have no declared license.</p>
+      <nav class="eco-groups" aria-label="Directory categories">
+        {groups.map((kind,i)=><a href={"#group-"+i}>{kind}</a>)}
+      </nav>
+      {groups.map((kind,i)=><div class="eco-group" id={"group-"+i}>
+        <h3>{kind}</h3>
+        <ul>
+          {nodes.filter(node=>node.kind===kind).map(node=><li>
+            <a href={"#map-"+node.id}>{node.name}</a>
+            <span>{node.description}</span>
+            <span>{node.status}{node.license && <small>License · {node.license}</small>}</span>
+            {node.url && <a href={node.url} aria-label={"Open "+node.name}>Open ↗</a>}
+          </li>)}
+        </ul>
+      </div>)}
+      <a href="#projects">Back to directory ↑</a>
+    </section>
+  </div>
+</BaseLayout>

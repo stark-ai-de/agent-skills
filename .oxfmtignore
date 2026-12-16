@@ -42,3 +42,6 @@ plugins/stark-ai-developer/skills/visual-reports/assets/completion-example.md
 
 # Shared helper owns the serialized migration budgets; the quality gate validates them.
 tools/quality/lint-baseline.json
+
+# Generated dependency map, checked by validate:ecosystem.
+docs/architecture/README.md
