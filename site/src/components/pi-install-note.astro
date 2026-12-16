@@ -1,5 +1,17 @@
 <p>
-  In a trusted Linux or WSL project, check <code>.pi/skills/</code> and <code>.agents/skills/</code>
-  for duplicates and save any local edits. Run the pinned command from the project root.
+  In a trusted Linux or WSL project, run the pinned command from the intended project root.
   Choose <strong>Project</strong> and confirm the destination is <code>.pi/skills/</code>.
+  Preserve local edits before reinstalling. In a fresh Pi session, confirm the loaded skill paths
+  and inspect collision warnings.
 </p>
+<details>
+  <summary>Check existing skill copies</summary>
+  <p>
+    Check <code>.pi/skills/</code>, <code>.agents/skills/</code> (including ancestors up to the Git root),
+    <code>~/.pi/agent/skills/</code> (or your selected agent directory), <code>~/.agents/skills/</code>,
+    and any configured skill or package paths. Reconcile duplicate names in the active profile
+    while preserving copies needed by other projects. Pi does not automatically inherit ancestor
+    <code>.pi/skills/</code> directories, so start it from the project where you installed these skills.
+    See <a href="https://github.com/earendil-works/pi/blob/fb0fe823539f6d04850f6e34748c01f01f212e1f/packages/coding-agent/docs/skills.md">Pi's skill discovery rules</a>.
+  </p>
+</details>
