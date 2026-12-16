@@ -1,0 +1,73 @@
+/* Shared geometry. Light and dark palette values live in global.css. */
+:root {
+  --panel-radius: 14px;
+  --control-radius: 7px;
+  --unit: 4px;
+  --wash: color-mix(in srgb, var(--primary) 6%, var(--surface-solid));
+  --lift: 0 2px 3px #10162304, 0 12px 30px -20px #10162333;
+  --signal-type: "Manrope", var(--font-body);
+}
+.topbar .nav-links a[aria-current],
+.mobile-nav__panel a[aria-current] {
+  color: var(--primary);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 7px;
+  text-decoration-thickness: 2px;
+}
+.topbar .brand-link img {
+  width: min(178px, 43vw);
+  aspect-ratio: 3/1;
+  height: auto;
+}
+.site-footer .site-footer__brand {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 650;
+}
+.site-footer__identity p {
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+button.copy-command-button {
+  position: relative;
+  min-height: 32px;
+  min-width: 5rem;
+  border-radius: var(--control-radius);
+  padding: 4px 8px;
+  transition:
+    background var(--motion-fast),
+    color var(--motion-fast);
+}
+button.copy-command-button--icon-only {
+  min-width: 32px;
+}
+button.copy-command-button .copy-command-button__icon {
+  width: 15px;
+  height: 15px;
+}
+button.copy-command-button::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.command-copy .command-copy__toolbar {
+  padding: 6px 12px;
+  gap: 8px;
+}
+.command-copy .command-copy__label-text {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.command-copy .command-line code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:where(button, a, summary, input):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+[hidden] {
+  display: none !important;
+}

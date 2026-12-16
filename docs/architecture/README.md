@@ -34,8 +34,8 @@ flowchart LR
   n_draw["drawio-diagrams · Skill"]
   n_advertiser["openai-advertiser-api · Skill"]
   n_profiles["Focus Auto rules · Skill data"]
-  n_focus-mode["focus-mode · Candidate"]
-  n_reading["bionic-reading · Candidate"]
+  n_focus-mode["focus-mode · Skill"]
+  n_reading["bionic-reading · Skill"]
   n_developer["stark AI Developer · Plugin"]
   n_tools["stark AI Developer Tools · Plugin"]
   n_ads["Ads API by stark AI · Plugin"]
@@ -124,8 +124,8 @@ flowchart LR
   n_agent-skills -->|Source| n_standalone
   n_advertiser -->|Included| n_standalone
   n_dev-skills -->|Included| n_standalone
-  n_reading -.->|Planned| n_standalone
-  n_focus-mode -.->|Planned| n_standalone
+  n_reading -->|Included| n_standalone
+  n_focus-mode -->|Included| n_standalone
   n_agent-skills -.->|Build / CI| n_catalog
   n_quality -.->|Build / CI| n_catalog
   n_bionic -.->|Planned| n_catalog
@@ -144,20 +144,20 @@ The matrix includes dependencies reached through a bundled skill or service. Bui
 | @servrox/code-quality | Build / CI | Build / CI | Planned CI | Planned CI | Build / CI | Build / CI | Build / CI | Build / CI |
 | @stark-ai-de/mcp-oauth |  |  | Planned |  | Planned |  |  |  |
 | @stark-ai-de/mcp-ui |  |  | Planned | Planned | Planned |  |  |  |
-| @stark-ai-de/bionic-reading |  |  |  | Optional |  |  |  | Planned |
+| @stark-ai-de/bionic-reading |  |  |  | Optional |  |  | Optional | Planned |
 | @stark-ai/ssh-manager-runtime |  |  |  |  |  | Runtime |  |  |
 | @stark-ai/ssh-manager-mcp |  |  |  |  |  | Included |  |  |
 | Skill Metadata MCP |  | Runtime |  |  |  |  |  |  |
 | Ads MCP |  |  | Runtime |  |  |  | Optional |  |
-| Focus MCP |  |  |  | Runtime |  |  |  |  |
+| Focus MCP |  |  |  | Runtime |  |  | Optional |  |
 | Connector gateway |  |  |  |  | Runtime |  |  |  |
 | Developer skills | Included | Included |  |  |  | Included | Included |  |
 | code-quality | Included | Included |  |  |  | Included | Included |  |
 | drawio-diagrams | Included | Included |  |  |  | Included | Included |  |
 | openai-advertiser-api |  |  | Included |  |  |  | Included |  |
-| Focus Auto rules |  |  |  | Build / CI |  |  |  |  |
-| focus-mode |  |  |  | Included |  |  | Planned |  |
-| bionic-reading |  |  |  | Included |  |  | Planned |  |
+| Focus Auto rules |  |  |  | Build / CI |  |  | Build / CI |  |
+| focus-mode |  |  |  | Included |  |  | Included |  |
+| bionic-reading |  |  |  | Included |  |  | Included |  |
 | Connection setup |  |  |  |  | Included |  |  |  |
 | Focus Explorer |  |  |  | Included |  |  |  |  |
 | OpenAI Apps SDK UI |  |  |  | Runtime | Runtime |  |  |  |
@@ -194,8 +194,8 @@ The matrix includes dependencies reached through a bundled skill or service. Bui
 - **[drawio-diagrams](https://github.com/stark-ai-de/agent-skills/blob/main/skills/engineering-workflows/drawio-diagrams/SKILL.md)** · Skill · Public — Create editable diagrams and exports.
 - **[openai-advertiser-api](https://github.com/stark-ai-de/agent-skills/blob/main/skills/engineering-workflows/openai-advertiser-api/SKILL.md)** · Skill · Public — Use the API directly or use connected Ads tools when available.
 - **Focus Auto rules** · Skill data · Public — One decision tree feeds the skill instructions and Explorer.
-- **focus-mode** · Skill · Candidate — Presentation profiles with optional Reader operations.
-- **bionic-reading** · Skill · Candidate — Reading preference with a prompt fallback when the installer is unavailable.
+- **[focus-mode](https://github.com/stark-ai-de/agent-skills/blob/main/skills/productivity/focus-mode/SKILL.md)** · Skill · Public — Presentation profiles with optional Reader operations.
+- **[bionic-reading](https://github.com/stark-ai-de/agent-skills/blob/main/skills/productivity/bionic-reading/SKILL.md)** · Skill · Public — Reading preference with a prompt fallback when the installer is unavailable.
 - **[stark AI Developer](https://chatgpt.com/plugins/plugins_6a85d98a7bc48191879aedd91610271e)** · Plugin · Listing — Skills-only ChatGPT edition.
 - **[stark AI Developer Tools](https://chatgpt.com/plugins/plugin_asdk_app_6ad281cbc9a481919d8d5e123985ddc8)** · Plugin · Listing — Developer skills plus remote metadata validation.
 - **Ads API by stark AI** · Plugin · Integration — Combine advertiser workflows with account-bound MCP operations.

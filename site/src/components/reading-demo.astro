@@ -1,0 +1,155 @@
+---
+import { DEFAULT_BIONIC_OPTIONS } from "../../../packages/bionic-reading/src/core/options";
+import { wordEdits } from "../../../packages/bionic-reading/src/core/words";
+
+const text =
+  "Small changes in emphasis can help you find your place in a paragraph. Try reading this sentence with the beginnings of words in bold.";
+
+const edits = wordEdits(text, DEFAULT_BIONIC_OPTIONS, false, false);
+---
+
+<div class="reader">
+  <div>
+    <h2>Try $bionic-reading</h2>
+    <p>Preview Bionic Reading here. Nothing is sent to a service.</p>
+    <button
+      type="button"
+      aria-controls="reading-example"
+      data-emphasis
+      aria-pressed="false"
+      hidden
+    >
+      Try it
+    </button>
+  </div>
+  <div class="reader-example" id="reading-example">
+    <span>{text}</span>
+    <span class="emphasized" hidden>
+      {edits.map(({ start, prefix }, index) => (
+        <>{text.slice(edits[index - 1]?.end ?? 0, start)}<b>{prefix}</b></>
+      ))}{text.slice(edits.at(-1)?.end ?? 0)}
+    </span>
+  </div>
+</div>
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>("[data-emphasis]");
+  const samples = document.querySelectorAll<HTMLElement>(".reader-example > span");
+
+  if (toggle && samples.length === 2) {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let timer: number | undefined;
+    let manual = false;
+    let visible = false;
+
+    const show = (active: boolean) => {
+      toggle.setAttribute("aria-pressed", String(active));
+      samples[0].hidden = active;
+      samples[1].hidden = !active;
+    };
+
+    const preview = () => {
+      toggle.animate(
+        [{ transform: "scale(1)" }, { transform: "scale(0.92)" }, { transform: "scale(1)" }],
+        { duration: 360, easing: "ease-in-out" },
+      );
+      show(samples[1].hidden);
+      timer = window.setTimeout(preview, 4000);
+    };
+
+    const schedule = () => {
+      window.clearTimeout(timer);
+
+      if (manual) {
+        return;
+      }
+
+      show(false);
+
+      if (visible && !document.hidden && !reduced.matches) {
+        timer = window.setTimeout(preview, 4000);
+      }
+    };
+
+    toggle.hidden = false;
+    toggle.addEventListener("click", () => {
+      manual = true;
+      window.clearTimeout(timer);
+      show(samples[1].hidden);
+    });
+    reduced.addEventListener("change", schedule);
+    document.addEventListener("visibilitychange", schedule);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      schedule();
+    }).observe(toggle);
+  }
+</script>
+<style>
+  .reader {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    align-items: center;
+    gap: 24px;
+    padding: clamp(20px, 3vw, 40px);
+    border-radius: var(--panel-radius);
+    background: var(--wash);
+    border: 1px solid var(--border);
+  }
+  .reader p {
+    margin: 12px 0 20px;
+  }
+  .reader-example {
+    font-size: clamp(18px, 1.8vw, 23px);
+    line-height: 1.75;
+    text-wrap: pretty;
+    display: grid;
+  }
+  .reader-example > span {
+    grid-area: 1/1;
+  }
+  .emphasized {
+    font-weight: 100;
+  }
+  .emphasized b {
+    font-weight: 850;
+  }
+  .reader button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 120px;
+    min-height: 46px;
+    padding: 8px 14px;
+    border: 1px solid currentColor;
+    border-radius: var(--control-radius);
+    background: transparent;
+    color: var(--primary);
+    font: 600 15px/1.35 var(--font-body);
+    cursor: pointer;
+  }
+  .reader button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .reader button {
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+    .reader button:hover {
+      transform: translateY(-2px);
+    }
+    .reader button:active {
+      transform: scale(0.98);
+    }
+    .reader-example > span:not([hidden]) {
+      animation: reveal 300ms ease-out;
+    }
+  }
+  @keyframes reveal {
+    from { opacity: 0.35; transform: translateY(3px); }
+  }
+  @media (max-width: 720px) {
+    .reader {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

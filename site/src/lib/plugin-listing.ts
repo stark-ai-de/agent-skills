@@ -2,14 +2,16 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { findRepoRoot } from "./repo-root";
 
-import type { CatalogSkill } from "./skill-catalog-types";
 import { isListing, isListingIdentity } from "./listing-validation";
 import {
   githubRepositorySlug,
   listingArtifactPaths,
 } from "../../../scripts/lib/listing-identity.mjs";
 
-const PLUGIN_SOURCE_PATH = "plugins/stark-ai-developer.source.json";
+import {
+  readPluginSource,
+  readPluginSourceFile,
+} from "../../../scripts/lib/plugin-source-reader.mjs";
 
 export interface StarkAiDeveloperListing {
   plugin: {
@@ -33,10 +35,11 @@ export interface StarkAiDeveloperListing {
 }
 
 function getListingSourcePath(repoRoot: string): string {
-  const source: unknown = JSON.parse(readFileSync(path.join(repoRoot, PLUGIN_SOURCE_PATH), "utf8"));
+  const selected = readPluginSource(readPluginSourceFile(repoRoot), "stark-ai-developer");
+  const source: unknown = selected.source;
 
   if (!isListingIdentity(source)) {
-    throw new Error(`${PLUGIN_SOURCE_PATH} is missing listing identity fields`);
+    throw new Error(`${selected.descriptor} is missing listing identity fields`);
   }
 
   return listingArtifactPaths(source).listing;
@@ -53,20 +56,6 @@ export function getStarkAiDeveloperListing(): StarkAiDeveloperListing {
   }
 
   return listing;
-}
-
-export function resolvePluginCatalogSkills(
-  listing: StarkAiDeveloperListing,
-  publicSkills: CatalogSkill[],
-): CatalogSkill[] {
-  const listingRelative = getListingSourcePath(findRepoRoot());
-  return listing.skills.map((entry) => {
-    const skill = publicSkills.find((item) => item.name === entry.name);
-    if (!skill) {
-      throw new Error(`${listingRelative}: skill ${entry.name} is missing from the public catalog`);
-    }
-    return skill;
-  });
 }
 
 export function pluginMarketplaceSource(repoRoot = findRepoRoot()): string {

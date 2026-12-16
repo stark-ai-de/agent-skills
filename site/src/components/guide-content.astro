@@ -1,0 +1,20 @@
+---
+import { renderProductGuide } from "../lib/product-catalog";
+
+interface Props {
+  guidePath: string;
+  region: string;
+}
+
+const { guidePath, region } = Astro.props;
+const headings: {id: string; text: string}[] = [];
+const html = renderProductGuide({ guidePath, headings });
+---
+
+<div class="guide-body">
+  {headings.length > 1 && <nav aria-label="On this page">
+    <strong>On this page</strong>
+    {headings.map(({ id, text }) => <a href={`#${id}`}>{text}</a>)}
+  </nav>}
+  <div class="markdown" data-markdown-region={region} set:html={html} />
+</div>

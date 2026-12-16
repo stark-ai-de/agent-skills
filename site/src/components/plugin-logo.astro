@@ -1,0 +1,37 @@
+---
+import focus from "../../../plugin-sources/stark-ai-focus/assets/logo.png";
+import focusDark from "../../../plugin-sources/stark-ai-focus/assets/logo-dark.png";
+import ads from "../../../plugin-sources/stark-ai-ads/assets/logo.png";
+import adsDark from "../../../plugin-sources/stark-ai-ads/assets/logo-dark.png";
+import type { Product } from "../lib/product-catalog";
+import { withBase } from "../lib/site";
+
+interface Props {
+  product: Product;
+  size?: number;
+}
+
+const { product, size = 48 } = Astro.props;
+
+const logos = new Map([
+  ["stark-ai-focus", [focus.src, focusDark.src]],
+  ["stark-ai-ads", [ads.src, adsDark.src]],
+]);
+
+const [light, dark] = logos.get(product.family) ?? [withBase("/logo.png"), withBase("/logo-dark.png")];
+---
+
+<span class="plugin-logo">
+  <img src={light} width={size} height={size} alt="" decoding="async" />
+  <img src={dark} width={size} height={size} alt="" decoding="async" />
+</span>
+<style>
+  .plugin-logo { display: grid; flex: none; }
+  img { grid-area: 1 / 1; object-fit: contain; max-width: 100%; max-height: 100%; }
+  img + img, :global([data-theme="dark"]) img:first-child { display: none; }
+  :global([data-theme="dark"]) img + img { display: block; }
+  @media (prefers-color-scheme: dark) {
+    :global(html:not([data-theme="light"])) img:first-child { display: none; }
+    :global(html:not([data-theme="light"])) img + img { display: block; }
+  }
+</style>

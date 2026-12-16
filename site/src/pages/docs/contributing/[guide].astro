@@ -1,0 +1,19 @@
+---
+import ProductLayout from "../../../layouts/product-layout.astro";
+import GuideContent from "../../../components/guide-content.astro";
+import { contributorGuides } from "../../../lib/product-routes.mjs";
+import { repoUrl } from "../../../lib/repository-links";
+
+export const getStaticPaths = () => Object.entries(contributorGuides).map(([guide, [title, guidePath]]) => ({
+  params: { guide },
+  props: { guidePath, title },
+}));
+
+const { guidePath, title } = Astro.props;
+---
+
+<ProductLayout title={`${title} for Agent Skills`} description={`Follow the repository guide to ${title.toLowerCase()} when contributing agent skills and maintaining plugin distributions.`} canonicalPath={`/docs/contributing/${Astro.params.guide}/`}>
+  <h1>{title}</h1>
+  <GuideContent {guidePath} region="contributor" />
+  <p><a href={repoUrl(guidePath)}>Read the canonical repository document</a></p>
+</ProductLayout>

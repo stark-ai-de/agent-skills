@@ -1,0 +1,17 @@
+---
+import ProductLayout from "../../layouts/product-layout.astro";
+import { withBase } from "../../lib/site";
+import { repoUrl } from "../../lib/repository-links";
+---
+
+<ProductLayout title="Troubleshoot Plugin and Skill Installation" description="Find the right checks for installation, missing skills and plugin connections." canonicalPath="/docs/troubleshooting/">
+  <h1>Troubleshooting</h1>
+  <ul>
+    <li><strong>Missing plugin or skill.</strong> Verify host, identity and scope against the <a href={withBase("/install/")}>installation instructions</a>.</li>
+    <li><strong>Updating a standalone skill.</strong> Use the <a href={repoUrl("skills/README.md#update-a-skill")}>scope-specific update commands</a>.</li>
+    <li><strong>Local SSH.</strong> Check daemon state, the approved profile and the grant in the <a href={withBase("/plugins/stark-ai-developer/ssh/")}>SSH guide</a>.</li>
+    <li><strong>Focus or Reader.</strong> Check the active preference and selected input in the <a href={withBase("/plugins/stark-ai-focus/guide/")}>Focus guide</a>.</li>
+    <li><strong>Ads authorization.</strong> Confirm the account and connection separately in the <a href={withBase("/plugins/stark-ai-ads/guide/#connect-an-account")}>Ads guide</a>.</li>
+  </ul>
+  <p><a href={withBase("/support/")}>Report a problem</a></p>
+</ProductLayout>

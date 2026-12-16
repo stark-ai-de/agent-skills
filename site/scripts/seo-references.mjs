@@ -1,6 +1,11 @@
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
-import { SITE_ORIGIN, SITE_BASE_PATH } from "../src/lib/site-build.mjs";
+import {
+  SITE_ORIGIN,
+  SITE_BASE_PATH,
+  PRODUCTION_BASE_PATH,
+  SITE_BUILD,
+} from "../src/lib/site-build.mjs";
 import { assert, distRoot, normalizeRelativePath } from "./seo-validation-context.mjs";
 import { getTags, getMetaContent, readCached } from "./seo-html.mjs";
 
@@ -12,10 +17,28 @@ const pageRelativeUrl = function pageRelativeUrl(value, fromFilePath) {
   return new URL(value, `${SITE_ORIGIN}${basePath}`);
 };
 
+const externalDestination = (url) => {
+  if (url.origin !== SITE_ORIGIN) {
+    return true;
+  }
+
+  if (url.pathname.startsWith(`${SITE_BASE_PATH}/`) || url.pathname === SITE_BASE_PATH) {
+    return false;
+  }
+
+  if (SITE_BUILD.isPreview && url.pathname.startsWith(`${PRODUCTION_BASE_PATH}/`)) {
+    const relative = url.pathname.slice(PRODUCTION_BASE_PATH.length + 1);
+
+    return Boolean(path.extname(relative)) && !existsSync(path.join(distRoot, relative));
+  }
+
+  return !url.pathname.startsWith("/agent-skills-preview/");
+};
+
 const absoluteSiteReference = function absoluteSiteReference(value, fromFilePath) {
   const url = new URL(value);
 
-  if (url.origin !== SITE_ORIGIN) {
+  if (externalDestination(url)) {
     return;
   }
 

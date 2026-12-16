@@ -103,8 +103,8 @@ export const Graphic = (props: ChartProps) => {
             variant="dots"
             gap={22}
             size={1.15}
-            patternColor="#494b4c"
-            bgColor="#212223"
+            patternColor="var(--grid)"
+            bgColor="var(--canvas)"
           />
           <FlowControls />
         </SolidFlow>

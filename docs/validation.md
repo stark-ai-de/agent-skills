@@ -103,7 +103,7 @@ pnpm run validate:traceability
 pnpm run verify:supply-chain
 ```
 
-`validate:release-descriptor` checks `plugins/stark-ai-developer.source.json`
+`validate:release-descriptor` checks `plugin-sources/stark-ai-developer/source.json`
 against its colocated schema and the Node/Bun/pnpm pins. `validate:contract-snapshots`
 checks the dated snapshots selected by that source file. `validate:traceability` fails when
 `docs/listing/openai/requirement-traceability.json` is stale.
@@ -142,7 +142,7 @@ for the proposed ownership and portability contract.
 
 Edit bundled skills only under `skills/<category>/<skill>/`. Do not hand-edit
 `plugins/stark-ai-developer/`. After changing a bundled skill or
-`plugins/stark-ai-developer.source.json`, run `pnpm run sync:agent-plugin`.
+`plugin-sources/stark-ai-developer/source.json`, run `pnpm run sync:agent-plugin`.
 `validate:projections` includes `sync-agent-plugin --check` and fails on drift.
 It validates actual portable MCP configuration against the pinned official schema,
 checks each selected projection's full runtime inventory against the artifact pin,
@@ -151,7 +151,7 @@ Claude staging uses canonical inputs directly. OpenAI release validation covers
 both the skills-only profile and the remote HTTP MCP profile.
 The MCP schema provenance and byte checksum are part of `validate:contract-snapshots`.
 `sync:agent-plugin` also regenerates `.agents/plugins/marketplace.json` from
-`plugins/stark-ai-developer.source.json`; its `--check` mode fails when that file drifts.
+`plugin-sources/stark-ai-developer/source.json`; its `--check` mode fails when that file drifts.
 
 Generate and validate the ephemeral OpenAI adapter independently:
 
@@ -323,7 +323,7 @@ pnpm run release:validate -- --base-ref origin/main
 - Interviewer validation checks the three portable runtime variants, shared lifecycle consistency, template records, local reference resolution and the 22-scenario approval inventory. These are structural assertions; the separately recorded Astra CLI pilot is bounded live conversation evidence, not native UI or cross-client qualification.
 - Memory-curator validation checks the shared eight-route ordering, intent-matched recommendation, routing defaults, persistence records, Plan lifecycle, cleanup boundaries, exact-include no-clobber backups, and source-to-copy manifest integrity across Claude, Codex, and Cursor.
 - Architecture Compass validation checks its 75 public ADR triplets (001–075), five-workflow dispatcher, preserved AC-ADR-002 to AC-ADR-026 to AC-ADR-043 to AC-ADR-045 to AC-ADR-048 to AC-ADR-064 to AC-ADR-071 workflow history, AC-ADR-042 to AC-ADR-047 to AC-ADR-049 validation-policy succession, independent AC-ADR-046 evidence ranking, AC-ADR-050 semantic receipt markers, AC-ADR-051 public/internal namespace routing, AC-ADR-052 host-neutral persistence surfaces, AC-ADR-053 capability-aware presentation profiles, AC-ADR-054 Worktrunk management, external isolation and initial harness alignment, AC-ADR-055 generated-release separation plus the AC-ADR-056 and AC-ADR-057 recovery refinements, AC-ADR-058 pnpm ownership with Bun-first verified execution, AC-ADR-059 through AC-ADR-062 measurable testing contracts, AC-ADR-063 shadcn lint adoption, AC-ADR-064 capability-aware planning, AC-ADR-065 qualified Jev host advice, AC-ADR-066 Portless local development endpoints, AC-ADR-071 through AC-ADR-073 repository bootstrap, AC-ADR-074/075 shared quality execution and public-skill profile succession, complete decision-lineage dispositions, byte-locked legacy-reference coverage outside the runtime payload, AC-ADR-004-aligned receipt assets, derived non-normative assets, locked and reciprocally superseded internal-triplet integrity, and maintainer eval inventory.
-- `smoke:fingerprint` and `smoke:install` share one Git-derived candidate-selection and safe-read pipeline containing only existing indexed files and non-ignored untracked files, with local/private/generated state excluded. Every repository-relative path component is checked with `lstat`, parent and leaf symlinks are rejected, and open file descriptors are identity-checked before and after reading. The deterministic SHA-256 binds the sorted relative path, normalized permission mode, byte size, and content hash of every candidate. `smoke:install` emits that same fingerprint, publishes its destination only after the complete staged copy succeeds, requires the CLI list to equal the public `skills/` catalog exactly, and then performs disposable project-local Codex, Cursor, Claude Code, and Pi installs with exact destination assertions and telemetry disabled. It compares Architecture Compass across its three hosts and checks the four Pi skills individually and together against their source files.
+- `smoke:fingerprint` and `smoke:install` share one Git-derived candidate-selection and safe-read pipeline containing only existing indexed files and non-ignored untracked files, with local/private/generated state excluded. Every repository-relative path component is checked with `lstat`, parent and leaf symlinks are rejected, and open file descriptors are identity-checked before and after reading. The deterministic SHA-256 binds the sorted relative path, normalized permission mode, byte size, and content hash of every candidate. `smoke:install` emits that same fingerprint, publishes its destination only after the complete staged copy succeeds, requires the CLI list to equal the public `skills/` catalog exactly, and then performs disposable project-local Codex, Cursor, Claude Code and Pi installs with telemetry disabled. It verifies destinations, compares Architecture Compass across its three hosts, checks Bionic Reading and Focus Mode separately in isolated projects and compares the four Pi skills individually and together with their source files. It removes only its own temporary tree.
 - Release-impact detection separates feature PRs from generated release PRs. Feature PRs raise every changed skill version and the bundled plugin version without changing root release files. A generated release PR synchronizes `.release-please-manifest.json`, `package.json`, and one Changelog release section and changes no other files. Historical `## vX.Y.Z - date` and new Release Please headings are both accepted; historical sections and `## Unreleased` remain unchanged in the generated PR.
 - Release validation checks the relevant contract, all current public skill semvers, Manifest/Root/Changelog synchronization for generated releases, and the exact three-file generated-PR boundary before a tag can be reconciled.
 - Script syntax validation checks repository Node scripts and skill shell scripts.
@@ -331,7 +331,7 @@ pnpm run release:validate -- --base-ref origin/main
 - Draw.io validation checks source structure, export/runtime boundaries, and clear-intent, ambiguity, and agent-authority routing cases.
 - Animated README Logo validation checks the `audit`/`create`/`transform`/`animate` contract, required motion/delivery artifacts, provider and tooling gates, runtime fixtures, and deterministic eval assertions.
 - SkillOpt setup validation (`pnpm run validate:skillopt`, not in the local aggregate) checks helper `--help` contracts, adapter template syntax, mode config contracts, benchmark hard-assertion coverage, and accidental private payload leakage.
-- Plugin-source validation treats `plugins/stark-ai-developer.source.schema.json` as the authoritative closed input schema, checks the exact six-skill Codex allowlist, normalized source boundaries, README command tokens, routing declarations, and category-inference rejection.
+- Plugin-source validation treats `plugin-sources/stark-ai-developer/source.schema.json` as the authoritative closed input schema, checks the exact six-skill Codex allowlist, normalized source boundaries, README command tokens, routing declarations, and category-inference rejection.
 - Projection validation checks the committed portable Agent Plugins schema, generated root shape, byte-identical canonical skill trees, symlink/special-file rejection, and deterministic source manifests. OpenAI-native adapter and archive proof is independent: `validate:openai-plugin` stages a `.codex-plugin` tree only long enough to validate it, and `validate:archives` plus `verify:release-reproducibility` prove both OpenAI ZIPs, the target-selected Claude ZIP, standalone skill archives, and two-build `zip-store-v1` checksums. The full `validate:archives` and `verify:release-reproducibility` gates are separate from the local `pnpm run validate` aggregate; target-configuration fixtures run under `validate:projections`.
 - Listing and marketplace validation checks metadata limits, safe HTTPS URLs, asset dimensions, brand-color contrast, routing fidelity, local `./` source paths, no-auth marketplace semantics, and explicit non-public terminology.
 

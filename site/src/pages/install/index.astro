@@ -1,0 +1,14 @@
+---
+import HostChoices from "../../components/host-choices.astro";
+import ProductLayout from "../../layouts/product-layout.astro";
+import { withBase } from "../../lib/site";
+---
+
+<ProductLayout title="Install Agent Skills and Plugins by Host" description="Choose the host where you want to install a plugin or standalone skill." canonicalPath="/install/">
+  <header class="product-hero">
+    <h1>Install for your host</h1>
+    <p>A directory install adds a named ChatGPT plugin. Codex can use the repository marketplace, and Claude Code can load a locally built package. Standalone skills install into compatible agents for individual workflows.</p>
+  </header>
+  <HostChoices />
+  <p><a href={withBase("/plugins/")}>Compare plugins</a> · <a href={withBase("/docs/troubleshooting/")}>Troubleshoot installation</a></p>
+</ProductLayout>

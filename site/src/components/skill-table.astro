@@ -1,0 +1,55 @@
+---
+import type { CategoryGroup } from "../lib/skill-catalog-types";
+import SkillSearch from "./skill-search.astro";
+import CommandBlock from "./command-block.astro";
+import SkillCard from "./skill-card.astro";
+import "../styles/explorer.css";
+
+interface Props {
+  groups: CategoryGroup[];
+  title: string;
+}
+
+const { groups, title } = Astro.props;
+
+const rows = groups
+  .flatMap((group) => group.skills)
+  .toSorted((a, b) => a.title.localeCompare(b.title, "en"));
+
+const anchors = new Set<string>();
+
+const anchor = (key: string) => {
+  if (anchors.has(key)) {
+    return;
+  }
+
+  anchors.add(key);
+
+  return key;
+};
+---
+
+<div id="skills" class="explorer" data-explorer>
+  <template data-copy-controls>
+    <CommandBlock command="" label="Install command" />
+  </template>
+  <div class="explorer-top">
+    <div class="explorer-title">
+      <h2>{title}</h2>
+      <output aria-live="polite">{rows.length} results</output>
+    </div>
+    <SkillSearch {groups} />
+  </div>
+  <div class="row-header" aria-hidden="true">
+    <span>Skill</span>
+    <span>What it does</span>
+    <span>Install for</span>
+    <span>Version</span>
+  </div>
+  {rows.map((skill) => (
+    <SkillCard {skill} anchor={anchor(skill.category)} />
+  ))}
+  <p data-empty hidden>
+    No matching skills. Try another term or reset the filters.
+  </p>
+</div>

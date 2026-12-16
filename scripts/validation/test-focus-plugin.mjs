@@ -208,6 +208,18 @@ test("malformed descriptors cannot hide a missing standalone skill or abort vali
     null,
     {},
     { skills: [] },
+    { skills: null },
+    { skill: null },
+    { skill: undefined, skills: [member] },
+    { skill: member, skills: undefined },
+    { skill: null, skills: [member] },
+    { skill: member, skills: null },
+    { skill: member, skills: [member] },
+    { skill: "", skills: [member] },
+    { skill: { ...member, name: " " } },
+    { skill: { ...member, source: "" } },
+    { name: "stark-ai-focus", skill: null, skills: [member.name] },
+    { name: "stark-ai-focus", skills: [""] },
     { skills: "focus-mode" },
     { skills: [null] },
     { skill: member, skills: [] },
@@ -222,27 +234,41 @@ test("malformed descriptors cannot hide a missing standalone skill or abort vali
 test("catalog reports every invalid descriptor by filename and excludes nested references", (t) => {
   const root = mkdtempSync(path.join(tmpdir(), "plugin-catalog-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const plugins = path.join(root, "plugins");
-  mkdirSync(plugins);
+  const directory = path.join(root, "plugin-sources");
+  mkdirSync(directory);
+
+  const sources = {
+    "stark-ai-developer": "plugin-sources/bad.json",
+    "stark-ai-focus": "plugin-sources/empty.json",
+    "stark-ai-ads": "plugin-sources/nested.json",
+  };
+
+  writeFileSync(path.join(directory, "registry.json"), JSON.stringify({ sources }));
   const name = "nested";
   const source = "skills/productivity/focus-mode/references/nested";
-  writeFileSync(path.join(plugins, "bad.source.json"), "{");
+  writeFileSync(path.join(directory, "bad.json"), "{");
+  writeFileSync(path.join(directory, "empty.json"), "null");
   writeFileSync(
-    path.join(plugins, "nested.source.json"),
-    JSON.stringify({ $schema: "./nested.source.schema.json", skill: { name, source } }),
+    path.join(directory, "nested.json"),
+    JSON.stringify({
+      $schema: "./source.schema.json",
+      name: "stark-ai-ads",
+      skill: { name, source },
+    }),
   );
-  writeFileSync(
-    path.join(plugins, "nested.source.schema.json"),
-    JSON.stringify({ type: "object" }),
-  );
+  writeFileSync(path.join(directory, "source.schema.json"), JSON.stringify({ type: "object" }));
 
   const errors = validatePluginSkills(root, [
     { category: "productivity", name, rel: path.join(source, "SKILL.md") },
   ]);
 
-  assert.equal(errors.length, 2);
-  assert.ok(errors.some((error) => error.includes("bad.source.json")));
-  assert.ok(errors.some((error) => error.includes("nested.source.json") && error.includes(source)));
+  assert.equal(errors.length, 3);
+
+  for (const descriptor of Object.values(sources)) {
+    assert.ok(errors.some((error) => error.startsWith(`${descriptor}:`)));
+  }
+
+  assert.ok(errors.some((error) => error.includes("nested.json") && error.includes(source)));
 });
 
 test("only candidate builds may fall back to an internal Focus source before promotion", (t) => {

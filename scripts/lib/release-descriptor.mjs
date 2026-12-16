@@ -1,5 +1,6 @@
 import { openAiIdentityFromSource } from "./openai-listing-identity.mjs";
-import { PLUGIN_SOURCE_PATH, PLUGIN_SOURCE_SCHEMA_PATH } from "./release-descriptor-paths.mjs";
+import { descriptorSchemaPath, developerDescriptorPath } from "./plugin-source-reader.mjs";
+import { assertPluginSourceOwner } from "./plugin-source-path.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -45,15 +46,17 @@ export const membershipFromSource = function membershipFromSource(source) {
 
 const loadPluginSourceFile = function loadPluginSourceFile(root = moduleRoot) {
   const resolvedRoot = path.resolve(root);
-  const descriptorPath = path.join(resolvedRoot, PLUGIN_SOURCE_PATH);
-  const schemaPath = path.join(resolvedRoot, PLUGIN_SOURCE_SCHEMA_PATH);
+  const relative = developerDescriptorPath(resolvedRoot);
+  const descriptorPath = path.join(resolvedRoot, relative);
+  const schemaRelative = descriptorSchemaPath(relative);
+  const schemaPath = path.join(resolvedRoot, schemaRelative);
 
   if (!fs.lstatSync(schemaPath, { throwIfNoEntry: false })?.isFile()) {
-    return { source: null, errors: [`[FOUND-001] ${PLUGIN_SOURCE_SCHEMA_PATH} is missing`] };
+    return { source: null, errors: [`[FOUND-001] ${schemaRelative} is missing`] };
   }
 
   if (!fs.lstatSync(descriptorPath, { throwIfNoEntry: false })?.isFile()) {
-    return { source: null, errors: [`[FOUND-001] ${PLUGIN_SOURCE_PATH} is missing`] };
+    return { source: null, errors: [`[FOUND-001] ${relative} is missing`] };
   }
 
   let source;
@@ -61,7 +64,7 @@ const loadPluginSourceFile = function loadPluginSourceFile(root = moduleRoot) {
   try {
     source = readJson(descriptorPath);
   } catch (error) {
-    return { source: null, errors: [`[FOUND-001] ${PLUGIN_SOURCE_PATH}: ${error.message}`] };
+    return { source: null, errors: [`[FOUND-001] ${relative}: ${error.message}`] };
   }
 
   const schema = readJson(schemaPath);
@@ -71,10 +74,12 @@ const loadPluginSourceFile = function loadPluginSourceFile(root = moduleRoot) {
     return {
       source,
       errors: validate.errors.map(
-        (error) => `[FOUND-001] ${PLUGIN_SOURCE_PATH}${error.instancePath || "/"} ${error.message}`,
+        (error) => `[FOUND-001] ${relative}${error.instancePath || "/"} ${error.message}`,
       ),
     };
   }
+
+  assertPluginSourceOwner(source, "stark-ai-developer");
 
   return { source, errors: releaseDescriptorErrors(source) };
 };

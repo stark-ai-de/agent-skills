@@ -2,6 +2,14 @@
 
 This repository is published by pushing it to a public GitHub repository. There is no separate registry publish step.
 
+## Find a procedure
+
+- [Local smoke checks and preview](#local-smoke-test)
+- [Release impact and protected publication](#release-process)
+- [Exact artifacts and directory observations](#release-artifacts)
+- [OpenAI portal submission](#openai-portal-submission)
+- [Product source homes and user guides](../plugin-sources/README.md)
+
 ## Public Repository
 
 The public repository is expected to be:
@@ -35,39 +43,11 @@ release-management
 adr
 ```
 
-Use:
+For installation, see the [standalone skill guide](../skills/README.md#install-a-skill) or the [complete public catalog commands](../plugin-sources/stark-ai-developer/docs/guide.md#install-the-full-public-catalog-for-one-host).
 
-```bash
-npx skills@latest add stark-ai-de/agent-skills --list
-npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator codex-spec-interviewer bionic-reading focus-mode animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a codex -y
-npx skills@latest add stark-ai-de/agent-skills --skill cursor-memory-curator cursor-spec-interviewer bionic-reading focus-mode animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a cursor -y
-npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator claude-spec-interviewer bionic-reading focus-mode animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a claude-code -y
-npx skills@latest add stark-ai-de/agent-skills --skill codegraph-ast-grep visual-reports -g -a codex
-npx skills@latest add stark-ai-de/agent-skills --skill codex-spec-interviewer visual-reports -g -a codex
-npx skills@latest add stark-ai-de/agent-skills --skill codex-memory-curator visual-reports -g -a codex
-npx skills@latest add stark-ai-de/agent-skills --skill architecture-compass visual-reports -g -a codex
-npx skills@latest add stark-ai-de/agent-skills --skill architecture-compass visual-reports -g -a cursor
-npx skills@latest add stark-ai-de/agent-skills --skill drawio-diagrams visual-reports -g -a codex
-npx skills@latest add stark-ai-de/agent-skills --skill drawio-diagrams visual-reports -g -a cursor
-npx skills@latest add stark-ai-de/agent-skills --skill drawio-diagrams visual-reports -g -a claude-code
-npx skills@latest add stark-ai-de/agent-skills --skill animated-readme-logo visual-reports -g -a codex
-npx skills@latest add stark-ai-de/agent-skills --skill animated-readme-logo visual-reports -g -a cursor
-```
+For Pi on Linux or WSL, follow the [Agent Memory project and duplicate checks](../README.md#agent-memory-for-pi). Use the pinned `skills@1.5.23` installer, select **Project** and verify `.pi/skills/`.
 
-For Pi, follow the [project scope and duplicate checks](../README.md#agent-memory-for-pi) and choose **Project** when prompted.
-
-```bash
-npx skills@1.5.23 add stark-ai-de/agent-skills --skill grepai-repo-setup codegraph-ast-grep hindsight-project-memory karakeep-knowledge -a pi --copy
-```
-
-The Codex release bundle is an explicit, ordered allowlist in [`plugins/stark-ai-developer.source.json`](../plugins/stark-ai-developer.source.json); category membership and directory discovery do not add skills implicitly. The standalone commands above remain individually scoped so runtime-specific skills are never selected by inference.
-
-Install Claude Code public skills project-locally or globally with the skills CLI:
-
-```bash
-npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator claude-spec-interviewer animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams telegram-serverless karakeep-knowledge jev-capability-advisor -a claude-code -y
-npx skills@latest add stark-ai-de/agent-skills --skill claude-memory-curator claude-spec-interviewer bionic-reading focus-mode animated-readme-logo architecture-compass architecture-zoom code-quality codegraph-ast-grep drawio-diagrams grepai-repo-setup hindsight-project-memory openai-advertiser-api telegram-serverless karakeep-knowledge jev-capability-advisor visual-reports -g -a claude-code -y
-```
+The Developer release bundle uses the explicit, ordered allowlist in [its source descriptor](../plugin-sources/stark-ai-developer/source.json).
 
 Avoid `--skill '*'` scoped to one runtime: the wildcard also selects runtime-specific skills for the other runtime, such as `cursor-spec-interviewer` and `claude-spec-interviewer` for Codex.
 
@@ -89,7 +69,7 @@ pnpm run smoke:install
 
 `pnpm run smoke:fingerprint` reads the exact candidate set without copying or changing repository state. Its deterministic SHA-256 binds each sorted repository-relative path, normalized permission mode, byte size, and content hash. Run it immediately before and after the broader gates used by a validation receipt and require an exact match.
 
-`pnpm run smoke:install` creates a temporary candidate copy from existing Git-indexed files plus non-ignored untracked files through the same selection and safe-read pipeline. Before copying, it checks every repository-relative path component with `lstat`, rejects parent or leaf symlinks, identity-checks each open file before and after reading, and stages regular files transactionally so a rejected candidate exposes neither external bytes nor a partial destination. It emits the fingerprint of the bytes it actually copied. It excludes `.git/`, local agent state, private `docs/specs/do-not-publish/` content, lock state, dependencies, and generated build or temporary directories even if such a path is indexed. It requires the CLI's `Available Skills` output to equal the public `skills/` catalog exactly, then performs disposable project-local Codex, Cursor, Claude Code, and Pi installs. It checks each destination and compares the four Pi payloads with their sources, individually and together, before removing only its own temporary tree. Telemetry is disabled and no global skills are installed.
+`pnpm run smoke:install` creates a temporary candidate copy from existing Git-indexed files plus non-ignored untracked files through the same selection and safe-read pipeline. Before copying, it checks every repository-relative path component with `lstat`, rejects parent or leaf symlinks, identity-checks each open file before and after reading, and stages regular files transactionally so a rejected candidate exposes neither external bytes nor a partial destination. It emits the fingerprint of the bytes it actually copied. It excludes `.git/`, local agent state, private `docs/specs/do-not-publish/` content, lock state, dependencies, and generated build or temporary directories even if such a path is indexed. It requires the CLI's `Available Skills` output to equal the public `skills/` catalog exactly, then performs disposable project-local Codex, Cursor, Claude Code and Pi installs with telemetry disabled. It verifies destinations, compares Architecture Compass across its three hosts, checks Bionic Reading and Focus Mode separately in isolated projects and compares the four Pi skills individually and together with their source files. It removes only its own temporary tree.
 
 Do not publish, push, tag, send telemetry-triggering installs, or install globally unless the maintainer explicitly asks for that action.
 
@@ -165,7 +145,7 @@ Public skill versions are independent from the repository package version:
 - New promoted skills may start at `metadata.version: "0.1.0"`.
 - Changed promoted skills must increase their own `metadata.version`.
 - Unchanged promoted skills keep their existing `metadata.version`.
-- A bundled-skill or bundle-membership change also increases `plugins/stark-ai-developer.source.json` and every selected OpenAI release profile that carries the changed skills. Profiles that inherit the bundle version advance with it; unchanged profiles outside `openai.releaseProfiles` need no version bump.
+- A bundled-skill or bundle-membership change also increases `plugin-sources/stark-ai-developer/source.json` and every selected OpenAI release profile that carries the changed skills. Profiles that inherit the bundle version advance with it; unchanged profiles outside `openai.releaseProfiles` need no version bump.
 - The feature PR does not change the root package version,
   `.release-please-manifest.json`, or add a root release heading.
 
@@ -433,7 +413,7 @@ pnpm run generate:release-evidence
 `pnpm run sync:openai-plugin` does not write a repository adapter tree.
 The exact local OpenAI-native harness-first fallback path is
 `outputs.openaiArchive` in
-[`plugins/stark-ai-developer.source.json`](../plugins/stark-ai-developer.source.json).
+[`plugin-sources/stark-ai-developer/source.json`](../plugin-sources/stark-ai-developer/source.json).
 It is generated from ephemeral adapter staging at package time. The normal
 portal handoff sources are the direct `openai-skills-only.zip` and
 `openai-tools.zip` assets from the verified GitHub Release; their bytes came
@@ -479,7 +459,7 @@ from a clean exact-tag identity.
 
 The committed repository-local catalog is
 [`.agents/plugins/marketplace.json`](../.agents/plugins/marketplace.json),
-generated from `plugins/stark-ai-developer.source.json` by `pnpm run sync:agent-plugin`.
+generated from `plugin-sources/stark-ai-developer/source.json` by `pnpm run sync:agent-plugin`.
 Its source path is resolved from the repository root and points to the portable
 projection. The skills-only entry uses
 `policy.installation: "AVAILABLE"` and `policy.authentication: "ON_INSTALL"`:
@@ -608,7 +588,7 @@ security routes return HTTP 200.
 
 ### Before opening a production portal submission
 
-1. Review `plugins/stark-ai-developer.source.json` membership, order, identity,
+1. Review `plugin-sources/stark-ai-developer/source.json` membership, order, identity,
    declared plugin version, Node `24.18.0`, Bun `1.4.0`, pnpm `11.24.0`, and `zip-store-v1`.
 2. Review the listing source and the packaged `.codex-plugin/plugin.json`.
 3. Inspect all canonical `agents/openai.yaml` files and their byte-identical

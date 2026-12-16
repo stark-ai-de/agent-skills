@@ -44,7 +44,7 @@ const groups = [...new Set(nodes.map(n=>n.kind))];
     <header>
       <p class="eco-kicker">Architecture / {nodes.length} entries / {links.length} connections</p>
       <h1>stark AI ecosystem</h1>
-      <p>Follow a dependency in either direction. Dotted lines mark future work.</p>
+      <p>Follow a dependency in either direction. Dotted lines distinguish CI, optional integrations, references, and planned work.</p>
     </header>
     <nav class="eco-picks" aria-label="Explore a project">
       {highlights.map(id => <a href={"#map-"+id}>{byId[id].name}</a>)}

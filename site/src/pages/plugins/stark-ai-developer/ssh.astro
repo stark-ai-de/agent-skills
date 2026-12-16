@@ -1,0 +1,11 @@
+---
+import ProductLayout from "../../../layouts/product-layout.astro";
+import { renderProductGuide } from "../../../lib/product-catalog";
+
+const guidePath = "plugin-sources/stark-ai-developer/docs/local-ssh.md";
+---
+
+<ProductLayout title="Local SSH management" description="Configure operator access, host trust, credentials and SSH sessions for local Developer distributions." canonicalPath="/plugins/stark-ai-developer/ssh/">
+  <h1>Local SSH management</h1>
+  <div class="markdown" data-markdown-region="ssh" set:html={renderProductGuide({ guidePath })} />
+</ProductLayout>

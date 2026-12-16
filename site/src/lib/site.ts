@@ -37,7 +37,7 @@ export const toSeoDescription = function toSeoDescription(value: string): string
 
 export const toSeoTitle = function toSeoTitle(value: string): string {
   const normalized = withStarkAi(value.replaceAll(/\s+/gu, " ").trim());
-  const suffix = ` | ${STARK_AI_NAME}`;
+  const suffix = normalized.includes(STARK_AI_NAME) ? "" : ` | ${STARK_AI_NAME}`;
   const maximumTitleLength = 60;
 
   if (normalized.length + suffix.length <= maximumTitleLength) {

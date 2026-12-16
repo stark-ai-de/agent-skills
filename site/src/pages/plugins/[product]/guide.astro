@@ -1,0 +1,22 @@
+---
+import ProductLayout from "../../../layouts/product-layout.astro";
+import { catalog } from "../../../lib/product-catalog";
+import GuideContent from "../../../components/guide-content.astro";
+import { familyGuidePath, productPath } from "../../../lib/product-routes.mjs";
+import { repoUrl } from "../../../lib/repository-links";
+import { withBase } from "../../../lib/site";
+
+export const getStaticPaths = () => catalog.map((family) => ({ params: { product: family.family }, props: { family } }));
+
+const { family } = Astro.props;
+const title = `${family.identities[0].displayName} guide`;
+---
+
+<ProductLayout {title} description={`Installation, first use and updates for ${family.identities[0].displayName}.`} canonicalPath={familyGuidePath(family.family)}>
+  <header class="product-hero">
+    <p><a href={withBase(productPath(family.family))}>Product overview</a></p>
+    <h1>{title}</h1>
+  </header>
+  <GuideContent guidePath={family.guidePath} region="guide" />
+  <p><a href={repoUrl(family.guidePath)}>View the canonical guide in the repository</a></p>
+</ProductLayout>

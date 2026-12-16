@@ -11,7 +11,7 @@ import type { Facts } from "./facts";
 import { translate } from "./locale";
 import type { Language } from "./locale";
 import { trees } from "./trees";
-import logo from "../../../plugins/assets/stark-ai-focus/logo.png";
+import logo from "../../../plugin-sources/stark-ai-focus/assets/logo.png";
 import "./style.css";
 
 const Header = (props: { lang: Language; setLang: (lang: Language) => void }) => {

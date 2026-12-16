@@ -193,6 +193,7 @@ export const prePublicationRecoveryErrors = function prePublicationRecoveryError
   releasePullRequestFiles,
   releasePullRequestValidateRuns,
   immutableFiles,
+  immutablePaths = PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS,
   releaseExists,
   tagExists,
 } = {}) {
@@ -217,7 +218,7 @@ export const prePublicationRecoveryErrors = function prePublicationRecoveryError
     },
     errors,
   );
-  checkImmutableFiles(immutableFiles, PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS, errors);
+  checkImmutableFiles(immutableFiles, immutablePaths, errors);
 
   if (releaseExists !== false) {
     errors.push("target-version GitHub Release is not proven absent");

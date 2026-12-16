@@ -1,0 +1,57 @@
+---
+import logo from "../../../plugin-sources/stark-ai-focus/assets/logo.png";
+
+// Windows cut through the original 512px artwork at its vertical letter seams.
+const seams = [0, 52, 75, 111, 125, 155, 201, 211, 235, 287, 304, 339, 382, 396, 414];
+---
+
+<div class="focus-mark" aria-hidden="true">
+  <svg viewBox="0 0 414 158" role="presentation">
+    {seams.slice(1).map((right, i) => (
+      <svg
+        x={seams[i]}
+        width={right - seams[i]}
+        height="158"
+        viewBox={`${56 + seams[i]} 179 ${right - seams[i]} 158`}
+        overflow="hidden"
+      >
+        <image
+          href={logo.src}
+          width="512"
+          height="512"
+          style={`--delay:${i * 30}ms;--offset:${i % 2 ? 34 : -34}px`}
+        />
+      </svg>
+    ))}
+  </svg>
+</div>
+<style>
+  .focus-mark {
+    background: #1b1c28;
+    border-radius: var(--panel-radius);
+    padding: 11% 10%;
+    box-shadow: var(--lift);
+    overflow: hidden;
+  }
+  .focus-mark > svg {
+    width: 100%;
+    display: block;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    image {
+      animation: assemble 820ms var(--ease-out) var(--delay) backwards;
+    }
+  }
+  @keyframes assemble {
+    from {
+      transform: translateY(var(--offset));
+      opacity: 0;
+    }
+    65% {
+      opacity: 1;
+    }
+    to {
+      transform: none;
+    }
+  }
+</style>

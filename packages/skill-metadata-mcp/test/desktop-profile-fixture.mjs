@@ -63,7 +63,7 @@ const copyTrackedFiles = (root, checkout) => {
 export const prepareDesktopCheckout = (root, checkout) => {
   copyTrackedFiles(root, checkout);
 
-  const sourcePath = path.join(checkout, "plugins/stark-ai-developer.source.json");
+  const sourcePath = path.join(checkout, "plugin-sources/stark-ai-developer/source.json");
   const fixtureSource = JSON.parse(fs.readFileSync(sourcePath));
   fixtureSource.openai.activeProfile = "desktop-local";
   const desktop = openAiIdentityFromSource(fixtureSource, "desktop-local");

@@ -22,11 +22,15 @@ From your project directory, run **one** command for your host. Replace `archite
 
 These commands use the default project-local scope. Add `-g` for your user profile. Read the selected skill's `SKILL.md` for prerequisites and usage. To inspect the CLI's install records for Codex, run `npx skills@latest list -a codex`; add `-g` for global records and substitute your host for `codex`. This lists installed files; verify that your host discovers the skill separately.
 
+For Pi on Linux or WSL, use the [four Agent Memory skills](../README.md#agent-memory-for-pi) together or [install one](https://stark-ai-de.github.io/agent-skills/install/pi/). Keep the `skills@1.5.23` pin and choose **Project** for `.pi/skills/`.
+
 The [Developer plugin](../plugins/README.md#stark-ai-developer) and [stark AI Focus](https://stark-ai-de.github.io/agent-skills/plugins/stark-ai-focus/) have separate installation and release paths.
 
 ## Update a skill
 
-Check for updates without reinstalling:
+For Pi, preserve local edits and repeat the [pinned project install](../README.md#agent-memory-for-pi) for the selected skill. Check for duplicate copies before and after the update.
+
+For the other hosts, check for updates without reinstalling:
 
 ```bash
 npx skills@latest check

@@ -17,11 +17,15 @@ const hashFile = function hashFile(filePath) {
 };
 
 const copyMarketplaceRoot = function copyMarketplaceRoot(root) {
-  fs.mkdirSync(path.join(root, "plugins"), { recursive: true, mode: 0o755 });
+  fs.mkdirSync(path.dirname(path.join(root, PLUGIN_SOURCE_PATH)), { recursive: true, mode: 0o755 });
   fs.mkdirSync(path.join(root, ".agents", "plugins"), { recursive: true, mode: 0o755 });
   fs.copyFileSync(
     path.join(repositoryRoot, PLUGIN_SOURCE_PATH),
     path.join(root, PLUGIN_SOURCE_PATH),
+  );
+  fs.copyFileSync(
+    path.join(repositoryRoot, "plugin-sources/registry.json"),
+    path.join(root, "plugin-sources/registry.json"),
   );
   fs.copyFileSync(
     path.join(repositoryRoot, PLUGIN_SOURCE_SCHEMA_PATH),

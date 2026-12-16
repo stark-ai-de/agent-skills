@@ -1,0 +1,27 @@
+---
+import ProductChoices from "../../components/product-choices.astro";
+import ProductLayout from "../../layouts/product-layout.astro";
+import { products } from "../../lib/product-catalog";
+import { productPath } from "../../lib/product-routes.mjs";
+import { absoluteSiteUrl, withBase } from "../../lib/site";
+---
+
+<ProductLayout title="AI Plugins for Development, Reading and Ads" description="Compare stark AI Developer, Developer Tools, Focus and Ads API integrations." canonicalPath="/plugins/"
+  structuredData={[{
+    "@type": "ItemList",
+    "@id": `${absoluteSiteUrl("/plugins/")}#plugins`,
+    name: "Agent plugins",
+    numberOfItems: products.length,
+    itemListElement: products.map((product, index) => ({
+      "@type": "ListItem", position: index + 1, name: product.displayName,
+      url: absoluteSiteUrl(productPath(product.pluginId)),
+    })),
+  }]}>
+
+  <header class="product-hero">
+    <h1>Choose a plugin</h1>
+    <p>Developer and Developer Tools share reviewed engineering skills. Developer Tools adds a remote metadata connection. Focus and Ads have separate workflows and connections.</p>
+  </header>
+  <ProductChoices />
+  <p><a href={withBase("/install/")}>Start with your host</a> or <a href={withBase("/skills/")}>choose an individual skill</a>.</p>
+</ProductLayout>

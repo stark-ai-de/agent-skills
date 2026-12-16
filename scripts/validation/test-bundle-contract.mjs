@@ -13,10 +13,17 @@ import {
 import { PLUGIN_SOURCE_PATH, PLUGIN_SOURCE_SCHEMA_PATH } from "../lib/release-descriptor-paths.mjs";
 
 const copyPluginSource = function copyPluginSource(fixtureRoot) {
-  fs.mkdirSync(path.join(fixtureRoot, "plugins"), { recursive: true, mode: 0o755 });
+  fs.mkdirSync(path.dirname(path.join(fixtureRoot, PLUGIN_SOURCE_PATH)), {
+    recursive: true,
+    mode: 0o755,
+  });
   fs.copyFileSync(
     path.join(repositoryRoot, PLUGIN_SOURCE_PATH),
     path.join(fixtureRoot, PLUGIN_SOURCE_PATH),
+  );
+  fs.copyFileSync(
+    path.join(repositoryRoot, "plugin-sources/registry.json"),
+    path.join(fixtureRoot, "plugin-sources/registry.json"),
   );
   fs.copyFileSync(
     path.join(repositoryRoot, PLUGIN_SOURCE_SCHEMA_PATH),
@@ -31,6 +38,9 @@ const createFixture = function createFixture() {
     recursive: true,
   });
   fs.copyFileSync(path.join(repositoryRoot, "README.md"), path.join(fixtureRoot, "README.md"));
+  const guideRelative = "plugin-sources/stark-ai-developer/docs/guide.md";
+  fs.mkdirSync(path.dirname(path.join(fixtureRoot, guideRelative)), { recursive: true });
+  fs.copyFileSync(path.join(repositoryRoot, guideRelative), path.join(fixtureRoot, guideRelative));
 
   return fixtureRoot;
 };
@@ -151,10 +161,7 @@ try {
     const readme = fs.readFileSync(readmePath, "utf-8");
     fs.writeFileSync(
       readmePath,
-      readme.replace(
-        "Bundles use explicit, version-controlled manifests.",
-        "Each bundle contains every public skill inferred from its category.",
-      ),
+      `${readme}\nEach bundle contains every public skill inferred from its category.\n`,
     );
     const result = validateAllBundles(readmeFixture);
     assert.ok(result.errors.some((error) => /category\/all-public/u.test(error)));

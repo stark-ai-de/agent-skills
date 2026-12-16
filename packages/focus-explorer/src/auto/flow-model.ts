@@ -46,7 +46,7 @@ export const makeEdges = (
 ): Edge<Record<string, never>, "decision">[] =>
   links.map(({ from, to, label }) => {
     const active = edgeSelected(route, from, to);
-    const color = active ? "#00d59b" : "#6f7976";
+    const color = active ? "var(--path)" : "var(--edge)";
 
     return {
       id: edgeId(from, to),

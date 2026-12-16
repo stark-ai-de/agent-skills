@@ -1,11 +1,10 @@
 ---
-import CategoryNav from "../../components/category-nav.astro";
-import CategorySection from "../../components/category-section.astro";
+import SkillTable from "../../components/skill-table.astro";
 import BaseLayout from "../../layouts/base-layout.astro";
 import { breadcrumbStructuredData, webPageStructuredData } from "../../lib/seo";
 import { skillListStructuredData } from "../../lib/seo-skills";
 import { getIncubatorSkills, groupByCategory } from "../../lib/skills";
-import { absoluteSiteUrl } from "../../lib/site";
+import { absoluteSiteUrl, withBase } from "../../lib/site";
 import { siteContent } from "../../lib/site-content";
 
 const { INCUBATOR_SKILLS_DESCRIPTION } = siteContent;
@@ -20,13 +19,13 @@ const structuredData = [
     canonicalUrl,
     description,
     title: "Incubator Agent Skills",
-    type: "CollectionPage"
+    type: "CollectionPage",
   }),
   breadcrumbStructuredData([
     { name: "Catalog", url: absoluteSiteUrl("/") },
-    { name: "Incubator Skills", url: canonicalUrl }
+    { name: "Incubator Skills", url: canonicalUrl },
   ]),
-  skillListStructuredData(skills, canonicalUrl)
+  skillListStructuredData(skills, canonicalUrl),
 ];
 ---
 
@@ -36,16 +35,14 @@ const structuredData = [
   canonicalPath="/incubator/"
   structuredData={structuredData}
 >
-  <section class="collection-hero">
-    <p class="eyebrow">Candidate/internal catalog</p>
-    <h1>Incubator skills</h1>
-    <p>
-      Incubator skills are visible for maintainer review and local testing, but
-      they are not promoted public catalog entries.
-    </p>
-  </section>
-  <CategoryNav groups={groups} label="Incubator skill categories" />
-  <div class="collection-stack">
-    {groups.map((group) => <CategorySection group={group} />)}
+  <div class="index-shell">
+    <header class="index-heading">
+      <h1>Incubator skills</h1>
+      <p>Candidates for review and local testing. These are separate from the public catalog.</p>
+    </header>
+    <SkillTable {groups} title="Candidates" />
+    <a class="index-more" href={withBase("/skills/")}>
+      Browse public skills →
+    </a>
   </div>
 </BaseLayout>

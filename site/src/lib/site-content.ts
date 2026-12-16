@@ -6,10 +6,10 @@ const STARK_AI_NAME = STARK_AI_MARK;
 const SITE_TITLE = "Agent Skills by stark AI";
 
 const SITE_DESCRIPTION =
-  "Browse and install Agent Skills and the harness-first stark AI Developer toolkit for Codex, Claude Code, Cursor, diagrams, and repository workflows.";
+  "Explore open-source agent skills and plugins for ChatGPT, Codex, Claude Code, Cursor and pi. Compare supported hosts, install a workflow and try it.";
 
 const PUBLIC_SKILLS_DESCRIPTION =
-  "Browse and install promoted Agent Skills for Codex, Claude Code, Cursor, diagrams, and repository workflows. Each page includes source, version, and install commands.";
+  "Find coding agent skills for code review, architecture, diagrams and project memory. Check host support, source files and install commands.";
 
 const INCUBATOR_SKILLS_DESCRIPTION =
   "Candidate Agent Skills kept outside the public catalog for maintainer review and local testing. They are not promoted install entries.";
@@ -26,8 +26,6 @@ const GITHUB_SECURITY_ADVISORIES_URL = `${GITHUB_REPO_URL}/security/advisories/n
 const LICENSE_URL = `${GITHUB_REPO_URL}/blob/main/LICENSE`;
 const STARK_AI_URL = "https://stark-ai.de/";
 const STARK_AI_PRIVACY_URL = "https://stark-ai.de/en/datenschutz";
-const LOOPLATCH_URL = "https://loop-latch-opal.vercel.app/";
-const LOOPLATCH_LOGO_PATH = "/looplatch-logo.svg";
 const FOCUS_PLUGIN_PATH = "/plugins/stark-ai-focus/";
 const PLUGIN_PATH = "/plugins/stark-ai-developer/";
 const PUBLISHER_LEGAL_NAME = "servrox solutions UG";
@@ -93,8 +91,6 @@ export const siteContent = {
   LICENSE_URL,
   STARK_AI_URL,
   STARK_AI_PRIVACY_URL,
-  LOOPLATCH_URL,
-  LOOPLATCH_LOGO_PATH,
   PLUGIN_PATH,
   FOCUS_PLUGIN_PATH,
   PUBLISHER_LEGAL_NAME,

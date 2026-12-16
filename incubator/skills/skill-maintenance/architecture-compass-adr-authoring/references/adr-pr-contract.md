@@ -104,7 +104,7 @@ For the repository-local adoption, inspect and update as required:
 - `scripts/validation/adrs/decision-lock.tsv` only when the decision enters a locked final status
 - `AGENTS.md`, `CONTEXT.md`, or owning documentation only where the accepted local decision needs an effective instruction surface
 
-Under ADR-0050, this is a feature PR with component impact. Increase the affected public skill version and update `plugins/stark-ai-developer.source.json` release identity and derived listing surfaces as required by the live feature-impact contract. Run `npm run sync:agent-plugin` so the committed portable projection derives from canonical sources.
+Under ADR-0050, this is a feature PR with component impact. Increase the affected public skill version and follow the [Developer maintainer guide](../../../../../plugin-sources/stark-ai-developer/docs/maintaining.md) to update the release identity and derived listings. Run `pnpm run sync:agent-plugin` so the committed portable projection derives from canonical sources.
 
 Release Please exclusively prepares the root `package.json` version, `.release-please-manifest.json`, and `CHANGELOG.md` in a separate generated release PR. Keep those root release surfaces unchanged in the ADR feature PR, and identify generated release preparation as a separate follow-up. Do not invoke the disabled `npm run release:prepare` helper or create a release PR as part of this paired-authoring workflow.
 

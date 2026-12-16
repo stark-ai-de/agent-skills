@@ -1,242 +1,95 @@
 ---
-import BorderBeam from "../components/BorderBeam.astro";
-import CategoryNav from "../components/category-nav.astro";
-import ChatGptLink from "../components/chat-gpt-link.astro";
-import CommandBlock from "../components/command-block.astro";
-import ContextTooltip from "../components/context-tooltip.astro";
-import FeaturedSkill from "../components/featured-skill.astro";
-import JevBenchmarkLink from "../components/jev-benchmark-link.astro";
+import MemoryIcon from "../components/memory-icon.astro";
+import SkillKnot from "../components/skill-knot.astro";
 import HeroLogo from "../components/hero-logo.astro";
-import ProductHuntBadge from "../components/product-hunt-badge.astro";
-import SkillCard from "../components/skill-card.astro";
-import StarkAi from "../components/stark-ai.astro";
-import BaseLayout from "../layouts/base-layout.astro";
-import { getStarkAiDeveloperListing } from "../lib/plugin-listing";
-import { breadcrumbStructuredData, webPageStructuredData } from "../lib/seo";
-import { skillListStructuredData } from "../lib/seo-skills";
-import { absoluteSiteUrl, withBase } from "../lib/site";
-import {
-  getIncubatorSkills,
-  getPublicSkills,
-  groupByCategory,
-} from "../lib/skills";
+import Announcement from "../components/announcement.astro";
+import SkillTable from "../components/skill-table.astro";
+import HostChoices from "../components/host-choices.astro";
+import ProductChoices from "../components/product-choices.astro";
+import ProductLayout from "../layouts/product-layout.astro";
+import { withBase } from "../lib/site";
 import { siteContent } from "../lib/site-content";
+import { getPublicSkills, groupByCategory } from "../lib/skills";
 
-const { FOCUS_PLUGIN_PATH, GITHUB_REPO_URL, LIST_PUBLIC_SKILLS_COMMAND, LOOPLATCH_LOGO_PATH, LOOPLATCH_URL, PLUGIN_PATH, SITE_DESCRIPTION } = siteContent;
-
-const [publicSkills, incubatorSkills] = await Promise.all([
-  getPublicSkills(),
-  getIncubatorSkills(),
-]);
-
-const pluginListing = getStarkAiDeveloperListing();
-const featuredSkill = publicSkills.find((skill) => skill.featured);
-const publicGroups = groupByCategory(publicSkills);
-const incubatorGroups = groupByCategory(incubatorSkills);
-const canonicalUrl = absoluteSiteUrl("/");
-
-const structuredData = [
-  webPageStructuredData({
-    canonicalUrl,
-    description: SITE_DESCRIPTION,
-    title: "Agent Skills Catalog",
-  }),
-  breadcrumbStructuredData([{ name: "Catalog", url: canonicalUrl }]),
-  skillListStructuredData(publicSkills, canonicalUrl),
-];
+const groups = groupByCategory(await getPublicSkills());
 ---
 
-<BaseLayout
-  title="Agent Skills Catalog"
-  description={SITE_DESCRIPTION}
+<ProductLayout
+  title="Agent Skills and Plugins for AI Assistants"
+  description={siteContent.SITE_DESCRIPTION}
   canonicalPath="/"
-  structuredData={structuredData}
 >
-  <Fragment slot="announcement">
-    {featuredSkill?.name === "jev-capability-advisor" && <JevBenchmarkLink placement="announcement" />}
-  </Fragment>
-  <section class="hero-section">
-    <div class="hero-copy" data-reveal>
-      <p class="eyebrow">stark-ai-de/agent-skills</p>
-      <h1>Agent Skills Catalog</h1>
-      <p class="hero-copy__lead">
-        Discover and install source-backed runtime-targeted and portable skills
-        for Codex, Claude Code, Cursor, diagrams, and repository workflows.
-      </p>
+  <Announcement slot="announcement" />
+  <section class="catalog-intro">
+    <div class="catalog-copy">
+      <h1>Agent Skills</h1>
+      <p>Open-source skills and plugins for coding, focused reading and managing ad campaigns.</p>
       <div class="hero-actions">
-        <a
-          class="button button--primary button--signal"
-          href={withBase("/skills/")}
-        >
-          <span>Browse public skills</span>
+        <a class="button button--primary" href="#skills">
+          Browse skills <span aria-hidden="true">↓</span>
         </a>
-        <a class="button button--secondary" href={withBase("/incubator/")}
-          >Review incubator</a
-        >
-        <a class="button button--secondary" href={withBase(PLUGIN_PATH)}
-          >Explore Developer</a
-        >
-        <ProductHuntBadge />
+        <a class="button button--secondary" href={withBase("/plugins/")}>
+          Compare plugins
+        </a>
       </div>
     </div>
-    <div class="hero-brand" data-reveal aria-hidden="true">
+    <SkillKnot />
+    <noscript>
       <HeroLogo />
+    </noscript>
+  </section>
+  <ProductChoices compact />
+  <SkillTable {groups} title="Skills" />
+  <a class="memory-link" href={withBase("/collections/agent-memory/")}>
+    <MemoryIcon width={78} />
+    <div>
+      <h2>Agent Memory</h2>
+      <p>Trace a change from the code to the decision behind it.</p>
     </div>
-    <aside
-      class="hero-panel"
-      aria-labelledby="catalog-summary-title"
-      data-reveal
-    >
-      <h2 class="sr-only" id="catalog-summary-title">
-        Catalog summary and install command
-      </h2>
-      <dl>
-        <div>
-          <dt>
-            Public
-            <ContextTooltip
-              align="start"
-              id="public-catalog-tip"
-              label="Public catalog"
-              text="Promoted skills available through the public catalog."
-            />
-          </dt>
-          <dd>{publicSkills.length}</dd>
-        </div>
-        <div>
-          <dt>
-            Incubator
-            <ContextTooltip
-              id="incubator-catalog-tip"
-              label="Incubator"
-              text="Candidates visible for review and local testing, but not publicly promoted."
-            />
-          </dt>
-          <dd>{incubatorSkills.length}</dd>
-        </div>
-        <div>
-          <dt>
-            Source
-            <ContextTooltip
-              align="end"
-              id="source-catalog-tip"
-              label="Source-backed"
-              text="Repository SKILL.md files build the catalog at compile time."
-            />
-          </dt>
-          <dd>SKILL.md</dd>
-        </div>
-      </dl>
-      <CommandBlock
-        command={LIST_PUBLIC_SKILLS_COMMAND}
-        label="List public skills command"
-      />
-    </aside>
+    <span>Explore the collection ↗</span>
+  </a>
+  <section class="host-bar">
+    <h2>Install for</h2>
+    <HostChoices />
   </section>
-
-  {featuredSkill && featuredSkill.name !== "jev-capability-advisor" && <FeaturedSkill skill={featuredSkill} />}
-
-  <section class="catalog-band">
-    <header class="section-heading">
-      <p>Promoted catalog</p>
-      <h2>Public skills</h2>
-      <a href={withBase("/skills/")}>View all public skills</a>
-    </header>
-    <CategoryNav
-      basePath="/skills/"
-      groups={publicGroups}
-      label="Public skill categories"
-    />
-    <div class="skill-grid">
-      {publicSkills.map((skill) => <SkillCard skill={skill} compact />)}
-    </div>
-  </section>
-
-  <section class="source-band source-band--compact" aria-label="Source of truth">
-    <p>
-      Catalog pages are built from repository files.
-      <a href={GITHUB_REPO_URL} rel="noreferrer" target="_blank">Open repository</a>
-    </p>
-  </section>
-
-  <section class="catalog-band catalog-band--muted catalog-band--candidate">
-    <header class="section-heading">
-      <p>Candidate catalog</p>
-      <h2>Incubator skills</h2>
-      <a href={withBase("/incubator/")}>View incubator skills</a>
-    </header>
-    <CategoryNav
-      basePath="/incubator/"
-      groups={incubatorGroups}
-      label="Incubator skill categories"
-    />
-    <p class="section-note">
-      Incubator pages are marked as candidate/internal and are not presented as
-      promoted public catalog entries.
-    </p>
-  </section>
-
-  <section class="catalog-band" aria-labelledby="plugin-heading">
-    <header class="section-heading">
-      <p>OpenAI harness-first plugin</p>
-      <h2 id="plugin-heading"><StarkAi text={pluginListing.plugin.displayName} /></h2>
-      <div class="section-heading__links">
-        <a href={withBase(PLUGIN_PATH)}>View the plugin</a>
-        <div class="section-heading__badges">
-          <span class="plugin-version">
-            <span class="sr-only">Plugin version </span>v{pluginListing.plugin.version}
-          </span>
-          <ChatGptLink href={pluginListing.plugin.urls.chatgptPlugin} />
-        </div>
-      </div>
-    </header>
-    <p class="section-note">
-      A harness-first ChatGPT and Codex toolkit for developers and coding
-      agents: from a feature idea and existing code to specs, architecture,
-      structural findings, editable diagrams, repository docs, and agent
-      memory. The skills come from daily work, not a store catalog. Open it in
-      ChatGPT from the plugin page, or install it with Codex plugin commands.
-      Do not use the skills CLI for the plugin. The package has no publisher-operated backend,
-      MCP server, or telemetry. Host support varies by skill: Jev Capability Advisor runs in
-      Codex and offers an optional TypeSafe API connection using your key.
-    </p>
-  </section>
-
-  <section class="catalog-band catalog-band--muted" aria-labelledby="focus-plugin-heading">
-    <header class="section-heading">
-      <h2 id="focus-plugin-heading"><StarkAi text="stark AI Focus" /></h2>
-      <a href={withBase(FOCUS_PLUGIN_PATH)}>Explore Focus</a>
-    </header>
-    <p class="section-note">
-      Choose how ChatGPT presents replies, turn on Bionic Reading, or open a selected passage in Reader.
-    </p>
-  </section>
-
-  <section class="companion-band companion-band--card" aria-labelledby="looplatch-heading">
-    <BorderBeam />
-    <div class="companion-band__main">
-      <div class="companion-band__copy">
-        <p class="eyebrow">Companion workflow</p>
-        <h2 id="looplatch-heading">
-          Pair reusable skills with a bounded local loop.
-        </h2>
-        <p>
-          Agent Skills shape how an agent approaches a repository task. LoopLatch
-          complements them by turning a task, verifier, and stop conditions into
-          an auditable local Codex CLI loop prompt. The catalog remains the source
-          for skills; LoopLatch does not install them or change their files.
-        </p>
-      </div>
-      <img
-        class="companion-band__logo"
-        src={withBase(LOOPLATCH_LOGO_PATH)}
-        alt="LoopLatch"
-        width="72"
-        height="72"
-      />
-    </div>
-    <a class="button button--primary" href={LOOPLATCH_URL} rel="noreferrer" target="_blank">
-      Build a bounded Codex loop with LoopLatch
-    </a>
-  </section>
-</BaseLayout>
+  <div class="home-end">
+    <a href={withBase("/skills/")}>Full skill directory →</a>
+    <a href={withBase("/incubator/")}>Explore incubator candidates →</a>
+  </div>
+</ProductLayout>
+<style>
+  .memory-link,
+  .home-end {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    font-weight: 580;
+    color: var(--primary);
+  }
+  .memory-link {
+    margin-block: 48px 24px;
+    padding: clamp(20px, 3vw, 36px);
+    background: var(--wash);
+    border: 1px solid var(--border);
+    border-radius: var(--panel-radius);
+  }
+  .memory-link div {
+    flex: 1 1 260px;
+  }
+  .memory-link:hover {
+    border-color: var(--primary);
+  }
+  .memory-link h2 {
+    color: var(--foreground);
+    margin-bottom: 8px;
+  }
+  .memory-link p {
+    font-weight: 400;
+  }
+  .home-end {
+    margin-top: 24px;
+    font-size: 14px;
+  }
+</style>

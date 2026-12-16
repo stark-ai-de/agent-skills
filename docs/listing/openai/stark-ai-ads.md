@@ -6,17 +6,11 @@ The production MCP service is hosted at [stark-ai-ads-mcp.vercel.app](https://st
 
 ## Connect an account
 
-1. Install the plugin from the approved distribution for your workspace or account.
-2. Complete its connection flow. ChatGPT uses OAuth to connect to the plugin operator's service; the service uses the Advertiser API key to access OpenAI Ads.
-3. Enter the account-scoped **Advertiser API key from Ads Manager Settings** only on the protected connection page. A regular OpenAI Platform API key does not provide this access. Never paste the key into a chat, tool argument, repository or support ticket.
-4. Review the verified account, requested scopes and consent. Choose whether to permit writes. Connecting an account does not itself authorize a campaign change or advertising spend.
-5. Start a new chat and describe the task. The skill selects Inspect, Prepare or Apply from the requested outcome and the available tools.
-
-The current tool schemas define the supported operations. OpenAI retains control over Ads account access and feature enablement. Unsupported features, denied access and unverified outcomes are reported rather than bypassed. Credential-producing operations use the protected browser handoff instead of returning new secrets to the model.
+Follow the [Ads user guide](../../../plugin-sources/stark-ai-ads/docs/guide.md#connect-an-account).
 
 ## Package the plugin
 
-Canonical inputs are `plugins/stark-ai-ads.source.json` and `skills/engineering-workflows/openai-advertiser-api/`. They are independent of the existing Developer plugin's membership, profiles, versions and stable release artifacts. Canonical skill files, including `agents/openai.yaml`, are copied byte-for-byte. The native adapter and ZIP are generated; neither is a second editable skill source.
+Canonical inputs are `plugin-sources/stark-ai-ads/source.json` and `skills/engineering-workflows/openai-advertiser-api/`. They are independent of the existing Developer plugin's membership, profiles, versions and stable release artifacts. Canonical skill files, including `agents/openai.yaml`, are copied byte-for-byte. The native adapter and ZIP are generated; neither is a second editable skill source.
 
 Run source validation before deployment:
 
@@ -42,7 +36,7 @@ node scripts/plugin/validate-ads-plugin.mjs \
 
 The ZIP uses the repository's reproducible `zip-store-v1` format. `SOURCE-MANIFEST.json` records the explicit endpoint and OAuth client ID plus file hashes. The archive validator rebuilds the expected bytes from the canonical source and supplied configuration; changed skill files, added entries, changed client IDs or tampered bytes fail validation. Untracked/ignored source files and symlinks are refused as distribution inputs. No service executable, database, environment file, Ads key or OAuth client secret belongs in the plugin ZIP.
 
-The package includes four dedicated, independently branded PNG assets: 512 × 512 listing logos and 128 × 128 composer icons for light and dark themes. The original chart mark and palette are documented in [the asset directory](../../../plugins/assets/stark-ai-ads/README.md). It deliberately does not use the OpenAI logo. The portal should import all four manifest paths; check actual rendering in both themes before submission.
+The package includes four dedicated, independently branded PNG assets: 512 × 512 listing logos and 128 × 128 composer icons for light and dark themes. The original chart mark and palette are documented in [the asset directory](../../../plugin-sources/stark-ai-ads/assets/README.md). It deliberately does not use the OpenAI logo. The portal should import all four manifest paths; check actual rendering in both themes before submission.
 
 The default archive is `dist/openai/stark-ai-ads-0.1.1.zip`. Use `--output` for a different file in `dist/openai/` or an explicit external build directory. After the first published version, changing package metadata or the skill requires a new package version and archive. The repository release contains the canonical source and assets; the independent Ads ZIP must be built from the exact released tag with the actual selected MCP URL. Do not upload a fixture or placeholder archive.
 
