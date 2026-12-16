@@ -2,6 +2,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import { publicFocusSkillSource } from "../lib/focus-skill-source.mjs";
+import { skillVisibility } from "../lib/skill-metadata.mjs";
+import { formatAjvErrors } from "../lib/ajv-errors.mjs";
 
 const isText = new Ajv2020().compile({ type: "string", pattern: "\\S" });
 
@@ -26,6 +28,9 @@ export const pluginSkillErrors = (descriptor, catalog) => {
     return ["Expected a non-empty skills array"];
   }
 
+  const names = new Set();
+  const sources = new Set();
+
   return members.flatMap((member, index) => {
     const entry = skillEntry(name, member);
 
@@ -33,9 +38,15 @@ export const pluginSkillErrors = (descriptor, catalog) => {
       return [`Invalid skill entry at index ${index}`];
     }
 
+    if (names.has(entry.name) || sources.has(entry.source)) {
+      return [`Duplicate skill entry at index ${index}: ${entry.name}`];
+    }
+
+    names.add(entry.name);
+    sources.add(entry.source);
     const record = catalog.get(entry.source);
 
-    if (!record || record.name !== entry.name || String(record.metadata?.internal) === "true") {
+    if (!record || record.name !== entry.name || skillVisibility(record.metadata) !== "public") {
       return [`Expected a standalone public skill for ${entry.name} at ${entry.source}`];
     }
 
@@ -58,16 +69,25 @@ export const validatePluginSkills = (root, records) => {
   const errors = [];
 
   for (const file of readdirSync(directory).filter((name) => name.endsWith(".source.json"))) {
-    let descriptor;
-
     try {
-      descriptor = JSON.parse(readFileSync(path.join(directory, file), "utf-8"));
+      const descriptor = JSON.parse(readFileSync(path.join(directory, file), "utf-8"));
+      const schemaFile = file.replace(/\.json$/u, ".schema.json");
+
+      if (descriptor?.$schema !== `./${schemaFile}`) {
+        throw new Error(`Expected $schema to name ./${schemaFile}`);
+      }
+
+      const schema = JSON.parse(readFileSync(path.join(directory, schemaFile), "utf-8"));
+      const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
+
+      const diagnostics = validate(descriptor)
+        ? pluginSkillErrors(descriptor, catalog)
+        : formatAjvErrors(validate.errors);
+
+      errors.push(...diagnostics.map((error) => `${file}: ${error}`));
     } catch (error) {
       errors.push(`${file}: ${error.message}`);
-      continue;
     }
-
-    errors.push(...pluginSkillErrors(descriptor, catalog).map((error) => `${file}: ${error}`));
   }
 
   return errors;

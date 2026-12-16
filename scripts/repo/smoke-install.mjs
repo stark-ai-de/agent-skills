@@ -26,11 +26,13 @@ const installRoot = path.join(tmpRoot, "installs");
 const focusSkills = ["bionic-reading", "focus-mode"];
 
 const installCases = [
-  ...focusSkills.map((skill) => ({
-    agent: "codex",
-    destination: path.join(".agents", "skills", skill),
-    skill,
-  })),
+  ...["codex", "cursor", "claude-code"].flatMap((agent) =>
+    focusSkills.map((skill) => ({
+      agent,
+      destination: path.join(agent === "claude-code" ? ".claude" : ".agents", "skills", skill),
+      skill,
+    })),
+  ),
   {
     agent: "codex",
     destination: path.join(".agents", "skills", "hindsight-project-memory"),

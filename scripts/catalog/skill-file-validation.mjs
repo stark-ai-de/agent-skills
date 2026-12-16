@@ -1,5 +1,6 @@
 import {
   validateMetadataCategory,
+  validateMetadataVisibility,
   validateName,
   validateVersion,
 } from "./skill-identity-validation.mjs";
@@ -82,7 +83,7 @@ const validateDescription = function validateDescription(description, { errors, 
 };
 
 const validateMetadataPolicy = function validateMetadataPolicy(fields, skillRoot, context) {
-  const { compatibility, metadata, metadataVersion, text } = fields;
+  const { compatibility, data, metadataVersion, text } = fields;
   const { errors, rel } = context;
 
   if (compatibility && compatibility.length > 500) {
@@ -93,14 +94,7 @@ const validateMetadataPolicy = function validateMetadataPolicy(fields, skillRoot
     errors.push(`${rel}: SKILL.md must start with frontmatter`);
   }
 
-  if (
-    skillRoot.requireInternalMetadata &&
-    metadata.internal !== true &&
-    metadata.internal !== "true"
-  ) {
-    errors.push(`${rel}: incubator skills must set metadata.internal: true`);
-  }
-
+  validateMetadataVisibility(data.metadata, skillRoot, context);
   validateVersion(metadataVersion, skillRoot, context);
 };
 

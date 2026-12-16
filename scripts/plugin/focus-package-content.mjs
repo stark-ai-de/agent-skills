@@ -5,11 +5,32 @@ import { load as parseYaml } from "js-yaml";
 import { listTrackedSourceFiles } from "../lib/git-source-files.mjs";
 import { validateOpenAiYaml } from "../lib/openai-contract.mjs";
 import { assertSafeArchivePath } from "../lib/archive-paths.mjs";
+import { skillVisibility } from "../lib/skill-metadata.mjs";
+import Ajv2020 from "ajv/dist/2020.js";
+
+const validSkillHeader = new Ajv2020().compile({
+  type: "object",
+  required: ["name", "description", "metadata"],
+  properties: {
+    name: { type: "string" },
+    description: { type: "string", pattern: "\\S", maxLength: 1024 },
+    metadata: {
+      type: "object",
+      required: ["category", "version"],
+      properties: {
+        category: { const: "productivity" },
+        version: { type: "string", pattern: "^\\d+\\.\\d+\\.\\d+$" },
+      },
+    },
+  },
+});
 
 const profilePayload =
   /^(?:THIRD_PARTY_NOTICES\.md|licenses\/[A-Za-z0-9_.-]+\.(?:txt|md)|references\/profiles\/(?:i-have-adhd|caveman|ultracave|megacave|ponytail)\.md|references\/profiles\/manifest\.json)$/u;
 
 const bionicPayload = new Set([
+  "SKILL.md",
+  "agents/openai.yaml",
   "references/supported-agents.md",
   "references/workflows.md",
   "assets/fallback-prompt.md",
@@ -37,8 +58,15 @@ const allowsPayload = (name, relative) => {
 const skillMetadata = (root, source) => {
   const skill = sourceFile(root, `${source}/SKILL.md`).toString("utf-8");
   const header = /^---\r?\n(?<yaml>[\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(skill);
+  const metadata = header ? parseYaml(header.groups.yaml) : null;
 
-  return header ? parseYaml(header.groups.yaml) : null;
+  if (!validSkillHeader(metadata)) {
+    throw new Error(
+      `Invalid Focus skill metadata at ${source}/SKILL.md: ${JSON.stringify(validSkillHeader.errors)}`,
+    );
+  }
+
+  return metadata;
 };
 
 export const canonicalSkill = (root, channel, name) => {
@@ -50,9 +78,10 @@ export const canonicalSkill = (root, channel, name) => {
   }
 
   const metadata = skillMetadata(root, source);
-  const internal = String(metadata?.metadata?.internal) === "true";
 
-  if ([metadata?.name !== name, internal !== source.startsWith("incubator/")].some(Boolean)) {
+  const expectedVisibility = source.startsWith("incubator/") ? "internal" : "public";
+
+  if (metadata.name !== name || skillVisibility(metadata.metadata) !== expectedVisibility) {
     throw new Error(`Incorrect skill name or admission channel: ${name}`);
   }
 
@@ -61,6 +90,15 @@ export const canonicalSkill = (root, channel, name) => {
 
   if (unexpected) {
     throw new Error(`Unexpected skill payload: ${unexpected.relative}`);
+  }
+
+  if (name === "bionic-reading") {
+    const present = new Set(files.map((file) => file.relative));
+    const missing = [...bionicPayload].filter((file) => !present.has(file));
+
+    if (missing.length > 0) {
+      throw new Error(`Missing required skill payload in ${source}: ${missing.join(", ")}`);
+    }
   }
 
   return files.map((file) => ({

@@ -229,7 +229,11 @@ test("catalog reports every invalid descriptor by filename and excludes nested r
   writeFileSync(path.join(plugins, "bad.source.json"), "{");
   writeFileSync(
     path.join(plugins, "nested.source.json"),
-    JSON.stringify({ skill: { name, source } }),
+    JSON.stringify({ $schema: "./nested.source.schema.json", skill: { name, source } }),
+  );
+  writeFileSync(
+    path.join(plugins, "nested.source.schema.json"),
+    JSON.stringify({ type: "object" }),
   );
 
   const errors = validatePluginSkills(root, [
