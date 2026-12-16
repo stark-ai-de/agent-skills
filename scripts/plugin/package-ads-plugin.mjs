@@ -1,4 +1,5 @@
 import { adsPluginMetadataEntries, adsSourceManifestEntry } from "./ads-plugin-manifests.mjs";
+import { adsPluginOutputPath } from "./ads-plugin-output.mjs";
 import {
   adsDescriptorPath,
   publicHttpsUrl,
@@ -14,7 +15,6 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { assertNoUntrackedReleaseInputs } from "../lib/git-index.mjs";
 import { descriptorSchemaPath } from "../lib/plugin-source-reader.mjs";
 import { listTrackedSourceFiles } from "../lib/git-source-files.mjs";
-import { assertInside } from "../lib/projection-paths.mjs";
 import { encodeZipStoreV1, writeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 
 const validateClientId = new Ajv2020({ strict: true }).compile({
@@ -118,25 +118,13 @@ export const packageAdsPlugin = function packageAdsPlugin({
 } = {}) {
   const root = path.resolve(inputRoot);
   const { entries, source, deployment } = buildAdsPluginEntries({ root, ...options });
-  const canonical = path.resolve(root, source.output);
-  const preview = canonical.replace(/\.zip$/u, "-dcr-preview.zip");
-  const destination = path.resolve(output ?? (deployment.clientMode === "dcr" ? preview : canonical));
 
-  if (deployment.clientMode === "dcr" && destination === canonical) {
-    throw new Error("DCR preview cannot overwrite the canonical Ads plugin archive");
-  }
-
-  if (path.extname(destination) !== ".zip") {
-    throw new Error("Ads plugin output must be a .zip file");
-  }
-
-  const relative = path.relative(root, destination);
-
-  if (relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative)) {
-    assertInside(path.join(root, "dist/openai"), destination);
-  }
-
-  assertInside(path.parse(destination).root, destination);
+  const destination = adsPluginOutputPath({
+    root,
+    sourceOutput: source.output,
+    output,
+    clientMode: deployment.clientMode,
+  });
 
   return writeZipStoreV1({ entries, output: destination });
 };
