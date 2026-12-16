@@ -1,3 +1,4 @@
+import { copyFixtureFiles } from "./lib/release-fixture-files.mjs";
 import "./canonical-json-contract-cases.mjs";
 import "./test-local-mcp-projections.mjs";
 
@@ -156,17 +157,21 @@ try {
   );
 
   assert.equal(clone.status, 0, clone.stderr);
-  fs.copyFileSync(
-    path.join(repositoryRoot, PLUGIN_SOURCE_PATH),
-    path.join(mutationClone, PLUGIN_SOURCE_PATH),
-  );
-  fs.copyFileSync(
-    path.join(repositoryRoot, PLUGIN_SOURCE_SCHEMA_PATH),
-    path.join(mutationClone, PLUGIN_SOURCE_SCHEMA_PATH),
-  );
+  copyFixtureFiles(repositoryRoot, mutationClone, [
+    PLUGIN_SOURCE_PATH,
+    PLUGIN_SOURCE_SCHEMA_PATH,
+    "plugin-sources/registry.json",
+    "docs/assets/chatgpt-plugin-badge.svg",
+    "package.json",
+  ]);
   fs.cpSync(
     path.join(repositoryRoot, "scripts/vendor/snapshots"),
     path.join(mutationClone, "scripts/vendor/snapshots"),
+    { recursive: true },
+  );
+  fs.cpSync(
+    path.join(repositoryRoot, "plugin-sources/stark-ai-developer/assets"),
+    path.join(mutationClone, "plugin-sources/stark-ai-developer/assets"),
     { recursive: true },
   );
   const listingDir = path.posix.dirname(LISTING_PATH);
@@ -174,14 +179,6 @@ try {
     filter: (source) => path.basename(source) !== "node_modules",
     recursive: true,
   });
-  fs.copyFileSync(
-    path.join(repositoryRoot, "docs/assets/chatgpt-plugin-badge.svg"),
-    path.join(mutationClone, "docs/assets/chatgpt-plugin-badge.svg"),
-  );
-  fs.copyFileSync(
-    path.join(repositoryRoot, "package.json"),
-    path.join(mutationClone, "package.json"),
-  );
   // A prepared candidate may add a skill that is not in the cloned HEAD yet.
   copyTrackedPrefixes({
     gitRoot: repositoryRoot,
@@ -195,6 +192,8 @@ try {
     [
       "add",
       "--",
+      "plugin-sources/registry.json",
+      "plugin-sources/stark-ai-developer/assets",
       PLUGIN_SOURCE_PATH,
       PLUGIN_SOURCE_SCHEMA_PATH,
       "scripts/vendor/snapshots",

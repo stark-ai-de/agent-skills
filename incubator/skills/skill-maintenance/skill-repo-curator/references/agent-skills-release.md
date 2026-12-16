@@ -17,8 +17,9 @@ file is the skill-facing route through that finite workflow.
 ## Feature pull request
 
 - Increase every materially changed skill's `metadata.version`.
-- Increase `plugins/stark-ai-developer.source.json#version` when a bundled skill
-  changes, then run `npm run sync:agent-plugin`.
+- Follow the [Developer maintainer guide](../../../../../plugin-sources/stark-ai-developer/docs/maintaining.md)
+  to increase the common and affected profile versions when a bundled skill
+  changes, then run `pnpm run sync:agent-plugin`.
 - Do not change the root package version, `.release-please-manifest.json`, or
   root `CHANGELOG.md`.
 - Record the intended impact without writing release files:

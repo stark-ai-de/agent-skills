@@ -62,16 +62,31 @@ export const ghApiPages = (endpoint) => {
   return pages.flatMap((page) => (Array.isArray(page) ? page : []));
 };
 
-export const repositoryFile = (repository, relativePath, revision) => {
+export const repositoryFile = (
+  repository,
+  relativePath,
+  revision,
+  { allowNotFound = false } = {},
+) => {
   const encodedPath = relativePath.split("/").map(encodeURIComponent).join("/");
-  const response = ghApiJson(`repos/${repository}/contents/${encodedPath}?ref=${revision}`);
+
+  const response = ghApiJson(`repos/${repository}/contents/${encodedPath}?ref=${revision}`, {
+    allowNotFound,
+  });
+
+  if (response === null && allowNotFound) {
+    return null;
+  }
+
   const { type, sha, encoding, content } = response ?? {};
 
   if (
-    type !== "file" ||
-    !/^[0-9a-f]{40}$/u.test(sha ?? "") ||
-    encoding !== "base64" ||
-    Object.prototype.toString.call(content) !== "[object String]"
+    ![
+      type === "file",
+      /^[0-9a-f]{40}$/u.test(sha ?? ""),
+      encoding === "base64",
+      Object.prototype.toString.call(content) === "[object String]",
+    ].every(Boolean)
   ) {
     throw new Error(`${relativePath} is not an exact repository file at ${revision}`);
   }

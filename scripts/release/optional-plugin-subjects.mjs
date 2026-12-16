@@ -4,7 +4,12 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
-import { optionalProducts as products } from "../lib/optional-release-products.mjs";
+import { readPluginSourceRevision } from "../lib/plugin-source-revision.mjs";
+import {
+  committedEntries,
+  optionalInputs,
+  optionalProducts as products,
+} from "../lib/optional-release-products.mjs";
 import { checkReleaseVersion } from "../lib/release-version-policy.mjs";
 
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
@@ -12,7 +17,11 @@ import { previousSubjects } from "./previous-plugin-subjects.mjs";
 
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
-const readDescriptor = (key) => JSON.parse(readFileSync(products[key].descriptor));
+const readDescriptor = (key) => {
+  const { readSource, family } = products[key];
+
+  return readSource ? readSource() : readPluginSourceRevision(process.cwd(), "HEAD", family).source;
+};
 
 const eligibleProducts = () =>
   Object.keys(products).filter((key) => {
@@ -45,16 +54,15 @@ const hasChangedInputs = (key, baseline) => {
     stdio: "inherit",
   });
 
-  const { descriptor, inputs: productInputs } = products[key];
+  const { family } = products[key];
+  const previous = readPluginSourceRevision(process.cwd(), revision, family);
+  const current = readPluginSourceRevision(process.cwd(), "HEAD", family);
 
-  const inputs = [
-    "LICENSE",
-    "pnpm-lock.yaml",
-    "scripts/lib",
-    descriptor,
-    descriptor.replace(/\.json$/u, ".schema.json"),
-    ...productInputs(readDescriptor(key)),
-  ];
+  if (previous.descriptor !== current.descriptor) {
+    return true;
+  }
+
+  const inputs = optionalInputs(current, products[key]);
 
   return Boolean(
     execFileSync(
@@ -80,10 +88,9 @@ export const buildOptionalSubject = async ({ product, baselines, directory }) =>
     throw new Error("Plugin is not eligible");
   }
 
-  const { archive: name, endpoint, entries: load } = products[product];
-  const entries = await load(endpoint);
+  const { archive: name, endpoint } = products[product];
+  const { entries, descriptor } = await committedEntries(products[product]);
   const bytes = encodeZipStoreV1(entries);
-  const descriptor = readDescriptor(product);
 
   const payload = entries.filter(
     ({ path: entryPath }) => !/^source-manifest\.json$/iu.test(entryPath),

@@ -2,6 +2,27 @@
   "schemaVersion": 1,
   "gates": [
     {
+      "id": "plugin-sources",
+      "command": "pnpm run validate:plugin-sources",
+      "owner": "scripts/validation/test-plugin-sources.mjs",
+      "proof": "Registry and revision lookup, selected schemas and compatibility artwork",
+      "cadence": "every aggregate run and after descriptor or artwork changes"
+    },
+    {
+      "id": "plugin-catalog",
+      "command": "pnpm run validate:plugin-catalog",
+      "owner": "scripts/validation/test-plugin-catalog.mjs",
+      "proof": "Profile identity, channel membership, host routes and dated evidence selection",
+      "cadence": "every aggregate run and after product model changes"
+    },
+    {
+      "id": "plugin-docs",
+      "command": "pnpm run validate:plugin-docs",
+      "owner": "scripts/plugin/sync-plugin-docs.mjs",
+      "proof": "Generated facts, installation sections, Markdown safety and preview destinations",
+      "cadence": "every aggregate run and after guide or rendering changes"
+    },
+    {
       "id": "ssh-management",
       "command": "pnpm run validate:ssh",
       "owner": ".github/workflows/ssh-management.yml#native",

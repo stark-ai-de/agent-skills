@@ -38,7 +38,7 @@ export const skillStructuredData = function skillStructuredData(
     "@id": `${canonicalUrl}#article`,
     headline: title,
     name: title,
-    description: toSeoDescription(skill.description),
+    description: toSeoDescription(skill.summary),
     url: canonicalUrl,
     image: absoluteSiteUrl(DEFAULT_OG_IMAGE_PATH),
     inLanguage: "en-US",
@@ -63,7 +63,7 @@ export const skillStructuredData = function skillStructuredData(
     mainEntity: {
       "@type": "SoftwareSourceCode",
       name: skill.title,
-      description: toSeoDescription(skill.description),
+      description: toSeoDescription(skill.summary),
       codeRepository: GITHUB_REPO_URL,
       codeSampleType: "full",
       programmingLanguage: "Markdown",

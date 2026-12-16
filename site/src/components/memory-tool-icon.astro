@@ -1,0 +1,29 @@
+---
+import { withBase } from "../lib/site";
+
+interface Props {
+  icon: string;
+  size: number;
+}
+
+const { icon, size } = Astro.props;
+const monochrome = icon === "codegraph.svg" || icon === "karakeep.svg";
+---
+
+<img class:list={{ monochrome }} src={withBase(`/brands/${icon}`)} alt="" width={size} height={size} />
+<style>
+  img {
+    object-fit: contain;
+    aspect-ratio: 1;
+    flex: none;
+    color-scheme: inherit;
+  }
+  :global([data-theme="dark"]) .monochrome {
+    filter: invert(1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(html:not([data-theme="light"])) .monochrome {
+      filter: invert(1);
+    }
+  }
+</style>

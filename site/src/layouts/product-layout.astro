@@ -1,0 +1,53 @@
+---
+import BaseLayout from "./base-layout.astro";
+import "../styles/catalog.css";
+import { breadcrumbStructuredData, webPageStructuredData } from "../lib/seo";
+import type { JsonLdNode } from "../lib/seo";
+import { absoluteSiteUrl } from "../lib/site";
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  structuredData?: (JsonLdNode & { "@id"?: string })[];
+}
+
+const { title, description, canonicalPath, structuredData = [] } = Astro.props;
+const canonicalUrl = absoluteSiteUrl(canonicalPath);
+const collections = new Set(["/collections/agent-memory/", "/", "/plugins/", "/install/", "/docs/", "/docs/contributing/"]);
+
+const sections = new Map([
+  ["/plugins/", "Plugins"],
+  ["/install/", "Install"],
+  ["/docs/", "Documentation"],
+  ["/docs/contributing/", "Contributing"],
+]);
+
+const parents = [...sections].filter(([path]) => canonicalPath !== path && canonicalPath.startsWith(path));
+
+const trail = [
+  { name: "Agent Skills", url: absoluteSiteUrl("/") },
+  ...parents.map(([path, name]) => ({ name, url: absoluteSiteUrl(path) })),
+  { name: title, url: canonicalUrl },
+];
+
+const entity = structuredData.find(node => node["@id"]);
+
+const page = webPageStructuredData({
+  title, description, canonicalUrl,
+  type: collections.has(canonicalPath) ? "CollectionPage" : "WebPage",
+  mainEntityId: entity?.["@id"],
+});
+---
+
+<BaseLayout
+  {title}
+  {description}
+  {canonicalPath}
+  structuredData={[page, ...(canonicalPath === "/" ? [] : [breadcrumbStructuredData(trail)]), ...structuredData]}
+>
+  <slot name="announcement" slot="announcement" />
+  <div class="product-shell" data-section={canonicalPath.split("/")[1] || "home"}>
+    <slot />
+  </div>
+</BaseLayout>

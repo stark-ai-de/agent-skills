@@ -51,7 +51,11 @@ const siteIntegration = function siteIntegration() {
     filter: (page) => {
       const { pathname } = new URL(page);
 
-      return !pathname.includes("/404") && !pathname.includes("/incubator/");
+      return (
+        !pathname.includes("/404") &&
+        !pathname.includes("/incubator/") &&
+        !pathname.endsWith("/plugins/stark-ai-focus/modi/")
+      );
     },
     serialize(item) {
       const { pathname } = new URL(item.url);

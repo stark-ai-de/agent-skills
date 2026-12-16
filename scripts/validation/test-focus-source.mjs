@@ -7,15 +7,16 @@ import { unzipSync } from "fflate";
 import { pluginSkillErrors, validatePluginSkills } from "../catalog/plugin-skills.mjs";
 import { buildFocusEntries } from "../plugin/package-focus-plugin.mjs";
 import { focusSkillSource } from "../lib/focus-skill-source.mjs";
-import { focusSourceFixture } from "./focus-source-fixture.mjs";
+import { focusSourceFixture, publicSkillRecords } from "./focus-source-fixture.mjs";
 import { assertPayload } from "./focus-listing-assertions.mjs";
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 
 const endpoint = "https://fixture.focus.invalidhost.dev/mcp";
 const bionicSource = "skills/productivity/bionic-reading";
-const descriptorPath = "plugins/stark-ai-focus.source.json";
+const descriptorPath = "plugin-sources/stark-ai-focus/source.json";
 const asFiles = (entries) => new Map(entries.map(({ path: name, data }) => [name, data]));
 const targets = ["portable", "openai"];
+const publicCatalog = publicSkillRecords();
 
 const packageCases = targets.flatMap((target) =>
   ["candidate", "public"].map((channel) => ({ target, channel })),
@@ -55,20 +56,21 @@ test("malformed admission flags are rejected without coercion or lost diagnostic
   }
 
   const root = focusSourceFixture(t, (directory) => {
-    writeFileSync(path.join(directory, "plugins/broken.source.json"), "{");
+    writeFileSync(path.join(directory, "plugin-sources/stark-ai-developer/source.json"), "{");
   });
 
-  const errors = validatePluginSkills(root, [
-    {
-      name,
-      category: "productivity",
-      rel: `${bionicSource}/SKILL.md`,
-      metadata: { internal: { toString: null } },
-    },
-  ]);
+  const errors = validatePluginSkills(
+    root,
+    publicCatalog.map((record) =>
+      record.name === name ? { ...record, metadata: { internal: { toString: null } } } : record,
+    ),
+  );
 
-  assert.ok(errors.some((error) => error.startsWith("broken.source.json:")));
-  assert.ok(errors.some((error) => error.startsWith("stark-ai-focus.source.json:")));
+  assert.equal(errors.length, 2);
+  assert.ok(
+    errors.some((error) => error.startsWith("plugin-sources/stark-ai-developer/source.json:")),
+  );
+  assert.ok(errors.some((error) => error.startsWith(`${descriptorPath}:`)));
 });
 
 test("public metadata flags remain explicit and duplicate entry points are rejected", () => {
@@ -90,19 +92,28 @@ test("public metadata flags remain explicit and duplicate entry points are rejec
   }
 });
 
-test("catalog validates descriptor schema before interpreting membership", (t) => {
-  const root = focusSourceFixture(t, (directory) =>
-    updateDescriptor(directory, (descriptor) => {
-      descriptor.name = "stark-ai-focus-typo";
-      descriptor.skills = [{ name: "bionic-reading", source: bionicSource }];
-    }),
-  );
+test("catalog accepts the canonical registry and public skill inventory", (t) => {
+  const root = focusSourceFixture(t);
+  assert.deepEqual(validatePluginSkills(root, publicCatalog), []);
+});
 
-  const errors = validatePluginSkills(root, [
-    { name: "bionic-reading", category: "productivity", rel: `${bionicSource}/SKILL.md` },
-  ]);
-
-  assert.ok(errors.some((error) => error.startsWith("stark-ai-focus.source.json:")));
+test("catalog validates descriptor schema before interpreting valid membership", (t) => {
+  for (const change of [
+    (descriptor) => {
+      descriptor.version = "invalid";
+    },
+    (descriptor) => {
+      descriptor.publisher = null;
+    },
+    (descriptor) => {
+      descriptor.$schema = "./different.schema.json";
+    },
+  ]) {
+    const root = focusSourceFixture(t, (directory) => updateDescriptor(directory, change));
+    const errors = validatePluginSkills(root, publicCatalog);
+    assert.ok(errors.length > 0);
+    assert.ok(errors.every((error) => error.startsWith(`${descriptorPath}:`)));
+  }
 });
 
 test("candidate fallback cannot conceal an incomplete public source", async (t) => {

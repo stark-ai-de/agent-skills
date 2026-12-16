@@ -3,7 +3,7 @@ name: bionic-reading
 license: Apache-2.0
 metadata:
   category: productivity
-  version: "0.1.6"
+  version: "0.1.7"
 description: Enable, update, diagnose, or remove Bionic Reading prefix emphasis. Use when the user requests this reading preference for a supported coding agent or the current ChatGPT conversation through stark AI Focus.
 ---
 

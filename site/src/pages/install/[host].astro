@@ -1,40 +1,81 @@
 ---
-import PiInstallNote from "../../components/pi-install-note.astro";
-import BaseLayout from "../../layouts/base-layout.astro";
+import { hostEntries as hosts } from "../../../../scripts/lib/plugin-installation.mjs";
 import CommandBlock from "../../components/command-block.astro";
-import { getMemorySkills } from "../../lib/agent-memory";
-import { absoluteSiteUrl, withBase } from "../../lib/site";
-import { webPageStructuredData } from "../../lib/seo";
+import HostChoices from "../../components/host-choices.astro";
+import InstallRoute from "../../components/install-route.astro";
+import PiInstallNote from "../../components/pi-install-note.astro";
+import { memoryPath } from "../../lib/agent-memory";
+import ProductLayout from "../../layouts/product-layout.astro";
+import { products, renderProductGuide } from "../../lib/product-catalog";
+import { hostPath } from "../../lib/product-routes.mjs";
+import { getPublicSkills } from "../../lib/skills";
+import { withBase } from "../../lib/site";
+import { standaloneRoutes } from "../../../../scripts/lib/standalone-installation.mjs";
 
-export const getStaticPaths = () => [{ params: { host: "pi" } }];
+export const getStaticPaths = () => hosts.map(([host, label]) => ({ params: { host }, props: { host, label } }));
 
-const tools = await getMemorySkills();
-const canonicalPath = `/install/${Astro.params.host}/`;
-const title = "Install Agent Memory skills in Pi";
-const description = "Set up and check GrepAI, CodeGraph, Hindsight and Karakeep in a trusted Pi project on Linux or WSL. Choose the tools you need.";
-const structuredData = [webPageStructuredData({ canonicalUrl: absoluteSiteUrl(canonicalPath), title, description })];
+const { host, label } = Astro.props;
+const routes = products.flatMap((product) => product.routes.filter((route) => route.host === host).map((route) => ({ product, route })));
+const publicSkills = await getPublicSkills();
+
+const standalone = standaloneRoutes.filter((route) => route.host === host).map((route) => {
+  const skill = publicSkills.find(({ name }) => name === route.skill);
+  const install = skill?.installCommands.find((item) => item.host === route.host);
+  const command = "commands" in route ? route.commands[0] : install?.command;
+
+  if (!skill || !command) {
+    throw new Error(`Missing public install route for ${route.skill} on ${host}`);
+  }
+
+  return { route, skill, command, globalCommand: install?.globalCommand };
+});
+
+const codex = routes.find(({ route }) => route.installationKind === "portable-marketplace");
+const steps = codex && "commands" in codex.route ? codex.route.commands : undefined;
+const isPi = host === "pi";
+const title = isPi ? "Install Agent Memory skills in Pi" : `Install with ${label}`;
+
+const description = isPi
+  ? "Install GrepAI, CodeGraph, Hindsight or Karakeep in a Pi project on Linux or WSL. Check prerequisites and verify each connection."
+  : `Set up ${routes.length ? "plugins" : "individual skills"} in ${label}. Check prerequisites, follow the installation steps and verify your setup.`;
 ---
 
-<BaseLayout {title} {description} {canonicalPath} {structuredData}>
-  <header class="collection-hero">
-    <a href={withBase("/collections/agent-memory/")}>Agent Memory · Install all four</a>
+<ProductLayout title={isPi ? title : `Install ${routes.length ? "Plugins" : "Agent Skills"} for ${label}`} {description} canonicalPath={hostPath(host)}
+  structuredData={steps ? [{
+    "@type": "HowTo",
+    name: "Install Developer from the Codex marketplace",
+    step: steps.map((text: string) => ({ "@type": "HowToStep", text })),
+  }] : []}>
+  <header class="product-hero">
+    <p><a href={withBase("/install/")}>All hosts</a></p>
     <h1>{title}</h1>
-    <p>Run the command for each skill you need at the project root on Linux or WSL. Review local files before trusting the project. Restart Pi and verify the loaded skill paths.</p>
-    <PiInstallNote />
-    <p>Check which integration owns <code>/mcp</code>. An extension can replace the built-in client. Preserve existing connections, keep secrets outside the repository and verify each tool in a fresh session.</p>
+    {isPi && (
+      <>
+        <p>Choose an individual skill below or <a href={withBase(`${memoryPath}#install-pi`)}>install all four together</a>.</p>
+        <PiInstallNote />
+        <p>
+          Restart Pi and confirm the loaded paths. Check whether an extension owns <code>/mcp</code>
+          before configuring the built-in client. Preserve existing connections, keep secrets out of Git
+          and verify each tool in a fresh session.
+        </p>
+      </>
+    )}
   </header>
-  <nav class="category-nav" aria-label="Pi installation">
-    {tools.map(({ slug, skill }) => <a href={`#${slug}`}>{skill.title}</a>)}
-  </nav>
-  <div class="collection-stack">
-    {tools.map(({ slug, skill, command, prepare, verify }) => (
-      <section id={slug} class="category-section">
-        <h2>{skill.title}</h2>
-        <p>{prepare}</p>
-        <CommandBlock label={`Install ${skill.title} in Pi`} command={command} />
-        <p>{verify}</p>
-        <a href={withBase(`/skills/${slug}/#skill-guide`)}>Read the skill guide →</a>
-      </section>
-    ))}
-  </div>
-</BaseLayout>
+  {(routes.length > 0 || standalone.length > 1) && <ul class="product-links" aria-label="On this page">
+    {routes.map(({ product, route }) => <li><a href={`#${route.id}`}>{product.displayName}</a></li>)}
+    {standalone.map(({ route, skill }) => <li><a href={`#${route.id}`}>{isPi ? skill.title : "Individual skill"}</a></li>)}
+  </ul>}
+  {routes.map(({ product, route }) => <InstallRoute {product} {route} />)}
+  {standalone.map(({ route, skill, command, globalCommand }) => <section class="install-route" id={route.id}>
+    <h2>Install {skill.title}</h2>
+    <div class="markdown" data-markdown-region={route.id} set:html={renderProductGuide({ ...route.guide, idPrefix: route.id })} />
+    <CommandBlock label={isPi ? `Install ${skill.title} in Pi` : "Project-local install"} command={command} />
+    {globalCommand && <details><summary>Global install</summary><CommandBlock label="Global install" command={globalCommand} /></details>}
+    <div class="markdown" data-markdown-region={`${route.id}-check`} set:html={renderProductGuide({ ...route.verification, idPrefix: route.id })} />
+    <p><a href={withBase(`/plugins/stark-ai-developer/guide/#${route.guide.sectionId}`)}>Installation guide</a> · <a href={withBase(`/skills/${route.skill}/#skill-guide`)}>Skill guide</a> · <a href={withBase("/docs/troubleshooting/")}>Troubleshooting</a></p>
+  </section>)}
+  <section>
+    <h2>Other hosts</h2>
+    <HostChoices />
+  </section>
+</ProductLayout>

@@ -10,7 +10,7 @@ interface ListingSchema {
 }
 
 const object = (properties: Record<string, ListingSchema>) => ({
-  type: "object",
+  type: "object" as const,
   properties,
   required: Object.keys(properties),
 });

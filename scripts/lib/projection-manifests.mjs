@@ -2,7 +2,7 @@ import { canonicalJson, hashBytes } from "./canonical-json.mjs";
 import { loadValidatedBundle } from "./bundle-contract.mjs";
 import { readOpenAiListing } from "./openai-listing.mjs";
 import { comparePosixPaths } from "./projection-tree.mjs";
-import { PLUGIN_SOURCE_PATH } from "./release-descriptor-paths.mjs";
+import { developerDescriptorPath } from "./plugin-source-reader.mjs";
 import { pluginIdentity } from "./release-descriptor.mjs";
 import {
   packageAuthorName,
@@ -115,7 +115,7 @@ export const generatedReadme = function generatedReadme({ kind, bundle, root }) 
 
   return `# ${bundle.displayName}
 
-${projectionName} generated from the explicit \`${PLUGIN_SOURCE_PATH}\` allowlist.
+${projectionName} generated from the explicit \`${developerDescriptorPath(root)}\` allowlist.
 
 This package contains ${bundle.skills.length} developer workflows. ${runtimeDescription}
 Jev Capability Advisor optionally

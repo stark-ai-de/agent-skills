@@ -1,101 +1,84 @@
 ---
+import { collectionFor } from "../lib/skill-collections";
 import CommandBlock from "./command-block.astro";
-import OperationBadge from "./operation-badge.astro";
+import HostMark from "./host-mark.astro";
+import PiInstallNote from "./pi-install-note.astro";
 import type { CatalogSkill } from "../lib/skill-catalog-types";
-import { collectionLabel } from "../lib/skills";
 import { installHostLabel } from "../lib/skill-installation";
 import { withBase } from "../lib/site";
 
 interface Props {
-  compact?: boolean;
   skill: CatalogSkill;
+  anchor?: string;
 }
 
-const { compact = false, skill } = Astro.props;
-
-const href =
-  skill.kind === "public" ? `/skills/${skill.name}/` : `/incubator/${skill.name}/`;
-
-const defaultInstallCommand = skill.installCommands.find(
-  ({ host }) => host === skill.defaultInstallHost,
-);
-
-const piInstallCommand = skill.installCommands.find(({ host }) => host === "pi");
-const defaultInstallHost = installHostLabel(skill.defaultInstallHost);
-const targetRuntime = skill.targetRuntime ? installHostLabel(skill.targetRuntime) : undefined;
-const contractLabel = targetRuntime ? `Target contract: ${targetRuntime}` : "Portable contract";
+const { skill, anchor } = Astro.props;
+const candidate = skill.kind === "incubator";
+const href = withBase(`/${candidate ? "incubator" : "skills"}/${skill.name}/`);
 ---
 
 <article
-  class:list={[
-    "skill-card",
-    `skill-card--${skill.kind}`,
-    { "skill-card--compact": compact }
-  ]}
-  data-pi={piInstallCommand && skill.name}
-  data-reveal
+  class="skill-row"
+  id={anchor}
+  data-skill={skill.name}
+  data-collection={candidate ? undefined : collectionFor(skill.name)}
+  data-category={skill.category}
+  data-hosts={skill.supportedInstallHosts.join(" ")}
 >
-  <div class="skill-card__topline">
-    <span>{collectionLabel(skill.kind)}</span>
-    {skill.featured && <span>New</span>}
-    <OperationBadge
-      label={skill.categoryLabel}
-      multiAgent={skill.category === "engineering-workflows"}
-    />
+  <div class="row-name">
+    <a href={href}>{skill.title}</a>
+    <span>{skill.categoryLabel}</span>
   </div>
-  <h3>
-    <a href={withBase(href)}>{skill.title}</a>
-  </h3>
-  {compact ? (
-    <>
-      <p class="skill-card__summary">{skill.summary}</p>
-      {skill.summary !== skill.description && (
-        <details class="skill-card__description" data-description-disclosure>
-          <summary>Full description</summary>
-          <p data-description-content>{skill.description}</p>
-        </details>
-      )}
-    </>
-  ) : (
-    <p>{skill.description}</p>
-  )}
-  <ul class="skill-card__meta" aria-label={`${skill.name} metadata`}>
-    <li><code>{skill.name}</code></li>
-    {skill.version && <li class="skill-card__version">v{skill.version}</li>}
-    <li>{contractLabel}</li>
-    <li>
-      Install into: <span data-default-install>{defaultInstallHost}</span>
-      {!compact && piInstallCommand && <span data-pi-install>Pi (project)</span>}
-    </li>
-    {skill.hasOpenAiMetadata && <li>Codex metadata</li>}
-    {skill.evalUrl && <li class="skill-card__proof">Eval proof</li>}
-  </ul>
-  {!compact && defaultInstallCommand && (
-    <div data-default-install>
-      <CommandBlock
-        command={defaultInstallCommand.command}
-        label={`${skill.name} install into ${defaultInstallHost}`}
-      />
-    </div>
-  )}
-  {!compact && piInstallCommand && (
-    <div data-pi-install>
-      <CommandBlock command={piInstallCommand.command} label={`${skill.name} install into Pi`} />
-    </div>
-  )}
-  <div class="skill-card__links">
-    <a href={withBase(href)}>View skill</a>
-    {piInstallCommand && <a href={withBase(`/install/pi/#${skill.name}`)}>Install in Pi</a>}
-    <a href={skill.sourceUrl} rel="noreferrer" target="_blank">Source</a>
-    {skill.evalUrl && <a href={skill.evalUrl} rel="noreferrer" target="_blank">Proof</a>}
+  <div class="row-summary">{skill.summary}</div>
+  <div class="row-hosts">
+    {skill.supportedInstallHosts.map((host) => (
+      <HostMark {host} iconOnly size={16} />
+    ))}
   </div>
+  <span class="row-version">{skill.version && `v${skill.version}`}</span>
+  <details class="row-details">
+    <summary>
+      <span class="sr-only">
+        {candidate ? "Test" : "Install"} {skill.title}
+      </span>
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 18 18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        aria-hidden="true"
+      >
+        <path d="M4 7l5 5 5-5" />
+      </svg>
+    </summary>
+    <div class="row-info">
+      <p>{skill.description}</p>
+      <div class="row-links">
+        <a href={href}>View skill</a>
+        <a href={skill.sourceUrl}>Source</a>
+        {skill.evalUrl && <a href={skill.evalUrl}>Proof</a>}
+        {skill.targetRuntime && <span>Target: {installHostLabel(skill.targetRuntime)}</span>}
+      </div>
+      {skill.installCommands.map(({ host, command }) => (
+        <div data-install-host={host}>
+          {host === "pi" ? (
+            <>
+              <PiInstallNote />
+              <a href={withBase(`/install/pi/#${skill.name}`)}>Pi setup and verification</a>
+              <CommandBlock {command} label={`Install ${skill.title} in Pi`} />
+            </>
+          ) : (
+            <div class="command-copy" data-command-block>
+              <div class="command-copy__toolbar">
+                <span class="command-copy__label">{candidate ? "Local test" : "Project install"} · {installHostLabel(host)}</span>
+              </div>
+              <pre class="command-line"><code tabindex="0">{command}</code></pre>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  </details>
 </article>
-
-<style>
-  div[data-default-install] {
-    display: contents;
-  }
-  [data-pi-install] {
-    display: none;
-  }
-</style>

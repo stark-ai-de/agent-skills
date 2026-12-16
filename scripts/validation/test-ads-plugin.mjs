@@ -111,7 +111,10 @@ test("package preserves canonical skill and theme asset bytes", (t) => {
   for (const [field, asset, size] of themeAssets) {
     const bytes = Buffer.from(files[`assets/${asset}`]);
     assert.equal(manifest.interface[field], `./assets/${asset}`);
-    assert.deepEqual(bytes, fs.readFileSync(path.join(root, "plugins/assets/stark-ai-ads", asset)));
+    assert.deepEqual(
+      bytes,
+      fs.readFileSync(path.join(root, "plugin-sources/stark-ai-ads/assets", asset)),
+    );
     assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [size, size]);
   }
 
@@ -132,9 +135,12 @@ test("package preserves canonical skill and theme asset bytes", (t) => {
 
 test("source validation rejects missing or invalid theme assets", (t) => {
   const root = fixture(t);
-  fs.rmSync(path.join(root, "plugins/assets/stark-ai-ads/logo-dark.png"));
+  fs.rmSync(path.join(root, "plugin-sources/stark-ai-ads/assets/logo-dark.png"));
   assert.ok(validateAdsPluginSource(root).errors.length);
-  fs.writeFileSync(path.join(root, "plugins/assets/stark-ai-ads/logo-dark.png"), "not a PNG");
+  fs.writeFileSync(
+    path.join(root, "plugin-sources/stark-ai-ads/assets/logo-dark.png"),
+    "not a PNG",
+  );
   assert.match(validateAdsPluginSource(root).errors.join("\n"), /PNG/u);
 });
 

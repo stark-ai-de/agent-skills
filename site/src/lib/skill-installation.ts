@@ -1,5 +1,7 @@
-import { piSkillRoutes } from "../../../scripts/lib/agent-memory.mjs";
-import { REPO_NAME } from "./repository-links";
+import {
+  piSkillRoutes,
+  standaloneSkillInstallCommand,
+} from "../../../scripts/lib/standalone-installation.mjs";
 import type { CatalogSkill, SkillKind } from "./skill-catalog-types";
 import type {
   SkillInstallCommand,
@@ -9,7 +11,7 @@ import type {
 
 const ALL_INSTALL_HOSTS: readonly SkillInstallHost[] = ["codex", "cursor", "claude-code"];
 
-// Pi is offered only for the public skills with a project-local installation route.
+// Runtime-targeted skills need an explicit cross-host contract; portable categories use every host.
 const CROSS_HOST_INSTALL_HOSTS_BY_SKILL = new Map<string, readonly SkillInstallHost[]>([
   ["claude-memory-curator", ALL_INSTALL_HOSTS],
   ["claude-spec-interviewer", ALL_INSTALL_HOSTS],
@@ -66,7 +68,7 @@ export const supportedInstallHostsFor = function supportedInstallHostsFor(
   targetRuntime: SkillTargetRuntime | undefined,
 ): SkillInstallHost[] {
   if (!targetRuntime) {
-    if (kind === "public" && piSkillRoutes.some((entry) => entry.skill === name)) {
+    if (kind === "public" && piSkillRoutes.some((route) => route.skill === name)) {
       return [...ALL_INSTALL_HOSTS, "pi"];
     }
 
@@ -108,18 +110,21 @@ export const installCommandsFor = function installCommandsFor(
         const route = piSkillRoutes.find((entry) => entry.skill === name);
 
         if (!route || kind !== "public") {
-          throw new Error(`Missing public Pi install route for ${name}`);
+          throw new Error(`Missing Pi route for ${name}`);
         }
 
-        return { command: route.command, host };
+        return { command: route.commands[0], host };
       }
 
       return {
         command:
           kind === "public"
-            ? `npx skills add https://github.com/${REPO_NAME} --skill ${name} -g -a ${host}`
+            ? standaloneSkillInstallCommand(host, name)
             : `INSTALL_INTERNAL_SKILLS=1 npx skills add ./incubator/skills --skill ${name} -a ${host} --copy -y`,
         host,
+        ...(kind === "public" && {
+          globalCommand: standaloneSkillInstallCommand(host, name, "global"),
+        }),
       };
     },
   );

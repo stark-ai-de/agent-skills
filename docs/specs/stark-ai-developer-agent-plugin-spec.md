@@ -17,7 +17,7 @@ The skills-only publication is the historical v1 reference. Tags `v0.21.0` throu
 - **Public directory target:** Universal Plugins Directory shared by ChatGPT and Codex
 - **Public directory entries in v1:** One plugin listing containing six bundled skills
 - **Standalone skill distribution:** Preserved for repository, personal, workspace, CLI, and IDE installation paths
-- **Plugin source:** `plugins/stark-ai-developer.source.json`
+- **Plugin source:** See the [current Developer maintainer guide](../../plugin-sources/stark-ai-developer/docs/maintaining.md). Descriptor and schema paths under `plugins/` below describe the historical layout of this specification.
 - **Canonical repository marketplace target:** `plugins/stark-ai-developer/`
 - **Skill-local OpenAI metadata owner:** canonical skill directories
 

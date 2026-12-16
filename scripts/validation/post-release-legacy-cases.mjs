@@ -24,6 +24,8 @@ try {
     "release-subject.mjs",
     "release-subject-files.mjs",
     "json-file.mjs",
+    "plugin-source-reader.mjs",
+    "plugin-source-path.mjs",
     "release-subject-preparation.mjs",
     "release-validation-runs.mjs",
     "release-assets.mjs",

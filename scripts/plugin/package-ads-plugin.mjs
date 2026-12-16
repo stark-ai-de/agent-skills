@@ -1,6 +1,6 @@
 import { adsPluginMetadataEntries, adsSourceManifestEntry } from "./ads-plugin-manifests.mjs";
 import {
-  ADS_PLUGIN_SOURCE,
+  adsDescriptorPath,
   publicHttpsUrl,
   regularFile,
   validateAdsPluginSource,
@@ -12,6 +12,7 @@ import process from "node:process";
 
 import Ajv2020 from "ajv/dist/2020.js";
 import { assertNoUntrackedReleaseInputs } from "../lib/git-index.mjs";
+import { descriptorSchemaPath } from "../lib/plugin-source-reader.mjs";
 import { listTrackedSourceFiles } from "../lib/git-source-files.mjs";
 import { assertInside } from "../lib/projection-paths.mjs";
 import { encodeZipStoreV1, writeZipStoreV1 } from "../lib/reproducible-archive.mjs";
@@ -72,10 +73,12 @@ export const buildAdsPluginEntries = function buildAdsPluginEntries({
     throw new Error(errors.join("\n"));
   }
 
+  const descriptor = adsDescriptorPath(root);
   const deployment = deploymentConfiguration(source, serverUrl, oauthClientId, oauthClientMode);
   assertNoUntrackedReleaseInputs(root, [
-    ADS_PLUGIN_SOURCE,
-    "plugins/stark-ai-ads.source.schema.json",
+    "plugin-sources/registry.json",
+    descriptor,
+    descriptorSchemaPath(descriptor),
     source.skill.source,
     ...Object.values(source.assets),
     "LICENSE",
@@ -101,7 +104,7 @@ export const buildAdsPluginEntries = function buildAdsPluginEntries({
     adsSourceManifestEntry(entries, source, deployment, {
       digest,
       json,
-      sourceSha256: digest(regularFile(root, ADS_PLUGIN_SOURCE)),
+      sourceSha256: digest(regularFile(root, descriptor)),
     }),
   );
 
@@ -114,8 +117,14 @@ export const packageAdsPlugin = function packageAdsPlugin({
   ...options
 } = {}) {
   const root = path.resolve(inputRoot);
-  const { entries, source } = buildAdsPluginEntries({ root, ...options });
-  const destination = path.resolve(output ?? path.join(root, source.output));
+  const { entries, source, deployment } = buildAdsPluginEntries({ root, ...options });
+  const canonical = path.resolve(root, source.output);
+  const preview = canonical.replace(/\.zip$/u, "-dcr-preview.zip");
+  const destination = path.resolve(output ?? (deployment.clientMode === "dcr" ? preview : canonical));
+
+  if (deployment.clientMode === "dcr" && destination === canonical) {
+    throw new Error("DCR preview cannot overwrite the canonical Ads plugin archive");
+  }
 
   if (path.extname(destination) !== ".zip") {
     throw new Error("Ads plugin output must be a .zip file");

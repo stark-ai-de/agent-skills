@@ -10,34 +10,8 @@ import {
   listTrackedBlobs,
   normalizedGitFileMode,
 } from "./git-index.mjs";
-import { LISTING_PATH } from "./openai-listing.mjs";
 import { comparePosixPaths } from "./projection-tree.mjs";
-import { PLUGIN_SOURCE_PATH, PLUGIN_SOURCE_SCHEMA_PATH } from "./release-descriptor-paths.mjs";
-
-export const SOURCE_TREE_INPUTS = [
-  PLUGIN_SOURCE_PATH,
-  PLUGIN_SOURCE_SCHEMA_PATH,
-  "package.json",
-  "pnpm-lock.yaml",
-  "pnpm-workspace.yaml",
-  "packages/skill-metadata-mcp/src",
-  "packages/skill-metadata-mcp/rules",
-  "packages/skill-metadata-mcp/package.json",
-  "packages/skill-metadata-mcp/build.mjs",
-  "scripts/lib/metadata-mcp-build.mjs",
-  "scripts/lib/ssh-runtime-artifact.mjs",
-  "vendor/ssh-manager/runtime",
-  "skills",
-  "scripts/vendor",
-  LISTING_PATH,
-  "LICENSE",
-  "site/public/logo.png",
-  "site/public/logo-dark.png",
-  "docs/listing/openai/assets/chatgpt-composer-icon-light.png",
-  "docs/listing/openai/assets/chatgpt-composer-icon-dark.png",
-];
-
-export const SOURCE_TREE_HASH_RECIPE = `For each Git-tracked blob under ${SOURCE_TREE_INPUTS.join(", ")} in bytewise lexicographic path order: relative path, NUL, Git-normalized mode 0644 or 0755, NUL, file SHA-256, NUL; then SHA-256. Untracked and ignored files under those roots are rejected.`;
+import { sourceTreeInputs } from "./release-input-paths.mjs";
 
 const fileSha256 = function fileSha256(filePath) {
   return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
@@ -46,19 +20,22 @@ const fileSha256 = function fileSha256(filePath) {
 export const sourceTreeEntries = function sourceTreeEntries(root, { gitRoot = root } = {}) {
   const resolvedRoot = path.resolve(root);
   const resolvedGitRoot = path.resolve(gitRoot);
-  assertNoUntrackedReleaseInputs(resolvedGitRoot, SOURCE_TREE_INPUTS);
+  const inputs = sourceTreeInputs(resolvedRoot);
+  assertNoUntrackedReleaseInputs(resolvedGitRoot, inputs);
 
-  return SOURCE_TREE_INPUTS.flatMap((relativeRoot) =>
-    listTrackedBlobs(resolvedGitRoot, relativeRoot).map((blob) => {
-      const absolute = path.join(resolvedRoot, blob.path.split("/").join(path.sep));
+  return inputs
+    .flatMap((relativeRoot) =>
+      listTrackedBlobs(resolvedGitRoot, relativeRoot).map((blob) => {
+        const absolute = path.join(resolvedRoot, blob.path.split("/").join(path.sep));
 
-      return {
-        path: blob.path,
-        mode: normalizedGitFileMode(resolvedGitRoot, blob.path) === 0o755 ? "0755" : "0644",
-        sha256: fileSha256(absolute),
-      };
-    }),
-  ).toSorted((left, right) => comparePosixPaths(left.path, right.path));
+        return {
+          path: blob.path,
+          mode: normalizedGitFileMode(resolvedGitRoot, blob.path) === 0o755 ? "0755" : "0644",
+          sha256: fileSha256(absolute),
+        };
+      }),
+    )
+    .toSorted((left, right) => comparePosixPaths(left.path, right.path));
 };
 
 const hashReleaseInputRecords = function hashReleaseInputRecords(entries) {

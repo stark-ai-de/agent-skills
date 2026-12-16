@@ -26,16 +26,17 @@ const installRoot = path.join(tmpRoot, "installs");
 
 const focusSkills = ["bionic-reading", "focus-mode"];
 
+const sharedInstallCases = (skill) =>
+  ["codex", "cursor", "claude-code"].map((agent) => ({
+    agent,
+    destination: path.join(agent === "claude-code" ? ".claude" : ".agents", "skills", skill),
+    skill,
+  }));
+
 const installCases = [
-  ...["codex", "cursor", "claude-code"].flatMap((agent) =>
-    [...focusSkills, "hindsight-project-memory", "telegram-serverless", "architecture-compass"].map(
-      (skill) => ({
-        agent,
-        destination: path.join(agent === "claude-code" ? ".claude" : ".agents", "skills", skill),
-        skill,
-      }),
-    ),
-  ),
+  ...focusSkills.flatMap(sharedInstallCases),
+  ...sharedInstallCases("hindsight-project-memory"),
+  ...sharedInstallCases("telegram-serverless"),
   {
     agent: "codex",
     destination: path.join(".agents", "skills", "jev-capability-advisor"),
@@ -56,6 +57,7 @@ const installCases = [
     destination: path.join(".claude", "skills", "claude-spec-interviewer"),
     skill: "claude-spec-interviewer",
   },
+  ...sharedInstallCases("architecture-compass"),
 ];
 
 const architectureManifests = new Map();

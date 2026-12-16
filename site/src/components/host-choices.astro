@@ -1,0 +1,21 @@
+---
+import { hostEntries as hosts } from "../../../scripts/lib/plugin-installation.mjs";
+import { hostPath } from "../lib/product-routes.mjs";
+import { withBase } from "../lib/site";
+
+import HostMark from "./host-mark.astro";
+---
+
+<ul class="host-choices">
+  {hosts.map(([host]) => (
+    <li>
+      <a
+        data-host={host}
+        href={withBase(hostPath(host))}
+        aria-current={Astro.url.pathname === withBase(hostPath(host)) ? "page" : undefined}
+      >
+        <HostMark {host} size={22} />
+      </a>
+    </li>
+  ))}
+</ul>
