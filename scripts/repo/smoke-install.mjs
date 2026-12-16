@@ -1,3 +1,4 @@
+import { piSkillRoutes } from "../lib/agent-memory.mjs";
 import { walkFiles } from "../lib/source-walk.mjs";
 import fs from "node:fs";
 import os from "node:os";
@@ -27,47 +28,14 @@ const focusSkills = ["bionic-reading", "focus-mode"];
 
 const installCases = [
   ...["codex", "cursor", "claude-code"].flatMap((agent) =>
-    focusSkills.map((skill) => ({
-      agent,
-      destination: path.join(agent === "claude-code" ? ".claude" : ".agents", "skills", skill),
-      skill,
-    })),
+    [...focusSkills, "hindsight-project-memory", "telegram-serverless", "architecture-compass"].map(
+      (skill) => ({
+        agent,
+        destination: path.join(agent === "claude-code" ? ".claude" : ".agents", "skills", skill),
+        skill,
+      }),
+    ),
   ),
-  {
-    agent: "codex",
-    destination: path.join(".agents", "skills", "hindsight-project-memory"),
-    skill: "hindsight-project-memory",
-  },
-  {
-    agent: "cursor",
-    destination: path.join(".agents", "skills", "hindsight-project-memory"),
-    skill: "hindsight-project-memory",
-  },
-  {
-    agent: "pi",
-    destination: path.join(".pi", "skills", "hindsight-project-memory"),
-    skill: "hindsight-project-memory",
-  },
-  {
-    agent: "claude-code",
-    destination: path.join(".claude", "skills", "hindsight-project-memory"),
-    skill: "hindsight-project-memory",
-  },
-  {
-    agent: "codex",
-    destination: path.join(".agents", "skills", "telegram-serverless"),
-    skill: "telegram-serverless",
-  },
-  {
-    agent: "cursor",
-    destination: path.join(".agents", "skills", "telegram-serverless"),
-    skill: "telegram-serverless",
-  },
-  {
-    agent: "claude-code",
-    destination: path.join(".claude", "skills", "telegram-serverless"),
-    skill: "telegram-serverless",
-  },
   {
     agent: "codex",
     destination: path.join(".agents", "skills", "jev-capability-advisor"),
@@ -87,21 +55,6 @@ const installCases = [
     agent: "claude-code",
     destination: path.join(".claude", "skills", "claude-spec-interviewer"),
     skill: "claude-spec-interviewer",
-  },
-  {
-    agent: "codex",
-    destination: path.join(".agents", "skills", "architecture-compass"),
-    skill: "architecture-compass",
-  },
-  {
-    agent: "cursor",
-    destination: path.join(".agents", "skills", "architecture-compass"),
-    skill: "architecture-compass",
-  },
-  {
-    agent: "claude-code",
-    destination: path.join(".claude", "skills", "architecture-compass"),
-    skill: "architecture-compass",
   },
 ];
 
@@ -194,12 +147,12 @@ const assertInstallation = function assertInstallation({ agent, destination, ski
     console.log(`${skill} payload matches the source for ${agent}.`);
   }
 
-  if (skill === "hindsight-project-memory") {
+  if (agent === "pi" || skill === "hindsight-project-memory") {
     assertInstalledSkillPayload(
       path.join(copyRoot, "skills", "engineering-workflows", skill),
       path.dirname(installedSkillFile),
     );
-    console.log(`Hindsight Project Memory payload matches the source for ${agent}.`);
+    console.log(`${skill} payload matches the source for ${agent}.`);
   }
 
   console.log(`Smoke installed ${skill} for ${agent} at ${destination}.`);
@@ -212,6 +165,36 @@ const assertInstallation = function assertInstallation({ agent, destination, ski
         decisionLineageHash,
       }),
     );
+  }
+};
+
+const assertPiInstall = function assertPiInstall(skills) {
+  const projectRoot = fs.mkdtempSync(path.join(installRoot, "pi-"));
+
+  const result = runSkills(
+    ["add", copyRoot, "--skill", ...skills, "-a", "pi", "--copy", "--yes"],
+    projectRoot,
+  );
+
+  if (result.status !== 0) {
+    throw new Error(
+      `Pi install failed for ${skills.join(", ")}: ${result.stdout}\n${result.stderr}`,
+    );
+  }
+
+  const installed = fs.readdirSync(path.join(projectRoot, ".pi", "skills")).toSorted();
+
+  if (JSON.stringify(installed) !== JSON.stringify(skills.toSorted())) {
+    throw new Error(`Expected Pi skills ${skills.join(", ")}. Found ${installed.join(", ")}.`);
+  }
+
+  for (const skill of skills) {
+    assertInstallation({
+      agent: "pi",
+      destination: path.join(".pi", "skills", skill),
+      skill,
+      projectRoot,
+    });
   }
 };
 
@@ -258,6 +241,14 @@ try {
   for (const installCase of installCases) {
     installAndAssertDestination(installCase);
   }
+
+  const piSkills = piSkillRoutes.map(({ skill }) => skill);
+
+  for (const skill of piSkills) {
+    assertPiInstall([skill]);
+  }
+
+  assertPiInstall(piSkills);
 
   const manifestValues = [...architectureManifests.values()];
 

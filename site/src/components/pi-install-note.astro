@@ -1,0 +1,15 @@
+<p>
+  Run from the intended project root. Choose <strong>Project</strong> when prompted and confirm
+  the destination is <code>.pi/skills/</code>. Preserve local edits before reinstalling.
+  In a fresh trusted Pi session, confirm the loaded skill paths and inspect collision warnings.
+</p>
+<details>
+  <summary>Check existing skill copies</summary>
+  <p>
+    Check <code>.pi/skills/</code>, <code>.agents/skills/</code> (including ancestors up to the Git root),
+    <code>~/.pi/agent/skills/</code> (or your selected agent directory), <code>~/.agents/skills/</code>,
+    and any configured skill or package paths. Reconcile duplicate names in the active profile
+    while preserving copies needed by other projects. Pi does not inherit ancestor <code>.pi/skills/</code>
+    directories, so start it from the project where you installed these skills.
+  </p>
+</details>

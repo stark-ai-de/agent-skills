@@ -1,3 +1,4 @@
+import { piSkillRoutes } from "../../../scripts/lib/agent-memory.mjs";
 import { REPO_NAME } from "./repository-links";
 import type { CatalogSkill, SkillKind } from "./skill-catalog-types";
 import type {
@@ -8,7 +9,7 @@ import type {
 
 const ALL_INSTALL_HOSTS: readonly SkillInstallHost[] = ["codex", "cursor", "claude-code"];
 
-// Runtime-targeted skills need an explicit cross-host contract; portable categories use every host.
+// Pi is offered only for the public skills with a project-local installation route.
 const CROSS_HOST_INSTALL_HOSTS_BY_SKILL = new Map<string, readonly SkillInstallHost[]>([
   ["claude-memory-curator", ALL_INSTALL_HOSTS],
   ["claude-spec-interviewer", ALL_INSTALL_HOSTS],
@@ -31,6 +32,10 @@ export const installHostLabel = function installHostLabel(host: SkillInstallHost
 
     case "codex": {
       return "Codex";
+    }
+
+    case "pi": {
+      return "Pi";
     }
 
     case "cursor": {
@@ -57,9 +62,14 @@ export const targetRuntimeForCategory = function targetRuntimeForCategory(
 
 export const supportedInstallHostsFor = function supportedInstallHostsFor(
   name: string,
+  kind: SkillKind,
   targetRuntime: SkillTargetRuntime | undefined,
 ): SkillInstallHost[] {
   if (!targetRuntime) {
+    if (kind === "public" && piSkillRoutes.some((entry) => entry.skill === name)) {
+      return [...ALL_INSTALL_HOSTS, "pi"];
+    }
+
     return [...ALL_INSTALL_HOSTS];
   }
 
@@ -93,13 +103,25 @@ export const installCommandsFor = function installCommandsFor(
   supportedInstallHosts: readonly SkillInstallHost[],
 ): SkillInstallCommand[] {
   return orderInstallHosts(defaultInstallHost, supportedInstallHosts).map(
-    (host): SkillInstallCommand => ({
-      command:
-        kind === "public"
-          ? `npx skills add https://github.com/${REPO_NAME} --skill ${name} -g -a ${host}`
-          : `INSTALL_INTERNAL_SKILLS=1 npx skills add ./incubator/skills --skill ${name} -a ${host} --copy -y`,
-      host,
-    }),
+    (host): SkillInstallCommand => {
+      if (host === "pi") {
+        const route = piSkillRoutes.find((entry) => entry.skill === name);
+
+        if (!route || kind !== "public") {
+          throw new Error(`Missing public Pi install route for ${name}`);
+        }
+
+        return { command: route.command, host };
+      }
+
+      return {
+        command:
+          kind === "public"
+            ? `npx skills add https://github.com/${REPO_NAME} --skill ${name} -g -a ${host}`
+            : `INSTALL_INTERNAL_SKILLS=1 npx skills add ./incubator/skills --skill ${name} -a ${host} --copy -y`,
+        host,
+      };
+    },
   );
 };
 

@@ -5,7 +5,7 @@ license: Apache-2.0
 metadata:
   author: stark-ai-de
   category: engineering-workflows
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
 # CodeGraph + ast-grep
@@ -116,7 +116,7 @@ Use native interactive visualization only when the current host exposes a docume
 
 Read only what the selected workflow or later coding task needs:
 
-- `references/setup-and-mcp-config.md` for installation scopes, runtime configuration, state paths, and initialization.
+- `references/setup-and-mcp-config.md` for installation scopes, runtime configuration (including [Pi on Linux or WSL](references/setup-and-mcp-config.md#pi)), state paths, and initialization.
 - `references/update-and-provenance.md` for stable channels, provenance-preserving updates, migrations, verification, and rollback.
 - `references/troubleshooting.md` for the read-only doctor ladder and follow-up routing.
 - `references/codegraph-capability-guide.md` for current/legacy capability discovery, graph freshness, and exact-root project opening.

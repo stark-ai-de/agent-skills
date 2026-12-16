@@ -1,0 +1,63 @@
+---
+import PiInstallNote from "../../../components/pi-install-note.astro";
+import BaseLayout from "../../../layouts/base-layout.astro";
+import CommandBlock from "../../../components/command-block.astro";
+import { piCollectionCommand } from "../../../../../scripts/lib/agent-memory.mjs";
+import { getMemorySkills } from "../../../lib/agent-memory";
+import { absoluteSiteUrl, withBase } from "../../../lib/site";
+import { webPageStructuredData } from "../../../lib/seo";
+import { skillListStructuredData } from "../../../lib/seo-skills";
+
+const tools = await getMemorySkills();
+const canonicalPath = "/collections/agent-memory/";
+const title = "Agent Memory";
+const description = "Find code, trace its callers, recall project decisions and check original sources with four independent skills. Install one or all four in Pi.";
+
+const structuredData = [
+  webPageStructuredData({ canonicalUrl: absoluteSiteUrl(canonicalPath), title, description, type: "CollectionPage" }),
+  skillListStructuredData(tools.map(({ skill }) => skill), absoluteSiteUrl(canonicalPath))
+];
+---
+
+<BaseLayout {title} {description} {canonicalPath} {structuredData}>
+  <header class="collection-hero">
+    <a href={withBase("/skills/")}>All skills</a>
+    <h1>Agent Memory</h1>
+    <p>Start with a change in the code. Find who calls it, recall why it was made and check the original source.</p>
+  </header>
+  <div class="collection-stack skill-grid">
+    {tools.map(({ skill, purpose, slug }) => (
+      <article class="skill-card skill-card--text">
+        <p class="eyebrow">{skill.title}</p>
+        <h2><a href={withBase(`/skills/${slug}/`)}>{purpose}</a></h2>
+        <a href={withBase(`/install/pi/#${slug}`)}>Install in Pi →</a>
+      </article>
+    ))}
+  </div>
+  <section class="collection-hero">
+    <h2>Install all four in Pi</h2>
+    <p>Run from a trusted project on Linux or WSL. This copies four independent skills into <code>.pi/skills/</code>. Services, indexing and recording each require separate setup.</p>
+    <PiInstallNote />
+    <CommandBlock label="Agent Memory for Pi" command={piCollectionCommand} />
+    <a href={withBase("/install/pi/")}>Set up and verify the tools →</a>
+  </section>
+</BaseLayout>
+
+<style>
+  .skill-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    margin-bottom: 0;
+  }
+  .skill-card h2 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+  .skill-card > a {
+    margin-top: auto;
+    color: var(--primary);
+  }
+  .collection-hero:last-child {
+    display: grid;
+    gap: 1rem;
+  }
+</style>

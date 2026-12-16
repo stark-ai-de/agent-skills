@@ -88,7 +88,7 @@ for (const [pattern, reason] of [
 
 const openAi = runtime.get(openAiPath);
 
-requirePattern(skillPath, skill, /version:\s*"0\.4\.0"/u, "metadata.version must be 0.4.0");
+requirePattern(skillPath, skill, /version:\s*"0\.5\.0"/u, "metadata.version must be 0.5.0");
 
 const workflowSection = /## Workflow selection(?<body>[\s\S]*?)(?=\n## Inputs to inspect)/u.exec(
   skill,
