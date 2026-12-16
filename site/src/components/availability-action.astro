@@ -4,10 +4,9 @@ import { evidenceUrl } from "../lib/repository-links";
 
 interface Props {
   product: Product;
-  showObservation?: boolean;
 }
 
-const { product, showObservation = true } = Astro.props;
+const { product } = Astro.props;
 const { availability: status, listingUrl } = product;
 
 const available =
@@ -24,10 +23,12 @@ const available =
   )}
   {status.outcome === "unknown" ? (
     <span>Listing status unavailable</span>
-  ) : showObservation && (
+  ) : (
     <details>
       <summary>{status.label}</summary>
-      {status.observedVersion && <span>Observed version {status.observedVersion}</span>}
+      <span>{status.observedVersion
+        ? `Observed listing version ${status.observedVersion}.`
+        : "No listing version was recorded."} Features can differ from the catalog source version.</span>
       {status.evidenceRefs.map((ref: string) => (
         <a href={evidenceUrl(ref)}>View observation</a>
       ))}

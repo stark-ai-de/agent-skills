@@ -52,6 +52,73 @@ assert.throws(
   /owner/u,
 );
 
+const ownershipFixture = fs.mkdtempSync(path.join(os.tmpdir(), "plugin-source-ownership-"));
+
+const writeOwnershipFile = (file, content) => {
+  const absolute = path.join(ownershipFixture, file);
+  fs.mkdirSync(path.dirname(absolute), { recursive: true });
+  fs.writeFileSync(absolute, content);
+};
+
+try {
+  writeOwnershipFile(pluginRegistryPath, JSON.stringify({ sources: pointers }));
+
+  for (const [product, descriptor] of Object.entries(pointers)) {
+    const body = JSON.stringify({ name: product, version: "0.1.10" });
+    writeOwnershipFile(descriptor, body);
+    assert.equal(
+      readPluginSource(readPluginSourceFile(ownershipFixture), product).descriptor,
+      descriptor,
+    );
+    const oldDescriptor = `plugins/${product}.source.json`;
+
+    for (const duplicate of [body, JSON.stringify({ name: product, version: "0.1.9" }), "null"]) {
+      writeOwnershipFile(oldDescriptor, duplicate);
+      assert.throws(
+        () => readPluginSourceFile(ownershipFixture),
+        {
+          message: `Competing plugin source for ${product}: selected ${descriptor}; unexpected ${oldDescriptor}`,
+        },
+        `Current sources must reject competing ${oldDescriptor}`,
+      );
+    }
+
+    fs.rmSync(path.join(ownershipFixture, oldDescriptor));
+  }
+
+  const product = "stark-ai-focus";
+  const previous = pointers[product];
+  const replacement = "plugin-sources/stark-ai-focus/moved.json";
+  writeOwnershipFile(replacement, JSON.stringify({ name: product }));
+  writeOwnershipFile(
+    pluginRegistryPath,
+    JSON.stringify({ sources: { ...pointers, [product]: replacement } }),
+  );
+  assert.throws(() => readPluginSourceFile(ownershipFixture), {
+    message: `Competing plugin source for ${product}: selected ${replacement}; unexpected ${previous}`,
+  });
+  fs.rmSync(path.join(ownershipFixture, previous));
+  assert.equal(
+    readPluginSource(readPluginSourceFile(ownershipFixture), product).descriptor,
+    replacement,
+  );
+
+  fs.rmSync(path.join(ownershipFixture, pluginRegistryPath));
+
+  for (const descriptor of [...Object.values(pointers), replacement]) {
+    fs.rmSync(path.join(ownershipFixture, descriptor), { force: true });
+  }
+
+  const legacyOnly = `plugins/${product}.source.json`;
+  writeOwnershipFile(legacyOnly, JSON.stringify({ name: product }));
+  assert.equal(
+    readPluginSource(readPluginSourceFile(ownershipFixture), product).descriptor,
+    legacyOnly,
+  );
+} finally {
+  fs.rmSync(ownershipFixture, { force: true, recursive: true });
+}
+
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), "plugin-source-revisions-"));
 
 const git = (...args) =>
@@ -94,6 +161,7 @@ try {
   const rolledBack = commit("Return to legacy");
   assert.equal(readPluginSourceRevision(fixture, rolledBack, family).descriptor, legacy);
 
+  fs.rmSync(path.join(fixture, legacy));
   const sources = { ...pointers };
 
   for (const product of ["stark-ai-focus", "stark-ai-ads"]) {

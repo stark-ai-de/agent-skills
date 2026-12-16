@@ -47,6 +47,15 @@ export const pluginSourcePath = (read, family) => {
   return pointers[family];
 };
 
+export const pluginSourceOwnershipErrors = (read) =>
+  Object.entries(pluginSourcePointers(read)).flatMap(([family, selected]) =>
+    [legacyPaths[family], `plugin-sources/${family}/source.json`].flatMap((candidate) =>
+      candidate !== selected && read(candidate) !== undefined
+        ? [`Competing plugin source for ${family}: selected ${selected}; unexpected ${candidate}`]
+        : [],
+    ),
+  );
+
 export const assertPluginSourceOwner = (source, family) => {
   if ((source?.pluginId ?? source?.name) !== family) {
     throw new Error(`Plugin source owner does not match ${family}`);

@@ -18,6 +18,7 @@ on:
       - incubator/**
       - skill-evals/**
       - scripts/focus-profiles/**
+      - packages/bionic-reading/**
       - site/**
       - plugin-sources/**
       - docs/listing/openai/stark-ai-developer.json

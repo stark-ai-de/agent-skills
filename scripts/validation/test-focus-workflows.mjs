@@ -9,6 +9,12 @@ import { load } from "js-yaml";
 
 const root = path.resolve(import.meta.dirname, "../..");
 
+test("Pages rebuilds when the Bionic Reading demo's formatter changes", () => {
+  const workflow = load(readFileSync(path.join(root, ".github/workflows/pages.yml"), "utf-8"));
+
+  assert.ok(workflow.on.push.paths.includes("packages/bionic-reading/**"));
+});
+
 test("Focus validation covers skill source selection on pushes and pull requests", () => {
   const workflow = load(
     readFileSync(path.join(root, ".github/workflows/focus-validation.yml"), "utf-8"),

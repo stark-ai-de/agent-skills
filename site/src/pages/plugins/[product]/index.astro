@@ -75,7 +75,7 @@ const policies = [
   </header>
   <div id="install" class="get-plugin">
     <h2>Install</h2>
-    <AvailabilityAction {product} showObservation={!focus} />
+    <AvailabilityAction {product} />
     <ul class="product-links">
       {product.routes.map((route) => (
         <li>
@@ -140,7 +140,7 @@ const policies = [
         <li>
           <small>Independent integration</small>
           <h3>{product.displayName}</h3>
-          <p>Go beyond the controls in Ads Manager with bulk updates, product feeds and audience operations.</p>
+          <p>Use supported Advertiser API operations for bulk updates, product feeds and audiences, subject to your account's access.</p>
           <a href={withBase(guide)}>Connect your Advertiser API key →</a>
         </li>
       </ol>

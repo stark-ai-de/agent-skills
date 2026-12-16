@@ -6,7 +6,7 @@ The production MCP service is hosted at [stark-ai-ads-mcp.vercel.app](https://st
 
 ## Connect an account
 
-Follow the [Ads user guide](../../plugin-sources/stark-ai-ads/docs/guide.md#connect-an-account).
+Follow the [Ads user guide](../../../plugin-sources/stark-ai-ads/docs/guide.md#connect-an-account).
 
 ## Package the plugin
 

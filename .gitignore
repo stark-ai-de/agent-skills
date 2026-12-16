@@ -10,7 +10,7 @@ __pycache__/
 /plugins/.*.previous-*
 .claude/
 .cursor/
-/.pi/
+.pi/
 .codegraph/
 skills-lock.json
 .astro

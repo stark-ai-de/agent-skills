@@ -38,11 +38,14 @@ const sharedInstallCases = (skill) =>
   }));
 
 const installCases = [
-  ...Array.from(standaloneSkills.keys(), (skill) => ({
+  ...[...standaloneSkills.keys()]
+    .filter((skill) => skill !== "openai-advertiser-api")
+    .flatMap(sharedInstallCases),
+  {
     agent: "codex",
-    destination: path.join(".agents", "skills", skill),
-    skill,
-  })),
+    destination: path.join(".agents", "skills", "openai-advertiser-api"),
+    skill: "openai-advertiser-api",
+  },
   ...sharedInstallCases("hindsight-project-memory"),
   ...sharedInstallCases("telegram-serverless"),
   {

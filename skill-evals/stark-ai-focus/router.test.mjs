@@ -217,6 +217,27 @@ test("router preserves fallback, evidence and output constraints", async () => {
   assert.match(skill, /configure a named local coding agent.*for that machine/iu);
 });
 
+test("standalone instruction contracts preserve preferences and restrict Reader routing", async () => {
+  const skill = await packagedSkill();
+
+  const bionic = await readFile(
+    path.join(root, "skills/productivity/bionic-reading/SKILL.md"),
+    "utf-8",
+  );
+
+  assert.match(skill, /separate `bionic-reading` skill.*absent.*leave the preference unchanged/iu);
+  assert.match(skill, /Reader tools only through the configured stark AI Focus connection/u);
+  assert.match(
+    skill,
+    /connection or the requested tool is missing.*send no text to another service.*same name/u,
+  );
+  assert.match(
+    bionic,
+    /skill or its stark AI Focus Reader connection is unavailable.*keep the passage local/u,
+  );
+  assert.match(skill, /one-time conversion or Reader session changes no preference/u);
+});
+
 test("packaged status rules cover the first message, repeated updates and profile changes", async () => {
   const skill = await packagedSkill();
 

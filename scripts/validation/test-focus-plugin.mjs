@@ -259,8 +259,13 @@ test("catalog reports every invalid descriptor by filename and excludes nested r
   writeFileSync(path.join(directory, "empty.json"), "null");
   writeFileSync(
     path.join(directory, "nested.json"),
-    JSON.stringify({ name: "stark-ai-ads", skill: { name, source } }),
+    JSON.stringify({
+      $schema: "./source.schema.json",
+      name: "stark-ai-ads",
+      skill: { name, source },
+    }),
   );
+  writeFileSync(path.join(directory, "source.schema.json"), JSON.stringify({ type: "object" }));
 
   const errors = validatePluginSkills(root, [
     { category: "productivity", name, rel: path.join(source, "SKILL.md") },
