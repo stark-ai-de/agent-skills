@@ -37,26 +37,26 @@ permissions:
 
 jobs:
   forward-release-contract:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: sengi-basic-2-ubuntu-2404
     timeout-minutes: 5
     steps:
-      - name: Checkout
-        uses: useblacksmith/checkout@v1
+      - name: 📥 Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Setup pnpm and Node
-        uses: pnpm/setup@v3
+      - name: ⚙️ Set up pnpm and Node
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           runtime: node@24.18.0
           cache: false
           install: false
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: ⚙️ Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: ".bun-version"
-      - name: Test incident guards and preparation-only contract
+      - name: 🧪 Test incident guards and preparation-only contract
         run: bun --bun scripts/validation/test-forward-release.mjs
-      - name: Qualify frozen bootstrap without release credentials
+      - name: 🧪 Qualify frozen bootstrap without release credentials
         run: |
           set -euo pipefail
           tool_dir="$RUNNER_TEMP/release-please-forward"

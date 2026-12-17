@@ -17,11 +17,11 @@ const environmentCheckIndex = publishJob.indexOf("check-release-environment.mjs"
 
 assert.ok(environmentCheckIndex !== -1, "publish must preflight the protected environment");
 
-assert.ok(environmentCheckIndex < publishJob.indexOf("pnpm/setup@v3"));
+assert.ok(environmentCheckIndex < publishJob.indexOf("pnpm/setup"));
 
 assert.ok(environmentCheckIndex < publishJob.indexOf("pnpm install"));
 
-assert.ok(environmentCheckIndex < publishJob.indexOf("actions/attest@v4"));
+assert.ok(environmentCheckIndex < publishJob.indexOf("actions/attest@"));
 
 assert.ok(environmentCheckIndex < publishJob.indexOf("reconcile-github-release.mjs apply"));
 

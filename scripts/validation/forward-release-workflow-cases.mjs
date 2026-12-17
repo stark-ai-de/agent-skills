@@ -9,7 +9,7 @@ test("workflow isolates bootstrap and leaves normal preparation available", () =
   );
 
   assert.ok(workflow.includes('manifest_version}" = "0.25.2"'));
-  assert.ok(workflow.includes("googleapis/release-please-action@v5"));
+  assert.ok(workflow.includes("googleapis/release-please-action@"));
   assert.ok(workflow.indexOf("--preflight") < workflow.indexOf("id: app-token"));
   assert.ok(workflow.indexOf("--ignore-scripts") < workflow.indexOf("id: app-token"));
   const installationCheck = workflow.indexOf("test-forward-release-install.mjs");
