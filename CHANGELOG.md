@@ -12,6 +12,21 @@
 
 ### Removed
 
+## 0.41.0 (2026-12-17)
+
+## What's Changed
+* feat(skills): publish Bionic Reading and Focus Mode as standalone skills by @servrox in https://github.com/stark-ai-de/agent-skills/pull/250
+* feat(memory): support all four Agent Memory skills in Pi by @servrox in https://github.com/stark-ai-de/agent-skills/pull/252
+* feat(site): redesign the skills catalog and plugin journeys, publish Focus skills by @servrox in https://github.com/stark-ai-de/agent-skills/pull/253
+* Show public projects and dependencies in the skills catalog by @servrox in https://github.com/stark-ai-de/agent-skills/pull/254
+* ci: migrate workflows to Sengi and modernize GitHub Actions by @servrox in https://github.com/stark-ai-de/agent-skills/pull/259
+* Check standalone installs and bundled skill contents against source by @servrox in https://github.com/stark-ai-de/agent-skills/pull/255
+* Support dynamic client registration in Ads preview archives by @servrox in https://github.com/stark-ai-de/agent-skills/pull/256
+* ci: pin native SSH qualification to macOS 15 by @servrox in https://github.com/stark-ai-de/agent-skills/pull/260
+
+
+**Full Changelog**: https://github.com/stark-ai-de/agent-skills/compare/v0.40.0...v0.41.0
+
 ## 0.40.0 (2026-12-11)
 
 ## What's Changed
