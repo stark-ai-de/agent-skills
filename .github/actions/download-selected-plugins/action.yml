@@ -19,7 +19,7 @@ runs:
         SUBJECT_DIRECTORY: ${{ inputs.directory }}
       run: echo "selected=$(jq -er 'if has("optionalPlugins") then "yes" else "no" end' "$SUBJECT_DIRECTORY/release-subject.json")" >> "$GITHUB_OUTPUT"
     - if: steps.membership.outputs.selected == 'yes'
-      uses: actions/download-artifact@v8
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: optional-plugin-zips
         repository: ${{ github.repository }}
