@@ -1,5 +1,6 @@
 import { assertPluginSkills } from "./lib/assert-plugin-skills.mjs";
 import { fixture, repositoryRoot, skillSource, themeAssets } from "./ads-plugin-test-fixture.mjs";
+import "./ads-plugin-dcr-cases.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";

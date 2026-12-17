@@ -1,4 +1,5 @@
 import { adsPluginMetadataEntries, adsSourceManifestEntry } from "./ads-plugin-manifests.mjs";
+import { adsPluginOutputPath } from "./ads-plugin-output.mjs";
 import {
   adsDescriptorPath,
   publicHttpsUrl,
@@ -14,7 +15,6 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { assertNoUntrackedReleaseInputs } from "../lib/git-index.mjs";
 import { descriptorSchemaPath } from "../lib/plugin-source-reader.mjs";
 import { listTrackedSourceFiles } from "../lib/git-source-files.mjs";
-import { assertInside } from "../lib/projection-paths.mjs";
 import { encodeZipStoreV1, writeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 
 const validateClientId = new Ajv2020({ strict: true }).compile({
@@ -25,11 +25,28 @@ const validateClientId = new Ajv2020({ strict: true }).compile({
 const digest = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
 const json = (value) => Buffer.from(`${JSON.stringify(value, null, 2)}\n`);
 
-const deploymentConfiguration = function deploymentConfiguration(source, serverUrl, oauthClientId) {
+const deploymentConfiguration = function deploymentConfiguration(
+  source,
+  serverUrl,
+  oauthClientId,
+  oauthClientMode,
+) {
   const endpoint = publicHttpsUrl(serverUrl, "--server-url");
 
   if (endpoint.pathname !== "/mcp") {
     throw new Error("--server-url must use the service's /mcp endpoint");
+  }
+
+  if (oauthClientMode === "dcr") {
+    if (oauthClientId !== undefined) {
+      throw new Error("DCR cannot be combined with a provided OAuth client ID");
+    }
+
+    return { serverUrl: endpoint.href, origin: endpoint.origin, clientMode: "dcr" };
+  }
+
+  if (oauthClientMode !== undefined && oauthClientMode !== "provided") {
+    throw new Error("--oauth-client-mode must be provided or dcr");
   }
 
   const clientId = oauthClientId === undefined ? source.oauthClientId : oauthClientId;
@@ -47,6 +64,7 @@ export const buildAdsPluginEntries = function buildAdsPluginEntries({
   root: inputRoot = process.cwd(),
   serverUrl,
   oauthClientId,
+  oauthClientMode,
 } = {}) {
   const root = path.resolve(inputRoot);
   const { source, errors } = validateAdsPluginSource(root);
@@ -56,7 +74,7 @@ export const buildAdsPluginEntries = function buildAdsPluginEntries({
   }
 
   const descriptor = adsDescriptorPath(root);
-  const deployment = deploymentConfiguration(source, serverUrl, oauthClientId);
+  const deployment = deploymentConfiguration(source, serverUrl, oauthClientId, oauthClientMode);
   assertNoUntrackedReleaseInputs(root, [
     "plugin-sources/registry.json",
     descriptor,
@@ -99,20 +117,14 @@ export const packageAdsPlugin = function packageAdsPlugin({
   ...options
 } = {}) {
   const root = path.resolve(inputRoot);
-  const { entries, source } = buildAdsPluginEntries({ root, ...options });
-  const destination = path.resolve(output ?? path.join(root, source.output));
+  const { entries, source, deployment } = buildAdsPluginEntries({ root, ...options });
 
-  if (path.extname(destination) !== ".zip") {
-    throw new Error("Ads plugin output must be a .zip file");
-  }
-
-  const relative = path.relative(root, destination);
-
-  if (relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative)) {
-    assertInside(path.join(root, "dist/openai"), destination);
-  }
-
-  assertInside(path.parse(destination).root, destination);
+  const destination = adsPluginOutputPath({
+    root,
+    sourceOutput: source.output,
+    output,
+    clientMode: deployment.clientMode,
+  });
 
   return writeZipStoreV1({ entries, output: destination });
 };
@@ -159,6 +171,7 @@ export const parseAdsPluginArgs = function parseAdsPluginArgs(argv, { validation
     "--root",
     "--server-url",
     "--oauth-client-id",
+    "--oauth-client-mode",
     validation ? "--archive" : "--output",
   ]);
 
@@ -181,6 +194,7 @@ export const parseAdsPluginArgs = function parseAdsPluginArgs(argv, { validation
     root: values["--root"] ?? process.cwd(),
     serverUrl: values["--server-url"],
     oauthClientId: values["--oauth-client-id"],
+    oauthClientMode: values["--oauth-client-mode"],
     output: values["--output"],
     archive: values["--archive"],
     help: values.help ?? false,
@@ -193,7 +207,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
 
     if (args.help) {
       console.log(
-        "Usage: node scripts/plugin/package-ads-plugin.mjs --server-url HTTPS_MCP_URL [--oauth-client-id ID] [--root PATH] [--output PATH.zip]\nWrites a deterministic plugin ZIP; requires tracked canonical sources. Does not deploy, connect or publish.",
+        "Usage: node scripts/plugin/package-ads-plugin.mjs --server-url HTTPS_MCP_URL [--oauth-client-id ID | --oauth-client-mode dcr] [--root PATH] [--output PATH.zip]\nWrites a deterministic plugin ZIP; requires tracked canonical sources. Does not deploy, connect or publish.",
       );
     } else {
       const result = packageAdsPlugin(args);
