@@ -1,3 +1,4 @@
+import { assertPluginSkills } from "./lib/assert-plugin-skills.mjs";
 import { pluginSkillErrors, validatePluginSkills } from "../catalog/plugin-skills.mjs";
 import { focusSkillSource } from "../lib/focus-skill-source.mjs";
 import assert from "node:assert/strict";
@@ -16,6 +17,8 @@ import {
   assertNativeManifest,
   assertPayload,
 } from "./focus-listing-assertions.mjs";
+
+const focusSources = ["skills/productivity/bionic-reading", "skills/productivity/focus-mode"];
 
 const assertDescriptors = (files, endpoint) => {
   const parse = (name) => JSON.parse(files.get(name));
@@ -49,22 +52,28 @@ const assertDescriptors = (files, endpoint) => {
   });
 };
 
-test("the test fixture selects both skills and exactly one anonymous Reader", async () => {
-  const options = { endpoint: "https://fixture.focus.invalidhost.dev/mcp" };
+const verifiedFocusFiles = async (options) => {
   const entries = await buildFocusEntries(options);
   const bytes = encodeZipStoreV1(entries);
+
   assert.deepEqual(bytes, encodeZipStoreV1(await buildFocusEntries(options)));
-  const files = new Map(entries.map((entry) => [entry.path, entry.data]));
-  assertDescriptors(files, options.endpoint);
+  assertPluginSkills(bytes, focusSources);
+
+  return new Map(entries.map(({ path: name, data }) => [name, data]));
+};
+
+test("the test fixture selects both skills and exactly one anonymous Reader", async () => {
+  const endpoint = "https://fixture.focus.invalidhost.dev/mcp";
+  const files = await verifiedFocusFiles({ endpoint });
+
+  assertDescriptors(files, endpoint);
   assertPayload(files);
 });
 
 test("OpenAI uploads declare anonymous auth and hash the emitted MCP descriptor", async () => {
   const endpoint = "https://fixture.focus.invalidhost.dev/mcp";
-  const options = { endpoint, target: "openai" };
-  const entries = await buildFocusEntries(options);
-  assert.deepEqual(encodeZipStoreV1(entries), encodeZipStoreV1(await buildFocusEntries(options)));
-  const files = new Map(entries.map(({ path: name, data }) => [name, data]));
+  const files = await verifiedFocusFiles({ endpoint, target: "openai" });
+
   assert.equal(files.has("plugin.json"), false);
   assert.equal(files.has("mcp.json"), false);
   const portable = await buildFocusEntries({ endpoint });
