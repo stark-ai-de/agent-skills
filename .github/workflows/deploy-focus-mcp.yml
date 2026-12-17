@@ -64,26 +64,33 @@ jobs:
         artifact-metadata: write,
       }
     steps:
-      - uses: actions/checkout@v4
+      - name: 📥 Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: "${{ inputs.commit }}", fetch-depth: 0, persist-credentials: false }
-      - uses: pnpm/action-setup@v4
+      - name: ⚙️ Set up pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
         with: { version: 11.24.0, run_install: false }
-      - uses: actions/setup-node@v4
+      - name: ⚙️ Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24.18.0, cache: pnpm }
-      - name: Verify the component tag
+      - name: 🔎 Verify the component tag
         env:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           test "$TAG" = "focus-mcp-v$(node -p "require('./packages/focus-mcp/package.json').version")"
           test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$GITHUB_SHA"
-      - run: pnpm install --frozen-lockfile
-      - if: inputs.operation == 'prepare'
+      - name: 📦 Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: ⚙️ Set up focus test runtime
+        if: inputs.operation == 'prepare'
         uses: ./.github/actions/focus-test-runtime
-      - if: inputs.operation == 'prepare'
+      - name: ✅ Validate Focus MCP
+        if: inputs.operation == 'prepare'
         run: pnpm run validate:focus-mcp
-      - run: bash packages/focus-mcp/scripts/install-vercel-cli.sh
-      - name: Check the project linked to the protected environment
+      - name: ⚙️ Install Vercel CLI
+        run: bash packages/focus-mcp/scripts/install-vercel-cli.sh
+      - name: 🔎 Check the project linked to the protected environment
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
@@ -93,7 +100,7 @@ jobs:
           test -n "$VERCEL_ORG_ID" && test -n "$VERCEL_PROJECT_ID"
           vercel pull --yes --environment=production --token "$VERCEL_TOKEN" --scope servrox-solutions
           node -e 'const p=require("./.vercel/project.json"); if(p.projectId!==process.env.VERCEL_PROJECT_ID || p.orgId!==process.env.VERCEL_ORG_ID) throw new Error("unexpected linked Vercel project")'
-      - name: Build the complete prebuilt service once
+      - name: 📦 Build the complete prebuilt service once
         if: inputs.operation == 'prepare'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -113,11 +120,13 @@ jobs:
           tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
             -cf focus-mcp-build.tar .vercel/output packages/focus-mcp/dist/provenance.json packages/focus-mcp/dist/reader-*.html
           sha256sum focus-mcp-build.tar >> "$GITHUB_STEP_SUMMARY"
-      - if: inputs.operation == 'prepare'
-        uses: actions/attest@v4
+      - name: 🔏 Attest prepared build artifact
+        if: inputs.operation == 'prepare'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with: { subject-path: focus-mcp-build.tar }
-      - if: inputs.operation == 'prepare'
-        uses: actions/upload-artifact@v4
+      - name: 📤 Upload prepared build artifact
+        if: inputs.operation == 'prepare'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           {
             name: "focus-mcp-prebuilt-${{ inputs.tag }}",
@@ -125,9 +134,9 @@ jobs:
             if-no-files-found: error,
             retention-days: 30,
           }
-      - name: Download the approved bytes
+      - name: 📥 Download the approved bytes
         if: inputs.operation == 'deploy'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           run-id: ${{ inputs.prepare_run_id }}
           name: focus-mcp-prebuilt-${{ inputs.tag }}
@@ -162,11 +171,13 @@ jobs:
           "${qualify[@]}" --protected --endpoint "$url/mcp" --output staged.json
           vercel promote "$deployment_id" --yes --token "$VERCEL_TOKEN" --scope servrox-solutions
           "${qualify[@]}" --endpoint "${LIVE_ORIGIN%/}/mcp" --output focus-mcp-qualification.json
-      - if: inputs.operation == 'deploy'
-        uses: actions/attest@v4
+      - name: 🔏 Attest deployment qualification
+        if: inputs.operation == 'deploy'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with: { subject-path: focus-mcp-qualification.json }
-      - if: inputs.operation == 'deploy'
-        uses: actions/upload-artifact@v4
+      - name: 📤 Upload deployment qualification
+        if: inputs.operation == 'deploy'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: focus-mcp-deployment-${{ inputs.tag }}
           path: focus-mcp-qualification.json
@@ -179,15 +190,20 @@ jobs:
     timeout-minutes: 10
     permissions: { contents: read, id-token: write, attestations: write, artifact-metadata: write }
     steps:
-      - uses: actions/checkout@v4
+      - name: 📥 Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: "${{ github.sha }}", persist-credentials: false }
-      - uses: pnpm/action-setup@v4
+      - name: ⚙️ Set up pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
         with: { version: 11.24.0, run_install: false }
-      - uses: actions/setup-node@v4
+      - name: ⚙️ Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24.18.0 }
-      - run: pnpm install --frozen-lockfile
-      - run: bash packages/focus-mcp/scripts/install-vercel-cli.sh
-      - name: Verify the signed target and every supported Reader before and after rollback
+      - name: 📦 Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: ⚙️ Install Vercel CLI
+        run: bash packages/focus-mcp/scripts/install-vercel-cli.sh
+      - name: 🔁 Verify the signed target and every supported Reader before and after rollback
         env:
           GH_TOKEN: ${{ github.token }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -196,9 +212,11 @@ jobs:
           CANDIDATE: ${{ inputs.candidate_qualification }}
           ZIP_SHA256: ${{ inputs.zip_sha256 }}
         run: bash packages/focus-mcp/scripts/rollback.sh
-      - if: inputs.zip_sha256 != ''
-        uses: actions/attest@v4
+      - name: 🔏 Attest rollback evidence
+        if: inputs.zip_sha256 != ''
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with: { subject-path: focus-mcp-rollback.json }
-      - if: inputs.zip_sha256 != ''
-        uses: actions/upload-artifact@v4
+      - name: 📤 Upload rollback evidence
+        if: inputs.zip_sha256 != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: focus-mcp-rollback, path: focus-mcp-rollback.json, if-no-files-found: error }

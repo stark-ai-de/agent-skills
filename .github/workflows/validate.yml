@@ -18,24 +18,27 @@ concurrency:
 jobs:
   plugin-selection:
     if: github.ref == 'refs/heads/main'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: sengi-basic-2-ubuntu-2404
     outputs:
       candidates: ${{ steps.select.outputs.candidates }}
       baselines: ${{ steps.select.outputs.baselines }}
     steps:
-      - uses: useblacksmith/checkout@v1
+      - name: 📥 Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: true
-      - uses: pnpm/setup@v3
+      - name: ⚙️ Set up pnpm
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           runtime: node@24.18.0
           install: false
-      - uses: oven-sh/setup-bun@v2
+      - name: ⚙️ Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: ".bun-version"
-      - name: Install selection dependencies
+      - name: 📦 Install selection dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
-      - name: Select optional plugin builds
+      - name: 🔎 Select optional plugin builds
         id: select
         env:
           GH_TOKEN: ${{ github.token }}
@@ -47,28 +50,33 @@ jobs:
   optional-plugin:
     needs: plugin-selection
     if: needs.plugin-selection.outputs.candidates != '[]'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: sengi-basic-2-ubuntu-2404
     strategy:
       matrix:
         product: ${{ fromJSON(needs.plugin-selection.outputs.candidates) }}
     steps:
-      - uses: useblacksmith/checkout@v1
-      - uses: pnpm/setup@v3
+      - name: 📥 Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: ⚙️ Set up pnpm
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           runtime: node@24.18.0
           install: false
-      - run: pnpm install --frozen-lockfile --prefer-offline
-      - uses: oven-sh/setup-bun@v2
+      - name: 📦 Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: ⚙️ Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: ".bun-version"
-      - name: Build optional plugin
+      - name: 📦 Build optional plugin
         env:
           PRODUCT: ${{ matrix.product }}
           BASELINES: ${{ needs.plugin-selection.outputs.baselines }}
         run: |
           mkdir -p "$RUNNER_TEMP/optional"
           bun --bun scripts/release/optional-plugin-subjects.mjs build --product "$PRODUCT" --baselines "$BASELINES" --directory "$RUNNER_TEMP/optional"
-      - uses: actions/upload-artifact@v7
+      - name: 📤 Upload optional plugin artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: optional-${{ matrix.product }}
           path: ${{ runner.temp }}/optional/*
@@ -77,7 +85,7 @@ jobs:
   validate:
     needs: [plugin-selection, optional-plugin]
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: sengi-basic-2-ubuntu-2404
     timeout-minutes: 30
     env:
       ADS_TEST_DATABASE_URL: postgresql://ads_test:ads_test_ci@127.0.0.1:5432/ads_test?sslmode=disable
@@ -97,8 +105,8 @@ jobs:
           --health-retries 5
 
     steps:
-      - name: ⬇️ Checkout
-        uses: useblacksmith/checkout@v1
+      - name: 📥 Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
 
@@ -120,22 +128,22 @@ jobs:
             printf 'jev=false\n' >> "$GITHUB_OUTPUT"
           fi
 
-      - name: 🟢 Setup pnpm and Node
-        uses: pnpm/setup@v3
+      - name: ⚙️ Set up pnpm and Node.js
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           runtime: node@24.18.0
           cache: true
           install: false
 
-      - name: 🥟 Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: ⚙️ Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: ".bun-version"
 
       - name: 📦 Install dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
 
-      - name: Install review-video dependencies
+      - name: 📦 Install review-video dependencies
         run: pnpm --dir docs/listing/openai/review-video install --frozen-lockfile --prefer-offline
 
       - name: 🧾 Test post-release receipt contract
@@ -155,9 +163,9 @@ jobs:
           QUALITY_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: pnpm run validate
 
-      - name: 🐍 Set up Python 3.10 for Jev validation
+      - name: ⚙️ Set up Python 3.10 for Jev validation
         if: ${{ steps.jev-changes.outputs.jev == 'true' }}
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.10"
 
@@ -165,9 +173,9 @@ jobs:
         if: ${{ steps.jev-changes.outputs.jev == 'true' }}
         run: pnpm run validate:jev
 
-      - name: 🐍 Set up Python 3.14 for Jev validation
+      - name: ⚙️ Set up Python 3.14 for Jev validation
         if: ${{ steps.jev-changes.outputs.jev == 'true' }}
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
 
@@ -193,15 +201,15 @@ jobs:
           subjects-dir: ${{ runner.temp }}/release-subjects
           report-file: ${{ runner.temp }}/release-subject-report.json
 
-      - name: Collect optional plugin builds
+      - name: 📥 Collect optional plugin builds
         if: needs.optional-plugin.result == 'success'
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: optional-*
           merge-multiple: true
           path: ${{ runner.temp }}/release-subjects
 
-      - name: Verify the selected subject set
+      - name: 🔎 Verify the selected subject set
         id: selected-subjects
         if: github.ref == 'refs/heads/main'
         env:
@@ -212,7 +220,7 @@ jobs:
           bun --bun scripts/release/optional-plugin-subjects.mjs merge --directory "$directory" --candidates "$CANDIDATES" >> "$GITHUB_OUTPUT"
           bun --bun scripts/release/validate-release-subject.mjs --directory "$directory" --source-revision "$GITHUB_SHA" --status pass
 
-      - name: Stage selected plugin ZIPs
+      - name: 📝 Stage selected plugin ZIPs
         id: optional-zips
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
@@ -225,9 +233,9 @@ jobs:
             done
           echo "selected=$(jq -r 'has("optionalPlugins")' "$directory/release-subject.json")" >> "$GITHUB_OUTPUT"
 
-      - name: Upload selected plugin ZIPs
+      - name: 📤 Upload selected plugin ZIPs
         if: steps.optional-zips.outputs.selected == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: optional-plugin-zips
           path: ${{ runner.temp }}/optional-zips/
@@ -235,9 +243,9 @@ jobs:
           overwrite: true
           retention-days: 90
 
-      - name: ⬆️ Upload hosted OpenAI Tools subject
+      - name: 📤 Upload hosted OpenAI Tools subject
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: openai-tools.zip
           path: ${{ runner.temp }}/release-subjects/openai-tools.zip
@@ -246,9 +254,9 @@ jobs:
           overwrite: true
           retention-days: 90
 
-      - name: ⬆️ Upload hosted OpenAI skills-only subject
+      - name: 📤 Upload hosted OpenAI skills-only subject
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: openai-skills-only.zip
           path: ${{ runner.temp }}/release-subjects/openai-skills-only.zip
@@ -257,9 +265,9 @@ jobs:
           overwrite: true
           retention-days: 90
 
-      - name: ⬆️ Upload hosted portable subject
+      - name: 📤 Upload hosted portable subject
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: portable.zip
           path: ${{ runner.temp }}/release-subjects/portable.zip
@@ -268,9 +276,9 @@ jobs:
           overwrite: true
           retention-days: 90
 
-      - name: ⬆️ Upload hosted release metadata
+      - name: 📤 Upload hosted release metadata
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-subject.json
           path: ${{ runner.temp }}/release-subjects/release-subject.json
@@ -314,33 +322,33 @@ jobs:
           failure: Open the failed contract step, fix the owning boundary, and rerun the workflow.
 
   testing-profile:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: sengi-basic-2-ubuntu-2404
     timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: useblacksmith/checkout@v1
+      - name: 📥 Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup pnpm and Node
-        uses: pnpm/setup@v3
+      - name: ⚙️ Set up pnpm and Node.js
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           runtime: node@24.18.0
           cache: false
           install: false
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: ⚙️ Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: ".bun-version"
 
-      - name: Install isolated testing profile
+      - name: 📦 Install isolated testing profile
         run: pnpm --dir skill-evals/architecture-compass/fixtures/measurable-testing install --frozen-lockfile
 
-      - name: Qualify testing profile
+      - name: 🔎 Qualify testing profile
         run: pnpm --dir skill-evals/architecture-compass/fixtures/measurable-testing run qualify --output "$RUNNER_TEMP/testing-outcome.json"
 
-      - name: Upload exact-run testing evidence
+      - name: 📤 Upload exact-run testing evidence
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: testing-outcome-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/testing-outcome.json
@@ -350,52 +358,52 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [blacksmith-4vcpu-ubuntu-2404, blacksmith-6vcpu-macos-15, blacksmith-4vcpu-windows-2025]
+        os: [sengi-basic-2-ubuntu-2404, blacksmith-6vcpu-macos-15, blacksmith-4vcpu-windows-2025]
         python: ["3.10", "3.14"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     env:
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - name: 📥 Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
+      - name: ⚙️ Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
 
-      - name: Test opt-in hooks and catalog evidence
+      - name: 🧪 Test opt-in hooks and catalog evidence
         run: python -B -m unittest discover -s skill-evals/jev-capability-advisor -p 'test_hook*.py' -v
 
   shadcn-lint-profile:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: sengi-basic-2-ubuntu-2404
     timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: useblacksmith/checkout@v1
+      - name: 📥 Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup pnpm and Node
-        uses: pnpm/setup@v3
+      - name: ⚙️ Set up pnpm and Node.js
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           runtime: node@24.18.0
           cache: false
           install: false
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: ⚙️ Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: ".bun-version"
 
-      - name: Install isolated lint profile
+      - name: 📦 Install isolated lint profile
         run: pnpm --dir skill-evals/architecture-compass/fixtures/shadcn-lint install --frozen-lockfile
 
-      - name: Qualify Guide lint recipes
+      - name: 🧹 Qualify Guide lint recipes
         run: pnpm run qualify:shadcn-lint --output "$RUNNER_TEMP/shadcn-lint-outcome.json"
 
-      - name: Upload exact-run lint evidence
+      - name: 📤 Upload exact-run lint evidence
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shadcn-lint-outcome-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/shadcn-lint-outcome.json
@@ -405,7 +413,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [blacksmith-4vcpu-ubuntu-2404, blacksmith-6vcpu-macos-15, blacksmith-4vcpu-windows-2025]
+        os: [sengi-basic-2-ubuntu-2404, blacksmith-6vcpu-macos-15, blacksmith-4vcpu-windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
@@ -418,20 +426,20 @@ jobs:
           git config --global core.autocrlf false
           git config --global core.eol lf
 
-      - name: ⬇️ Checkout
-        uses: actions/checkout@v7
+      - name: 📥 Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
 
-      - name: 🟢 Setup pnpm and Node
-        uses: pnpm/setup@v3
+      - name: ⚙️ Set up pnpm and Node.js
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           runtime: node@24.18.0
           cache: true
           install: false
 
-      - name: 🥟 Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: ⚙️ Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: ".bun-version"
 
@@ -445,7 +453,7 @@ jobs:
         run: bun --bun scripts/release/report-archive-identity.mjs
 
       - name: 📤 Upload archive identity
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: archive-identity-${{ matrix.os }}
           path: dist/archive-identity.json
@@ -460,28 +468,28 @@ jobs:
 
   archive-identity-compare:
     needs: archive-identity
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: sengi-basic-2-ubuntu-2404
     timeout-minutes: 10
     steps:
-      - name: ⬇️ Checkout
-        uses: useblacksmith/checkout@v1
+      - name: 📥 Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
 
-      - name: 🟢 Setup pnpm and Node
-        uses: pnpm/setup@v3
+      - name: ⚙️ Set up pnpm and Node.js
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           runtime: node@24.18.0
           cache: true
           install: false
 
-      - name: 🥟 Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: ⚙️ Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: ".bun-version"
 
       - name: 📥 Download identity reports
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: archive-identity-*
           path: dist/archive-identities
