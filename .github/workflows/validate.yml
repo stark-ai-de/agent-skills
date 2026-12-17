@@ -358,7 +358,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [sengi-basic-2-ubuntu-2404, blacksmith-6vcpu-macos-15, blacksmith-4vcpu-windows-2025]
+        os: [sengi-basic-2-ubuntu-2404, macos-15, windows-2025]
         python: ["3.10", "3.14"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
@@ -413,7 +413,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [sengi-basic-2-ubuntu-2404, blacksmith-6vcpu-macos-15, blacksmith-4vcpu-windows-2025]
+        os: [sengi-basic-2-ubuntu-2404, macos-15, windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
