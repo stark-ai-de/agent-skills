@@ -78,21 +78,30 @@ permissions:
   contents: read
 jobs:
   product:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: sengi-basic-2-ubuntu-2404
     timeout-minutes: 20
     steps:
-      - uses: useblacksmith/checkout@v1
-      - uses: pnpm/setup@v3
+      - name: 📥 Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: ⚙️ Set up pnpm
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           runtime: node@24.18.0
           cache: true
           install: false
-      - run: pnpm install --frozen-lockfile
-      - uses: oven-sh/setup-bun@v2
+      - name: 📦 Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: ⚙️ Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: ".bun-version"
-      - run: pnpm run validate:bionic-reading
-      - uses: ./.github/actions/focus-test-runtime
-      - run: pnpm run validate:focus-mcp
-      - run: pnpm run validate:focus-plugin
-      - run: node --test skill-evals/stark-ai-focus/router.test.mjs
+      - name: 🧪 Run pnpm run validate:bionic-reading
+        run: pnpm run validate:bionic-reading
+      - name: ⚙️ Set up focus test runtime
+        uses: ./.github/actions/focus-test-runtime
+      - name: 🧪 Run pnpm run validate:focus-mcp
+        run: pnpm run validate:focus-mcp
+      - name: 🧪 Run pnpm run validate:focus-plugin
+        run: pnpm run validate:focus-plugin
+      - name: 🔎 Run node --test skill-evals/stark-ai-focus/router.test
+        run: node --test skill-evals/stark-ai-focus/router.test.mjs

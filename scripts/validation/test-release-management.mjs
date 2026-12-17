@@ -1589,7 +1589,7 @@ assert.match(
   "the Release Please-owned root changelog must remain outside formatter ownership",
 );
 
-assert.match(releasePleaseWorkflow, /actions\/create-github-app-token@v3/u);
+assert.match(releasePleaseWorkflow, /actions\/create-github-app-token@/u);
 
 assert.match(releasePleaseWorkflow, /client-id: \$\{\{ vars\.RELEASE_PLEASE_APP_CLIENT_ID \}\}/u);
 
@@ -1613,7 +1613,7 @@ for (const permission of ["contents", "pull-requests", "issues"]) {
   assert.match(releasePleaseWorkflow, new RegExp(`permission-${permission}: write`, "u"));
 }
 
-assert.match(releasePleaseWorkflow, /googleapis\/release-please-action@v5/u);
+assert.match(releasePleaseWorkflow, /googleapis\/release-please-action@/u);
 
 assert.match(releasePleaseWorkflow, /classify-release-please-trigger\.mjs --github-output/u);
 
@@ -1645,9 +1645,9 @@ assert.match(releasePleaseWorkflow, /branches\/main" --jq '\.protected'/u);
 
 assert.ok(
   releasePleaseWorkflow.indexOf("Verify trusted protected-main source") <
-    releasePleaseWorkflow.indexOf("actions/create-github-app-token@v3") &&
+    releasePleaseWorkflow.indexOf("actions/create-github-app-token@") &&
     releasePleaseWorkflow.indexOf("classify-release-please-trigger.mjs") <
-      releasePleaseWorkflow.indexOf("actions/create-github-app-token@v3"),
+      releasePleaseWorkflow.indexOf("actions/create-github-app-token@"),
   "trusted main and merged release PRs must be verified before creating a write token",
 );
 

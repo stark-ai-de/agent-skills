@@ -29,7 +29,8 @@ const checkDeclaredOwners = (sources, findings) => {
 
 const checkBunPin = ({ relativePath, text }, findings) => {
   const pinsBun =
-    text.includes("oven-sh/setup-bun@v2") && text.includes('bun-version-file: ".bun-version"');
+    /oven-sh\/setup-bun@[0-9a-f]{40}\s+#\s+v\d/u.test(text) &&
+    text.includes('bun-version-file: ".bun-version"');
 
   if (relativePath.startsWith(".github/workflows/") && !pinsBun) {
     findings.push(
