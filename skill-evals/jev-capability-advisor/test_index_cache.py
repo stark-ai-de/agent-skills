@@ -214,7 +214,9 @@ class IndexCacheTests(unittest.TestCase):
         for shape in ('public', 'symlink', 'regular_file'):
             with self.subTest(shape=shape):
                 target = self.root / shape
-                if shape == 'public': target.mkdir(mode=0o755)
+                if shape == 'public':
+                    target.mkdir(mode=0o755)
+                    os.chmod(target, 0o755)
                 elif shape == 'symlink': target.symlink_to(self.root, target_is_directory=True)
                 else: target.write_text('untouched')
                 result = advisor.advise('Task', self.items, none_response, index_cache_dir=target)
