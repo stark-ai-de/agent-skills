@@ -17,24 +17,24 @@ concurrency:
 
 jobs:
   memory-curator-portability:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: sengi-basic-2-ubuntu-2404
     timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: useblacksmith/checkout@v1
+      - name: 📥 Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up standalone compatibility runtime
-        uses: actions/setup-node@v4
+      - name: ⚙️ Set up standalone compatibility runtime
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20.20.2
 
-      - name: Select standalone compatibility executable
+      - name: 🔎 Select standalone compatibility executable
         run: node -e 'console.log("MEMORY_CURATOR_NODE=" + process.execPath)' >> "$GITHUB_ENV"
 
-      - name: Set up repository harness runtime
-        uses: actions/setup-node@v4
+      - name: ⚙️ Set up repository harness runtime
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.18.0
 
-      - name: Validate standalone memory curators on Node 20
+      - name: 🧪 Validate standalone memory curators on Node 20
         run: node scripts/validation/memory-curators/validate.mjs
