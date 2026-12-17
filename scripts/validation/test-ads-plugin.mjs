@@ -1,3 +1,4 @@
+import { assertPluginSkills } from "./lib/assert-plugin-skills.mjs";
 import { fixture, repositoryRoot, skillSource, themeAssets } from "./ads-plugin-test-fixture.mjs";
 import "./ads-plugin-dcr-cases.mjs";
 import assert from "node:assert/strict";
@@ -96,6 +97,12 @@ test("package exposes reviewed metadata and scoped public OAuth without secrets"
     baseScopes: ["ads:read", "offline_access"],
     defaultScopes: ["ads:read", "ads:write", "offline_access"],
   });
+});
+
+test("Ads archive contains the complete public Advertiser API skill", () => {
+  const { entries } = buildAdsPluginEntries({ root: repositoryRoot, serverUrl });
+
+  assertPluginSkills(encodeZipStoreV1(entries), [skillSource]);
 });
 
 test("package preserves canonical skill and theme asset bytes", (t) => {

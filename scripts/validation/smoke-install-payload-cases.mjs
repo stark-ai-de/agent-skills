@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { assertInstalledSkillPayload } from "../repo/smoke-skill-payload.mjs";
+import {
+  assertInstalledSkillPayload,
+  assertStandaloneSkill,
+} from "../repo/smoke-skill-payload.mjs";
 import { tmpRoot, writeFixtureFile } from "./smoke-install-fixture-cases.mjs";
 
 const sourceDir = path.join(tmpRoot, "payload-source");
@@ -42,3 +45,24 @@ assert.throws(
 );
 
 console.log("Installed skill payload rejects missing, changed, unexpected and linked files.");
+
+const projectRoot = path.join(tmpRoot, "standalone-project");
+const installedSkill = path.join(projectRoot, ".agents", "skills", "selected");
+const unexpectedSkill = path.join(projectRoot, ".cursor", "skills", "unexpected");
+const assertStandalone = () => assertStandaloneSkill(projectRoot, installedSkill, "selected");
+
+writeFixtureFile(installedSkill, "SKILL.md", "name: selected\n");
+
+assert.doesNotThrow(assertStandalone);
+
+writeFixtureFile(unexpectedSkill, "SKILL.md", "name: unexpected\n");
+
+assert.throws(assertStandalone, /included another skill/u);
+
+fs.rmSync(unexpectedSkill, { recursive: true });
+
+fs.symlinkSync(sourceDir, unexpectedSkill, "dir");
+
+assert.throws(assertStandalone, /symbolic link/u);
+
+console.log("Standalone installation rejects additional copied or linked skills in other hosts.");
