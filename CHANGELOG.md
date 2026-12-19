@@ -12,6 +12,14 @@
 
 ### Removed
 
+## 0.41.1 (2026-12-19)
+
+## What's Changed
+* fix(site): keep nested skill disclosures inline by @servrox in https://github.com/stark-ai-de/agent-skills/pull/263
+
+
+**Full Changelog**: https://github.com/stark-ai-de/agent-skills/compare/v0.41.0...v0.41.1
+
 ## 0.41.0 (2026-12-17)
 
 ## What's Changed
