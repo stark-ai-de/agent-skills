@@ -134,9 +134,11 @@ test("the aggregate, PR-base budget comparison and non-optional hosted gate cann
   assert.throws(() => assertConsumerContract({ ...actual, manifest }));
 
   const workflow = structuredClone(actual.workflow);
+
   const gate = workflow.jobs.contracts.steps.find(
     ({ run }) => run === 'bun --bun scripts/repo/validate-contracts.mjs "$VALIDATION_GROUP"',
   );
+
   delete gate.env.QUALITY_BASE_SHA;
   assert.throws(() => assertConsumerContract({ ...actual, workflow }));
 

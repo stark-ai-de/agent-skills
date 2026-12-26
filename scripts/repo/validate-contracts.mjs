@@ -41,6 +41,7 @@ export const contractCommands = [
 
 const runContracts = (group) => {
   const commands = contractCommands.filter(([owner]) => group === undefined || owner === group);
+
   if (!commands.length) {
     throw new Error(`Unknown validation group: ${group}`);
   }
@@ -50,13 +51,16 @@ const runContracts = (group) => {
       shell: process.platform === "win32",
       stdio: "inherit",
     });
+
     if (result.error) {
       throw result.error;
     }
+
     if (result.status !== 0) {
       return result.status ?? 1;
     }
   }
+
   return 0;
 };
 
