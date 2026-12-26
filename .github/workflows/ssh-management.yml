@@ -35,14 +35,17 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
-      - name: 📥 Check out repository
+      - &ssh-checkout
+        name: 📥 Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: ⚙️ Set up pnpm
+      - &ssh-pnpm
+        name: ⚙️ Set up pnpm
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           runtime: node@24.18.0
           install: false
-      - name: 📦 Install dependencies
+      - &ssh-install
+        name: 📦 Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: 🔎 Run node scripts/ssh/build.mjs
         run: node scripts/ssh/build.mjs
@@ -55,6 +58,7 @@ jobs:
       - name: 🔎 Validate portable plugin
         run: node scripts/plugin/validate-agent-plugin.mjs
       - name: 🧪 Test local MCP projections
+        if: runner.os != 'Windows'
         run: node scripts/validation/test-local-mcp-projections.mjs
       - name: 📦 Package Claude-native plugin
         run: node scripts/plugin/package-claude-plugin.mjs
@@ -63,6 +67,7 @@ jobs:
       - name: 📦 Package OpenAI skills-only plugin
         run: node scripts/plugin/package-openai-plugin.mjs
       - name: 🔎 Check target configurations and archive contracts
+        if: runner.os != 'Windows'
         run: node scripts/validation/test-mcp-projections.mjs
       - name: 📝 Capture Claude archive identity
         run: node scripts/ssh/claude-archive-identity.mjs write dist/claude
@@ -73,6 +78,23 @@ jobs:
           path: dist/claude/archive-identity.json
           if-no-files-found: error
           retention-days: 7
+  windows-projection:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [local, portable, other, integrity]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - *ssh-checkout
+      - *ssh-pnpm
+      - *ssh-install
+      - name: Test local MCP projections
+        if: matrix.suite == 'local'
+        run: node scripts/validation/test-local-mcp-projections.mjs
+      - name: Test MCP target and archive contracts
+        if: matrix.suite != 'local'
+        run: node scripts/validation/test-mcp-projections.mjs ${{ matrix.suite }}
   claude-reproducibility:
     needs: native
     runs-on: ubuntu-latest
