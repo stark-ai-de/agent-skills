@@ -364,12 +364,12 @@ jobs:
     runs-on: sengi-basic-2-ubuntu-2404
     timeout-minutes: 5
     steps:
+      - *validate-checkout
       - name: Require every validation group to succeed
         env:
           CONTRACT_RESULTS: ${{ toJSON(needs) }}
         run: |
           jq -e 'all(.[]; .result == "success")' <<< "$CONTRACT_RESULTS"
-      - *validate-checkout
       - name: 🧭 Summarize validation
         if: ${{ always() }}
         uses: ./.github/actions/write-run-summary
