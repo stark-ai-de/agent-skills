@@ -183,7 +183,7 @@ const assertCommands = (manifest, workflow) => {
   assert.deepEqual(groups, new Set([...jobs.contracts.strategy.matrix.group, "products"]));
   assert.equal(jobs.contracts.if, undefined);
   const step = jobs.contracts.steps.find(
-    ({ run }) => run === 'node scripts/repo/validate-contracts.mjs "$VALIDATION_GROUP"',
+    ({ run }) => run === 'bun --bun scripts/repo/validate-contracts.mjs "$VALIDATION_GROUP"',
   );
   assert.ok(step, "Hosted CI must run every contract group");
   assert.equal(step.if, undefined);
@@ -192,7 +192,7 @@ const assertCommands = (manifest, workflow) => {
   assert.equal(step.env?.VALIDATION_GROUP, "${{ matrix.group }}");
   assert.ok(
     jobs["product-contracts"].steps.some(
-      ({ run }) => run === "node scripts/repo/validate-contracts.mjs products",
+      ({ run }) => run === "bun --bun scripts/repo/validate-contracts.mjs products",
     ),
   );
   assert.deepEqual(jobs.validate.needs, [

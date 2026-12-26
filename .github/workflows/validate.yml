@@ -126,7 +126,7 @@ jobs:
         env:
           QUALITY_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           VALIDATION_GROUP: ${{ matrix.group }}
-        run: node scripts/repo/validate-contracts.mjs "$VALIDATION_GROUP"
+        run: bun --bun scripts/repo/validate-contracts.mjs "$VALIDATION_GROUP"
 
   product-contracts:
     runs-on: sengi-basic-2-ubuntu-2404
@@ -154,7 +154,7 @@ jobs:
       - *validate-bun
       - *validate-install
       - name: Validate product contracts
-        run: node scripts/repo/validate-contracts.mjs products
+        run: bun --bun scripts/repo/validate-contracts.mjs products
 
   helper-contracts:
     runs-on: sengi-basic-2-ubuntu-2404
