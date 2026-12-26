@@ -23,6 +23,19 @@ import {
 
 import { checkClaudeArchive } from "./mcp-projection-archive-cases.mjs";
 
+const shard = process.argv[2] ?? "all";
+const targetCases = [["portable", "claude"], ["portable"], ["claude"], [], null];
+assert.ok(
+  ["all", "portable", "other", "integrity"].includes(shard),
+  `Unknown MCP projection shard: ${shard}`,
+);
+const selectedTargets = {
+  all: targetCases,
+  portable: targetCases.slice(0, 2),
+  other: targetCases.slice(2),
+  integrity: [],
+}[shard];
+
 const repositoryRoot = path.resolve(import.meta.dirname, "../..");
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "mcp-projection-contract-"));
 const root = path.join(temporary, "source");
@@ -82,7 +95,7 @@ try {
   const portable = path.join(root, PORTABLE_TARGET);
   fs.rmSync(portable, { recursive: true, force: true });
 
-  for (const targets of [["portable", "claude"], ["portable"], ["claude"], [], null]) {
+  for (const targets of selectedTargets) {
     const source = structuredClone(original);
 
     if (targets === null) {
@@ -166,124 +179,126 @@ try {
     fs.rmSync(portable, { recursive: true, force: true });
   }
 
-  writeJson(path.join(root, PLUGIN_SOURCE_PATH), original);
-  syncPortableProjection({ root });
-  const configPath = path.join(portable, "mcp.json");
-  const configuration = readJson(configPath);
+  if (shard === "all" || shard === "integrity") {
+    writeJson(path.join(root, PLUGIN_SOURCE_PATH), original);
+    syncPortableProjection({ root });
+    const configPath = path.join(portable, "mcp.json");
+    const configuration = readJson(configPath);
 
-  const mutations = [
-    (value) => {
-      delete value.$schema;
-    },
-    (value) => {
-      value.$schema = "https://example.invalid/schema";
-    },
-    (value) => {
-      delete value.mcpServers;
-    },
-    (value) => {
-      delete value.mcpServers["ssh-management"].type;
-    },
-    (value) => {
-      value.mcpServers["ssh-management"].type = "http";
-    },
-    (value) => {
-      value.mcpServers["ssh-management"].type = "sse";
-    },
-    (value) => {
-      delete value.mcpServers["ssh-management"].command;
-    },
-  ];
+    const mutations = [
+      (value) => {
+        delete value.$schema;
+      },
+      (value) => {
+        value.$schema = "https://example.invalid/schema";
+      },
+      (value) => {
+        delete value.mcpServers;
+      },
+      (value) => {
+        delete value.mcpServers["ssh-management"].type;
+      },
+      (value) => {
+        value.mcpServers["ssh-management"].type = "http";
+      },
+      (value) => {
+        value.mcpServers["ssh-management"].type = "sse";
+      },
+      (value) => {
+        delete value.mcpServers["ssh-management"].command;
+      },
+    ];
 
-  for (const mutate of mutations) {
-    const invalid = structuredClone(configuration);
-    mutate(invalid);
-    assert.ok(
-      validatePortableMcpConfiguration(root, invalid).length,
-      "independent schema must reject invalid configuration",
-    );
-    writeJson(configPath, invalid);
-    assert.ok(
-      validatePortableProjection({ root }).errors.some((error) => error.startsWith("mcp.json")),
-      "actual mcp.json must fail schema validation, independently of drift",
-    );
-  }
-
-  writeJson(configPath, configuration);
-
-  for (const kind of ["portable", "claude"]) {
-    const checkRuntimeMutations = (stage) => {
-      const validate = () =>
-        kind === "portable"
-          ? validatePortableProjection({ root }).errors
-          : validateClaudeProjection({ root, targetRoot: stage }).errors;
-
-      const runtime = path.join(stage, "runtime");
-      const payload = path.join(runtime, "mcp.mjs");
-      const bytes = fs.readFileSync(payload);
-
-      for (const mutate of [
-        () => fs.appendFileSync(payload, "\n// tampered\n"),
-        () => fs.rmSync(payload),
-        () => fs.writeFileSync(path.join(runtime, "unexpected.txt"), "extra"),
-      ]) {
-        mutate();
-        assert.ok(validate().some((error) => /SSH runtime artifact/u.test(error)));
-        fs.writeFileSync(payload, bytes);
-        fs.rmSync(path.join(runtime, "unexpected.txt"), { force: true });
-      }
-
-      assert.deepEqual(validate(), []);
-    };
-
-    if (kind === "portable") {
-      checkRuntimeMutations(portable);
-    } else {
-      withClaudeStage(root, ({ stage }) => checkRuntimeMutations(stage));
+    for (const mutate of mutations) {
+      const invalid = structuredClone(configuration);
+      mutate(invalid);
+      assert.ok(
+        validatePortableMcpConfiguration(root, invalid).length,
+        "independent schema must reject invalid configuration",
+      );
+      writeJson(configPath, invalid);
+      assert.ok(
+        validatePortableProjection({ root }).errors.some((error) => error.startsWith("mcp.json")),
+        "actual mcp.json must fail schema validation, independently of drift",
+      );
     }
-  }
 
-  checkClaudeArchive(root, temporary);
+    writeJson(configPath, configuration);
 
-  assert.deepEqual(validateContractSnapshots(root), []);
-  fs.appendFileSync(path.join(root, PINNED_AGENT_PLUGINS_MCP_SCHEMA_PATH), "\n");
-  assert.ok(validateContractSnapshots(root).some((error) => /MCP schema checksum/u.test(error)));
-  fs.rmSync(path.join(root, PINNED_AGENT_PLUGINS_MCP_SCHEMA_PATH));
-  assert.ok(validateContractSnapshots(root).some((error) => /mcp.schema.json/u.test(error)));
+    for (const kind of ["portable", "claude"]) {
+      const checkRuntimeMutations = (stage) => {
+        const validate = () =>
+          kind === "portable"
+            ? validatePortableProjection({ root }).errors
+            : validateClaudeProjection({ root, targetRoot: stage }).errors;
 
-  const reports = ["linux", "darwin", "win32"].map((platform) => ({
-    os: platform,
-    report: {
+        const runtime = path.join(stage, "runtime");
+        const payload = path.join(runtime, "mcp.mjs");
+        const bytes = fs.readFileSync(payload);
+
+        for (const mutate of [
+          () => fs.appendFileSync(payload, "\n// tampered\n"),
+          () => fs.rmSync(payload),
+          () => fs.writeFileSync(path.join(runtime, "unexpected.txt"), "extra"),
+        ]) {
+          mutate();
+          assert.ok(validate().some((error) => /SSH runtime artifact/u.test(error)));
+          fs.writeFileSync(payload, bytes);
+          fs.rmSync(path.join(runtime, "unexpected.txt"), { force: true });
+        }
+
+        assert.deepEqual(validate(), []);
+      };
+
+      if (kind === "portable") {
+        checkRuntimeMutations(portable);
+      } else {
+        withClaudeStage(root, ({ stage }) => checkRuntimeMutations(stage));
+      }
+    }
+
+    checkClaudeArchive(root, temporary);
+
+    assert.deepEqual(validateContractSnapshots(root), []);
+    fs.appendFileSync(path.join(root, PINNED_AGENT_PLUGINS_MCP_SCHEMA_PATH), "\n");
+    assert.ok(validateContractSnapshots(root).some((error) => /MCP schema checksum/u.test(error)));
+    fs.rmSync(path.join(root, PINNED_AGENT_PLUGINS_MCP_SCHEMA_PATH));
+    assert.ok(validateContractSnapshots(root).some((error) => /mcp.schema.json/u.test(error)));
+
+    const reports = ["linux", "darwin", "win32"].map((platform) => ({
       os: platform,
-      archiveProfile: "zip-store-v1",
-      archives: Object.fromEntries(
-        ["portable", "openai", "openaiSkillsOnly", "claude"].map((name) => [
-          name,
-          { sha256: "a".repeat(64), bytes: 100 },
-        ]),
-      ),
-    },
-  }));
+      report: {
+        os: platform,
+        archiveProfile: "zip-store-v1",
+        archives: Object.fromEntries(
+          ["portable", "openai", "openaiSkillsOnly", "claude"].map((name) => [
+            name,
+            { sha256: "a".repeat(64), bytes: 100 },
+          ]),
+        ),
+      },
+    }));
 
-  assert.deepEqual(archiveIdentityErrors(reports), []);
-  const missingAll = structuredClone(reports);
+    assert.deepEqual(archiveIdentityErrors(reports), []);
+    const missingAll = structuredClone(reports);
 
-  for (const item of missingAll) {
-    delete item.report.archives.claude;
+    for (const item of missingAll) {
+      delete item.report.archives.claude;
+    }
+
+    assert.ok(archiveIdentityErrors(missingAll).some((error) => /claude/u.test(error)));
+    const missingOne = structuredClone(reports);
+    delete missingOne[0].report.archives.claude;
+    assert.ok(archiveIdentityErrors(missingOne).some((error) => /claude/u.test(error)));
+    const divergent = structuredClone(reports);
+    divergent[2].report.archives.claude.sha256 = "b".repeat(64);
+    assert.ok(archiveIdentityErrors(divergent).some((error) => /claude/u.test(error)));
+    assert.ok(archiveIdentityErrors(reports.slice(0, 2)).some((error) => /win32/u.test(error)));
+    assert.ok(archiveIdentityErrors([]).length);
+    console.log(
+      "MCP schema, target matrix, Claude archive integrity/modes and platform identity contracts passed.",
+    );
   }
-
-  assert.ok(archiveIdentityErrors(missingAll).some((error) => /claude/u.test(error)));
-  const missingOne = structuredClone(reports);
-  delete missingOne[0].report.archives.claude;
-  assert.ok(archiveIdentityErrors(missingOne).some((error) => /claude/u.test(error)));
-  const divergent = structuredClone(reports);
-  divergent[2].report.archives.claude.sha256 = "b".repeat(64);
-  assert.ok(archiveIdentityErrors(divergent).some((error) => /claude/u.test(error)));
-  assert.ok(archiveIdentityErrors(reports.slice(0, 2)).some((error) => /win32/u.test(error)));
-  assert.ok(archiveIdentityErrors([]).length);
-  console.log(
-    "MCP schema, target matrix, Claude archive integrity/modes and platform identity contracts passed.",
-  );
 } finally {
   fs.rmSync(temporary, { recursive: true, force: true });
 }
