@@ -151,7 +151,7 @@
     {
       "id": "karakeep-knowledge",
       "command": "pnpm run validate:karakeep",
-      "owner": ".github/workflows/validate.yml#validate",
+      "owner": ".github/workflows/validate.yml#helper-contracts",
       "proof": "Python setup, credential boundary, read-only readiness and MCP launcher fixtures; Node reconciliation, source capture, canonical/draft isolation, conflict preservation, recovery and startup-policy fixtures. Live instance and fresh-session observations remain separate.",
       "cadence": "hosted Validate preflight"
     },

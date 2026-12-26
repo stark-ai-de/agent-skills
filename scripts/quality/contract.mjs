@@ -16,6 +16,7 @@ import { load } from "js-yaml";
 import quality from "../../code-quality.config.mjs";
 import format from "../../oxfmt.config.mjs";
 import lint from "../../oxlint.config.mjs";
+import { contractCommands } from "../repo/validate-contracts.mjs";
 import { qualityBuildPrerequisites } from "./build-prerequisites.mjs";
 import { sourceIgnores } from "./scope.mjs";
 import { typeRules } from "./type-rules.mjs";
@@ -159,13 +160,55 @@ const assertCommands = (manifest, workflow) => {
     manifest.scripts["validate:quality"],
     "node --test scripts/quality/*.test.mjs && pnpm run quality:doctor && pnpm run quality:check",
   );
-  assert.ok(manifest.scripts.validate.startsWith('bun exec "pnpm run validate:quality && '));
+  const localCommands = [...manifest.scripts.validate.matchAll(/pnpm run ([a-z0-9:-]+)/gu)].map(
+    ([, command]) => command,
+  );
+  assert.equal(
+    manifest.scripts.validate,
+    `bun exec "${localCommands.map((command) => `pnpm run ${command}`).join(" && ")}"`,
+  );
+  assert.deepEqual(
+    contractCommands.map(([, command]) => command),
+    localCommands,
+  );
+  assert.deepEqual(contractCommands[0], ["quality", "validate:quality"]);
+  assert.equal(
+    new Set(contractCommands.map(([, command]) => command)).size,
+    contractCommands.length,
+  );
+  assert.ok(contractCommands.every(([, command]) => manifest.scripts[command]));
 
-  const gate = workflow.jobs.validate.steps.find(({ run }) => run === "pnpm run validate");
-  assert.ok(gate, "Hosted CI must run the mandatory aggregate");
-  assert.equal(gate.if, undefined, "Quality validation must not be conditional");
+  const jobs = workflow.jobs;
+  const groups = new Set(contractCommands.map(([owner]) => owner));
+  assert.deepEqual(groups, new Set([...jobs.contracts.strategy.matrix.group, "products"]));
+  assert.equal(jobs.contracts.if, undefined);
+  const step = jobs.contracts.steps.find(
+    ({ run }) => run === 'node scripts/repo/validate-contracts.mjs "$VALIDATION_GROUP"',
+  );
+  assert.ok(step, "Hosted CI must run every contract group");
+  assert.equal(step.if, undefined);
+  assert.notEqual(step["continue-on-error"], true);
+  assert.equal(step.env?.QUALITY_BASE_SHA, "${{ github.event.pull_request.base.sha }}");
+  assert.equal(step.env?.VALIDATION_GROUP, "${{ matrix.group }}");
+  assert.ok(
+    jobs["product-contracts"].steps.some(
+      ({ run }) => run === "node scripts/repo/validate-contracts.mjs products",
+    ),
+  );
+  assert.deepEqual(jobs.validate.needs, [
+    "contracts",
+    "product-contracts",
+    "helper-contracts",
+    "release-subjects",
+  ]);
+  assert.equal(jobs.validate.if, "${{ always() }}");
+  const gate = jobs.validate.steps.find(
+    ({ env }) => env?.CONTRACT_RESULTS === "${{ toJSON(needs) }}",
+  );
+  assert.ok(gate, "The required check must verify every group result");
+  assert.equal(gate.if, undefined);
   assert.notEqual(gate["continue-on-error"], true);
-  assert.equal(gate.env?.QUALITY_BASE_SHA, `\${{ github.event.pull_request.base.sha }}`);
+  assert.match(gate.run, /all\(\.\[\]; \.result == "success"\)/u);
 };
 
 const assertBuildPrerequisites = (manifest, workspace) => {
