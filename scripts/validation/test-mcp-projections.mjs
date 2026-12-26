@@ -10,7 +10,6 @@ import { unzipSync } from "fflate";
 import { archiveIdentityErrors } from "../lib/archive-identity.mjs";
 import { hashBytes } from "../lib/canonical-json.mjs";
 import { validateContractSnapshots } from "../lib/contract-snapshots.mjs";
-import { validateClaudeProjection, withClaudeStage } from "../lib/claude-projection.mjs";
 import { withOpenAiStage } from "../lib/openai-projection.mjs";
 import { packageTreeHash } from "../lib/projection-manifests.mjs";
 import { PORTABLE_TARGET, syncPortableProjection } from "../lib/plugin-projections.mjs";
@@ -22,13 +21,16 @@ import {
 } from "../lib/release-descriptor-paths.mjs";
 
 import { checkClaudeArchive } from "./mcp-projection-archive-cases.mjs";
+import { checkRuntimeCases } from "./mcp-projection-runtime-cases.mjs";
 
 const shard = process.argv[2] ?? "all";
 const targetCases = [["portable", "claude"], ["portable"], ["claude"], [], null];
+
 assert.ok(
   ["all", "portable", "other", "integrity"].includes(shard),
   `Unknown MCP projection shard: ${shard}`,
 );
+
 const selectedTargets = {
   all: targetCases,
   portable: targetCases.slice(0, 2),
@@ -225,37 +227,7 @@ try {
 
     writeJson(configPath, configuration);
 
-    for (const kind of ["portable", "claude"]) {
-      const checkRuntimeMutations = (stage) => {
-        const validate = () =>
-          kind === "portable"
-            ? validatePortableProjection({ root }).errors
-            : validateClaudeProjection({ root, targetRoot: stage }).errors;
-
-        const runtime = path.join(stage, "runtime");
-        const payload = path.join(runtime, "mcp.mjs");
-        const bytes = fs.readFileSync(payload);
-
-        for (const mutate of [
-          () => fs.appendFileSync(payload, "\n// tampered\n"),
-          () => fs.rmSync(payload),
-          () => fs.writeFileSync(path.join(runtime, "unexpected.txt"), "extra"),
-        ]) {
-          mutate();
-          assert.ok(validate().some((error) => /SSH runtime artifact/u.test(error)));
-          fs.writeFileSync(payload, bytes);
-          fs.rmSync(path.join(runtime, "unexpected.txt"), { force: true });
-        }
-
-        assert.deepEqual(validate(), []);
-      };
-
-      if (kind === "portable") {
-        checkRuntimeMutations(portable);
-      } else {
-        withClaudeStage(root, ({ stage }) => checkRuntimeMutations(stage));
-      }
-    }
+    checkRuntimeCases({ root, portable });
 
     checkClaudeArchive(root, temporary);
 
