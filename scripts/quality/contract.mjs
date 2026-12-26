@@ -16,6 +16,7 @@ import { load } from "js-yaml";
 import quality from "../../code-quality.config.mjs";
 import format from "../../oxfmt.config.mjs";
 import lint from "../../oxlint.config.mjs";
+import { assertHostedAggregate, assertLocalAggregate } from "./aggregate-contract.mjs";
 import { qualityBuildPrerequisites } from "./build-prerequisites.mjs";
 import { sourceIgnores } from "./scope.mjs";
 import { typeRules } from "./type-rules.mjs";
@@ -159,13 +160,8 @@ const assertCommands = (manifest, workflow) => {
     manifest.scripts["validate:quality"],
     "node --test scripts/quality/*.test.mjs && pnpm run quality:doctor && pnpm run quality:check",
   );
-  assert.ok(manifest.scripts.validate.startsWith('bun exec "pnpm run validate:quality && '));
-
-  const gate = workflow.jobs.validate.steps.find(({ run }) => run === "pnpm run validate");
-  assert.ok(gate, "Hosted CI must run the mandatory aggregate");
-  assert.equal(gate.if, undefined, "Quality validation must not be conditional");
-  assert.notEqual(gate["continue-on-error"], true);
-  assert.equal(gate.env?.QUALITY_BASE_SHA, `\${{ github.event.pull_request.base.sha }}`);
+  assertLocalAggregate(manifest);
+  assertHostedAggregate(workflow);
 };
 
 const assertBuildPrerequisites = (manifest, workspace) => {

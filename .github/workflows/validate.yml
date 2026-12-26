@@ -82,9 +82,53 @@ jobs:
           path: ${{ runner.temp }}/optional/*
           if-no-files-found: error
 
-  validate:
-    needs: [plugin-selection, optional-plugin]
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
+  contracts:
+    runs-on: sengi-basic-2-ubuntu-2404
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [quality, catalog, projections, planning, tooling]
+    steps:
+      - &validate-checkout
+        name: 📥 Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: 📥 Fetch pull-request base
+        if: ${{ matrix.group == 'quality' && github.event_name == 'pull_request' }}
+        run: git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+
+      - &validate-pnpm
+        name: ⚙️ Set up pnpm and Node.js
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24.18.0
+          cache: true
+          install: false
+
+      - &validate-bun
+        name: ⚙️ Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: ".bun-version"
+
+      - &validate-install
+        name: 📦 Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: 📦 Install review-video dependencies
+        if: matrix.group == 'quality'
+        run: pnpm --dir docs/listing/openai/review-video install --frozen-lockfile --prefer-offline
+
+      - name: Validate repository contracts
+        env:
+          QUALITY_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          VALIDATION_GROUP: ${{ matrix.group }}
+        run: bun --bun scripts/repo/validate-contracts.mjs "$VALIDATION_GROUP"
+
+  product-contracts:
     runs-on: sengi-basic-2-ubuntu-2404
     timeout-minutes: 30
     env:
@@ -105,11 +149,18 @@ jobs:
           --health-retries 5
 
     steps:
-      - name: 📥 Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
+      - *validate-checkout
+      - *validate-pnpm
+      - *validate-bun
+      - *validate-install
+      - name: Validate product contracts
+        run: bun --bun scripts/repo/validate-contracts.mjs products
 
+  helper-contracts:
+    runs-on: sengi-basic-2-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - *validate-checkout
       - name: 📥 Fetch pull-request base
         if: ${{ github.event_name == 'pull_request' }}
         run: git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
@@ -128,24 +179,9 @@ jobs:
             printf 'jev=false\n' >> "$GITHUB_OUTPUT"
           fi
 
-      - name: ⚙️ Set up pnpm and Node.js
-        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
-        with:
-          runtime: node@24.18.0
-          cache: true
-          install: false
-
-      - name: ⚙️ Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: ".bun-version"
-
-      - name: 📦 Install dependencies
-        run: pnpm install --frozen-lockfile --prefer-offline
-
-      - name: 📦 Install review-video dependencies
-        run: pnpm --dir docs/listing/openai/review-video install --frozen-lockfile --prefer-offline
-
+      - *validate-pnpm
+      - *validate-bun
+      - *validate-install
       - name: 🧾 Test post-release receipt contract
         run: pnpm run test:post-release-receipt
 
@@ -157,11 +193,6 @@ jobs:
 
       - name: 🧠 Test pi checkpoints and local helper integration
         run: bun --bun test skill-evals/hindsight-project-memory/*.test.mjs
-
-      - name: ✅ Validate repository contracts
-        env:
-          QUALITY_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: pnpm run validate
 
       - name: ⚙️ Set up Python 3.10 for Jev validation
         if: ${{ steps.jev-changes.outputs.jev == 'true' }}
@@ -191,6 +222,20 @@ jobs:
           success: Both supported Python endpoints passed the Jev hook, advisor, and offline network-contract suites.
           failure: Inspect the Jev validation step, fix the owning contract, and rerun the required Validate workflow.
 
+  release-subjects:
+    needs: [plugin-selection, optional-plugin]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: sengi-basic-2-ubuntu-2404
+    timeout-minutes: 30
+    steps:
+      - *validate-checkout
+      - name: 📥 Fetch pull-request base
+        if: ${{ github.event_name == 'pull_request' }}
+        run: git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+
+      - *validate-pnpm
+      - *validate-bun
+      - *validate-install
       - name: 📦 Validate release archives
         run: pnpm run validate:archives
 
@@ -313,6 +358,18 @@ jobs:
       - name: 🧪 Smoke-install public skills
         run: pnpm run smoke:install
 
+  validate:
+    needs: [contracts, product-contracts, helper-contracts, release-subjects]
+    if: ${{ always() }}
+    runs-on: sengi-basic-2-ubuntu-2404
+    timeout-minutes: 5
+    steps:
+      - *validate-checkout
+      - name: Require every validation group to succeed
+        env:
+          CONTRACT_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -e 'all(.[]; .result == "success")' <<< "$CONTRACT_RESULTS"
       - name: 🧭 Summarize validation
         if: ${{ always() }}
         uses: ./.github/actions/write-run-summary

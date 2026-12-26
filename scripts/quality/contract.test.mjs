@@ -134,12 +134,20 @@ test("the aggregate, PR-base budget comparison and non-optional hosted gate cann
   assert.throws(() => assertConsumerContract({ ...actual, manifest }));
 
   const workflow = structuredClone(actual.workflow);
-  const gate = workflow.jobs.validate.steps.find(({ run }) => run === "pnpm run validate");
+
+  const gate = workflow.jobs.contracts.steps.find(
+    ({ run }) => run === 'bun --bun scripts/repo/validate-contracts.mjs "$VALIDATION_GROUP"',
+  );
+
   delete gate.env.QUALITY_BASE_SHA;
   assert.throws(() => assertConsumerContract({ ...actual, workflow }));
 
   gate.env.QUALITY_BASE_SHA = `\${{ github.event.pull_request.base.sha }}`;
   gate["continue-on-error"] = true;
+  assert.throws(() => assertConsumerContract({ ...actual, workflow }));
+
+  delete gate["continue-on-error"];
+  workflow.jobs.validate.needs = ["contracts"];
   assert.throws(() => assertConsumerContract({ ...actual, workflow }));
 });
 
