@@ -128,7 +128,7 @@ jobs:
           {
             echo "## Focus upload candidate (not a published release)"
             echo "PR head: $EXPECTED_HEAD"
-            echo "Validated tree: $(git rev-parse HEAD^{tree})"
+            echo "Validated tree: $(git rev-parse 'HEAD^{tree}')"
             echo "Version: $version"
             sha256sum "$archive"
           } >> "$GITHUB_STEP_SUMMARY"
