@@ -1,0 +1,67 @@
+name: Ads plugin upload candidate
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/ads-plugin-candidate.yml
+      - plugin-sources/stark-ai-ads/**
+      - skills/engineering-workflows/openai-advertiser-api/**
+      - scripts/plugin/*ads*.mjs
+      - scripts/lib/optional-release-*.mjs
+      - scripts/release/optional-plugin-subjects.mjs
+      - scripts/validation/*ads*.mjs
+      - pnpm-lock.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  candidate:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: sengi-basic-2-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Set up pnpm
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          runtime: node@24.18.0
+          install: false
+      - name: Install frozen dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Validate source and package contracts
+        run: pnpm run validate:ads-plugin
+      - name: Build and verify the upload candidate
+        id: package
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          endpoint=$(node --input-type=module -e 'import { optionalReleaseEndpoints } from "./scripts/lib/optional-release-endpoints.mjs"; console.log(optionalReleaseEndpoints.ads)')
+          version=$(jq -er '.version' plugin-sources/stark-ai-ads/source.json)
+          archive="$RUNNER_TEMP/stark-ai-ads-$version.zip"
+          node scripts/plugin/package-ads-plugin.mjs --server-url "$endpoint" --output "$archive"
+          node scripts/plugin/validate-ads-plugin.mjs --server-url "$endpoint" --archive "$archive"
+          {
+            echo "## Ads upload candidate (not a published release)"
+            echo "Source: $EXPECTED_HEAD"
+            echo "Version: $version"
+            sha256sum "$archive"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+      - name: Upload the direct ZIP candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.package.outputs.archive }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14

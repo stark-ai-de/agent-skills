@@ -11,6 +11,10 @@ import {
   optionalProducts as products,
 } from "../lib/optional-release-products.mjs";
 import { checkReleaseVersion } from "../lib/release-version-policy.mjs";
+import {
+  adsDirectoryEvidence,
+  publishedAdsUpdateEligible,
+} from "../lib/optional-release-admission.mjs";
 
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 import { previousSubjects } from "./previous-plugin-subjects.mjs";
@@ -28,7 +32,8 @@ const eligibleProducts = () =>
     const source = readDescriptor(key);
 
     return (
-      Boolean(source.review.demo_recording_url) &&
+      (Boolean(source.review.demo_recording_url) ||
+        (key === "ads" && publishedAdsUpdateEligible(source, adsDirectoryEvidence()))) &&
       (products[key].admitted?.(source, existsSync) ?? true)
     );
   });
