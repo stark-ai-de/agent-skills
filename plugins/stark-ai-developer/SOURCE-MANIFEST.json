@@ -94,7 +94,7 @@
       "byteLength": 756,
       "mode": "0644",
       "path": "plugin.json",
-      "sha256": "e4f2044e528949262a612d8febcb259fa853603cb11ce864f8562decb599d5ff"
+      "sha256": "af51579bd8307e0ef1ee8fe458c6f6b6ade53a11e988f8f4040bad31b5a0795e"
     },
     {
       "byteLength": 2128,
@@ -688,7 +688,7 @@
       "byteLength": 18858,
       "mode": "0644",
       "path": "skills/architecture-compass/SKILL.md",
-      "sha256": "0e1aa45d15adb911321f09471291b4322a5852ba165735dbb596093f34753e9e"
+      "sha256": "1f1578cd080127bf539b758c07beecf9c83224e7949f88f2b5001cbbc3cf4e53"
     },
     {
       "byteLength": 692,
@@ -811,10 +811,10 @@
       "sha256": "6ae024ca4e56318b98eddd99cb7388da78624b6e2f1b866651920522ffde3bdd"
     },
     {
-      "byteLength": 17597,
+      "byteLength": 18069,
       "mode": "0644",
       "path": "skills/architecture-compass/assets/setup-report-template.md",
-      "sha256": "b0274cd551601ae54960f7d0a7110140d1023b62d65c6ddd249dbc23e7a26578"
+      "sha256": "ffa78b45a3f6ebf5ddbf928488b4bec39abc0b0b0c46411592f00749793f659c"
     },
     {
       "byteLength": 6103,
@@ -2089,10 +2089,10 @@
       "sha256": "78ff9671ca483b21fdbc29253ff81c2e0bffedae29075ae21e51259970ee7744"
     },
     {
-      "byteLength": 18426,
+      "byteLength": 18772,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-071-run-repository-bootstrap-during-setup.guide.md",
-      "sha256": "7a718f4dc4127e81148400602c54a0a8efb35e596f8991f6ae08669a050f9367"
+      "sha256": "4712b48ab02565cdff4315d8b4e18a03f75e26c03f17c8a5b3aff6c9c4abf41b"
     },
     {
       "byteLength": 11815,
@@ -2179,10 +2179,82 @@
       "sha256": "3875fb6f3cefbacf57beeb5c99fec4f60c8047f9f8e4f86434f33dcd1b6f74d9"
     },
     {
-      "byteLength": 60913,
+      "byteLength": 3128,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-076-schedule-ci-by-critical-path-and-runner-capacity.guide.md",
+      "sha256": "1d2c93d8fb912899098e7d9cd6b9f733ebcc5f81aa06dacd91dae58d0ffddd4f"
+    },
+    {
+      "byteLength": 3706,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-076-schedule-ci-by-critical-path-and-runner-capacity.long.md",
+      "sha256": "f3c4fd0e1171081866ea5ed7218b61de038c97c2bfe79cd05900839b6aeb81a0"
+    },
+    {
+      "byteLength": 1672,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-076-schedule-ci-by-critical-path-and-runner-capacity.short.md",
+      "sha256": "71858fe73e7df7cd90dced46e51c67d8694f9f71b4534729426d631f8cdec01e"
+    },
+    {
+      "byteLength": 2298,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-077-reuse-trusted-build-inputs-and-intermediates-not-proof.guide.md",
+      "sha256": "8c7e766d6aad4129fa345204d96c02552fcee4e5ae6a137f69b47a8155f6614c"
+    },
+    {
+      "byteLength": 3791,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-077-reuse-trusted-build-inputs-and-intermediates-not-proof.long.md",
+      "sha256": "a79d9f05702f1fe343bdadfae812db1abe190908546ee02d7fbb26babc93e785"
+    },
+    {
+      "byteLength": 1716,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-077-reuse-trusted-build-inputs-and-intermediates-not-proof.short.md",
+      "sha256": "661fb33f52f6ac3e59fb7fed5c8447cfca848fccbce6271a22bb33142e908006"
+    },
+    {
+      "byteLength": 2007,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-078-remove-non-contractual-test-fixture-waits.guide.md",
+      "sha256": "ba7bd820bd5d6263398ede055ffcd04e376d83b7f3226cdb3ef8a7498948568d"
+    },
+    {
+      "byteLength": 3341,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-078-remove-non-contractual-test-fixture-waits.long.md",
+      "sha256": "1792e6bdfc0330d72ce410cd437eed6c0c187832567fd34cc5bab5ef12070e50"
+    },
+    {
+      "byteLength": 1716,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-078-remove-non-contractual-test-fixture-waits.short.md",
+      "sha256": "bf3e3413f51f9798a7334ccdb232570a387fe88d76bec04269b0d86a2f4ea049"
+    },
+    {
+      "byteLength": 2024,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-079-qualify-ci-tool-bootstrap-and-compiler-tuning.guide.md",
+      "sha256": "4f4139415065bae6a78fd200447f77b82753818713fda6a2b8a1f8291077d262"
+    },
+    {
+      "byteLength": 3364,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-079-qualify-ci-tool-bootstrap-and-compiler-tuning.long.md",
+      "sha256": "04ca8529d83fa77a4d217c80e7a09a09c4b8cd2aeff08c19a319269c35d31cf8"
+    },
+    {
+      "byteLength": 1710,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-079-qualify-ci-tool-bootstrap-and-compiler-tuning.short.md",
+      "sha256": "f227c5f7f3cec1b0d9c3965273847f11d59d6318e1784c29bb5e9a2fff416306"
+    },
+    {
+      "byteLength": 65136,
       "mode": "0644",
       "path": "skills/architecture-compass/references/adr-catalog.md",
-      "sha256": "07935f470c7cc7faca24caf6aabebd7caf6916fedd06922f5d1f21a294546623"
+      "sha256": "6db59f84789401a993abbe962c3daed22caee4ba32a3ec825cca05e8c32bb85a"
     },
     {
       "byteLength": 6968,
@@ -4593,9 +4665,9 @@
   ],
   "plugin": {
     "id": "stark-ai-developer",
-    "version": "1.26.4"
+    "version": "1.27.0"
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "c24f7d7df9a191cc4dec094e40f8af90c2ec3920cfd25eafb4a33409930d55ca"
+  "treeHash": "26b01ff6f75dab8d1819cf24e598ca0191115f34ccd68e9e6005767acf327bbd"
 }

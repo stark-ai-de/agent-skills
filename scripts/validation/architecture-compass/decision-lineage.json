@@ -569,6 +569,26 @@
           "sources": ["ADR-0035", "ADR-0084"]
         }
       ]
+    },
+    {
+      "id": "AC-ADR-076",
+      "disposition": "independent",
+      "relations": []
+    },
+    {
+      "id": "AC-ADR-077",
+      "disposition": "independent",
+      "relations": []
+    },
+    {
+      "id": "AC-ADR-078",
+      "disposition": "independent",
+      "relations": []
+    },
+    {
+      "id": "AC-ADR-079",
+      "disposition": "independent",
+      "relations": []
     }
   ]
 }

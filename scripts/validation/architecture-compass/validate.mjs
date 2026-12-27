@@ -1,3 +1,4 @@
+import { measurableTestingEvalCases } from "./measurable-testing-cases.mjs";
 import { sharedQualityContractErrors } from "./shared-quality-contract.mjs";
 import { validateVariantMetadata } from "./triplet-metadata.mjs";
 import { tripletSource, validateVariantCounts } from "./triplet-variants.mjs";
@@ -320,9 +321,17 @@ const expectedCategories = new Map([
   [73, "repository-architecture"],
   [74, "stack-tooling"],
   [75, "stack-tooling"],
+  [76, "quality-delivery"],
+  [77, "quality-delivery"],
+  [78, "quality-delivery"],
+  [79, "quality-delivery"],
 ]);
 
 const expectedStems = new Map([
+  [76, "ac-adr-076-schedule-ci-by-critical-path-and-runner-capacity"],
+  [77, "ac-adr-077-reuse-trusted-build-inputs-and-intermediates-not-proof"],
+  [78, "ac-adr-078-remove-non-contractual-test-fixture-waits"],
+  [79, "ac-adr-079-qualify-ci-tool-bootstrap-and-compiler-tuning"],
   [74, "ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill"],
   [75, "ac-adr-075-adopt-shared-quality-in-the-public-skill-repository-profile"],
   [71, "ac-adr-071-run-repository-bootstrap-during-setup"],
@@ -562,23 +571,6 @@ const routedLibraryEvalCases = [
   "host-wrong-persistence-surface.md",
   "internal-public-adr-namespace-separation.md",
   "receipt-accessibility-fallback.md",
-];
-
-const measurableTestingEvalCases = [
-  "testing-tiny-ts.md",
-  "testing-monorepo-cost.md",
-  "testing-bun-product.md",
-  "testing-runtime-fallback.md",
-  "testing-native-framework.md",
-  "testing-local-conflict.md",
-  "testing-public-validator.md",
-  "testing-file-inputs.md",
-  "testing-isolation-faults.md",
-  "testing-shard-faults.md",
-  "testing-cache-faults.md",
-  "testing-metric-truth.md",
-  "testing-selective-routing.md",
-  "testing-promotion-integrity.md",
 ];
 
 const shadcnLintEvalCases = [
