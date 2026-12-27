@@ -76,12 +76,15 @@ Accepted entries marked adoptable are adoption candidates. Setup records each as
 | AC-ADR-010 | Accepted | Protect writes behind validated command boundaries                      | Browser interaction, webhook, external client, or integration mutates trusted state         | writes, server-actions, authorization, validation   | [Short](ac-adr-010-protect-writes-behind-validated-command-boundaries.short.md)                      | [Long, canonical](ac-adr-010-protect-writes-behind-validated-command-boundaries.long.md)                      | [Guide](ac-adr-010-protect-writes-behind-validated-command-boundaries.guide.md)                      |
 | AC-ADR-015 | Accepted | Select frontend capability libraries by product need                    | Choosing validation, dates, forms, URL state, i18n, UI, animation, charts, or email         | ui, forms, i18n, dates, visualization               | [Short](ac-adr-015-select-frontend-capability-libraries-by-product-need.short.md)                    | [Long, canonical](ac-adr-015-select-frontend-capability-libraries-by-product-need.long.md)                    | [Guide](ac-adr-015-select-frontend-capability-libraries-by-product-need.guide.md)                    |
 | AC-ADR-024 | Accepted | Meet an explicit accessibility baseline with automated and manual proof | Building or changing user-facing UI or interaction                                          | accessibility, wcag, keyboard, assistive-technology | [Short](ac-adr-024-meet-an-explicit-accessibility-baseline-with-automated-and-manual-proof.short.md) | [Long, canonical](ac-adr-024-meet-an-explicit-accessibility-baseline-with-automated-and-manual-proof.long.md) | [Guide](ac-adr-024-meet-an-explicit-accessibility-baseline-with-automated-and-manual-proof.guide.md) |
+| AC-ADR-081 | Accepted | Choose web rendering by interaction and delivery budget                 | Choosing the rendering model for a page, embedded client or interactive application.        | solid, preact, static-html, islands, hydration      | [Short](ac-adr-081-choose-web-rendering-by-interaction-and-delivery-budget.short.md)                 | [Long, canonical](ac-adr-081-choose-web-rendering-by-interaction-and-delivery-budget.long.md)                 | [Guide](ac-adr-081-choose-web-rendering-by-interaction-and-delivery-budget.guide.md)                 |
+| AC-ADR-082 | Accepted | Gate browser acceleration on measured benefit and safe fallback         | Considering browser acceleration for numerical work or interactive visualization.           | webgpu, wasm, simd, workers, compute, rendering     | [Short](ac-adr-082-gate-browser-acceleration-on-measured-benefit-and-safe-fallback.short.md)         | [Long, canonical](ac-adr-082-gate-browser-acceleration-on-measured-benefit-and-safe-fallback.long.md)         | [Guide](ac-adr-082-gate-browser-acceleration-on-measured-benefit-and-safe-fallback.guide.md)         |
 
 ### Backend
 
 | ID         | Status   | Decision                                                        | Applies when                                                                     | Tags                                    | Short                                                                                        | Long                                                                                                  | Guide                                                                                        |
 | ---------- | -------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | AC-ADR-011 | Accepted | Compose long-running backend runtimes and lifecycles explicitly | Creating a service, worker, HTTP process, route plugin, registry, or DI boundary | backend, lifecycle, composition, health | [Short](ac-adr-011-compose-long-running-backend-runtimes-and-lifecycles-explicitly.short.md) | [Long, canonical](ac-adr-011-compose-long-running-backend-runtimes-and-lifecycles-explicitly.long.md) | [Guide](ac-adr-011-compose-long-running-backend-runtimes-and-lifecycles-explicitly.guide.md) |
+| AC-ADR-084 | Accepted | Derive approved interfaces from one service contract            | Exposing a service operation through more than one client or transport.          | api, contracts, openapi, sdk, cli, mcp  | [Short](ac-adr-084-derive-approved-interfaces-from-one-service-contract.short.md)            | [Long, canonical](ac-adr-084-derive-approved-interfaces-from-one-service-contract.long.md)            | [Guide](ac-adr-084-derive-approved-interfaces-from-one-service-contract.guide.md)            |
 
 ### Runtime and platform
 
@@ -92,6 +95,7 @@ Accepted entries marked adoptable are adoption candidates. Setup records each as
 | AC-ADR-016 | Accepted | Select AI model, streaming, UI, and agent capabilities deliberately               | Adding model access, streaming, tools, AI UI, or agent orchestration                       | ai, models, tools, streaming, agents         | [Short](ac-adr-016-select-ai-model-streaming-ui-and-agent-capabilities-deliberately.short.md)                | [Long, canonical](ac-adr-016-select-ai-model-streaming-ui-and-agent-capabilities-deliberately.long.md)                | [Guide](ac-adr-016-select-ai-model-streaming-ui-and-agent-capabilities-deliberately.guide.md)                |
 | AC-ADR-023 | Accepted | Operate services with observable health, readiness, failure, and cleanup          | Introducing a runtime, job, queue, subscription, integration, or critical dependency       | observability, resilience, health, readiness | [Short](ac-adr-023-operate-services-with-observable-health-readiness-failure-and-cleanup.short.md)           | [Long, canonical](ac-adr-023-operate-services-with-observable-health-readiness-failure-and-cleanup.long.md)           | [Guide](ac-adr-023-operate-services-with-observable-health-readiness-failure-and-cleanup.guide.md)           |
 | AC-ADR-038 | Accepted | Gate optional capabilities and tool side effects                                  | Calling providers, installing tools, launching browsers, or using higher-side-effect paths | providers, tools, approval, fallback         | [Short](ac-adr-038-gate-optional-capabilities-and-tool-side-effects.short.md)                                | [Long, canonical](ac-adr-038-gate-optional-capabilities-and-tool-side-effects.long.md)                                | [Guide](ac-adr-038-gate-optional-capabilities-and-tool-side-effects.guide.md)                                |
+| AC-ADR-083 | Accepted | Isolate Blood and Vessel trials from production web services                      | Evaluating Blood frameworks or native HTTP paths for an existing web workload.             | blood, vessel, native, benchmarks, rollback  | [Short](ac-adr-083-isolate-blood-and-vessel-trials-from-production-web-services.short.md)                    | [Long, canonical](ac-adr-083-isolate-blood-and-vessel-trials-from-production-web-services.long.md)                    | [Guide](ac-adr-083-isolate-blood-and-vessel-trials-from-production-web-services.guide.md)                    |
 
 ### Security and data
 
@@ -147,33 +151,37 @@ Accepted entries marked adoptable are adoption candidates. Setup records each as
 
 ## Concern views
 
-| Concern                                | Start with                                                                 |
-| -------------------------------------- | -------------------------------------------------------------------------- |
-| Testing and validation                 | AC-ADR-049, then AC-ADR-018 and the owning boundary ADR                    |
-| Repository test ownership              | AC-ADR-059, then AC-ADR-018/049 and AC-ADR-058 when applicable             |
-| Test runtime and state effects         | AC-ADR-060, then the applicable runtime and owning boundary ADRs           |
-| Distributed test proof                 | AC-ADR-061, then AC-ADR-025/049                                            |
-| CI critical path and runner scheduling | AC-ADR-076, then AC-ADR-025/049/061                                        |
-| Build and dependency reuse             | AC-ADR-077, then AC-ADR-060/062 and applicable release ADRs                |
-| Fixture lifecycle overhead             | AC-ADR-078, then AC-ADR-060/062                                            |
-| CI tool bootstrap and compiler tuning  | AC-ADR-079, then AC-ADR-025/076 and tooling ADRs                           |
-| Transform cache evaluation             | AC-ADR-062, then AC-ADR-025/049                                            |
-| User-facing evidence receipts          | AC-ADR-053, then AC-ADR-050, AC-ADR-004, and AC-ADR-049                    |
-| Accessibility                          | AC-ADR-024 plus AC-ADR-008 or AC-ADR-015                                   |
-| Performance                            | AC-ADR-025 plus AC-ADR-008, AC-ADR-009, AC-ADR-017, or AC-ADR-023          |
-| Observability and resilience           | AC-ADR-023 plus AC-ADR-004 and AC-ADR-018                                  |
-| Migration and compatibility            | AC-ADR-021 plus AC-ADR-020 and AC-ADR-022                                  |
-| AI                                     | AC-ADR-016 plus AC-ADR-019, AC-ADR-020, AC-ADR-023, and AC-ADR-025         |
-| Collaboration                          | AC-ADR-003 plus AC-ADR-071, AC-ADR-046, AC-ADR-036, and AC-ADR-004         |
-| Skill portability                      | AC-ADR-035, then AC-ADR-036, AC-ADR-037, or AC-ADR-038                     |
-| Internal/public ADR routing            | AC-ADR-051, then AC-ADR-001 and AC-ADR-044                                 |
-| Host-neutral persistence               | AC-ADR-052, then AC-ADR-071, AC-ADR-036, and AC-ADR-004                    |
-| Public skill reuse                     | AC-ADR-068 plus target authority and AC-ADR-004                            |
-| New public skill repository            | AC-ADR-075, then its linked component provider ADRs                        |
-| Preferred web application stack        | AC-ADR-080, then applicable stack, quality and CI decisions                |
-| JavaScript/TypeScript tooling          | AC-ADR-074, then AC-ADR-058, AC-ADR-014, and AC-ADR-018                    |
-| Local development endpoints            | AC-ADR-066, then AC-ADR-074/014/019/054 and AC-ADR-058 when applicable     |
-| Tailwind design-system lint            | AC-ADR-063, then AC-ADR-074/018 and AC-ADR-058 when applicable             |
-| Public skill publication               | AC-ADR-055, AC-ADR-056, AC-ADR-057, AC-ADR-041, AC-ADR-028, and AC-ADR-029 |
-| ADR decision lineage                   | AC-ADR-044 plus AC-ADR-001 and AC-ADR-004                                  |
-| Adopted Jev host advice                | AC-ADR-065, then AC-ADR-019, AC-ADR-038, and local adoption evidence       |
+| Concern                                   | Start with                                                                 |
+| ----------------------------------------- | -------------------------------------------------------------------------- |
+| Testing and validation                    | AC-ADR-049, then AC-ADR-018 and the owning boundary ADR                    |
+| Repository test ownership                 | AC-ADR-059, then AC-ADR-018/049 and AC-ADR-058 when applicable             |
+| Test runtime and state effects            | AC-ADR-060, then the applicable runtime and owning boundary ADRs           |
+| Distributed test proof                    | AC-ADR-061, then AC-ADR-025/049                                            |
+| CI critical path and runner scheduling    | AC-ADR-076, then AC-ADR-025/049/061                                        |
+| Build and dependency reuse                | AC-ADR-077, then AC-ADR-060/062 and applicable release ADRs                |
+| Fixture lifecycle overhead                | AC-ADR-078, then AC-ADR-060/062                                            |
+| CI tool bootstrap and compiler tuning     | AC-ADR-079, then AC-ADR-025/076 and tooling ADRs                           |
+| Transform cache evaluation                | AC-ADR-062, then AC-ADR-025/049                                            |
+| User-facing evidence receipts             | AC-ADR-053, then AC-ADR-050, AC-ADR-004, and AC-ADR-049                    |
+| Accessibility                             | AC-ADR-024 plus AC-ADR-008 or AC-ADR-015                                   |
+| Performance                               | AC-ADR-025 plus AC-ADR-008, AC-ADR-009, AC-ADR-017, or AC-ADR-023          |
+| Observability and resilience              | AC-ADR-023 plus AC-ADR-004 and AC-ADR-018                                  |
+| Migration and compatibility               | AC-ADR-021 plus AC-ADR-020 and AC-ADR-022                                  |
+| AI                                        | AC-ADR-016 plus AC-ADR-019, AC-ADR-020, AC-ADR-023, and AC-ADR-025         |
+| Collaboration                             | AC-ADR-003 plus AC-ADR-071, AC-ADR-046, AC-ADR-036, and AC-ADR-004         |
+| Skill portability                         | AC-ADR-035, then AC-ADR-036, AC-ADR-037, or AC-ADR-038                     |
+| Internal/public ADR routing               | AC-ADR-051, then AC-ADR-001 and AC-ADR-044                                 |
+| Host-neutral persistence                  | AC-ADR-052, then AC-ADR-071, AC-ADR-036, and AC-ADR-004                    |
+| Public skill reuse                        | AC-ADR-068 plus target authority and AC-ADR-004                            |
+| New public skill repository               | AC-ADR-075, then its linked component provider ADRs                        |
+| Preferred web application stack           | AC-ADR-080, then applicable stack, quality and CI decisions                |
+| Static content, islands or interactive UI | AC-ADR-081, then AC-ADR-024/025 and AC-ADR-080 when requested              |
+| Workers, WASM SIMD and WebGPU             | AC-ADR-082, then AC-ADR-007/024/025                                        |
+| Blood and Vessel trials                   | AC-ADR-083, then AC-ADR-014/019/022/023/025                                |
+| Shared HTTP, SDK, CLI or MCP contracts    | AC-ADR-084, then AC-ADR-007/010/016/019/021 as applicable                  |
+| JavaScript/TypeScript tooling             | AC-ADR-074, then AC-ADR-058, AC-ADR-014, and AC-ADR-018                    |
+| Local development endpoints               | AC-ADR-066, then AC-ADR-074/014/019/054 and AC-ADR-058 when applicable     |
+| Tailwind design-system lint               | AC-ADR-063, then AC-ADR-074/018 and AC-ADR-058 when applicable             |
+| Public skill publication                  | AC-ADR-055, AC-ADR-056, AC-ADR-057, AC-ADR-041, AC-ADR-028, and AC-ADR-029 |
+| ADR decision lineage                      | AC-ADR-044 plus AC-ADR-001 and AC-ADR-004                                  |
+| Adopted Jev host advice                   | AC-ADR-065, then AC-ADR-019, AC-ADR-038, and local adoption evidence       |

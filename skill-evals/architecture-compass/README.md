@@ -301,3 +301,10 @@ AC-ADR-074 and AC-ADR-075 preserve shared quality and the public-skill profile w
 - [CI optimization critical path](cases/ci-optimization-critical-path.md) covers AC-ADR-076 through AC-ADR-079, with AC-ADR-061 fail-closed proof. This is a static behavioral expectation, not live-agent or hosted qualification.
 
 - [Preferred web stack compatibility](cases/preferred-web-stack-compatibility.md) covers AC-ADR-080 with version-aware selection, local governance and no unverified qualification.
+
+### Web application decisions
+
+- [Rendering by surface](cases/web-rendering-by-surface.md) covers AC-ADR-081.
+- [Browser compute recovery](cases/web-compute-recovery.md) covers AC-ADR-082.
+- [Blood and Vessel qualification](cases/web-runtime-trial.md) covers AC-ADR-083.
+- [Service contract exposure](cases/web-contract-exposure.md) covers AC-ADR-084.
