@@ -1,6 +1,6 @@
 # Ads API by stark AI — listing artwork
 
-Original, text-free chart mark for the independent Ads plugin. No OpenAI logo or official-product implication. All four PNG files are canonical distribution inputs; the packager copies their exact bytes.
+The original black-and-white three-bar mark from the installed, previously published Ads API by stark AI 0.1.3 package. It uses no OpenAI logo or official-product implication. All four PNG files are canonical distribution inputs; the packager copies their exact bytes.
 
 | File                     | Dimensions | Theme |
 | ------------------------ | ---------- | ----- |
@@ -9,4 +9,9 @@ Original, text-free chart mark for the independent Ads plugin. No OpenAI logo or
 | `composer-icon.png`      | 128 × 128  | Light |
 | `composer-icon-dark.png` | 128 × 128  | Dark  |
 
-Light: white mark on `#0021C7`. Dark: navy mark (`#0C1949`) on `#7FA0FF`. The rounded square uses transparent corners and the line mark has rounded ends. The same geometry is used at both sizes so the composer and listing identities match. The SVG files provide editable vector equivalents; the PNGs, not the SVGs, are packaged. Actual rendering must be checked in the OpenAI portal.
+The opaque black tile and white bars have identical bytes in both themes:
+
+- Listing (821 bytes): SHA-256 `284b10398d4ef664d5986e50c167ec696fe9d4457a3281118dc58ac132613522`
+- Composer (245 bytes): SHA-256 `9bef2fca678d635dd04feca2bf7fd1e0dde3a9361df1bb49e20a5dfd8725bcb1`
+
+The SVGs are editable vector references for the same monochrome geometry, not the packaged files. The original PNGs are the byte-exact source of truth. The unchanged historical manifest brand colors are separate from the icon palette. Actual rendering must be checked in the OpenAI portal.
