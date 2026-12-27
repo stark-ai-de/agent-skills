@@ -18,6 +18,7 @@
     "urls",
     "assets",
     "skill",
+    "chatgptPlugin",
     "oauthClientId",
     "output",
     "contractVerifiedOn",
@@ -137,6 +138,9 @@
           "const": "skills/engineering-workflows/openai-advertiser-api"
         }
       }
+    },
+    "chatgptPlugin": {
+      "const": "https://chatgpt.com/plugins/plugin_asdk_app_6b1b3686df2c819187ee2e36b79d1050"
     },
     "oauthClientId": {
       "type": "string",

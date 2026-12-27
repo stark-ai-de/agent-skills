@@ -4,7 +4,7 @@ Inspect campaigns and reports in a connected OpenAI Ads account. The tools can a
 
 ## Install with ChatGPT
 
-You need an Ads account with an account-scoped Advertiser API key issued in Ads Manager. If the host offers **Ads API by stark AI**, choose it and use the account connection flow. See [listing and connection information](../../../docs/listing/openai/stark-ai-ads.md). Keep the key in the connection form.
+You need an Ads account with an account-scoped Advertiser API key issued in Ads Manager. Open [Ads API by stark AI](https://chatgpt.com/plugins/plugin_asdk_app_6b1b3686df2c819187ee2e36b79d1050) in ChatGPT and use the account connection flow. See [listing and connection information](../../../docs/listing/openai/stark-ai-ads.md). Keep the key in the connection form.
 
 ### Connect an account
 

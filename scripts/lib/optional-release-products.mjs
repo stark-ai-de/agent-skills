@@ -84,6 +84,7 @@ export const optionalProducts = {
       "scripts/plugin/package-ads-plugin.mjs",
       "scripts/plugin/ads-plugin-source.mjs",
       "scripts/plugin/ads-plugin-manifests.mjs",
+      "plugin-sources/stark-ai-ads/evidence/availability.json",
       skill.source,
       ...Object.values(assets),
     ],

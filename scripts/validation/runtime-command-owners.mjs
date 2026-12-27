@@ -69,6 +69,13 @@ for (const [name, command] of qualityBuildPrerequisites) {
 
 export const nodeAutomationOwners = new Map([
   [
+    ".github/workflows/ads-plugin-candidate.yml",
+    {
+      surface: "ci:ads-plugin:node",
+      requiredText: "node scripts/plugin/package-ads-plugin.mjs",
+    },
+  ],
+  [
     ".github/workflows/memory-curator-portability.yml",
     {
       surface: "ci:memory-curator-portability:node",

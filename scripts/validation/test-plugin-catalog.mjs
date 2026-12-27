@@ -45,7 +45,11 @@ assert.deepEqual(
   ],
 );
 
-assert.equal(ads.availability.outcome, "unknown");
+assert.equal(ads.availability.outcome, "available");
+
+assert.equal(ads.availability.evidenceRef, ads.listingUrl);
+
+assert.ok(ads.availability.observedVersion);
 
 assert.deepEqual(
   piSkillRoutes.map(({ skill }) => skill),

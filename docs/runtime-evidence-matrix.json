@@ -670,7 +670,7 @@
     },
     {
       "id": "ads-plugin-node-packaging",
-      "surfaces": ["package:root:ads-plugin-node"],
+      "surfaces": ["package:root:ads-plugin-node", "ci:ads-plugin:node"],
       "candidates": [
         {
           "id": "node",
@@ -689,9 +689,10 @@
         "pnpm run package:ads-plugin",
         "scripts/plugin/validate-ads-plugin.mjs",
         "scripts/plugin/package-ads-plugin.mjs",
-        "scripts/validation/test-ads-plugin.mjs"
+        "scripts/validation/test-ads-plugin.mjs",
+        ".github/workflows/ads-plugin-candidate.yml"
       ],
-      "rationale": "The independent Ads plugin packager and node:test fixtures run explicitly on Node.js 24.18 or newer. Local Linux source, OAuth configuration, canonical-byte projection and reproducible-archive fixtures ran on Node 24.22.3 on 2026-11-23. This is deterministic packaging evidence; no deployment, portal acceptance or publication is inferred. Hosted and cross-platform observations remain unknown.",
+      "rationale": "The independent Ads plugin packager and node:test fixtures run explicitly on Node.js 24.18 or newer. Local Linux source, OAuth configuration, canonical-byte projection and reproducible-archive fixtures ran on Node 24.22.3 on 2026-11-23. This is deterministic packaging evidence; no deployment, portal acceptance or publication is inferred. The same Node packaging contract runs in the hosted upload-candidate workflow. Cross-platform and portal observations remain separate.",
       "fallbackOrder": ["node"],
       "revisit": "Requalify when package inputs, archive rules, Node runtime or OpenAI submission contracts change."
     },
