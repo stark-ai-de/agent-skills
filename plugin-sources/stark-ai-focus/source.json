@@ -1,7 +1,7 @@
 {
   "$schema": "./source.schema.json",
   "name": "stark-ai-focus",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "skills": ["bionic-reading", "focus-mode"],
   "connection": {
     "name": "focus",
@@ -76,7 +76,7 @@
     }
   },
   "publication": {
-    "release_notes": "First public release of stark AI Focus. Includes adaptive replies with a visible mode indicator, independent Bionic Reading, and an interactive Reader for selected text.",
+    "release_notes": "Unifies light and dark ChatGPT Composer icons with the blue Focus branding. No skill or MCP behavior changes.",
     "countries": [],
     "translations": {
       "de-DE": {
