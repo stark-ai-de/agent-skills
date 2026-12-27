@@ -58,10 +58,10 @@ export const archiveFixture = (t, serverUrl) => {
   const files = unzipSync(encodeZipStoreV1(entries));
   const manifest = JSON.parse(Buffer.from(files[".codex-plugin/plugin.json"]));
 
-  return { root, files, manifest };
+  return { root, files, manifest, assertApprovedArtwork: () => assertApprovedArtwork(files) };
 };
 
-export const assertApprovedArtwork = (files) => {
+const assertApprovedArtwork = (files) => {
   // The published 0.1.3 artwork intentionally uses identical monochrome files for both themes.
   assert.deepEqual(files["assets/logo.png"], files["assets/logo-dark.png"]);
   assert.deepEqual(files["assets/composer-icon.png"], files["assets/composer-icon-dark.png"]);

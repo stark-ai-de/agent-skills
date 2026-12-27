@@ -1,7 +1,6 @@
 import { assertPluginSkills } from "./lib/assert-plugin-skills.mjs";
 import {
   archiveFixture,
-  assertApprovedArtwork,
   fixture,
   repositoryRoot,
   skillSource,
@@ -104,7 +103,7 @@ test("Ads archive contains the complete public Advertiser API skill", () => {
 });
 
 test("package preserves canonical skill and theme asset bytes", (t) => {
-  const { root, files, manifest } = archiveFixture(t, serverUrl);
+  const { root, files, manifest, assertApprovedArtwork } = archiveFixture(t, serverUrl);
 
   for (const relative of ["SKILL.md", "agents/openai.yaml", "references/example.md"]) {
     assert.deepEqual(
@@ -128,7 +127,7 @@ test("package preserves canonical skill and theme asset bytes", (t) => {
     false,
   );
 
-  assertApprovedArtwork(files);
+  assertApprovedArtwork();
 
   const sourceManifest = JSON.parse(Buffer.from(files["SOURCE-MANIFEST.json"]));
   const { deploymentVerified, serverUrl: packagedServerUrl, archiveProfile } = sourceManifest;
