@@ -2,7 +2,7 @@
   "$schema": "./source.schema.json",
   "schemaVersion": 1,
   "name": "stark-ai-ads",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "displayName": "Ads API by stark AI",
   "shortDescription": "OpenAI Ads API integration",
   "description": "Manage supported OpenAI Ads resources with a connected Advertiser API account. Inspect campaigns and reports, prepare requests, and perform authorized campaign, bulk, feed, audience and conversion-setup operations. Complements the official Ads Manager plugin where its available tools lack an operation or parameter, and supports API workflows without that plugin.\n\nRequires an Ads account and an account-scoped Advertiser API key from Ads Manager. A regular OpenAI Platform key is not a substitute. This independent integration is published by servrox solutions UG, not OpenAI. Its hosted MCP service receives the requested Ads data and stores the connected Ads key encrypted. API availability remains subject to OpenAI account access and feature enablement. Installation grants no advertising-spend authorization.",
@@ -36,7 +36,7 @@
   },
   "chatgptPlugin": "https://chatgpt.com/plugins/plugin_asdk_app_6b1b3686df2c819187ee2e36b79d1050",
   "oauthClientId": "stark-ai-ads-chatgpt",
-  "output": "dist/openai/stark-ai-ads-0.1.4.zip",
+  "output": "dist/openai/stark-ai-ads-0.1.5.zip",
   "contractVerifiedOn": "2026-11-23",
   "review": {
     "test_cases": {
@@ -94,6 +94,6 @@
     "commerce_description": "The plugin does not sell products or process payments. It manages advertising resources; explicitly authorized campaign activation and budget changes can result in advertising spend billed separately by OpenAI Ads. Connecting an account does not authorize spend."
   },
   "publication": {
-    "release_notes": "Prepare the next update of the published Ads API by stark AI plugin from the canonical repository. Retain the published Ads MCP hostname, account-scoped OAuth and existing skill. Record the observed 0.1.3 directory listing and include the package in the protected GitHub release process."
+    "release_notes": "Restore the original monochrome listing and Composer artwork from the previously published 0.1.3 package. Preserve the published MCP endpoint, account-scoped OAuth configuration and existing skill."
   }
 }

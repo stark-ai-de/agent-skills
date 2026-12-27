@@ -3,6 +3,7 @@ import { fixture, repositoryRoot, skillSource, themeAssets } from "./ads-plugin-
 import "./ads-plugin-dcr-cases.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -131,8 +132,19 @@ test("package preserves canonical skill and theme asset bytes", (t) => {
     false,
   );
 
-  assert.notDeepEqual(files["assets/logo.png"], files["assets/logo-dark.png"]);
-  assert.notDeepEqual(files["assets/composer-icon.png"], files["assets/composer-icon-dark.png"]);
+  // The published 0.1.3 artwork intentionally uses identical monochrome files for both themes.
+  assert.deepEqual(files["assets/logo.png"], files["assets/logo-dark.png"]);
+  assert.deepEqual(files["assets/composer-icon.png"], files["assets/composer-icon-dark.png"]);
+
+  const approvedArtwork = {
+    "logo.png": "284b10398d4ef664d5986e50c167ec696fe9d4457a3281118dc58ac132613522",
+    "composer-icon.png": "9bef2fca678d635dd04feca2bf7fd1e0dde3a9361df1bb49e20a5dfd8725bcb1",
+  };
+
+  for (const [asset, digest] of Object.entries(approvedArtwork)) {
+    assert.equal(createHash("sha256").update(files[`assets/${asset}`]).digest("hex"), digest);
+  }
+
   const sourceManifest = JSON.parse(Buffer.from(files["SOURCE-MANIFEST.json"]));
   const { deploymentVerified, serverUrl: packagedServerUrl, archiveProfile } = sourceManifest;
   assert.deepEqual(
