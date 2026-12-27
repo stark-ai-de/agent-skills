@@ -2179,10 +2179,10 @@
       "sha256": "3875fb6f3cefbacf57beeb5c99fec4f60c8047f9f8e4f86434f33dcd1b6f74d9"
     },
     {
-      "byteLength": 2823,
+      "byteLength": 3128,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-076-schedule-ci-by-critical-path-and-runner-capacity.guide.md",
-      "sha256": "447649170d19db3ef1b11f77e6d51ed85cb42507800c95f4dc19d46e6b12f3e8"
+      "sha256": "1d2c93d8fb912899098e7d9cd6b9f733ebcc5f81aa06dacd91dae58d0ffddd4f"
     },
     {
       "byteLength": 3706,
@@ -2251,10 +2251,10 @@
       "sha256": "f227c5f7f3cec1b0d9c3965273847f11d59d6318e1784c29bb5e9a2fff416306"
     },
     {
-      "byteLength": 63531,
+      "byteLength": 65136,
       "mode": "0644",
       "path": "skills/architecture-compass/references/adr-catalog.md",
-      "sha256": "c6ba8c68b1d90507bc1ffb05e2d5032644ab878f82855e76e726275b212c6de1"
+      "sha256": "6db59f84789401a993abbe962c3daed22caee4ba32a3ec825cca05e8c32bb85a"
     },
     {
       "byteLength": 6968,
@@ -4669,5 +4669,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "c4be8d5fbec9256a0e9ee2e4f1296534a984a077a2000c84a42048636d130570"
+  "treeHash": "26b01ff6f75dab8d1819cf24e598ca0191115f34ccd68e9e6005767acf327bbd"
 }
