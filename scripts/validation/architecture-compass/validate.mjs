@@ -1,3 +1,4 @@
+import { measurableTestingEvalCases } from "./measurable-testing-cases.mjs";
 import { sharedQualityContractErrors } from "./shared-quality-contract.mjs";
 import { validateVariantMetadata } from "./triplet-metadata.mjs";
 import { tripletSource, validateVariantCounts } from "./triplet-variants.mjs";
@@ -570,24 +571,6 @@ const routedLibraryEvalCases = [
   "host-wrong-persistence-surface.md",
   "internal-public-adr-namespace-separation.md",
   "receipt-accessibility-fallback.md",
-];
-
-const measurableTestingEvalCases = [
-  "testing-tiny-ts.md",
-  "testing-monorepo-cost.md",
-  "testing-bun-product.md",
-  "testing-runtime-fallback.md",
-  "testing-native-framework.md",
-  "testing-local-conflict.md",
-  "testing-public-validator.md",
-  "testing-file-inputs.md",
-  "testing-isolation-faults.md",
-  "testing-shard-faults.md",
-  "testing-cache-faults.md",
-  "testing-metric-truth.md",
-  "testing-selective-routing.md",
-  "testing-promotion-integrity.md",
-  "ci-optimization-critical-path.md",
 ];
 
 const shadcnLintEvalCases = [
