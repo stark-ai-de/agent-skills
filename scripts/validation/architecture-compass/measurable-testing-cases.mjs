@@ -14,4 +14,5 @@ export const measurableTestingEvalCases = [
   "testing-selective-routing.md",
   "testing-promotion-integrity.md",
   "ci-optimization-critical-path.md",
+  "preferred-web-stack-compatibility.md",
 ];

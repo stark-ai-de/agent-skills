@@ -94,7 +94,7 @@
       "byteLength": 756,
       "mode": "0644",
       "path": "plugin.json",
-      "sha256": "af51579bd8307e0ef1ee8fe458c6f6b6ade53a11e988f8f4040bad31b5a0795e"
+      "sha256": "095434086826fb0b63fbb953dc3b814e9cca81821b04e239b29e6f03d43d1d0b"
     },
     {
       "byteLength": 2128,
@@ -685,10 +685,10 @@
       "sha256": "a37e1bc72c46376a710e18cf4c4f863d3a4cc90e22903df55f53f443e3c70f3f"
     },
     {
-      "byteLength": 18858,
+      "byteLength": 19198,
       "mode": "0644",
       "path": "skills/architecture-compass/SKILL.md",
-      "sha256": "1f1578cd080127bf539b758c07beecf9c83224e7949f88f2b5001cbbc3cf4e53"
+      "sha256": "830424e352f6faf0befd8f4bc43d910f802dd5c82780b88a0d2f358c674075ce"
     },
     {
       "byteLength": 692,
@@ -811,10 +811,10 @@
       "sha256": "6ae024ca4e56318b98eddd99cb7388da78624b6e2f1b866651920522ffde3bdd"
     },
     {
-      "byteLength": 18069,
+      "byteLength": 18187,
       "mode": "0644",
       "path": "skills/architecture-compass/assets/setup-report-template.md",
-      "sha256": "ffa78b45a3f6ebf5ddbf928488b4bec39abc0b0b0c46411592f00749793f659c"
+      "sha256": "78308bb5007b62b8b82f19d5c73caa5c6a35eb848f5e7b0def71e2d408f73510"
     },
     {
       "byteLength": 6103,
@@ -2089,10 +2089,10 @@
       "sha256": "78ff9671ca483b21fdbc29253ff81c2e0bffedae29075ae21e51259970ee7744"
     },
     {
-      "byteLength": 18772,
+      "byteLength": 19053,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-071-run-repository-bootstrap-during-setup.guide.md",
-      "sha256": "4712b48ab02565cdff4315d8b4e18a03f75e26c03f17c8a5b3aff6c9c4abf41b"
+      "sha256": "56467871e888635456cbe893cd51bda875ce51423beb786a6a7d1158fcd80354"
     },
     {
       "byteLength": 11815,
@@ -2251,10 +2251,28 @@
       "sha256": "f227c5f7f3cec1b0d9c3965273847f11d59d6318e1784c29bb5e9a2fff416306"
     },
     {
-      "byteLength": 63531,
+      "byteLength": 8028,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-080-offer-an-evidence-qualified-solid-first-web-application-profile.guide.md",
+      "sha256": "fdc0d8b12a5987c9d7c7ad8117cdb11792da92403d5c0e24683a2182c3b448da"
+    },
+    {
+      "byteLength": 4046,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-080-offer-an-evidence-qualified-solid-first-web-application-profile.long.md",
+      "sha256": "660befc5a3ff15181e72e89d6b5086191703a07f677fe8958c852cd686aaa4bc"
+    },
+    {
+      "byteLength": 1702,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-080-offer-an-evidence-qualified-solid-first-web-application-profile.short.md",
+      "sha256": "a0240b318dc03ca4403246bcd0464234e97211c4ae52b5422984645775e03586"
+    },
+    {
+      "byteLength": 66062,
       "mode": "0644",
       "path": "skills/architecture-compass/references/adr-catalog.md",
-      "sha256": "c6ba8c68b1d90507bc1ffb05e2d5032644ab878f82855e76e726275b212c6de1"
+      "sha256": "a55f9b8bd1c010f8dd20b5e4a57cae2825a084a7b2be200bd2482dce1c223023"
     },
     {
       "byteLength": 6968,
@@ -4665,9 +4683,9 @@
   ],
   "plugin": {
     "id": "stark-ai-developer",
-    "version": "1.27.0"
+    "version": "1.28.0"
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "c4be8d5fbec9256a0e9ee2e4f1296534a984a077a2000c84a42048636d130570"
+  "treeHash": "80a04d9f4c6b4b0bd727c86ec160b36ca0b40c43eee0969fb4cd0b57084a1448"
 }

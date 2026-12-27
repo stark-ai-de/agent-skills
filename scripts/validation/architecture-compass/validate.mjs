@@ -325,9 +325,11 @@ const expectedCategories = new Map([
   [77, "quality-delivery"],
   [78, "quality-delivery"],
   [79, "quality-delivery"],
+  [80, "stack-tooling"],
 ]);
 
 const expectedStems = new Map([
+  [80, "ac-adr-080-offer-an-evidence-qualified-solid-first-web-application-profile"],
   [76, "ac-adr-076-schedule-ci-by-critical-path-and-runner-capacity"],
   [77, "ac-adr-077-reuse-trusted-build-inputs-and-intermediates-not-proof"],
   [78, "ac-adr-078-remove-non-contractual-test-fixture-waits"],
