@@ -2179,10 +2179,10 @@
       "sha256": "3875fb6f3cefbacf57beeb5c99fec4f60c8047f9f8e4f86434f33dcd1b6f74d9"
     },
     {
-      "byteLength": 2823,
+      "byteLength": 3128,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-076-schedule-ci-by-critical-path-and-runner-capacity.guide.md",
-      "sha256": "447649170d19db3ef1b11f77e6d51ed85cb42507800c95f4dc19d46e6b12f3e8"
+      "sha256": "1d2c93d8fb912899098e7d9cd6b9f733ebcc5f81aa06dacd91dae58d0ffddd4f"
     },
     {
       "byteLength": 3706,
@@ -2251,10 +2251,10 @@
       "sha256": "f227c5f7f3cec1b0d9c3965273847f11d59d6318e1784c29bb5e9a2fff416306"
     },
     {
-      "byteLength": 8028,
+      "byteLength": 9920,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-080-offer-an-evidence-qualified-solid-first-web-application-profile.guide.md",
-      "sha256": "fdc0d8b12a5987c9d7c7ad8117cdb11792da92403d5c0e24683a2182c3b448da"
+      "sha256": "8413cdf291614537f80ba04a537aa09e1e8f5eecdb50a11d7242999770b04618"
     },
     {
       "byteLength": 4046,
@@ -2269,10 +2269,10 @@
       "sha256": "a0240b318dc03ca4403246bcd0464234e97211c4ae52b5422984645775e03586"
     },
     {
-      "byteLength": 66062,
+      "byteLength": 65841,
       "mode": "0644",
       "path": "skills/architecture-compass/references/adr-catalog.md",
-      "sha256": "a55f9b8bd1c010f8dd20b5e4a57cae2825a084a7b2be200bd2482dce1c223023"
+      "sha256": "ba8eb4609989f8465bfe89da83ac7d5af37c9a50fc63f5281d29a85436993765"
     },
     {
       "byteLength": 6968,
@@ -4687,5 +4687,5 @@
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "80a04d9f4c6b4b0bd727c86ec160b36ca0b40c43eee0969fb4cd0b57084a1448"
+  "treeHash": "49a2fc38e598096c6830d6ad2166721525218febbe89aaadbec74d4e9690c21f"
 }
