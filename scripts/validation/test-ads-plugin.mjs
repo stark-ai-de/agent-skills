@@ -60,8 +60,9 @@ test("source validation needs canonical ChatGPT metadata but no deployment URL",
 
 test("package exposes reviewed metadata and scoped public OAuth without secrets", (t) => {
   const { root, files, manifest } = archiveFixture(t);
-  assert.deepEqual([manifest.name, manifest.version], ["stark-ai-ads", "0.1.1"]);
   const source = JSON.parse(fs.readFileSync(path.join(root, ADS_PLUGIN_SOURCE), "utf-8"));
+  assert.deepEqual([manifest.name, manifest.version], ["stark-ai-ads", source.version]);
+  assert.equal(source.output, `dist/openai/stark-ai-ads-${source.version}.zip`);
   const submission = manifest.extensions["com.openai"];
   assert.deepEqual(
     [submission.review, submission.publication],

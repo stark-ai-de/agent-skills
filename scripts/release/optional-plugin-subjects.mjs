@@ -11,6 +11,7 @@ import {
   optionalProducts as products,
 } from "../lib/optional-release-products.mjs";
 import { checkReleaseVersion } from "../lib/release-version-policy.mjs";
+import { publishedAdsUpdateEligible } from "../lib/optional-release-admission.mjs";
 
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 import { previousSubjects } from "./previous-plugin-subjects.mjs";
@@ -23,12 +24,22 @@ const readDescriptor = (key) => {
   return readSource ? readSource() : readPluginSourceRevision(process.cwd(), "HEAD", family).source;
 };
 
+const adsDirectoryEvidence = () => {
+  const file = "plugin-sources/stark-ai-ads/evidence/availability.json";
+  const git = (args) => execFileSync("git", args, { encoding: "utf-8" });
+
+  return git(["ls-tree", "HEAD", "--", file]).trim()
+    ? JSON.parse(git(["show", `HEAD:${file}`]))
+    : [];
+};
+
 const eligibleProducts = () =>
   Object.keys(products).filter((key) => {
     const source = readDescriptor(key);
 
     return (
-      Boolean(source.review.demo_recording_url) &&
+      (Boolean(source.review.demo_recording_url) ||
+        (key === "ads" && publishedAdsUpdateEligible(source, adsDirectoryEvidence()))) &&
       (products[key].admitted?.(source, existsSync) ?? true)
     );
   });

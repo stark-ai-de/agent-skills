@@ -7,6 +7,7 @@ import { sha256File } from "../lib/release-subject-files.mjs";
 import { encodeZipStoreV1 } from "../lib/reproducible-archive.mjs";
 import { changedSubject } from "../release/optional-plugin-subjects.mjs";
 import "./focus-handoff-fixtures.mjs";
+import "./ads-release-admission-cases.mjs";
 import { assertAttestedOptionalMembership } from "./release-membership-fixtures.mjs";
 
 const archive = (directory, name, bytes) => {
@@ -25,7 +26,7 @@ const writeFixture = (directory, product) => {
   const endpoint =
     product === "focus"
       ? "https://focus-mcp.stark-ai.de/mcp"
-      : "https://stark-ai-ads-mcp.vercel.app/mcp";
+      : "https://ads-mcp.stark-ai.de/mcp";
 
   const bytes = encodeZipStoreV1([
     {

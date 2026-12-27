@@ -1,0 +1,11 @@
+[
+  {
+    "distributionId": "stark-ai-ads",
+    "kind": "directory",
+    "observedAt": "2026-12-26",
+    "outcome": "available",
+    "observedVersion": "0.1.3",
+    "host": "chatgpt",
+    "evidenceRef": "https://chatgpt.com/plugins/plugin_asdk_app_6b1b3686df2c819187ee2e36b79d1050"
+  }
+]

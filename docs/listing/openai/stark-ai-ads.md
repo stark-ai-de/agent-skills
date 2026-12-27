@@ -2,7 +2,7 @@
 
 Ads API by stark AI combines the canonical `openai-advertiser-api` skill with a separately deployed, authenticated MCP service. It supports documented Advertiser API work when the official Ads Manager plugin is unavailable or lacks a requested operation or parameter. It is an independent integration maintained by servrox solutions UG and is not an OpenAI product.
 
-The production MCP service is hosted at [stark-ai-ads-mcp.vercel.app](https://stark-ai-ads-mcp.vercel.app). The implementation and package source are reviewable in this repository. A package build alone is not evidence of a successful deployment, public listing approval or completed Ads operation.
+[Open Ads API by stark AI in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b1b3686df2c819187ee2e36b79d1050). Version `0.1.3` was observed publicly listed on 2026-12-26. The directory declares the production MCP service at [ads-mcp.stark-ai.de](https://ads-mcp.stark-ai.de/mcp). This is directory evidence, not proof of installation or an exact uploaded ZIP. The implementation and package source are reviewable in this repository. A package build alone is not evidence of a successful deployment, public listing approval or completed Ads operation.
 
 ## Connect an account
 
@@ -29,7 +29,7 @@ node scripts/plugin/package-ads-plugin.mjs \
 node scripts/plugin/validate-ads-plugin.mjs \
   --server-url "$ADS_PLUGIN_MCP_URL" \
   --oauth-client-id stark-ai-ads-chatgpt \
-  --archive dist/openai/stark-ai-ads-0.1.1.zip
+  --archive dist/openai/stark-ai-ads-0.1.4.zip
 ```
 
 `ADS_PLUGIN_MCP_URL` is a public configuration value, not a credential. It must use HTTPS, a real DNS hostname and the `/mcp` path on the deployed service. The packager rejects credentials in URLs, query strings, fragments, local addresses and example domains. It performs no network calls and does not claim that a syntactically valid hostname is deployed or owned by the publisher.
@@ -38,7 +38,7 @@ The ZIP uses the repository's reproducible `zip-store-v1` format. `SOURCE-MANIFE
 
 The package includes four dedicated, independently branded PNG assets: 512 × 512 listing logos and 128 × 128 composer icons for light and dark themes. The original chart mark and palette are documented in [the asset directory](../../../plugin-sources/stark-ai-ads/assets/README.md). It deliberately does not use the OpenAI logo. The portal should import all four manifest paths; check actual rendering in both themes before submission.
 
-The default archive is `dist/openai/stark-ai-ads-0.1.1.zip`. Use `--output` for a different file in `dist/openai/` or an explicit external build directory. After the first published version, changing package metadata or the skill requires a new package version and archive. The repository release contains the canonical source and assets; the independent Ads ZIP must be built from the exact released tag with the actual selected MCP URL. Do not upload a fixture or placeholder archive.
+The default archive is `dist/openai/stark-ai-ads-0.1.4.zip`. Use `--output` for a different file in `dist/openai/` or an explicit external build directory. After the first published version, changing package metadata or the skill requires a new package version and archive. The protected catalog release now includes `ads-plugin.zip` when the independent Ads package is eligible and its version or payload has changed. Use the exact tagged release asset and its digest from `release-subject.json`; a PR build is an upload candidate, not an attested release. The observed public listing version is 0.1.3, the next candidate is 0.1.4. A first submission still requires the reviewer-accessible demo. For an update of the already published listing, the recorded directory observation permits GitHub archive construction only; complete the applicable OpenAI review, including the actual reviewer walkthrough and credentials in the secure portal, before publication. Do not upload a fixture or placeholder archive.
 
 To build a preview ZIP for a deployment that advertises the shared OAuth provider's registration endpoint, pass `--oauth-client-mode dcr` in both package and validation commands, in place of `--oauth-client-id`. This mode uses `/oauth/v2/authorize` and `/oauth/v2/token`. Use it only after the preview deployment exposes those routes and its Discovery metadata advertises `/oauth/v2/register`. Preview archives get a distinct `-dcr-preview.zip` filename by default. The packager rejects the canonical production path and case-only variants on every host, including when `--output` is supplied. The current production ZIP uses the provided public client.
 
