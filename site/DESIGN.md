@@ -60,7 +60,7 @@ components:
 
 ## Overview
 
-Make workflows easy to compare. The blue halftone trefoil identifies Home; reuse its dot pitch in small signals rather than repeating the illustration. Keep official artwork intact.
+Make workflows easy to compare. The interactive helmet identifies Home. Keep the helmet in its catalog slot and the catalog usable without the renderer. Keep official artwork intact.
 
 ## Colors
 
@@ -85,6 +85,22 @@ Use 7px controls and 14px panels. Keep corners quieter than the illustrations.
 ## Components
 
 Use native links for navigation, buttons for filters, disclosures for optional commands. Keep program names and installation hosts distinct. Copy faces are 32px with extended touch areas. Expose status without relying on motion or hue.
+
+### Interactive helmet
+
+Configure `InteractiveHelmet` on Home (`src/pages/index.astro`). Set `background` to `boxed` (default, rounded square), `full-page` (the same changing shader behind the site, softened under text), or `none` (transparent artwork and fallback). Use only one full-page backdrop per page.
+
+`controls` accepts `false` to disable everything or individual `playback`, `drag`, `dragHint` and `sound` booleans. Turning off drag removes both pointer and arrow-key interaction and its hint. Turning off just the hint keeps rotation interactive. The `sound` prop offers the sound button; `controls.sound` can also enable it unless `sound` is explicitly false. Sound starts muted, loads on first opt-in and follows playback and visibility.
+
+```astro
+<InteractiveHelmet
+  background="none"
+  sound
+  controls={{ playback: true, drag: true, dragHint: false, sound: true }}
+/>
+```
+
+`autoplay` and `autoRotate` default to true. A grab stops only rotation; pause stops both clocks. `rotationPeriod` defaults to 9.6 seconds, `effectSpeed` to 1, `dragSensitivity` to a full turn per width and `maxTilt` to 0.6 radians. Pass an integer `seed` for repeatable effects. Reduced motion starts on the still; keep playback available for users to start or stop the loop.
 
 ## Do's and Don'ts
 

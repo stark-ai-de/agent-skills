@@ -1,7 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node", "astro/client", "@vgpu/wgsl/wgsl-types"]
   },
   "include": [".astro/types.d.ts", "**/*"]
 }

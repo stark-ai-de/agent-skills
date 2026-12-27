@@ -199,9 +199,10 @@
 .catalog-copy {
   grid-column: span 7;
 }
-.catalog-intro .knot,
-.catalog-intro noscript {
+.catalog-intro stark-helmet {
   grid-column: span 5;
+  justify-self: center;
+  max-width: 362px;
 }
 .product-shell .catalog-copy h1 {
   font: 740 clamp(56px, 6.35vw, 84px)/1.04 var(--signal-type);
@@ -217,74 +218,6 @@
 .catalog-copy .button {
   border-radius: var(--control-radius);
 }
-.catalog-intro .knot {
-  width: min(100%, clamp(304px, 27vw, 362px));
-}
-.knot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-width: 0;
-}
-.knot canvas {
-  width: 100%;
-  aspect-ratio: 1;
-  color: var(--primary);
-  height: auto;
-}
-.knot button {
-  position: absolute;
-  bottom: 5%;
-  right: 0;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 0;
-}
-.knot button svg {
-  display: block;
-  margin: auto;
-}
-.knot button:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-@media (scripting: none) {
-  .knot {
-    display: none;
-  }
-}
-.knot {
-  max-width: 460px;
-  width: 100%;
-  justify-self: center;
-}
-.stack-art {
-  position: relative;
-  isolation: isolate;
-}
-.stack-art::before {
-  position: absolute;
-  inset: -16% -20%;
-  content: "";
-  z-index: -1;
-  background: radial-gradient(
-      circle,
-      color-mix(in srgb, var(--primary) 28%, transparent) 1px,
-      transparent 1.2px
-    )
-    center / 18px 18px;
-  mask-image: radial-gradient(ellipse, black 28%, transparent 72%);
-}
-.stack-art img {
-  width: 100%;
-  mask-image: linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
-}
-
 .host-bar {
   border-top: 1px solid var(--border);
   display: flex;
@@ -444,9 +377,6 @@
   .catalog-resources {
     grid-template-columns: minmax(0, 1fr);
   }
-  .knot {
-    width: min(80%, 290px);
-  }
   .product-shell .catalog-copy h1 {
     font-size: clamp(42px, 12vw, 68px);
   }
@@ -462,10 +392,6 @@
     min-height: 2.85rem;
     font-size: 0.86rem;
     gap: 0.45rem;
-  }
-  .stack-art {
-    width: min(96%, 23rem);
-    justify-self: center;
   }
   .host-bar {
     display: block;
@@ -496,19 +422,15 @@
 }
 @media (max-width: 760px) {
   .catalog-copy,
-  .catalog-intro .knot,
-  .catalog-intro noscript {
+  .catalog-intro stark-helmet {
     grid-column: 1/-1;
   }
   .catalog-intro {
     gap: 22px;
     padding: 40px 0 30px;
   }
-  .catalog-intro .knot {
-    width: min(45vw, 192px);
-  }
-  .catalog-intro .knot button {
-    right: -12px;
+  .catalog-intro stark-helmet {
+    max-width: min(69vw, 270px);
   }
   .catalog-copy .hero-actions {
     flex-wrap: wrap;
