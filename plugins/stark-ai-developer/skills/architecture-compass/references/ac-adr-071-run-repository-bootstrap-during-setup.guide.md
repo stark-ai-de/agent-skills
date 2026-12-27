@@ -183,6 +183,17 @@ For provider mechanics, resolve the applicable public AC-ADR and load its Long f
 
 Use the catalog for namespace authority, lineage, canonical Long variants, and task-specific decisions. AC-ADR-001 is superseded historical context only.
 
+For an explicitly requested preferred web stack, start with AC-ADR-080 and its Guide; emit the actual candidate components and their applicability in setup or plan output. Use AC-ADR-075 for public skill repositories. Preserve local ADRs and check compatibility before selecting.
+
+For web decisions, select each concern independently. Start with the relevant Short and consult Long before applying the decision. Include the retained option, candidate, missing evidence and next decision in setup or plan output.
+
+- [AC-ADR-081](ac-adr-081-choose-web-rendering-by-interaction-and-delivery-budget.short.md) for static pages, islands, embedded Preact clients and connected Solid applications.
+- [AC-ADR-082](ac-adr-082-gate-browser-acceleration-on-measured-benefit-and-safe-fallback.short.md) for workers, WASM SIMD, vgpu, TypeGPU or next-use-gpu.
+- [AC-ADR-083](ac-adr-083-isolate-blood-and-vessel-trials-from-production-web-services.short.md) for Blood and Vessel experiments.
+- [AC-ADR-084](ac-adr-084-derive-approved-interfaces-from-one-service-contract.short.md) for shared API, SDK, CLI and MCP contracts.
+
+These are conditional candidates outside the seven-decision foundation. A web profile alone does not select a GPU implementation, native runtime, second renderer or agent tool.
+
 For CI optimization, select AC-ADR-076 for workflow critical paths and runner capacity, AC-ADR-077 for trusted reusable build work, AC-ADR-078 for fixture-only overhead, and AC-ADR-079 for verified tool bootstrap and compiler tuning. Pair with applicable AC-ADR-025/049/060–062; no new foundation decisions or unconditional tooling migration.
 
 For testing work, use the catalog to select AC-ADR-059 for repository validation ownership, AC-ADR-060 for runtime/state effects, AC-ADR-061 for distributed proof, and AC-ADR-062 for transform-cache evaluation. Select only applicable candidates; keep the seven-decision evidence-empty foundation unchanged. Map existing equivalent local decisions instead of duplicating them. Audit adopted outcomes without writes and distinguish `met`, `unmet`, `unmeasured`, `waived`, and `not-applicable` from execution statuses. Use the [testing receipt](../assets/testing-outcome-receipt-template.md) within the target's existing evidence convention. Before promoting testing changes, derive public ADR, triplet and adoptable counts from the current catalog; reconcile the complete adoption matrix, decision locks/lineage and eval inventory, then verify regenerated/clean-installed skill byte identity and exclusion of fixture/eval files from installed payloads. Apply the AC-ADR-049 `high` risk floor when promotion changes a public governance or distribution contract, including changes expressed in documentation.

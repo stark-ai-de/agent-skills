@@ -94,7 +94,7 @@
       "byteLength": 756,
       "mode": "0644",
       "path": "plugin.json",
-      "sha256": "af51579bd8307e0ef1ee8fe458c6f6b6ade53a11e988f8f4040bad31b5a0795e"
+      "sha256": "8be478ef2571c189dbafbec9c5623d54335676d96b9266a6c6a446c314d123ec"
     },
     {
       "byteLength": 2128,
@@ -685,10 +685,10 @@
       "sha256": "a37e1bc72c46376a710e18cf4c4f863d3a4cc90e22903df55f53f443e3c70f3f"
     },
     {
-      "byteLength": 18858,
+      "byteLength": 19446,
       "mode": "0644",
       "path": "skills/architecture-compass/SKILL.md",
-      "sha256": "1f1578cd080127bf539b758c07beecf9c83224e7949f88f2b5001cbbc3cf4e53"
+      "sha256": "c391fd29fca1a1bcf9051775496c14ea45c10b215502c3f3cf0c023cc9720a46"
     },
     {
       "byteLength": 692,
@@ -811,10 +811,10 @@
       "sha256": "6ae024ca4e56318b98eddd99cb7388da78624b6e2f1b866651920522ffde3bdd"
     },
     {
-      "byteLength": 18069,
+      "byteLength": 18659,
       "mode": "0644",
       "path": "skills/architecture-compass/assets/setup-report-template.md",
-      "sha256": "ffa78b45a3f6ebf5ddbf928488b4bec39abc0b0b0c46411592f00749793f659c"
+      "sha256": "406533bbed45f5bcb78f697e9ad8ad50d1d33f349b11f29c2c03f8f9626ba4c7"
     },
     {
       "byteLength": 6103,
@@ -2089,10 +2089,10 @@
       "sha256": "78ff9671ca483b21fdbc29253ff81c2e0bffedae29075ae21e51259970ee7744"
     },
     {
-      "byteLength": 18772,
+      "byteLength": 20060,
       "mode": "0644",
       "path": "skills/architecture-compass/references/ac-adr-071-run-repository-bootstrap-during-setup.guide.md",
-      "sha256": "4712b48ab02565cdff4315d8b4e18a03f75e26c03f17c8a5b3aff6c9c4abf41b"
+      "sha256": "0d08033a5d40a73e778a97255fea9d4364ac7451bfa7e8170c6098ae6b7159b0"
     },
     {
       "byteLength": 11815,
@@ -2251,10 +2251,100 @@
       "sha256": "f227c5f7f3cec1b0d9c3965273847f11d59d6318e1784c29bb5e9a2fff416306"
     },
     {
-      "byteLength": 65136,
+      "byteLength": 9920,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-080-offer-an-evidence-qualified-solid-first-web-application-profile.guide.md",
+      "sha256": "8413cdf291614537f80ba04a537aa09e1e8f5eecdb50a11d7242999770b04618"
+    },
+    {
+      "byteLength": 4046,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-080-offer-an-evidence-qualified-solid-first-web-application-profile.long.md",
+      "sha256": "660befc5a3ff15181e72e89d6b5086191703a07f677fe8958c852cd686aaa4bc"
+    },
+    {
+      "byteLength": 1702,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-080-offer-an-evidence-qualified-solid-first-web-application-profile.short.md",
+      "sha256": "a0240b318dc03ca4403246bcd0464234e97211c4ae52b5422984645775e03586"
+    },
+    {
+      "byteLength": 2789,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-081-choose-web-rendering-by-interaction-and-delivery-budget.guide.md",
+      "sha256": "e910ee27b2f53bce5db54f975bda35a5463e065fe873f5d70d9eb4682e9b9ef9"
+    },
+    {
+      "byteLength": 3008,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-081-choose-web-rendering-by-interaction-and-delivery-budget.long.md",
+      "sha256": "89a989b21878fa4d2df87573f7cf4eb2f3d44700420d0864fb46e31822ebb250"
+    },
+    {
+      "byteLength": 1332,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-081-choose-web-rendering-by-interaction-and-delivery-budget.short.md",
+      "sha256": "dbeade1d047227ac50dc4bd37426e2487834ecc5ea9e81f8268fd852a0becd5b"
+    },
+    {
+      "byteLength": 2754,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-082-gate-browser-acceleration-on-measured-benefit-and-safe-fallback.guide.md",
+      "sha256": "f0720e707dd7af7d5de53fe4832cf252b7f56f78da3414d9a256030ca266e4a3"
+    },
+    {
+      "byteLength": 3372,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-082-gate-browser-acceleration-on-measured-benefit-and-safe-fallback.long.md",
+      "sha256": "92325a8c63fc09d6f4460c7b30c7ba42722d577cc5c8d7d61e9c0804aac568a0"
+    },
+    {
+      "byteLength": 1321,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-082-gate-browser-acceleration-on-measured-benefit-and-safe-fallback.short.md",
+      "sha256": "d31bcfc27254f7760f0787f062e9d021089099c3342ae78efcaee4976392d431"
+    },
+    {
+      "byteLength": 3608,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-083-isolate-blood-and-vessel-trials-from-production-web-services.guide.md",
+      "sha256": "8dadf8d74fcfb003d7369e66a88fbbed298346c278300914f956cc8424984c0b"
+    },
+    {
+      "byteLength": 3163,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-083-isolate-blood-and-vessel-trials-from-production-web-services.long.md",
+      "sha256": "f30a0ee298b408a83a791c9ef44486bdd6af87218bc8a22f55a1d78c00b63af0"
+    },
+    {
+      "byteLength": 1357,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-083-isolate-blood-and-vessel-trials-from-production-web-services.short.md",
+      "sha256": "a2fd94e1b701bf50bbe0820d5aa79fa49df09d79595f532e50b43384200aea68"
+    },
+    {
+      "byteLength": 2585,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-084-derive-approved-interfaces-from-one-service-contract.guide.md",
+      "sha256": "426b58251b3b60e155ecff7a0c05108b040b65cd5953fa4c4736e707ea5ba740"
+    },
+    {
+      "byteLength": 2736,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-084-derive-approved-interfaces-from-one-service-contract.long.md",
+      "sha256": "b1dca01da6b446c46326efced013f5796ffa2a9659b37e26b2618d63b3130c63"
+    },
+    {
+      "byteLength": 1230,
+      "mode": "0644",
+      "path": "skills/architecture-compass/references/ac-adr-084-derive-approved-interfaces-from-one-service-contract.short.md",
+      "sha256": "a80da1affe24f596ebec3ee36c101ac89c05581e52a336e3ab58ec1d0066b968"
+    },
+    {
+      "byteLength": 68658,
       "mode": "0644",
       "path": "skills/architecture-compass/references/adr-catalog.md",
-      "sha256": "6db59f84789401a993abbe962c3daed22caee4ba32a3ec825cca05e8c32bb85a"
+      "sha256": "4c25a5ec870d83f8d27b8b03d010539b1ad9831d364023f345b9dbd6915fd2cc"
     },
     {
       "byteLength": 6968,
@@ -4665,9 +4755,9 @@
   ],
   "plugin": {
     "id": "stark-ai-developer",
-    "version": "1.27.0"
+    "version": "1.29.0"
   },
   "projection": "portable",
   "schemaVersion": 1,
-  "treeHash": "26b01ff6f75dab8d1819cf24e598ca0191115f34ccd68e9e6005767acf327bbd"
+  "treeHash": "0aaaf252a7c6f79043dc0f02b3962d083d9cc0a25921676a47a2fb85979bb1a2"
 }
