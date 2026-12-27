@@ -3,7 +3,7 @@ import { printStage } from "./film";
 import type { HelmetFrame, HelmetOptions } from "./motion";
 import { createResolution } from "./resolution";
 import { createStudio } from "./scene";
-import type { Spectrum } from "./spectrum";
+import { HelmetOutput } from "./output";
 
 export interface Stage {
   compile: () => Promise<void>;
@@ -29,88 +29,6 @@ const createRenderer = (canvas: HTMLCanvasElement) => {
   };
 
   return renderer;
-};
-
-const mount = (host: HTMLElement, canvas: HTMLCanvasElement, backend: string) => {
-  if (canvas.parentElement !== host) {
-    host.replaceChildren(canvas);
-    host.dataset.renderer = backend;
-  }
-};
-
-const unmount = (
-  host: HTMLElement,
-  source: HTMLCanvasElement,
-  outputCanvas?: HTMLCanvasElement,
-) => {
-  if (host.firstChild === source || host.firstChild === outputCanvas) {
-    host.replaceChildren();
-    delete host.dataset.renderer;
-  }
-};
-
-// WebGL is immediately usable; only switch outputs after a successful WebGPU frame.
-const output = (source: HTMLCanvasElement, host: HTMLElement, invalidate: () => void) => {
-  let gpu: Spectrum | undefined;
-  let closed = false;
-  let first = true;
-
-  const fallback = () => {
-    const previous = gpu;
-    gpu = undefined;
-    previous?.dispose();
-
-    if (!closed) {
-      invalidate();
-    }
-  };
-
-  const upgrade = async () => {
-    const { spectrum } = await import("./spectrum");
-
-    if (closed) {
-      return;
-    }
-
-    const pass = await spectrum(source, fallback);
-
-    if (closed) {
-      pass.dispose();
-    } else {
-      gpu = pass;
-      invalidate();
-    }
-  };
-
-  return {
-    get backend() {
-      return gpu ? ("webgpu" as const) : ("webgl2" as const);
-    },
-    show(frame: HelmetFrame) {
-      try {
-        gpu?.run(frame.effects);
-      } catch {
-        fallback();
-
-        return;
-      }
-
-      mount(host, gpu?.canvas ?? source, this.backend);
-
-      if (first && navigator.gpu !== undefined) {
-        void upgrade().catch(fallback);
-      }
-
-      first = false;
-    },
-    dispose() {
-      closed = true;
-
-      unmount(host, source, gpu?.canvas);
-
-      fallback();
-    },
-  };
 };
 
 // Use the very same shader and clock for the changing paper, with no second WebGL context.
@@ -154,7 +72,7 @@ const buildStage = (
   const target = new T.WebGLRenderTarget(1, 1, { samples: 4, colorSpace: T.SRGBColorSpace });
   const print = printStage(target.texture, studio.head, studio.camera, background === "boxed");
   const field = background === "full-page" ? pageField(renderer, print) : undefined;
-  const display = output(renderer.domElement, host, invalidate);
+  const display = new HelmetOutput(renderer.domElement, host, invalidate);
   const resolution = createResolution();
   let width = host.clientWidth;
 

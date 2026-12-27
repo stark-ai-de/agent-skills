@@ -264,3 +264,85 @@ test("drag, hint, playback and optional audio are independent", async () => {
     sound: false,
   });
 });
+
+const outputFixture = async (lostDuringSetup = false) => {
+  const { HelmetOutput } = await import("../src/lib/helmet/output.ts");
+  const source = {};
+
+  const host = {
+    dataset: {},
+    firstChild: null,
+    replaceChildren(canvas) {
+      this.firstChild = canvas ?? null;
+    },
+  };
+
+  const pass = {
+    canvas: {},
+    run() {},
+    disposed: false,
+    dispose() {
+      this.disposed = true;
+    },
+  };
+
+  const loss = Promise.withResolvers();
+  const ready = Promise.withResolvers();
+
+  const display = new HelmetOutput(source, host, ready.resolve, () =>
+    Promise.resolve({
+      spectrum(_source, fallback) {
+        loss.resolve(fallback);
+
+        if (lostDuringSetup) {
+          fallback();
+        }
+
+        return Promise.resolve(pass);
+      },
+    }),
+  );
+
+  const frame = createMotion({ seed: 1 }).advance(0);
+  display.show(frame);
+  assert.equal(host.firstChild, source);
+  const lose = await loss.promise;
+  await ready.promise;
+
+  return { display, frame, host, lose, pass, source };
+};
+
+test("a lost WebGPU canvas cannot hide the poster while redraw is suspended", async () => {
+  const { display, frame, host, lose, pass } = await outputFixture();
+  display.show(frame);
+  assert.equal(host.firstChild, pass.canvas);
+  lose();
+  assert.ok(pass.disposed);
+  assert.equal(host.firstChild, null);
+  assert.equal(host.dataset.renderer, undefined);
+  display.dispose();
+  assert.equal(host.firstChild, null);
+});
+
+test("loss during WebGPU initialization never replaces the working WebGL output", async () => {
+  const { display, frame, host, pass, source } = await outputFixture(true);
+  display.show(frame);
+  assert.ok(pass.disposed);
+  assert.equal(host.firstChild, source);
+  assert.equal(host.dataset.renderer, "webgl2");
+  display.dispose();
+  assert.equal(host.firstChild, null);
+});
+
+test("the next frame after device loss restores WebGL and respects a replacement owner", async () => {
+  const { display, frame, host, lose, source } = await outputFixture();
+  display.show(frame);
+  lose();
+  display.show(frame);
+  assert.equal(host.firstChild, source);
+  assert.equal(host.dataset.renderer, "webgl2");
+  const replacement = {};
+  host.replaceChildren(replacement);
+  display.dispose();
+  assert.equal(host.firstChild, replacement);
+});
