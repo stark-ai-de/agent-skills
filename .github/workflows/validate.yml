@@ -416,7 +416,6 @@ jobs:
       fail-fast: false
       matrix:
         os: [sengi-basic-2-ubuntu-2404, macos-15, windows-2025]
-        python: ["3.10", "3.14"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     env:
@@ -425,12 +424,23 @@ jobs:
       - name: 📥 Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: ⚙️ Set up Python
+      - name: ⚙️ Set up Python 3.10
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: ${{ matrix.python }}
+          python-version: "3.10"
 
-      - name: 🧪 Test opt-in hooks and catalog evidence
+      - name: 🧪 Test opt-in hooks and catalog evidence on Python 3.10
+        run: python -B -m unittest discover -s skill-evals/jev-capability-advisor -p 'test_hook*.py' -v
+
+      - name: ⚙️ Set up Python 3.14
+        id: python-current
+        if: ${{ !cancelled() }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: 🧪 Test opt-in hooks and catalog evidence on Python 3.14
+        if: ${{ !cancelled() && steps.python-current.outcome == 'success' }}
         run: python -B -m unittest discover -s skill-evals/jev-capability-advisor -p 'test_hook*.py' -v
 
   shadcn-lint-profile:
