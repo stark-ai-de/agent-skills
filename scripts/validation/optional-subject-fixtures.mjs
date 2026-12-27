@@ -24,9 +24,7 @@ const writeFixture = (directory, product) => {
   const version = "1.0.0";
 
   const endpoint =
-    product === "focus"
-      ? "https://focus-mcp.stark-ai.de/mcp"
-      : "https://ads-mcp.stark-ai.de/mcp";
+    product === "focus" ? "https://focus-mcp.stark-ai.de/mcp" : "https://ads-mcp.stark-ai.de/mcp";
 
   const bytes = encodeZipStoreV1([
     {

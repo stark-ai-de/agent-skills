@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { selectAvailability } from "./plugin-availability.mjs";
 import { compareReleaseVersions } from "./release-version-policy.mjs";
 
@@ -21,4 +22,13 @@ export const publishedAdsUpdateEligible = (source, observations) => {
     observation.evidenceRef === source.chatgptPlugin &&
     compareReleaseVersions(source.version, observation.observedVersion) > 0
   );
+};
+
+export const adsDirectoryEvidence = () => {
+  const file = "plugin-sources/stark-ai-ads/evidence/availability.json";
+  const entry = execFileSync("git", ["ls-tree", "HEAD", "--", file], { encoding: "utf-8" });
+
+  return entry.trim()
+    ? JSON.parse(execFileSync("git", ["show", `HEAD:${file}`], { encoding: "utf-8" }))
+    : [];
 };

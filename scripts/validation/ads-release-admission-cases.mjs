@@ -6,6 +6,7 @@ const source = {
   version: "0.1.4",
   chatgptPlugin: "https://chatgpt.com/plugins/plugin_asdk_app_6b1b3686df2c819187ee2e36b79d1050",
 };
+
 const observation = {
   distributionId: source.name,
   kind: "directory",
