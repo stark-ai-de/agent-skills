@@ -83,7 +83,7 @@ jobs:
           if-no-files-found: error
 
   contracts:
-    runs-on: sengi-basic-2-ubuntu-2404
+    runs-on: ${{ matrix.group == 'planning' && 'ubuntu-24.04' || 'sengi-basic-2-ubuntu-2404' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
