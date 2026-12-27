@@ -105,3 +105,39 @@ jobs:
         run: pnpm run validate:focus-plugin
       - name: 🔎 Run node --test skill-evals/stark-ai-focus/router.test
         run: node --test skill-evals/stark-ai-focus/router.test.mjs
+
+      - name: Build exact-tree Focus upload candidate
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        id: candidate
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$EXPECTED_HEAD"
+          if ! git diff --quiet HEAD FETCH_HEAD; then
+            echo "Validated merge tree differs from the PR head; no upload candidate produced." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          version=$(jq -er '.version' plugin-sources/stark-ai-focus/source.json)
+          archive="$RUNNER_TEMP/stark-ai-focus-$version-openai.zip"
+          node scripts/plugin/package-focus-plugin.mjs --channel candidate --target openai --output "$archive"
+          unzip -tq "$archive"
+          for file in logo.png logo-dark.png composer-icon.png composer-icon-dark.png; do
+            unzip -p "$archive" "assets/$file" | cmp - "plugin-sources/stark-ai-focus/assets/$file"
+          done
+          {
+            echo "## Focus upload candidate (not a published release)"
+            echo "PR head: $EXPECTED_HEAD"
+            echo "Validated tree: $(git rev-parse HEAD^{tree})"
+            echo "Version: $version"
+            sha256sum "$archive"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+      - name: Upload the direct Focus candidate ZIP
+        if: steps.candidate.outputs.archive != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.candidate.outputs.archive }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
