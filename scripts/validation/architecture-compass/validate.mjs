@@ -320,9 +320,17 @@ const expectedCategories = new Map([
   [73, "repository-architecture"],
   [74, "stack-tooling"],
   [75, "stack-tooling"],
+  [76, "quality-delivery"],
+  [77, "quality-delivery"],
+  [78, "quality-delivery"],
+  [79, "quality-delivery"],
 ]);
 
 const expectedStems = new Map([
+  [76, "ac-adr-076-schedule-ci-by-critical-path-and-runner-capacity"],
+  [77, "ac-adr-077-reuse-trusted-build-inputs-and-intermediates-not-proof"],
+  [78, "ac-adr-078-remove-non-contractual-test-fixture-waits"],
+  [79, "ac-adr-079-qualify-ci-tool-bootstrap-and-compiler-tuning"],
   [74, "ac-adr-074-run-shared-quality-through-the-package-and-adoption-skill"],
   [75, "ac-adr-075-adopt-shared-quality-in-the-public-skill-repository-profile"],
   [71, "ac-adr-071-run-repository-bootstrap-during-setup"],
@@ -579,6 +587,7 @@ const measurableTestingEvalCases = [
   "testing-metric-truth.md",
   "testing-selective-routing.md",
   "testing-promotion-integrity.md",
+  "ci-optimization-critical-path.md",
 ];
 
 const shadcnLintEvalCases = [

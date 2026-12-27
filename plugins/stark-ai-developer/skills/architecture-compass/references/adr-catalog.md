@@ -142,30 +142,39 @@ Accepted entries marked adoptable are adoption candidates. Setup records each as
 | AC-ADR-061 | Accepted   | Shard tests as complete fail-closed evidence sets                          | A required test obligation is distributed across workers, machines, platforms or independently reported jobs                              | testing, sharding, ci, evidence-integrity, performance                | [Short](ac-adr-061-shard-tests-as-complete-fail-closed-evidence-sets.short.md)                          | [Long, canonical](ac-adr-061-shard-tests-as-complete-fail-closed-evidence-sets.long.md)                          | [Guide](ac-adr-061-shard-tests-as-complete-fail-closed-evidence-sets.guide.md)                          |
 | AC-ADR-062 | Accepted   | Cache test transforms without reusing correctness                          | Persisting or restoring transformed test modules to reduce repeated validation work                                                       | testing, transform-cache, invalidation, trust-boundaries, performance | [Short](ac-adr-062-cache-test-transforms-without-reusing-correctness.short.md)                          | [Long, canonical](ac-adr-062-cache-test-transforms-without-reusing-correctness.long.md)                          | [Guide](ac-adr-062-cache-test-transforms-without-reusing-correctness.guide.md)                          |
 
+| AC-ADR-076 | Accepted | Schedule CI by critical path and runner capacity | A repository changes CI job dependencies, runner allocation, validation lanes, or cancellation policy. | ci, critical-path, scheduling, runner-cost, performance | [Short](ac-adr-076-schedule-ci-by-critical-path-and-runner-capacity.short.md) | [Long, canonical](ac-adr-076-schedule-ci-by-critical-path-and-runner-capacity.long.md) | [Guide](ac-adr-076-schedule-ci-by-critical-path-and-runner-capacity.guide.md) |
+| AC-ADR-077 | Accepted | Reuse trusted build inputs and intermediates, not proof | CI repeatedly downloads, compiles, or stages identical validated build inputs or intermediates. | ci, build-cache, artifacts, provenance, invalidation | [Short](ac-adr-077-reuse-trusted-build-inputs-and-intermediates-not-proof.short.md) | [Long, canonical](ac-adr-077-reuse-trusted-build-inputs-and-intermediates-not-proof.long.md) | [Guide](ac-adr-077-reuse-trusted-build-inputs-and-intermediates-not-proof.guide.md) |
+| AC-ADR-078 | Accepted | Remove non-contractual test fixture waits | Test setup, fixture compilation, polling, timers or cleanup dominate execution without proving product behavior. | testing, fixture-lifecycle, teardown, performance, isolation | [Short](ac-adr-078-remove-non-contractual-test-fixture-waits.short.md) | [Long, canonical](ac-adr-078-remove-non-contractual-test-fixture-waits.long.md) | [Guide](ac-adr-078-remove-non-contractual-test-fixture-waits.guide.md) |
+| AC-ADR-079 | Accepted | Qualify CI tool bootstrap and compiler tuning | CI repeatedly compiles a fixed validation tool or underuses the allocated build runner. | ci, toolchain, compiler, bootstrap, supply-chain, performance | [Short](ac-adr-079-qualify-ci-tool-bootstrap-and-compiler-tuning.short.md) | [Long, canonical](ac-adr-079-qualify-ci-tool-bootstrap-and-compiler-tuning.long.md) | [Guide](ac-adr-079-qualify-ci-tool-bootstrap-and-compiler-tuning.guide.md) |
+
 ## Concern views
 
-| Concern                        | Start with                                                                 |
-| ------------------------------ | -------------------------------------------------------------------------- |
-| Testing and validation         | AC-ADR-049, then AC-ADR-018 and the owning boundary ADR                    |
-| Repository test ownership      | AC-ADR-059, then AC-ADR-018/049 and AC-ADR-058 when applicable             |
-| Test runtime and state effects | AC-ADR-060, then the applicable runtime and owning boundary ADRs           |
-| Distributed test proof         | AC-ADR-061, then AC-ADR-025/049                                            |
-| Transform cache evaluation     | AC-ADR-062, then AC-ADR-025/049                                            |
-| User-facing evidence receipts  | AC-ADR-053, then AC-ADR-050, AC-ADR-004, and AC-ADR-049                    |
-| Accessibility                  | AC-ADR-024 plus AC-ADR-008 or AC-ADR-015                                   |
-| Performance                    | AC-ADR-025 plus AC-ADR-008, AC-ADR-009, AC-ADR-017, or AC-ADR-023          |
-| Observability and resilience   | AC-ADR-023 plus AC-ADR-004 and AC-ADR-018                                  |
-| Migration and compatibility    | AC-ADR-021 plus AC-ADR-020 and AC-ADR-022                                  |
-| AI                             | AC-ADR-016 plus AC-ADR-019, AC-ADR-020, AC-ADR-023, and AC-ADR-025         |
-| Collaboration                  | AC-ADR-003 plus AC-ADR-071, AC-ADR-046, AC-ADR-036, and AC-ADR-004         |
-| Skill portability              | AC-ADR-035, then AC-ADR-036, AC-ADR-037, or AC-ADR-038                     |
-| Internal/public ADR routing    | AC-ADR-051, then AC-ADR-001 and AC-ADR-044                                 |
-| Host-neutral persistence       | AC-ADR-052, then AC-ADR-071, AC-ADR-036, and AC-ADR-004                    |
-| Public skill reuse             | AC-ADR-068 plus target authority and AC-ADR-004                            |
-| New public skill repository    | AC-ADR-075, then its linked component provider ADRs                        |
-| JavaScript/TypeScript tooling  | AC-ADR-074, then AC-ADR-058, AC-ADR-014, and AC-ADR-018                    |
-| Local development endpoints    | AC-ADR-066, then AC-ADR-074/014/019/054 and AC-ADR-058 when applicable     |
-| Tailwind design-system lint    | AC-ADR-063, then AC-ADR-074/018 and AC-ADR-058 when applicable             |
-| Public skill publication       | AC-ADR-055, AC-ADR-056, AC-ADR-057, AC-ADR-041, AC-ADR-028, and AC-ADR-029 |
-| ADR decision lineage           | AC-ADR-044 plus AC-ADR-001 and AC-ADR-004                                  |
-| Adopted Jev host advice        | AC-ADR-065, then AC-ADR-019, AC-ADR-038, and local adoption evidence       |
+| Concern                                | Start with                                                                 |
+| -------------------------------------- | -------------------------------------------------------------------------- |
+| Testing and validation                 | AC-ADR-049, then AC-ADR-018 and the owning boundary ADR                    |
+| Repository test ownership              | AC-ADR-059, then AC-ADR-018/049 and AC-ADR-058 when applicable             |
+| Test runtime and state effects         | AC-ADR-060, then the applicable runtime and owning boundary ADRs           |
+| Distributed test proof                 | AC-ADR-061, then AC-ADR-025/049                                            |
+| CI critical path and runner scheduling | AC-ADR-076, then AC-ADR-025/049/061                                        |
+| Build and dependency reuse             | AC-ADR-077, then AC-ADR-060/062 and applicable release ADRs                |
+| Fixture lifecycle overhead             | AC-ADR-078, then AC-ADR-060/062                                            |
+| CI tool bootstrap and compiler tuning  | AC-ADR-079, then AC-ADR-025/076 and tooling ADRs                           |
+| Transform cache evaluation             | AC-ADR-062, then AC-ADR-025/049                                            |
+| User-facing evidence receipts          | AC-ADR-053, then AC-ADR-050, AC-ADR-004, and AC-ADR-049                    |
+| Accessibility                          | AC-ADR-024 plus AC-ADR-008 or AC-ADR-015                                   |
+| Performance                            | AC-ADR-025 plus AC-ADR-008, AC-ADR-009, AC-ADR-017, or AC-ADR-023          |
+| Observability and resilience           | AC-ADR-023 plus AC-ADR-004 and AC-ADR-018                                  |
+| Migration and compatibility            | AC-ADR-021 plus AC-ADR-020 and AC-ADR-022                                  |
+| AI                                     | AC-ADR-016 plus AC-ADR-019, AC-ADR-020, AC-ADR-023, and AC-ADR-025         |
+| Collaboration                          | AC-ADR-003 plus AC-ADR-071, AC-ADR-046, AC-ADR-036, and AC-ADR-004         |
+| Skill portability                      | AC-ADR-035, then AC-ADR-036, AC-ADR-037, or AC-ADR-038                     |
+| Internal/public ADR routing            | AC-ADR-051, then AC-ADR-001 and AC-ADR-044                                 |
+| Host-neutral persistence               | AC-ADR-052, then AC-ADR-071, AC-ADR-036, and AC-ADR-004                    |
+| Public skill reuse                     | AC-ADR-068 plus target authority and AC-ADR-004                            |
+| New public skill repository            | AC-ADR-075, then its linked component provider ADRs                        |
+| JavaScript/TypeScript tooling          | AC-ADR-074, then AC-ADR-058, AC-ADR-014, and AC-ADR-018                    |
+| Local development endpoints            | AC-ADR-066, then AC-ADR-074/014/019/054 and AC-ADR-058 when applicable     |
+| Tailwind design-system lint            | AC-ADR-063, then AC-ADR-074/018 and AC-ADR-058 when applicable             |
+| Public skill publication               | AC-ADR-055, AC-ADR-056, AC-ADR-057, AC-ADR-041, AC-ADR-028, and AC-ADR-029 |
+| ADR decision lineage                   | AC-ADR-044 plus AC-ADR-001 and AC-ADR-004                                  |
+| Adopted Jev host advice                | AC-ADR-065, then AC-ADR-019, AC-ADR-038, and local adoption evidence       |
