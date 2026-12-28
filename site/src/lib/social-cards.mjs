@@ -17,14 +17,14 @@ const cards = new Map([
     "stark-ai-developer",
     {
       path: "/og/developer.png",
-      alt: "stark AI Developer, with the blue Developer mark for engineering workflows.",
+      alt: "stark AI Developer, with the white and blue stark AI listing logo for engineering workflows.",
     },
   ],
   [
     "stark-ai-developer-tools",
     {
       path: "/og/developer-tools.png",
-      alt: "stark AI Developer Tools, with the blue Developer mark for connected metadata checks.",
+      alt: "stark AI Developer Tools, with the white and blue stark AI listing logo for connected metadata checks.",
     },
   ],
   [
@@ -38,7 +38,7 @@ const cards = new Map([
     "stark-ai-ads",
     {
       path: "/og/ads.png",
-      alt: "stark AI Ads API, with the Ads mark for campaign workflows.",
+      alt: "stark AI Ads API, with the white Ads API listing logo for campaign workflows.",
     },
   ],
 ]);
