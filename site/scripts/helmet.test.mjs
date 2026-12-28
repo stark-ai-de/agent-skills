@@ -406,6 +406,7 @@ test("paused inspection keeps the manual pose without retaining drag deflection"
   const frame = motion.advance(0, false);
   assert.equal(frame.impulse, 0);
   assert.equal(frame.pose.yaw, 0.53 + Math.PI / 2);
+  assert.deepEqual(motion.advance(2, false), frame);
   assert.deepEqual(motion.advance(0), frame);
 });
 
@@ -472,6 +473,7 @@ test("the return turn punches into transparent facets, then resolves through ASC
   const peak = frames.filter((frame) => frame.closeUp > 0.9);
   assert.ok(peak.length >= 5 && peak.length <= 11);
   assert.ok(peak.every((frame) => frame.poly > 0.44 && frame.facets > 0.44));
+  assert.ok(frames.every((frame) => frame.closeUp === 0 || frame.poly > 0.44));
   assert.equal(at(22.75).facets, 1);
   assert.equal(at(23.25).poly, 0);
   assert.equal(at(23.25).glyph, 1);

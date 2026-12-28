@@ -45,7 +45,8 @@ const exposure = (cue: ReturnType<typeof phrase>, a: ReturnType<typeof effectWin
     band(start + a.offset, end + a.offset, fade);
 
   // A fixed close-up on the return turn, clear of the randomized glitches.
-  const closeUp = band(22.56, 22.93, 0.32);
+  // Return to fitted framing before the faceted mesh gives way to ASCII.
+  const closeUp = band(22.54, 22.86, 0.14);
   const facets = band(22.47, 22.93, 0.16);
   const assemble = band(23.05, 23.52, 0.55);
   const glyph = Math.max(local(14.35, 17.15, 1.15), assemble);

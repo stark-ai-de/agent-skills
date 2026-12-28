@@ -92,7 +92,7 @@ Use unframed 18px playback and sound icons with 44px touch targets and visible k
 
 Configure `InteractiveHelmet` on Home (`src/pages/index.astro`). Set `background` to `boxed` (default, rounded square), `full-page` (the same changing shader behind the site, softened under text), or `none` (transparent artwork and fallback). Use only one full-page backdrop per page.
 
-`controls` accepts `false` to disable everything or individual `playback`, `drag`, `dragHint` and `sound` booleans. Turning off drag removes both pointer and arrow-key interaction and its hint. Turning off just the hint keeps rotation interactive. The `sound` prop offers the sound button; `controls.sound` can also enable it unless `sound` is explicitly false. Sound starts muted, loads on first opt-in and follows playback and visibility.
+`controls` accepts `false` to disable everything or individual `playback`, `drag`, `dragHint` and `sound` booleans. Turning off drag removes both pointer and arrow-key interaction and its hint. Turning off just the hint keeps rotation interactive. The `sound` prop offers the sound button; `controls.sound` can also enable it unless `sound` is explicitly false. Sound starts muted, loads on first opt-in and follows playback and visibility. Hide the sound button when playback is stopped and there is no play control.
 
 ```astro
 <InteractiveHelmet
@@ -106,7 +106,7 @@ Configure `InteractiveHelmet` on Home (`src/pages/index.astro`). Set `background
 
 `autoplay` and `autoRotate` default to true. A grab stops only rotation; pause stops both clocks. `rotationPeriod` defaults to 27 seconds, `effectSpeed` to 1, `dragSensitivity` to a full turn per width and `maxTilt` to 0.6 radians. Pass an integer `seed` for repeatable effects. Reduced motion starts on the still; keep playback available for users to start or stop the loop.
 
-The homepage compresses the 27-second score into a nine-second turn. A hot faceted impact cuts to refractive glass, thermal scanning, plate separation, typography, a lime-to-black silhouette with vertical streaks and a trailing burn. Dark titanium with neon eyes appears briefly before the next impact. The optional synthesized hard techno loop spans 24 beats at 160 BPM. Dragging deflects the plates and particles. The lens draws the internal structure only while scanning. The cooling trails use two 320 × 320 feedback textures during active scenes. Keep the outer 7% of transparent presets clear for the edge fade.
+The homepage compresses the 27-second score into a nine-second turn. A hot faceted impact cuts to refractive glass, thermal scanning, plate separation, typography, a lime-to-black silhouette with vertical streaks and a trailing burn. Dark titanium with neon eyes appears briefly before the next impact. The optional synthesized hard techno loop spans 24 beats at 160 BPM. Dragging deflects the plates and particles. The lens draws the internal structure only while scanning. The cooling trails use two 320 × 320 feedback textures during active scenes. Keep the outer 7% of transparent presets clear for the edge fade, except during the brief low-poly close-up. Restore the fitted view before the ASCII transition.
 
 The homepage balances the helmet against the introduction in two columns above 760px. On smaller screens the helmet sits below the actions and scales with both width and available height. High-density displays start at up to 1.5× CSS resolution and can reach 2× when frame pacing allows.
 

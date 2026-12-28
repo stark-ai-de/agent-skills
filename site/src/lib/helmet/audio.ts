@@ -68,7 +68,7 @@ export class HelmetAudio {
     }
   }
 
-  private readonly close = () => {
+  readonly close = () => {
     const { context } = this;
 
     if (!context) {

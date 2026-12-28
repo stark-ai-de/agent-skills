@@ -450,6 +450,6 @@
     margin-bottom: 22px;
   }
   .catalog-copy .button {
-    padding-inline: 10px;
+    padding-inline: clamp(6px, 10vw - 26px, 10px);
   }
 }

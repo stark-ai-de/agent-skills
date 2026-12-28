@@ -51,6 +51,9 @@ const resize = async (page, width, height) => {
 const checkPausedInput = async (page) => {
   const orbit = page.locator(surface);
   const canvas = orbit.locator("canvas");
+  // The composited backdrop can vary by one color level even with a still canvas.
+  // Isolate the helmet after verifying the full-page field and its dimensions.
+  await page.addStyleTag({ content: `${backdrop} { visibility: hidden }` });
   await orbit.focus();
   const before = await canvas.screenshot();
   await orbit.press("ArrowLeft");

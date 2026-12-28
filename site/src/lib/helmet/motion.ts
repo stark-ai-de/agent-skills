@@ -106,9 +106,10 @@ export const createMotion = (options: HelmetOptions = {}): Motion => {
     },
     release: rotation.release,
     advance(delta: number, playing = true) {
-      impulse = playing ? impulse * Math.exp(-5 * delta) : 0;
+      const elapsed = playing ? delta : 0;
+      impulse = playing ? impulse * Math.exp(-5 * elapsed) : 0;
 
-      return { pose: rotation.advance(delta), effects: score(delta * effectSpeed), impulse };
+      return { pose: rotation.advance(elapsed), effects: score(elapsed * effectSpeed), impulse };
     },
   };
 };

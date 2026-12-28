@@ -52,11 +52,9 @@ export class HelmetPlayer {
   private enableAudio(root: HTMLElement) {
     const sound = root.querySelector<HTMLButtonElement>("[data-sound]");
 
-    if (sound && window.AudioContext !== undefined) {
-      return new HelmetAudio(sound, this.controller.signal);
-    }
-
-    return null;
+    return sound && window.AudioContext !== undefined
+      ? new HelmetAudio(sound, this.controller.signal)
+      : null;
   }
 
   private enableDrag(root: HTMLElement, showHint: boolean) {
@@ -98,8 +96,9 @@ export class HelmetPlayer {
   private watch() {
     const { signal } = this.controller;
 
-    const viewport = new IntersectionObserver(([entry]) => {
-      this.visible = entry.isIntersecting;
+    const viewport = new IntersectionObserver((entries) => {
+      // A single delivery can contain both an entrance and an exit for this area.
+      this.visible = entries.at(-1)?.isIntersecting ?? false;
       this.sync();
     });
 
@@ -154,13 +153,7 @@ export class HelmetPlayer {
       },
       { signal },
     );
-    document.addEventListener(
-      "visibilitychange",
-      () => {
-        this.sync();
-      },
-      { signal },
-    );
+    document.addEventListener("visibilitychange", this.sync, { signal });
   }
 
   private setPlaying(playing: boolean) {
@@ -171,6 +164,9 @@ export class HelmetPlayer {
       this.toggle.hidden = false;
       this.toggle.setAttribute("aria-label", playing ? "Pause animation" : "Play animation");
       this.toggle.toggleAttribute("data-playing", playing);
+    } else if (!playing) {
+      // There is no way to restart playback after reduced motion stops autoplay.
+      this.audio?.close();
     }
 
     this.sync();
@@ -180,7 +176,7 @@ export class HelmetPlayer {
     return this.visible && !document.hidden;
   }
 
-  private sync() {
+  private readonly sync = () => {
     this.stop();
 
     const active = this.onScreen;
@@ -195,7 +191,7 @@ export class HelmetPlayer {
     if (this.playing || this.interacted || this.surface) {
       this.invalidate();
     }
-  }
+  };
 
   private stop() {
     if (this.pending !== undefined) {
@@ -272,7 +268,8 @@ export class HelmetPlayer {
 
   private readonly paint = (now: number) => {
     this.pending = undefined;
-    const delta = this.last === undefined ? 0 : Math.min(0.1, Math.max(0, now - this.last) / 1000);
+    // The wake and resolution samplers bound their own steps. Keep the score on wall time.
+    const delta = this.last === undefined ? 0 : Math.max(0, now - this.last) / 1000;
 
     try {
       const frame = this.motion.advance(delta, this.playing);
