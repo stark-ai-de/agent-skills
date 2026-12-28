@@ -34,12 +34,12 @@
 - Repository evidence state: `new | evidence-empty | established`
 - Foundation eligibility and evidence:
 - Catalog path and revision/fingerprint:
-- Eligible catalog count (`Scope: target-repository`, `Adoptable: true`): `49`
-- Matrix row count: `49`
+- Eligible catalog count (`Scope: target-repository`, `Adoptable: true`): `58`
+- Matrix row count: `58`
 - Selected count (`adopt` + `adapt`): `<number from completed matrix>`
 - Not-selected count (`defer` + `reject`): `<number from completed matrix>`
-- Total disposition count (`selected` + `not-selected`): `<number; must equal 49>`
-- Count equality: `selected + not-selected = total = 49`: `pass | fail`
+- Total disposition count (`selected` + `not-selected`): `<number; must equal 58>`
+- Count equality: `selected + not-selected = total = 58`: `pass | fail`
 - Duplicate IDs: `0 | <count and IDs>`
 - Missing IDs: `0 | <count and IDs>`
 - Deferred provider ADRs, triggers, and owners:
@@ -124,6 +124,15 @@ Use `adopt`, `adapt`, `defer`, or `reject`. A defer names a future trigger or ow
 | AC-ADR-073   |             |                 |                     |                        |                     |
 | AC-ADR-074   |             |                 |                     |                        |                     |
 | AC-ADR-075   |             |                 |                     |                        |                     |
+| AC-ADR-076   |             |                 |                     |                        |                     |
+| AC-ADR-077   |             |                 |                     |                        |                     |
+| AC-ADR-078   |             |                 |                     |                        |                     |
+| AC-ADR-079   |             |                 |                     |                        |                     |
+| AC-ADR-080   |             |                 |                     |                        |                     |
+| AC-ADR-081   |             |                 |                     |                        |                     |
+| AC-ADR-082   |             |                 |                     |                        |                     |
+| AC-ADR-083   |             |                 |                     |                        |                     |
+| AC-ADR-084   |             |                 |                     |                        |                     |
 
 AC-ADR-001 through AC-ADR-004, AC-ADR-026, AC-ADR-036, AC-ADR-039, AC-ADR-043 through AC-ADR-046, AC-ADR-048, and AC-ADR-064, AC-ADR-068, and AC-ADR-071 are skill-runtime controls and remain outside the target adoption matrix. AC-ADR-013, AC-ADR-034, AC-ADR-040, AC-ADR-042, AC-ADR-047, AC-ADR-069, and AC-ADR-070 are superseded target decisions and remain outside the matrix. Historical runtime decisions remain outside target adoption.
 

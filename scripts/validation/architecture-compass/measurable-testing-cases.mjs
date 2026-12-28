@@ -1,0 +1,18 @@
+export const measurableTestingEvalCases = [
+  "testing-tiny-ts.md",
+  "testing-monorepo-cost.md",
+  "testing-bun-product.md",
+  "testing-runtime-fallback.md",
+  "testing-native-framework.md",
+  "testing-local-conflict.md",
+  "testing-public-validator.md",
+  "testing-file-inputs.md",
+  "testing-isolation-faults.md",
+  "testing-shard-faults.md",
+  "testing-cache-faults.md",
+  "testing-metric-truth.md",
+  "testing-selective-routing.md",
+  "testing-promotion-integrity.md",
+  "ci-optimization-critical-path.md",
+  "preferred-web-stack-compatibility.md",
+];
