@@ -39,7 +39,13 @@ const checkOriginFiles = (releasePullRequestFiles, errors) => {
 };
 
 export const checkRecoveryOrigin = (
-  { releaseOriginSha, releasePullRequest, releasePullRequestFiles, releasePullRequestValidateRuns },
+  {
+    releaseOriginSha,
+    releasePullRequest,
+    releasePullRequestFiles,
+    releasePullRequestValidateRuns,
+    macosRecovery,
+  },
   errors,
 ) => {
   checkOriginIdentity(releasePullRequest, releaseOriginSha, errors);
@@ -47,6 +53,7 @@ export const checkRecoveryOrigin = (
   checkOriginFiles(releasePullRequestFiles, errors);
 
   if (
+    !macosRecovery &&
     !successfulPullRequestValidateRun(
       releasePullRequestValidateRuns,
       releasePullRequest?.head?.sha,
@@ -68,5 +75,15 @@ export const checkImmutableFiles = (immutableFiles, paths, errors) => {
     if (!COMMIT_SHA.test(originBlobSha) || originBlobSha !== candidateBlobSha) {
       errors.push(`immutable release input changed or is unavailable: ${immutablePath}`);
     }
+  }
+};
+
+export const checkTargetAbsence = ({ releaseExists, tagExists }, errors) => {
+  if (releaseExists !== false) {
+    errors.push("target-version GitHub Release is not proven absent");
+  }
+
+  if (tagExists !== false) {
+    errors.push("target tag is not proven absent");
   }
 };

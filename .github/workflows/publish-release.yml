@@ -138,6 +138,7 @@ jobs:
           echo "Readiness required: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run == true) || (steps.release-intent.outputs.contract_kind == 'release-pr' && steps.release-provenance.outputs.authorized == 'true') || steps.release-recovery.outputs.authorized == 'true' }}"
           echo "Mutation candidate: ${{ (steps.release-intent.outputs.contract_kind == 'release-pr' && steps.release-provenance.outputs.authorized == 'true') || steps.release-recovery.outputs.authorized == 'true' }}"
           echo "Guarded recovery: ${{ steps.release-recovery.outputs.authorized == 'true' }}"
+          echo "Recovery origin validation run: ${{ steps.release-recovery.outputs.origin_validate_run_id }}"
 
   release-readiness:
     needs: publication-trigger

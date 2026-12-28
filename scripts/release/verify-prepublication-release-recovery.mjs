@@ -19,6 +19,8 @@ import {
   repositoryFile,
 } from "./prepublication-recovery-github.mjs";
 
+import { verifiedMacosRecovery } from "./v0420-recovery-validation.mjs";
+
 const readOptions = (argv) => {
   const options = {
     repository: argument(argv, "--repository"),
@@ -200,6 +202,12 @@ const collectRecoveryEvidence = (options, provenance) => {
   };
 };
 
+const originValidateRunId = (evidence, macosRecovery) => {
+  const run = successfulMainValidateRun(evidence.validateRuns, evidence.releaseOriginSha);
+
+  return run?.databaseId ?? run?.id ?? macosRecovery;
+};
+
 export const runCli = (argv = process.argv.slice(2)) => {
   const options = readOptions(argv);
 
@@ -213,20 +221,19 @@ export const runCli = (argv = process.argv.slice(2)) => {
   }
 
   const { version, tag, ...evidence } = collectRecoveryEvidence(options, provenance);
-  const errors = prePublicationRecoveryErrors(evidence);
+  const macosRecovery = verifiedMacosRecovery(repository, evidence);
+  const errors = prePublicationRecoveryErrors({ ...evidence, macosRecovery });
 
   if (errors.length > 0) {
     throw new Error(`pre-publication recovery failed: ${errors.join("; ")}`);
   }
-
-  const originValidateRun = successfulMainValidateRun(evidence.validateRuns, releaseOriginSha);
 
   const result = {
     authorized: true,
     pullRequest: provenance.pullRequest,
     releaseOriginSha,
     candidateSha,
-    originValidateRunId: originValidateRun.databaseId ?? originValidateRun.id,
+    originValidateRunId: originValidateRunId(evidence, macosRecovery),
     version,
     tag,
     subjectSet: recoverySubjectSetForVersion(version),

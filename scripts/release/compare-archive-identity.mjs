@@ -5,12 +5,13 @@ import process from "node:process";
 
 import { archiveIdentityErrors } from "../lib/archive-identity.mjs";
 
-const platformMode = process.argv[3];
+const [directory, platformMode] = process.argv.slice(2);
+
 if (platformMode && !["--include-macos", "--linux-windows"].includes(platformMode)) {
   throw new Error(`Unknown archive identity platform mode: ${platformMode}`);
 }
 
-const root = process.argv[2] ? path.resolve(process.argv[2]) : process.cwd();
+const root = directory ? path.resolve(directory) : process.cwd();
 
 const identities = fs
   .readdirSync(root, { withFileTypes: true })
