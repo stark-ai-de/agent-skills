@@ -1,11 +1,12 @@
 import type { CatalogSkill } from "./skill-catalog-types";
 import { absoluteSiteUrl, toSeoDescription } from "./site";
 import { siteContent } from "./site-content";
+import { socialCardForPath } from "./social-cards.mjs";
 import { ORGANIZATION_ID, WEBSITE_ID } from "./seo-identities";
 import { skillPageTitle } from "./seo";
 import type { JsonLdNode } from "./seo";
 
-const { DEFAULT_OG_IMAGE_PATH, GITHUB_REPO_URL, LICENSE_URL, SEO_KEYWORDS } = siteContent;
+const { GITHUB_REPO_URL, LICENSE_URL } = siteContent;
 
 export const skillListStructuredData = function skillListStructuredData(
   skills: CatalogSkill[],
@@ -40,9 +41,9 @@ export const skillStructuredData = function skillStructuredData(
     name: title,
     description: toSeoDescription(skill.summary),
     url: canonicalUrl,
-    image: absoluteSiteUrl(DEFAULT_OG_IMAGE_PATH),
+    image: absoluteSiteUrl(socialCardForPath("/").path),
     inLanguage: "en-US",
-    keywords: [...SEO_KEYWORDS, skill.name, skill.categoryLabel].join(", "),
+    keywords: [skill.name, skill.categoryLabel].join(", "),
     articleSection: skill.categoryLabel,
     datePublished: skill.publishedAt,
     dateModified: skill.modifiedAt,

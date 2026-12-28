@@ -2,9 +2,9 @@ import type { CatalogSkill } from "./skill-catalog-types";
 import { ORGANIZATION_ID, WEBSITE_ID } from "./seo-identities";
 import { absoluteSiteUrl, toSeoDescription } from "./site";
 import { siteContent } from "./site-content";
+import { socialCardForPath } from "./social-cards.mjs";
 
 const {
-  DEFAULT_OG_IMAGE_PATH,
   GITHUB_ORG_URL,
   PUBLISHER_COUNTRY_CODE,
   PUBLISHER_LEGAL_NAME_FULL,
@@ -75,7 +75,7 @@ export const baseStructuredData = function baseStructuredData(
       name: SITE_TITLE,
       description: toSeoDescription(description),
       url: absoluteSiteUrl("/"),
-      image: absoluteSiteUrl(DEFAULT_OG_IMAGE_PATH),
+      image: absoluteSiteUrl(socialCardForPath("/").path),
       inLanguage: "en-US",
       publisher: {
         "@id": ORGANIZATION_ID,
@@ -110,7 +110,7 @@ export const webPageStructuredData = function webPageStructuredData({
     headline: title,
     description: toSeoDescription(description),
     url: canonicalUrl,
-    image: absoluteSiteUrl(DEFAULT_OG_IMAGE_PATH),
+    image: absoluteSiteUrl(socialCardForPath(new URL(canonicalUrl).pathname).path),
     inLanguage: language,
     isPartOf: {
       "@id": WEBSITE_ID,

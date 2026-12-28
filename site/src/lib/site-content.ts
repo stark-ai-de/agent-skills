@@ -6,7 +6,7 @@ const STARK_AI_NAME = STARK_AI_MARK;
 const SITE_TITLE = "Agent Skills by stark AI";
 
 const SITE_DESCRIPTION =
-  "Explore open-source agent skills and plugins for ChatGPT, Codex, Claude Code, Cursor and pi. Compare supported hosts, install a workflow and try it.";
+  "Browse open-source agent skills and plugins for coding, focused reading and ads. Compare supported hosts and follow the right installation guide.";
 
 const PUBLIC_SKILLS_DESCRIPTION =
   "Find coding agent skills for code review, architecture, diagrams and project memory. Check host support, source files and install commands.";
@@ -56,23 +56,23 @@ const PUBLIC_POLICY_PAGES = [
   { path: "/security/", label: "Security" },
 ] as const;
 
-const DEFAULT_OG_IMAGE_PATH = "/og-image.png";
-const DEFAULT_OG_IMAGE_WIDTH = 1200;
-const DEFAULT_OG_IMAGE_HEIGHT = 630;
-
-const SEO_KEYWORDS = [
-  "Agent Skills",
-  "Codex",
-  "OpenAI Codex",
-  "Claude Code",
-  "Cursor",
-  "AI agents",
-  "developer tools",
-  "harness-first",
-  "draw.io diagrams",
-  "repository maintenance",
-  "skill catalog",
-];
+const RELATED_STARK_AI_SITES = [
+  {
+    label: "Agent Skills at stark AI",
+    url: "https://stark-ai.de/en/agent-skills",
+    description: "Examples of agent workflows and when to use them.",
+  },
+  {
+    label: "stark AI Academy",
+    url: "https://academy.stark-ai.de/en",
+    description: "AI training for teams.",
+  },
+  {
+    label: "stark AI Box",
+    url: "https://box.stark-ai.de/en",
+    description: "A private AI environment for teams.",
+  },
+] as const;
 
 export const siteContent = {
   STARK_AI_MARK,
@@ -113,8 +113,5 @@ export const siteContent = {
   POLICY_EFFECTIVE_DATE,
   LIST_PUBLIC_SKILLS_COMMAND,
   PUBLIC_POLICY_PAGES,
-  DEFAULT_OG_IMAGE_PATH,
-  DEFAULT_OG_IMAGE_WIDTH,
-  DEFAULT_OG_IMAGE_HEIGHT,
-  SEO_KEYWORDS,
+  RELATED_STARK_AI_SITES,
 };

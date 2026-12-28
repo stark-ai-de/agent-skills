@@ -2288,10 +2288,9 @@ main {
   color: inherit;
 }
 
-.site-footer__brand img {
-  width: 26px;
-  height: 26px;
-  color-scheme: inherit;
+.site-footer__mark {
+  color: var(--foreground);
+  color: light-dark(#000, #fff);
 }
 
 .brand-wordmark {

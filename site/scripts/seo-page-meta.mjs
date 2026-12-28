@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
 import { SITE_ORIGIN, SITE_BASE_PATH, SITE_BUILD } from "../src/lib/site-build.mjs";
 import { assert } from "./seo-validation-context.mjs";
 import { getMetaContent, getLinkHref } from "./seo-html.mjs";
+import { socialCardForPath, socialCardSize } from "../src/lib/social-cards.mjs";
+import { filePathForSiteUrl } from "./seo-references.mjs";
 
 const SITE_URL_PREFIX = `${SITE_ORIGIN}${SITE_BASE_PATH}/`;
 
@@ -52,52 +55,67 @@ const validateRobots = function validateRobots(metaTags, relativePath) {
   assert(getMetaContent(metaTags, "name", "theme-color"), `${relativePath}: missing theme color`);
 };
 
-const validateSocial = function validateSocial({ metaTags, canonicalUrl, relativePath }) {
-  assert(getMetaContent(metaTags, "property", "og:title"), `${relativePath}: missing og:title`);
+const checkedCards = new Set();
+
+const validateCardAsset = (image, relativePath) => {
+  if (!checkedCards.has(image)) {
+    const file = filePathForSiteUrl(new URL(image));
+    assert(file, `${relativePath}: missing social card`);
+    const png = readFileSync(file);
+    assert(
+      png.length > 24 &&
+        png.toString("hex", 0, 8) === "89504e470d0a1a0a" &&
+        png.readUInt32BE(16) === socialCardSize.width &&
+        png.readUInt32BE(20) === socialCardSize.height,
+      `${file}: invalid PNG or dimensions`,
+    );
+    checkedCards.add(image);
+  }
+};
+
+const validateSocial = function validateSocial({
+  metaTags,
+  canonicalUrl,
+  relativePath,
+  description,
+}) {
+  const card = socialCardForPath(new URL(canonicalUrl).pathname);
+  const image = new URL(card.path.slice(1), SITE_URL_PREFIX).href;
+  const title = getMetaContent(metaTags, "property", "og:title");
+  assert(title, `${relativePath}: missing og:title`);
   assert(
-    getMetaContent(metaTags, "property", "og:description"),
-    `${relativePath}: missing og:description`,
+    title === getMetaContent(metaTags, "name", "twitter:title"),
+    `${relativePath}: social titles differ`,
   );
-  assert(
-    getMetaContent(metaTags, "property", "og:url") === canonicalUrl,
-    `${relativePath}: bad og:url`,
-  );
-  assert(
-    getMetaContent(metaTags, "property", "og:image")?.startsWith(SITE_URL_PREFIX),
-    `${relativePath}: missing og:image`,
-  );
-  assert(
-    getMetaContent(metaTags, "property", "og:image:width"),
-    `${relativePath}: missing og image width`,
-  );
-  assert(
-    getMetaContent(metaTags, "property", "og:image:height"),
-    `${relativePath}: missing og image height`,
-  );
-  assert(
-    getMetaContent(metaTags, "property", "og:image:alt"),
-    `${relativePath}: missing og image alt text`,
-  );
-  assert(
-    getMetaContent(metaTags, "name", "twitter:card") === "summary_large_image",
-    `${relativePath}: missing Twitter card`,
-  );
-  assert(
-    getMetaContent(metaTags, "name", "twitter:title"),
-    `${relativePath}: missing Twitter title`,
-  );
-  assert(
-    getMetaContent(metaTags, "name", "twitter:description"),
-    `${relativePath}: missing Twitter description`,
-  );
-  assert(
-    getMetaContent(metaTags, "name", "twitter:image")?.startsWith(SITE_URL_PREFIX),
-    `${relativePath}: missing Twitter image`,
-  );
-  assert(
-    getMetaContent(metaTags, "name", "twitter:image:alt"),
-    `${relativePath}: missing Twitter image alt text`,
-  );
+
+  const openGraph = {
+    "og:description": description,
+    "og:url": canonicalUrl,
+    "og:image": image,
+    "og:image:secure_url": image,
+    "og:image:type": "image/png",
+    "og:image:width": String(socialCardSize.width),
+    "og:image:height": String(socialCardSize.height),
+    "og:image:alt": card.alt,
+  };
+
+  const x = {
+    "twitter:card": "summary_large_image",
+    "twitter:description": description,
+    "twitter:image": image,
+    "twitter:image:alt": card.alt,
+  };
+
+  for (const [attribute, values] of [
+    ["property", openGraph],
+    ["name", x],
+  ]) {
+    for (const [tag, value] of Object.entries(values)) {
+      assert(getMetaContent(metaTags, attribute, tag) === value, `${relativePath}: invalid ${tag}`);
+    }
+  }
+
+  validateCardAsset(image, relativePath);
 };
 
 export const validatePageMeta = function validatePageMeta(context) {

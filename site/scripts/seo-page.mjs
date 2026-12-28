@@ -5,6 +5,7 @@ import { validatePageMeta } from "./seo-page-meta.mjs";
 import { validatePageGraph } from "./seo-page-graph.mjs";
 
 const titleOwners = new Map();
+const descriptionOwners = new Map();
 
 const validateRenderedMarkdown = function validateRenderedMarkdown(html, relativePath) {
   const regions = [
@@ -64,7 +65,7 @@ const validatePageIdentity = function validatePageIdentity({ title, relativePath
   }
 };
 
-const validateProductObservation = (html, relativePath, families) => {
+const validateProductObservation = (html, relativePath, families, metaTags) => {
   const identity = families
     .flatMap(({ identities }) => identities)
     .find(({ pluginId }) => relativePath === `plugins/${pluginId}/index.html`);
@@ -73,7 +74,11 @@ const validateProductObservation = (html, relativePath, families) => {
     return;
   }
 
-  const { pluginId, availability } = identity;
+  const { pluginId, availability, displayName } = identity;
+  assert(
+    getMetaContent(metaTags, "property", "og:image:alt")?.startsWith(`${displayName},`),
+    `${pluginId}: social card must use the listing name ${displayName}`,
+  );
 
   if (availability.outcome === "unknown") {
     assert(html.includes("Listing status unavailable"), `${pluginId}: missing listing status`);
@@ -105,8 +110,17 @@ export const validateHtmlPage = function validateHtmlPage(filePath, families) {
 
   validatePageIdentity({ title, relativePath, html });
   validatePageMeta({ description, canonicalUrl, linkTags, metaTags, relativePath });
+
+  if (getMetaContent(metaTags, "name", "robots") === "index, follow") {
+    assert(
+      !descriptionOwners.has(description),
+      `${relativePath}: description also used by ${descriptionOwners.get(description)}`,
+    );
+    descriptionOwners.set(description, relativePath);
+  }
+
   validatePageGraph(jsonLdBlocks, relativePath, html);
   validateRenderedMarkdown(html, relativePath);
-  validateProductObservation(html, relativePath, families);
+  validateProductObservation(html, relativePath, families, metaTags);
   validateLocalReferences(filePath, html, linkTags, metaTags);
 };

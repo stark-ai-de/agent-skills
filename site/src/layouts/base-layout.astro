@@ -12,15 +12,15 @@ import { siteContent } from "../lib/site-content";
 import { robotsDirective } from "../lib/site-robots";
 import { SITE_BUILD } from "../lib/site-build.mjs";
 import { baseStructuredData } from "../lib/seo";
+import { socialCardForPath, socialCardSize } from "../lib/social-cards.mjs";
+import { markdownPath } from "../lib/discovery-routes.mjs";
 import type { JsonLdNode } from '../lib/seo';
 
-const { DEFAULT_OG_IMAGE_HEIGHT, DEFAULT_OG_IMAGE_PATH, DEFAULT_OG_IMAGE_WIDTH, GITHUB_ORG_URL, GITHUB_REPO_URL, PUBLIC_POLICY_PAGES, SEO_KEYWORDS, SITE_DESCRIPTION, SITE_TITLE, STARK_AI_NAME, STARK_AI_URL } = siteContent;
+const { GITHUB_ORG_URL, GITHUB_REPO_URL, PUBLIC_POLICY_PAGES, RELATED_STARK_AI_SITES, SITE_DESCRIPTION, SITE_TITLE, STARK_AI_NAME, STARK_AI_URL } = siteContent;
 
 interface Props {
   canonicalPath?: string;
   description?: string;
-  imageAlt?: string;
-  imagePath?: string;
   modifiedTime?: string;
   locale?: "en" | "de";
   noindex?: boolean;
@@ -35,8 +35,6 @@ interface Props {
 const {
   canonicalPath = "/",
   description = SITE_DESCRIPTION,
-  imageAlt = `${SITE_TITLE} catalog preview`,
-  imagePath = DEFAULT_OG_IMAGE_PATH,
   modifiedTime,
   locale = "en",
   noindex = false,
@@ -51,7 +49,9 @@ const {
 const pageTitle = title ? toSeoTitle(title) : withStarkAi(SITE_TITLE);
 const canonicalUrl = absoluteSiteUrl(canonicalPath);
 const metaDescription = toSeoDescription(description);
-const ogImage = absoluteSiteUrl(imagePath);
+const card = socialCardForPath(canonicalPath);
+const ogImage = absoluteSiteUrl(card.path);
+const markdown = markdownPath(canonicalPath);
 const manifestUrl = withBase("/site.webmanifest");
 const sitemapUrl = absoluteSiteUrl("/sitemap-index.xml");
 const robotsContent = robotsDirective(canonicalPath, noindex);
@@ -131,7 +131,6 @@ const tracingMode = ((isPublicRoute || isIncubatorRoute) && !["/skills/", "/incu
     <meta name="author" content={STARK_AI_NAME} />
     <meta name="creator" content={STARK_AI_NAME} />
     <meta name="publisher" content={STARK_AI_NAME} />
-    <meta name="keywords" content={SEO_KEYWORDS.join(", ")} />
     <meta name="robots" content={robotsContent} />
     <meta name="googlebot" content={googlebotContent} />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
@@ -140,6 +139,12 @@ const tracingMode = ((isPublicRoute || isIncubatorRoute) && !["/skills/", "/incu
     <meta name="theme-color" content="#f5f6f8" data-theme-color />
     <link rel="author" href="https://stark-ai.de/" />
     <link rel="canonical" href={canonicalUrl} />
+    {robotsContent === "index, follow" && (
+      <>
+        <link rel="describedby" type="text/plain" href={withBase("/llms.txt")} />
+        {markdown && <link rel="alternate" type="text/markdown" href={withBase(markdown)} />}
+      </>
+    )}
     {!SITE_BUILD.isPreview && <link rel="sitemap" type="application/xml" title="Sitemap" href={sitemapUrl} />}
     <link rel="manifest" href={manifestUrl} />
     <link rel="icon" href={withBase("/agent-skills-head.svg")} type="image/svg+xml" sizes="any" />
@@ -159,9 +164,9 @@ const tracingMode = ((isPublicRoute || isIncubatorRoute) && !["/skills/", "/incu
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:secure_url" content={ogImage} />
     <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content={String(DEFAULT_OG_IMAGE_WIDTH)} />
-    <meta property="og:image:height" content={String(DEFAULT_OG_IMAGE_HEIGHT)} />
-    <meta property="og:image:alt" content={imageAlt} />
+    <meta property="og:image:width" content={String(socialCardSize.width)} />
+    <meta property="og:image:height" content={String(socialCardSize.height)} />
+    <meta property="og:image:alt" content={card.alt} />
     {
       ogType === "article" && (
         <>
@@ -178,10 +183,11 @@ const tracingMode = ((isPublicRoute || isIncubatorRoute) && !["/skills/", "/incu
     <meta name="twitter:description" content={metaDescription} />
     <meta name="twitter:url" content={canonicalUrl} />
     <meta name="twitter:image" content={ogImage} />
-    <meta name="twitter:image:alt" content={imageAlt} />
+    <meta name="twitter:image:alt" content={card.alt} />
     <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll("<", "\\u003c")} />
   </head>
   <body id="top">
+    {robotsContent === "index, follow" && <div hidden data-webmcp-catalog={withBase("/agent-catalog.json")} />}
     {
       tracingMode && (
         <div
@@ -261,13 +267,9 @@ const tracingMode = ((isPublicRoute || isIncubatorRoute) && !["/skills/", "/incu
             aria-label={withStarkAi("Open stark AI website")}
             title={withStarkAi("Open stark AI website")}
           >
-            <img
-              src={withBase("/logo-auto.svg")}
-              alt=""
-              width="26"
-              height="26"
-              loading="lazy"
-            />
+            <svg class="site-footer__mark" viewBox="0 0 1024 1024" width="26" height="26" aria-hidden="true">
+              <use href={withBase("/logo-auto.svg#stark-ai-mark")} />
+            </svg>
             stark AI
           </a>
           <a
@@ -296,6 +298,9 @@ const tracingMode = ((isPublicRoute || isIncubatorRoute) && !["/skills/", "/incu
           ))
         }
       </nav>
+      <nav class="site-footer__links" aria-label="Related stark AI sites">
+        {RELATED_STARK_AI_SITES.map(({ label, url }) => <a href={url}>{label}</a>)}
+      </nav>
       <div class="site-footer__links">
         <a href={withBase("/ecosystem/")}>Ecosystem</a>
         <a href={withBase("/incubator/")}>Incubator</a>
@@ -308,6 +313,18 @@ const tracingMode = ((isPublicRoute || isIncubatorRoute) && !["/skills/", "/incu
         </a>
       </div>
     </footer>
+    <script>
+      import type { CatalogModelContext } from "../lib/catalog-webmcp";
+
+      // SAFETY: WebMCP is an optional browser API, checked before the module loads.
+      const { modelContext } = document as Document & { modelContext?: CatalogModelContext };
+      const catalogPath = document.querySelector<HTMLElement>("[data-webmcp-catalog]")?.dataset.webmcpCatalog;
+
+      if (modelContext?.registerTool && catalogPath) {
+        const { registerSiteCatalog } = await import("../lib/register-catalog-webmcp");
+        await registerSiteCatalog(modelContext, catalogPath);
+      }
+    </script>
     <script>
       {
         const themeStorageKey = "agent-skills-theme";
