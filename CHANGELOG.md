@@ -12,6 +12,23 @@
 
 ### Removed
 
+## 0.42.0 (2026-12-28)
+
+## What's Changed
+* fix(site): keep nested skill disclosures inline by @servrox in https://github.com/stark-ai-de/agent-skills/pull/263
+* ci: shard Windows SSH projection qualification by @servrox in https://github.com/stark-ai-de/agent-skills/pull/265
+* ci: parallelize mandatory repository validation by @servrox in https://github.com/stark-ai-de/agent-skills/pull/266
+* fix(focus): align Composer icons with Focus branding by @servrox in https://github.com/stark-ai-de/agent-skills/pull/267
+* fix(ads): build versioned release ZIPs for the published plugin by @servrox in https://github.com/stark-ai-de/agent-skills/pull/268
+* ci: group Jev portability tests by runner by @servrox in https://github.com/stark-ai-de/agent-skills/pull/269
+* ci: run the planning contract on GitHub Ubuntu by @servrox in https://github.com/stark-ai-de/agent-skills/pull/270
+* feat(architecture-compass): codify CI optimization patterns by @servrox in https://github.com/stark-ai-de/agent-skills/pull/271
+* feat(architecture-compass): emit preferred modern web stack profile by @servrox in https://github.com/stark-ai-de/agent-skills/pull/272
+* feat(site): interactive 3D helmet and plugin listings by @servrox in https://github.com/stark-ai-de/agent-skills/pull/273
+
+
+**Full Changelog**: https://github.com/stark-ai-de/agent-skills/compare/v0.41.0...v0.42.0
+
 ## 0.41.0 (2026-12-17)
 
 ## What's Changed
