@@ -1,5 +1,6 @@
 import { SITE_ORIGIN, SITE_BASE_PATH } from "../src/lib/site-build.mjs";
 import { assert } from "./seo-validation-context.mjs";
+import { socialCardForPath } from "../src/lib/social-cards.mjs";
 
 const SITE_URL_PREFIX = `${SITE_ORIGIN}${SITE_BASE_PATH}/`;
 
@@ -65,6 +66,12 @@ const validatePageIdentity = (graph, relativePath) => {
   assert(
     page?.url === expected && page.inLanguage === locale,
     `${relativePath}: page URL or locale mismatch`,
+  );
+
+  const card = socialCardForPath(new URL(expected).pathname);
+  assert(
+    page.image === new URL(card.path.slice(1), SITE_URL_PREFIX).href,
+    `${relativePath}: page image must match its social card`,
   );
 
   if (page.mainEntity) {

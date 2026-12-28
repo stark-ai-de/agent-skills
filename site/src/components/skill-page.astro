@@ -69,7 +69,7 @@ const installSectionTitle = skill.kind === "public" ? "Project install" : "Local
 
 <div class="detail-layout" data-tracing-detail>
   <aside class="detail-panel" aria-label={`${skill.name} details`} data-tracing-sidebar>
-    <section class="detail-panel__command">
+    <section class="detail-panel__command" id="install">
       <h2>{installSectionTitle}</h2>
       {
         skill.installCommands.map(({ command, globalCommand, host }) => {

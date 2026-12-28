@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/base-layout.astro";
+import { catalogLink } from "../lib/product-catalog";
 import { findRepoRoot } from "../lib/repo-root";
 import { breadcrumbStructuredData, webPageStructuredData } from "../lib/seo";
 import { absoluteSiteUrl, withBase } from "../lib/site";
@@ -84,7 +85,7 @@ const groups = [...new Set(nodes.map(n=>n.kind))];
             {node.members && <details><summary>{node.members.length} bundled skills</summary>
               <ul>{node.members.map(name=><li>{name}</li>)}</ul>
             </details>}
-            {node.url && <a class="eco-source" href={node.url}>{node.status==="Listing"?"View listing":"View project"} ↗</a>}
+            {node.url && <a class="eco-source" href={catalogLink(node.url)}>{node.status==="Listing"?"View listing":"View project"} ↗</a>}
           </div>
         </section>
       ))}
@@ -106,7 +107,7 @@ const groups = [...new Set(nodes.map(n=>n.kind))];
             <a href={"#map-"+node.id}>{node.name}</a>
             <span>{node.description}</span>
             <span>{node.status}{node.license && <small>License · {node.license}</small>}</span>
-            {node.url && <a href={node.url} aria-label={"Open "+node.name}>Open ↗</a>}
+            {node.url && <a href={catalogLink(node.url)} aria-label={"Open "+node.name}>Open ↗</a>}
           </li>)}
         </ul>
       </div>)}

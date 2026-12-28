@@ -1,3 +1,4 @@
+import { validateDiscovery } from "./seo-discovery.mjs";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -235,6 +236,10 @@ assert(
 
 validateSitemapCoverage(htmlFiles, sitemapUrls);
 
-validateLlmsTxt();
+validateDiscovery(htmlFiles);
+
+if (!SITE_BUILD.isPreview) {
+  validateLlmsTxt();
+}
 
 console.log(`SEO validated for ${htmlFiles.length} HTML page(s).`);

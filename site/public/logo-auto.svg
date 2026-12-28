@@ -4,6 +4,7 @@
 	:root { color: #000000; }
 	@media (prefers-color-scheme: dark) { :root { color: #ffffff; } }
 </style>
+<g id="stark-ai-mark">
 <path class="foreground" fill="currentColor" opacity="1.000000" stroke="none"
 	d="
 M580.459717,509.561615
@@ -298,4 +299,5 @@ M743.133179,349.151215
 	C707.180481,357.647461 744.142517,338.746765 762.526855,337.476532
 	C756.057617,342.714905 749.387512,345.276062 743.133179,349.151215
 z"/>
+</g>
 </svg>

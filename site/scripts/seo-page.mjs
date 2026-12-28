@@ -5,6 +5,7 @@ import { validatePageMeta } from "./seo-page-meta.mjs";
 import { validatePageGraph } from "./seo-page-graph.mjs";
 
 const titleOwners = new Map();
+const descriptionOwners = new Map();
 
 const validateRenderedMarkdown = function validateRenderedMarkdown(html, relativePath) {
   const regions = [
@@ -105,6 +106,15 @@ export const validateHtmlPage = function validateHtmlPage(filePath, families) {
 
   validatePageIdentity({ title, relativePath, html });
   validatePageMeta({ description, canonicalUrl, linkTags, metaTags, relativePath });
+
+  if (getMetaContent(metaTags, "name", "robots") === "index, follow") {
+    assert(
+      !descriptionOwners.has(description),
+      `${relativePath}: description also used by ${descriptionOwners.get(description)}`,
+    );
+    descriptionOwners.set(description, relativePath);
+  }
+
   validatePageGraph(jsonLdBlocks, relativePath, html);
   validateRenderedMarkdown(html, relativePath);
   validateProductObservation(html, relativePath, families);

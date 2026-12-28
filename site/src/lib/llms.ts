@@ -1,11 +1,12 @@
 import { hostEntries as hosts } from "../../../scripts/lib/plugin-installation.mjs";
 import { products } from "./product-catalog";
+import { markdownPath } from "./discovery-routes.mjs";
 import { familyGuidePath, hostPath, productPath } from "./product-routes.mjs";
 import type { CatalogSkill } from "./skill-catalog-types";
 import { absoluteSiteUrl, toSeoDescription, withStarkAi } from "./site";
 import { siteContent } from "./site-content";
 
-const { PUBLIC_POLICY_PAGES, SITE_DESCRIPTION, SITE_TITLE } = siteContent;
+const { PUBLIC_POLICY_PAGES, RELATED_STARK_AI_SITES, SITE_DESCRIPTION, SITE_TITLE } = siteContent;
 
 const productLinks = () =>
   products.flatMap((product) => [
@@ -20,6 +21,36 @@ const documentationLinks = () => [
   `- [Documentation](${absoluteSiteUrl("/docs/")}): Setup, support and contributor guides.`,
   `- [Troubleshooting](${absoluteSiteUrl("/docs/troubleshooting/")}): Check installation and connections.`,
   "- [Focus Auto](https://focus-mcp.stark-ai.de/explorer/): Interactive decision tree.",
+];
+
+const markdownLinks = (skills: CatalogSkill[]) =>
+  [
+    ["/", "Catalog overview"],
+    ["/plugins/", "Plugins"],
+    ["/skills/", "Public skills"],
+    ["/install/", "Installation"],
+    ...products.map((product) => [productPath(product.pluginId), product.displayName]),
+    ...skills.map((skill) => [`/skills/${skill.name}/`, skill.title]),
+    ...hosts.map(([host, label]) => [hostPath(host), `Install with ${label}`]),
+  ].map(
+    ([page, label]) =>
+      `- [${label}](${absoluteSiteUrl(markdownPath(page) ?? page)}): Markdown view.`,
+  );
+
+const siteLinks = () => [
+  "## Policies",
+  "",
+  ...PUBLIC_POLICY_PAGES.map(
+    (page) =>
+      `- [${page.label}](${absoluteSiteUrl(page.path)}): Catalog ${page.label.toLowerCase()} page.`,
+  ),
+  "",
+  "## Optional",
+  "",
+  ...RELATED_STARK_AI_SITES.map(
+    ({ label, url, description }) => `- [${label}](${url}): ${description}`,
+  ),
+  "",
 ];
 
 export const renderLlmsTxt = function renderLlmsTxt({
@@ -62,13 +93,11 @@ export const renderLlmsTxt = function renderLlmsTxt({
         `- [${skill.name} SKILL.md](${skill.sourceUrl}): Canonical Markdown source for ${skill.title}.`,
     ),
     "",
-    "## Policies",
+    "## Markdown views",
     "",
-    ...PUBLIC_POLICY_PAGES.map(
-      (page) =>
-        `- [${page.label}](${absoluteSiteUrl(page.path)}): Catalog ${page.label.toLowerCase()} page.`,
-    ),
+    ...markdownLinks(skills),
     "",
+    ...siteLinks(),
   ];
 
   return lines.join("\n");
