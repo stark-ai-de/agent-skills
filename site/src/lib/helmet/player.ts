@@ -1,5 +1,5 @@
 import { HelmetAudio } from "./audio";
-import { bindControls, resolveControls } from "./controls";
+import { bindControls, resetControls, resolveControls } from "./controls";
 import { createMotion } from "./motion";
 import type { HelmetOptions } from "./motion";
 import type { Stage } from "./stage";
@@ -15,7 +15,8 @@ export class HelmetPlayer {
   private readonly release;
   private readonly audio;
   private stage?: Stage;
-  private loading = false;
+  private surface?: AbortController;
+  private recovering = false;
   private interacted = false;
   private visible = false;
   private playing;
@@ -102,15 +103,22 @@ export class HelmetPlayer {
       this.sync();
     });
 
-    const size = new ResizeObserver(() => {
+    const resize = () => {
       if (this.stage) {
         this.stage.resize(this.area.clientWidth);
         this.invalidate();
       }
-    });
+    };
 
+    const size = new ResizeObserver(resize);
     viewport.observe(this.area);
     size.observe(this.area);
+
+    if (this.background === "full-page") {
+      window.addEventListener("resize", resize, { signal });
+      window.addEventListener("scroll", resize, { signal, passive: true });
+    }
+
     this.watchPlayback(signal);
     signal.addEventListener(
       "abort",
@@ -123,15 +131,7 @@ export class HelmetPlayer {
           this.toggle.hidden = true;
         }
 
-        for (const attr of [
-          "tabindex",
-          "role",
-          "aria-label",
-          "aria-keyshortcuts",
-          "data-playing",
-        ]) {
-          this.area.removeAttribute(attr);
-        }
+        resetControls(this.area);
       },
       { once: true },
     );
@@ -192,7 +192,7 @@ export class HelmetPlayer {
       return;
     }
 
-    if (this.playing || this.interacted || this.stage) {
+    if (this.playing || this.interacted || this.surface) {
       this.invalidate();
     }
   }
@@ -206,19 +206,52 @@ export class HelmetPlayer {
     this.last = undefined;
   }
 
-  private async load() {
-    this.loading = true;
-    const { signal } = this.controller;
-
-    const { createStage } = await import("./stage");
-
-    if (signal.aborted) {
+  // A lost surface owns only its GPU resources. Keep input, clocks and visibility alive.
+  private readonly recover = () => {
+    if (this.controller.signal.aborted) {
       return;
     }
 
-    this.stage = await createStage(this.area, this.invalidate, this.controller, this.background);
-    this.stage.resize(this.area.clientWidth);
+    if (this.recovering) {
+      this.dispose();
+
+      return;
+    }
+
+    this.stop();
+    this.recovering = true;
+    this.interacted = true;
+    this.stage = undefined;
+    this.surface = undefined;
+    this.audio?.sync(false);
     this.invalidate();
+  };
+
+  private async load() {
+    const surface = new AbortController();
+    this.surface = surface;
+    const { createStage } = await import("./stage");
+
+    if (surface.signal.aborted) {
+      return;
+    }
+
+    surface.signal.addEventListener("abort", this.recover, { once: true });
+
+    try {
+      const stage = await createStage(this.area, this.invalidate, surface, this.background);
+
+      if (!surface.signal.aborted) {
+        this.stage = stage;
+        stage.resize(this.area.clientWidth);
+        this.sync();
+      }
+    } catch (error) {
+      // A replacement may already be compiling when the old compile promise settles.
+      if (!surface.signal.aborted) {
+        throw error;
+      }
+    }
   }
 
   private readonly invalidate = () => {
@@ -227,7 +260,7 @@ export class HelmetPlayer {
     }
 
     if (!this.stage) {
-      if (!this.loading) {
+      if (!this.surface) {
         void this.load().catch(this.dispose);
       }
 
@@ -242,8 +275,9 @@ export class HelmetPlayer {
     const delta = this.last === undefined ? 0 : Math.min(0.1, Math.max(0, now - this.last) / 1000);
 
     try {
-      const frame = this.motion.advance(delta);
+      const frame = this.motion.advance(delta, this.playing);
       this.stage?.draw(frame, delta);
+      this.recovering = false;
       this.audio?.update(frame.effects, this.area.dataset.dragging !== undefined);
     } catch {
       this.dispose();
@@ -259,5 +293,6 @@ export class HelmetPlayer {
 
   readonly dispose = () => {
     this.controller.abort();
+    this.surface?.abort();
   };
 }

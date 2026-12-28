@@ -27,6 +27,7 @@ export interface HelmetOptions extends RotationOptions {
 
 export interface HelmetFrame {
   pose: Pose;
+  impulse: number;
   effects: Effects;
 }
 
@@ -34,7 +35,7 @@ export interface Motion {
   grab: () => void;
   drag: (dx: number, dy: number) => void;
   release: () => void;
-  advance: (delta: number) => HelmetFrame;
+  advance: (delta: number, playing?: boolean) => HelmetFrame;
 }
 
 const validateFlag = (key: string, value: boolean | undefined) => {
@@ -95,13 +96,19 @@ export const createMotion = (options: HelmetOptions = {}): Motion => {
   const rotation = createRotation(options);
   const score = createScore(options.seed ?? Math.floor(Math.random() * 2 ** 32));
   const { effectSpeed = 1 } = options;
+  let impulse = 0;
 
   return {
     grab: rotation.grab,
-    drag: rotation.drag,
+    drag(dx, dy) {
+      rotation.drag(dx, dy);
+      impulse = Math.max(-1, Math.min(1, impulse + dx * 6 + dy * 2));
+    },
     release: rotation.release,
-    advance(delta: number) {
-      return { pose: rotation.advance(delta), effects: score(delta * effectSpeed) };
+    advance(delta: number, playing = true) {
+      impulse = playing ? impulse * Math.exp(-5 * delta) : 0;
+
+      return { pose: rotation.advance(delta), effects: score(delta * effectSpeed), impulse };
     },
   };
 };

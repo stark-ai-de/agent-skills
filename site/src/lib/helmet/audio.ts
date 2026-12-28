@@ -25,7 +25,7 @@ export class HelmetAudio {
 
   private show() {
     this.button.setAttribute("aria-pressed", String(this.enabled));
-    this.button.title = this.enabled ? "Mute helmet" : "Enable helmet sound";
+    this.button.title = this.enabled ? "Mute helmet" : "Enable hard techno and helmet effects";
   }
 
   private async toggle() {

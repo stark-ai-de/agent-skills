@@ -123,3 +123,9 @@ export const bindControls = (
 
   return release;
 };
+
+export const resetControls = (area: HTMLElement) => {
+  for (const attr of ["tabindex", "role", "aria-label", "aria-keyshortcuts", "data-playing"]) {
+    area.removeAttribute(attr);
+  }
+};

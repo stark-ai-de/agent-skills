@@ -61,8 +61,8 @@ export const emitter = (): T.SpriteMaterial => {
 
   for (const [t, a] of [
     [0, 1],
-    [0.21, 0.48],
-    [0.5, 0.14],
+    [0.13, 0.48],
+    [0.36, 0.075],
     [1, 0],
   ]) {
     gradient.addColorStop(t, `rgba(255,255,255,${a})`);
@@ -75,7 +75,7 @@ export const emitter = (): T.SpriteMaterial => {
     map: new T.CanvasTexture(glowMap),
     color: 0x00_ce_ff,
     blending: T.AdditiveBlending,
-    opacity: 0.46,
+    opacity: 0.32,
     transparent: true,
     depthWrite: false,
   });

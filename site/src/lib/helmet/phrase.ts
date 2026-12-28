@@ -1,5 +1,7 @@
 // The physical turn and the optical score sample this choreography independently.
-export const duration = 9.6;
+export const duration = 27;
+export const loopBeats = 24;
+export const loopSeconds = 9;
 
 const smooth = (a: number, b: number, t: number) => {
   const x = Math.min(1, Math.max(0, (t - a) / (b - a)));
@@ -26,8 +28,8 @@ export const phrase = (phase: number): Phrase => {
     time,
     band,
     q: phase * Math.PI * 2,
-    split: band(3.41, 3.98, 0.59),
-    scan: band(4.8, 6.6, 0.36),
-    burn: band(7.62, 8.48, 0.33),
+    split: band(10.3, 11.6, 1.65),
+    scan: band(5.2, 8.25, 0.65),
+    burn: band(19.65, 20.95, 1.15),
   };
 };

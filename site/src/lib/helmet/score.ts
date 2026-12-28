@@ -1,4 +1,4 @@
-import { duration, phrase } from "./phrase";
+import { duration, loopBeats, phrase } from "./phrase";
 
 // Draw once per loop, never per repaint: holding still and resizing do not re-roll the effects.
 const effectWindows = (seed: number, cycle: number) => {
@@ -10,85 +10,83 @@ const effectWindows = (seed: number, cycle: number) => {
     return state / 2_147_483_647;
   };
 
-  const swap = rand() < 0.48;
-
   return {
-    cut: 0.83 + rand() * 0.32,
-    offset: rand() * 0.22 - 0.11,
+    offset: rand() * 0.54 - 0.27,
     scatter: rand(),
-    glyphStart: (swap ? 6.68 : 1.04) + rand() * 0.22,
-    polyStart: (swap ? 1.09 : 6.64) + rand() * 0.19,
     reverse: rand() < 0.5 ? -1 : 1,
-    echo: 4.29 + rand() * 0.27,
     lens: rand() * 1.25,
   };
 };
 
-const magnification = ({ time, band, q, split }: ReturnType<typeof phrase>) => {
-  const pulse = (at: number, width: number) => Math.exp(-(((time - at) / width) ** 2));
-  const safe = band(0.32, 9.24, 0.31);
+const cameraBeat = ({ band, q, scan, split, burn }: ReturnType<typeof phrase>) => {
+  // Wrap the impact across the cut so the last frame winds into the first.
+  const impact = 1 - band(1.05, 26.28, 0.68);
+  const pulse = (0.5 + 0.5 * Math.cos(q * loopBeats)) ** 4;
 
-  // Drive in on the profile; pull back before the blade tips swing toward camera.
-  return (
-    0.966 +
-    0.035 * Math.sin(q * 2) +
-    safe *
-      (0.046 * pulse(1.65, 0.23) +
-        0.235 * pulse(2.52, 0.42) -
-        0.227 * split +
-        0.069 * pulse(5.14, 0.33) +
-        0.161 * pulse(7.97, 0.45))
-  );
+  return {
+    impact,
+    pulse,
+    zoom:
+      0.95 +
+      0.055 * Math.sin(q * 4) +
+      0.16 * impact +
+      0.038 * pulse +
+      0.13 * scan -
+      0.227 * split +
+      0.08 * burn,
+  };
 };
 
 const exposure = (cue: ReturnType<typeof phrase>, a: ReturnType<typeof effectWindows>) => {
   const { time, band, split, burn, scan } = cue;
-  const jab = (at: number, width: number) => band(at, at + width, 0.056);
-  const safe = band(0.32, 9.24, 0.31);
-  const glyph = band(a.glyphStart, a.glyphStart + 0.5, 0.115);
-  const poly = band(a.polyStart, a.polyStart + 0.59, 0.15);
-  const heat = band(1.86 + a.offset, 2.77 + a.offset, 0.245);
-  const cell = band(2.94, 4.35, 0.35);
-  const negative = band(4.96, 6.34, 0.36);
+  const safe = band(0.9, 25.9, 0.8);
 
-  const acid = Math.max(
-    jab(5.03 + a.offset, 0.16),
-    jab(5.51 + a.offset, 0.095),
-    jab(6.11 + a.offset, 0.205),
-  );
+  const local = (start: number, end: number, fade: number) =>
+    band(start + a.offset, end + a.offset, fade);
 
-  const error = Math.max(
-    jab(a.cut, 0.14),
-    jab(1.72, 0.1),
-    jab(2.77 + a.offset, 0.13),
-    jab(a.echo, 0.19),
-    acid,
-    jab(6.56, 0.12),
-    jab(7.43 + a.offset, 0.12),
-    jab(8.67 + a.offset, 0.11),
-  );
-
-  const glass = band(0.42, 2.89, 0.4) * (1 - glyph * 0.88);
+  // A fixed close-up on the return turn, clear of the randomized glitches.
+  const closeUp = band(22.56, 22.93, 0.32);
+  const facets = band(22.47, 22.93, 0.16);
+  const assemble = band(23.05, 23.52, 0.55);
+  const glyph = Math.max(local(14.35, 17.15, 1.15), assemble);
+  const acid = local(7.36, 7.61, 0.17);
+  const { impact, pulse, zoom } = cameraBeat(cue);
+  const returnDust = band(21.3, 22.45, 1.5);
 
   return {
     time,
-    glass,
-    heat,
+    closeUp,
+    facets,
+    assemble,
+    awake: 1 - band(24.35, 25.13, 0.33),
+    pulse,
+    glass: Math.max(band(1.28, 2.15, 0.32), band(8.65, 9.62, 0.85), band(22.4, 22.83, 0.22)),
+    panels: band(17.91, 19.65, 0.35),
+    wipe: time >= 20 ? 0 : Math.max(0, (time - 17.56) / 2.44),
+    heat: band(2.05, 3.6, 0.45),
     acid,
     glyph,
-    error,
-    poly,
+    error: Math.max(
+      acid,
+      band(0.82, 1.02, 0.16),
+      band(25.65, 25.86, 0.14),
+      local(12.81, 12.93, 0.12),
+      local(21.04, 21.2, 0.14),
+    ),
+    poly: Math.max(impact, facets, local(12.95, 13.65, 0.27)),
     split,
-    cell,
-    negative,
-    burn,
+    cell: band(10.1, 11.9, 0.74),
+    negative: local(7.14, 7.83, 0.45),
+    burn: Math.max(burn, impact),
     scan,
-    zoom: magnification(cue),
+    zoom,
     jitter: a.scatter * safe,
     shift: a.offset * safe,
     sweep: a.reverse,
     lensPhase: a.lens * safe,
-    spores: Math.max(split * 0.85, band(7.63, 8.13, 0.37)),
+    spores: Math.max(split * 0.65, glyph * 0.46, returnDust),
+    trail: Math.max(band(18.9, 22.6, 1.35), 0.5 * band(10.45, 11.3, 1.2)),
+    scatter: returnDust * (1 - band(22.42, 24, 0.35)),
   };
 };
 

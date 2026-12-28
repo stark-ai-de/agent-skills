@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bindControls } from "../src/lib/helmet/controls.ts";
+import { duration } from "../src/lib/helmet/phrase.ts";
 import { createMotion } from "../src/lib/helmet/motion.ts";
 
 const pointer = (kind, id, x, y) =>
@@ -79,20 +80,19 @@ test("holding a pose does not suspend material changes or catch up on release", 
   const moved = motion.advance(0);
   assert.ok(moved.pose.yaw > held.pose.yaw);
   assert.ok(moved.pose.pitch > held.pose.pitch);
-  assert.deepEqual(motion.advance(9.6).pose, moved.pose);
+  assert.deepEqual(motion.advance(duration).pose, moved.pose);
   motion.release();
   assert.deepEqual(motion.advance(0).pose, moved.pose);
   assert.ok(motion.advance(1 / 60).pose.yaw > moved.pose.yaw);
 });
 
-test("a complete turn preserves the optical seam and the V2 pose", () => {
+test("a complete turn preserves the optical seam and the opening pose", () => {
   const motion = createMotion({ seed: 113 });
   const start = motion.advance(0);
-  const { pose } = motion.advance(3.8);
-  assert.ok(Math.abs(pose.yaw - 2.9236091363789387) < 1e-10);
-  assert.ok(Math.abs(pose.pitch - 0.1306565091093806) < 1e-10);
-  assert.ok(Math.abs(pose.roll - 0.2783670854058352) < 1e-10);
-  const end = motion.advance(5.8);
+  const profile = duration / 24;
+  const { pose } = motion.advance(profile);
+  assert.ok(pose.yaw - start.pose.yaw > 0.4);
+  const end = motion.advance(duration - profile);
   assert.ok(Math.abs(end.pose.yaw - start.pose.yaw - 2 * Math.PI) < 1e-10);
   assert.equal(end.effects.zoom, start.effects.zoom);
   assert.ok(Number.isFinite(start.effects.zoom));
@@ -105,7 +105,7 @@ test("drag distances scale with the element and tilt is bounded", () => {
   const { pose } = motion.advance(1);
   assert.equal(pose.yaw, start.pose.yaw + 4);
   assert.equal(pose.pitch, 0.4);
-  assert.deepEqual(motion.advance(9.6).pose, pose);
+  assert.deepEqual(motion.advance(duration).pose, pose);
   motion.drag(-0.2, -2);
   assert.ok(Math.abs(motion.advance(0).pose.pitch + 0.4) < 1e-10);
 });
@@ -130,7 +130,7 @@ test("seeded loops vary, including glitch and low-poly, even without turning", (
   const loops = new Set();
 
   for (let cycle = 0; cycle < 8; cycle += 1) {
-    const cues = Array.from({ length: 96 }, () => motion.advance(0.1).effects);
+    const cues = Array.from({ length: duration * 10 }, () => motion.advance(0.1).effects);
     assert.ok(cues.some(({ error }) => error > 0.9));
     assert.ok(cues.some(({ poly }) => poly > 0.9));
     assert.ok(cues.every(({ zoom }) => Number.isFinite(zoom)));
@@ -215,23 +215,38 @@ test("fixed trim batches preserve material, coordinates and triangle count", asy
   assert.ok(after.min.distanceTo(before.min) + after.max.distanceTo(before.max) < 1e-6);
 });
 
-test("resolution starts at CSS size, upgrades slowly and backs off under sustained load", async () => {
+test("resolution starts sharp on dense screens and backs off under sustained load", async () => {
   const { createResolution } = await import("../src/lib/helmet/resolution.ts");
   const sample = createResolution();
 
   const feed = (seconds, count) =>
     Array.from({ length: count }, () => sample(360, 3, seconds)).at(-1);
 
-  assert.equal(sample(360, 3, 0), 360);
-  assert.equal(feed(0.1, 1), 360);
+  assert.equal(createResolution()(360, 1, 0), 360);
+  assert.equal(sample(360, 3, 0), 540);
+  assert.equal(feed(0.1, 1), 540);
   assert.equal(feed(1 / 60, 300), 720);
   assert.equal(feed(0, 100), 720);
   assert.equal(feed(1 / 45, 80), 720);
   assert.ok(feed(1 / 30, 30) < 720);
+  assert.equal(feed(1 / 30, 200), 360);
   assert.equal(feed(1 / 20, 200), 270);
-  assert.equal(feed(1 / 60, 300), 720);
+  // Allow the mixed window to finish before five full promotion windows.
+  assert.equal(feed(1 / 60, 360), 720);
   assert.equal(sample(880, 3, 0), 1024);
   assert.equal(sample(360, 1, 0), 360);
+});
+
+test("a partial recovery cannot promote a slow renderer back to native size", async () => {
+  const { createResolution } = await import("../src/lib/helmet/resolution.ts");
+  const sample = createResolution();
+
+  const feed = (fps, frames) =>
+    Array.from({ length: frames }, () => sample(400, 1, 1 / fps)).at(-1);
+
+  assert.equal(feed(20, 24), 300);
+  assert.equal(feed(30, 96), 300);
+  assert.equal(feed(60, 60), 400);
 });
 
 test("drag, hint, playback and optional audio are independent", async () => {
@@ -345,4 +360,134 @@ test("the next frame after device loss restores WebGL and respects a replacement
   host.replaceChildren(replacement);
   display.dispose();
   assert.equal(host.firstChild, replacement);
+});
+
+const at = (seconds) => createMotion({ seed: 113 }).advance(seconds).effects;
+
+test("the seven acts share a seamless clock and keep inspection distinct from type", () => {
+  assert.equal(duration, 27);
+  assert.deepEqual(at(0), at(duration));
+  assert.equal(at(0).awake, 1);
+  assert.equal(at(0).burn, 1);
+  assert.equal(at(0).poly, 1);
+  assert.equal(at(1.6).glass, 1);
+  assert.equal(at(24.7).awake, 0);
+  assert.equal(at(24.7).glass, 0);
+  assert.equal(at(26).awake, 1);
+  assert.equal(at(3).heat, 1);
+  assert.equal(at(6).scan, 1);
+  assert.equal(at(11).split, 1);
+  assert.equal(at(16).glyph, 1);
+  assert.equal(at(16).scan, 0);
+  assert.equal(at(20).burn, 1);
+  assert.equal(at(20).trail, 1);
+  assert.ok(at(22).scatter > at(24).scatter);
+  assert.equal(at(26).scatter, 0);
+});
+
+test("drag impulse is bounded, reversible and decays independently of frame rate", () => {
+  const a = createMotion();
+  const b = createMotion();
+
+  for (const motion of [a, b]) {
+    motion.drag(1, 0);
+    assert.equal(motion.advance(0).impulse, 1);
+    motion.drag(-1, 0);
+    assert.equal(motion.advance(0).impulse, -1);
+  }
+
+  a.advance(0.1);
+  assert.ok(Math.abs(a.advance(0.1).impulse - b.advance(0.2).impulse) < 1e-8);
+});
+
+test("paused inspection keeps the manual pose without retaining drag deflection", () => {
+  const motion = createMotion({ seed: 113 });
+  motion.drag(0.25, 0);
+  const frame = motion.advance(0, false);
+  assert.equal(frame.impulse, 0);
+  assert.equal(frame.pose.yaw, 0.53 + Math.PI / 2);
+  assert.deepEqual(motion.advance(0), frame);
+});
+
+test("dust follows exposed plate area rather than concentrating on small folds", async () => {
+  const { Group, Mesh, MeshStandardMaterial } = await import("three");
+  const { fold } = await import("../src/lib/helmet/geometry.ts");
+  const { buildInterior } = await import("../src/lib/helmet/interior.ts");
+  const head = new Group();
+
+  const geometry = fold(
+    [
+      "steel",
+      [0.5, 0.5, 0],
+      [0, 0, -0.5],
+      [
+        [0, 0, 0],
+        [1, 0, 0],
+        [1, 1, 0],
+        [0, 1, 0],
+      ],
+    ],
+    1,
+  );
+
+  const finish = new MeshStandardMaterial({ vertexColors: true });
+  const small = new Mesh(geometry, finish);
+  const large = new Mesh(geometry, finish);
+  large.position.x = 2;
+  large.scale.setScalar(2);
+  buildInterior({ head, parts: [small, large] }, false);
+  const cloud = head.children.find((child) => child.isPoints);
+  const { position } = cloud.geometry.attributes;
+  assert.equal(position.count, 12_000);
+  let onSmall = 0;
+
+  for (let i = 0; i < position.count; i += 1) {
+    assert.equal(position.getZ(i), 0);
+
+    if (position.getX(i) < 2) {
+      onSmall += 1;
+    }
+  }
+
+  assert.equal(onSmall, 2400);
+});
+
+test("the techno loop has 24 bounded kick attacks and a quiet seam", async () => {
+  const { renderTechno } = await import("../src/lib/helmet/techno.ts");
+  const rate = 48_000;
+  const samples = new Float32Array(9 * rate);
+  renderTechno(samples, rate);
+  assert.ok(samples.every((value) => Math.abs(value) <= 0.721));
+  assert.equal(Math.abs(samples[0]), 0);
+  assert.ok(Math.abs(samples.at(-1)) < 0.025);
+
+  for (let beat = 0; beat < 24; beat += 1) {
+    const start = (beat * rate * 60) / 160;
+    assert.ok(samples.subarray(start, start + 1200).some((value) => value > 0.5));
+  }
+});
+
+test("the return turn punches into transparent facets, then resolves through ASCII", () => {
+  const frames = Array.from({ length: 480 }, (_, i) => at((i * duration) / 480));
+  const peak = frames.filter((frame) => frame.closeUp > 0.9);
+  assert.ok(peak.length >= 5 && peak.length <= 11);
+  assert.ok(peak.every((frame) => frame.poly > 0.44 && frame.facets > 0.44));
+  assert.equal(at(22.75).facets, 1);
+  assert.equal(at(23.25).poly, 0);
+  assert.equal(at(23.25).glyph, 1);
+  assert.equal(at(23.6).closeUp, 0);
+  assert.equal(at(24.1).glyph, 0);
+  assert.equal(at(0).facets, 0);
+});
+
+test("the two ink panels sweep from lime to black before the burn peaks", () => {
+  assert.equal(at(17.5).panels, 0);
+  assert.equal(at(18.3).panels, 1);
+  assert.equal(at(18.75).acid, 0);
+  assert.ok(Math.abs(at(18.78).wipe - 0.5) < 1e-8);
+  assert.ok(at(18.3).wipe < 0.32);
+  assert.equal(at(19.6).panels, 1);
+  assert.ok(at(19.6).wipe > 0.8);
+  assert.equal(at(20).panels, 0);
+  assert.equal(at(20).wipe, 0);
 });

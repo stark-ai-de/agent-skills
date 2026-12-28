@@ -6,6 +6,7 @@ import MemoryIcon from "../components/memory-icon.astro";
 import ProductChoices from "../components/product-choices.astro";
 import SkillTable from "../components/skill-table.astro";
 import ProductLayout from "../layouts/product-layout.astro";
+import { duration, loopSeconds } from "../lib/helmet/phrase";
 import { withBase } from "../lib/site";
 import { siteContent } from "../lib/site-content";
 import { getPublicSkills, groupByCategory } from "../lib/skills";
@@ -37,6 +38,8 @@ const groups = groupByCategory(await getPublicSkills());
     </div>
     <InteractiveHelmet
       background="none"
+      effectSpeed={duration / loopSeconds}
+      rotationPeriod={loopSeconds}
       sound
       controls={{ drag: true, dragHint: false, playback: true, sound: true }}
     />

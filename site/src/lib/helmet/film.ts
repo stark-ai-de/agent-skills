@@ -3,42 +3,42 @@ import type { Effects } from "./score";
 import { drawTracers } from "./tracers";
 import fragmentShader from "./print.glsl?raw";
 
-const plate = (width: number, height: number) => {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
+import { plate } from "./plates-map";
 
-  if (!ctx) {
-    throw new Error("Missing 2D context");
-  }
+const channels = (art: T.Texture, boxed: boolean, notes: T.Texture) => ({
+  boxed: { value: boxed },
+  fieldCenter: { value: new T.Vector2() },
+  fieldTile: { value: new T.Vector4(0, 0, 0, 0) },
+  art: { value: art },
+  cutaway: new T.Uniform<T.Texture | null>(null),
+  trail: new T.Uniform<T.Texture | null>(null),
+  panels: { value: new T.Vector2() },
+  act: { value: new T.Vector4() },
 
-  const map = new T.CanvasTexture(canvas);
-  map.minFilter = T.LinearFilter;
-  map.generateMipmaps = false;
+  notes: { value: notes },
+  pulse: { value: new T.Vector4() },
+  material: { value: new T.Vector4() },
+  scope: { value: new T.Vector4() },
+  scan: { value: new T.Vector4() },
+});
 
-  return { ctx, map };
-};
+const alignField = (center: T.Vector2, host: HTMLElement, canvas: HTMLCanvasElement) => {
+  const area = host.getBoundingClientRect();
+  const page = canvas.getBoundingClientRect();
 
-const typeSheet = () => {
-  const { ctx, map } = plate(384, 32);
-  ctx.font = "bold 27px monospace";
-  ctx.fillStyle = "white";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  const glyphs = " .:;=+^*/?#%ZX8@";
-
-  for (let i = 0; i < glyphs.length; i += 1) {
-    ctx.fillText(glyphs[i], i * 24 + 12, 16);
-  }
-
-  return map;
+  // The fixed page and the scrolling helmet use opposite vertical axes in GLSL.
+  center.set(
+    (area.left - page.left + (area.width - page.width) / 2) / area.width,
+    (page.top - area.top + (page.height - area.height) / 2) / area.width,
+  );
 };
 
 interface Film {
   screen: T.Mesh;
   camera: T.Camera;
-  field: (active: boolean) => void;
+  align: (s: Effects, host: HTMLElement, canvas: HTMLCanvasElement) => void;
+  field: (...tile: [] | [number, number, number, number]) => void;
+  layers: (cutaway: T.Texture | null, trail: T.Texture | null) => void;
   update: (effects: Effects, backend: "webgl2" | "webgpu") => void;
   dispose: () => void;
 }
@@ -48,17 +48,7 @@ export const printStage = (art: T.Texture, head: T.Group, view: T.Camera, boxed:
   const { ctx, map: notes } = plate(540, 540);
   ctx.scale(0.5, 0.5);
 
-  const uniforms = {
-    boxed: { value: boxed },
-    fieldOnly: { value: false },
-    art: { value: art },
-    letters: { value: typeSheet() },
-    notes: { value: notes },
-    pulse: { value: new T.Vector4() },
-    material: { value: new T.Vector4() },
-    scope: { value: new T.Vector4() },
-    scan: { value: new T.Vector4() },
-  };
+  const uniforms = channels(art, boxed, notes);
 
   const paper = new T.ShaderMaterial({
     uniforms,
@@ -75,10 +65,23 @@ export const printStage = (art: T.Texture, head: T.Group, view: T.Camera, boxed:
   return {
     screen,
     camera,
-    field(active) {
-      uniforms.fieldOnly.value = active;
+    align(s, host, canvas) {
+      if (!s.scan || !s.acid) {
+        return;
+      }
+
+      alignField(uniforms.fieldCenter.value, host, canvas);
+    },
+    field(x = 0, y = 0, width = 0, height = 0) {
+      uniforms.fieldTile.value.set(x, y, width, height);
+    },
+    layers(cutaway, trail) {
+      uniforms.cutaway.value = cutaway;
+      uniforms.trail.value = trail;
     },
     update(s, backend) {
+      uniforms.panels.value.set(s.panels, s.wipe);
+      uniforms.act.value.set(s.awake, s.pulse, s.trail, s.scatter);
       drawTracers(ctx, head, view, s);
       notes.needsUpdate = true;
       uniforms.pulse.value.set(s.time, s.phase, s.error, s.jitter);
@@ -88,7 +91,7 @@ export const printStage = (art: T.Texture, head: T.Group, view: T.Camera, boxed:
     },
     dispose() {
       notes.dispose();
-      uniforms.letters.value.dispose();
+
       screen.geometry.dispose();
       paper.dispose();
     },

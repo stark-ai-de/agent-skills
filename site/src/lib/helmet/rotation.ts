@@ -23,6 +23,29 @@ interface Rotation {
   release: () => void;
 }
 
+const poseAt = (cycles: number, yawOffset: number, pitchOffset: number): Pose => {
+  const { q, split, scan, burn } = phrase(cycles % 1);
+
+  return {
+    yaw:
+      cycles * Math.PI * 2 +
+      0.53 -
+      0.57 * (Math.sin(q + 0.28) - Math.sin(0.28)) -
+      0.046 * Math.sin(3 * q) +
+      0.32 * Math.sin(4 * q) * (1 - scan) +
+      0.14 * Math.sin(7 * q) +
+      yawOffset,
+    pitch:
+      0.106 +
+      0.16 * Math.sin(q * 2) -
+      0.08 * Math.sin(5 * q) +
+      0.196 * Math.sin(q) * split -
+      0.093 * burn +
+      pitchOffset,
+    roll: 0.145 * Math.sin(q * 3) + 0.21 * split - 0.165 * scan + 0.095 * burn,
+  };
+};
+
 export const createRotation = (options: RotationOptions = {}): Rotation => {
   const {
     autoRotate = true,
@@ -36,22 +59,7 @@ export const createRotation = (options: RotationOptions = {}): Rotation => {
   let pitchOffset = 0;
   let held = false;
 
-  const pose = () => {
-    const cycles = elapsed / rotationPeriod;
-    const { q, split, scan, burn } = phrase(cycles % 1);
-
-    return {
-      yaw:
-        cycles * Math.PI * 2 +
-        0.53 -
-        0.57 * (Math.sin(q + 0.28) - Math.sin(0.28)) -
-        0.046 * Math.sin(3 * q) +
-        yawOffset,
-      pitch:
-        0.106 + 0.098 * Math.sin(q * 2) + 0.196 * Math.sin(q) * split - 0.093 * burn + pitchOffset,
-      roll: 0.074 * Math.sin(q * 3) + 0.21 * split - 0.165 * scan + 0.095 * burn,
-    };
-  };
+  const pose = () => poseAt(elapsed / rotationPeriod, yawOffset, pitchOffset);
 
   return {
     advance(secondsDelta: number) {

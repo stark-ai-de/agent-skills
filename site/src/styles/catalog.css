@@ -194,7 +194,7 @@
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   align-items: center;
-  padding-block: clamp(32px, 4vw, 64px) clamp(36px, 4.5vw, 72px);
+  padding-block: clamp(24px, 3vw, 48px) clamp(28px, 3.5vw, 56px);
 }
 .catalog-copy {
   grid-column: span 7;
@@ -202,7 +202,16 @@
 .catalog-intro stark-helmet {
   grid-column: span 5;
   justify-self: center;
-  max-width: 362px;
+  max-width: clamp(320px, 52svh, 476px);
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .catalog-intro {
+    grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+  }
+  .catalog-copy,
+  .catalog-intro stark-helmet {
+    grid-column: auto;
+  }
 }
 .product-shell .catalog-copy h1 {
   font: 740 clamp(56px, 6.35vw, 84px)/1.04 var(--signal-type);
@@ -426,11 +435,12 @@
     grid-column: 1/-1;
   }
   .catalog-intro {
-    gap: 22px;
-    padding: 40px 0 30px;
+    gap: clamp(10px, 2svh, 20px);
+    padding: clamp(12px, 3.5svh - 6px, 32px) 0 24px;
   }
   .catalog-intro stark-helmet {
-    max-width: min(69vw, 270px);
+    max-width: min(84vw, clamp(218px, 40svh, 380px));
+    --helmet-control-inset: max(-24px, 50% - 44vw);
   }
   .catalog-copy .hero-actions {
     flex-wrap: wrap;

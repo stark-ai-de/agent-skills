@@ -2,7 +2,15 @@ import * as T from "three";
 import optics from "virtual:helmet-optics";
 
 const metal = (color: number, metalness = 0.66, roughness = 0.31) =>
-  new T.MeshStandardMaterial({ color, metalness, roughness, side: T.DoubleSide });
+  new T.MeshPhysicalMaterial({
+    color,
+    metalness,
+    roughness,
+    side: T.DoubleSide,
+    iridescence: metalness * 0.52,
+    iridescenceIOR: 1.42,
+    iridescenceThicknessRange: [130, 365],
+  });
 
 const lit = (color: number) => new T.MeshBasicMaterial({ color, side: T.DoubleSide });
 

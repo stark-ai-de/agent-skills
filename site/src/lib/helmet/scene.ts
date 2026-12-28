@@ -64,7 +64,10 @@ const resources = (scene: T.Scene) => {
 
 // The zoom accents can now land on any pose, not just the original profile.
 // Fit the solid silhouette, ignoring glow, dust and the freely moving orbit.
-const frameShell = ({ head, parts }: ReturnType<typeof buildHelmet>) => {
+const frameShell = ({ head, parts }: ReturnType<typeof buildHelmet>, boxed: boolean) => {
+  // Leave the outer 7% on each side for the transparent component's edge fade.
+  const easeWidth = 0.035;
+  const start = (boxed ? 0.975 : 0.86) - easeWidth;
   const bounds = new T.Box3();
   const armor = parts.filter((part) => !(part.geometry instanceof T.SphereGeometry));
 
@@ -80,32 +83,55 @@ const frameShell = ({ head, parts }: ReturnType<typeof buildHelmet>) => {
     const reach = Math.max(-min.x, max.x, -min.y, max.y);
     const extent = (reach * zoom) / halfWidth;
 
-    if (extent <= 0.94) {
+    if (extent <= start) {
       return zoom;
     }
 
     // Ease into the margin without abruptly stopping a zoom while held.
-    const excess = extent - 0.94;
+    const excess = extent - start;
 
-    return (zoom * (0.94 + excess / (1 + excess / 0.035))) / extent;
+    return (zoom * (start + excess / (1 + excess / easeWidth))) / extent;
   };
+};
+
+const position = (head: T.Group, { pose, effects: s }: HelmetFrame) => {
+  const q = s.phase * Math.PI * 2;
+  head.rotation.set(pose.pitch, pose.yaw, pose.roll);
+  head.position.set(
+    0.085 * Math.sin(2 * q) + 0.045 * s.error * Math.sin(77 * s.time),
+    -0.22 + 0.02 * Math.sin(q * 2) - 0.112 * s.scan - 0.039 * s.burn,
+    0,
+  );
+};
+
+const illuminateFrame = (
+  key: T.DirectionalLight,
+  rim: T.DirectionalLight,
+  s: HelmetFrame["effects"],
+) => {
+  const q = s.phase * Math.PI * 2;
+  key.intensity = 0.65 + 2.55 * s.awake;
+  key.position.set(3.2 * Math.cos(q * 2), 4, 3.6 + Math.sin(q * 3));
+  rim.position.x = 4.5 * Math.cos(q);
+  rim.intensity = 2.3 + s.burn * 5;
 };
 
 interface Studio {
   compile: () => Promise<void>;
   head: T.Group;
   camera: T.OrthographicCamera;
+  inspect: () => void;
   draw: (frame: HelmetFrame, side: number) => void;
   dispose: () => void;
 }
 
-export const createStudio = (renderer: T.WebGLRenderer): Studio => {
+export const createStudio = (renderer: T.WebGLRenderer, boxed: boolean): Studio => {
   const scene = new T.Scene();
   const camera = new T.OrthographicCamera(-2.3, 2.3, 2.3, -2.3, 0.1, 24);
   const model = buildHelmet();
   const { head, halo } = model;
-  const shell = buildShell(model);
-  const fit = frameShell(model);
+  const shell = buildShell(model, boxed);
+  const fit = frameShell(model, boxed);
 
   camera.position.z = 10;
   scene.add(head, halo);
@@ -125,20 +151,19 @@ export const createStudio = (renderer: T.WebGLRenderer): Studio => {
         renderer.compileAsync(membrane, camera, scene),
       ]);
     },
-    draw({ pose, effects: s }, side) {
-      const q = s.phase * Math.PI * 2;
-      head.rotation.set(pose.pitch, pose.yaw, pose.roll);
-      head.position.set(
-        0.085 * Math.sin(2 * q) + 0.045 * s.error * Math.sin(77 * s.time),
-        -0.22 + 0.02 * Math.sin(q * 2) - 0.112 * s.scan - 0.039 * s.burn,
-        0,
-      );
-      shell.update(s, side);
-      camera.zoom = fit(s.zoom, camera.right);
+    inspect() {
+      camera.layers.set(1);
+      renderer.render(scene, camera);
+      camera.layers.set(0);
+    },
+    draw(frame, side) {
+      const { effects: s, impulse } = frame;
+      position(head, frame);
+      shell.update(s, side, impulse);
+      // Deliberately crop the wireframe for the brief ASCII transition.
+      camera.zoom = fit(s.zoom, camera.right) * (1 + 1.55 * s.closeUp);
       camera.updateProjectionMatrix();
-      key.position.set(3.2 * Math.cos(q * 2), 4, 3.6 + Math.sin(q * 3));
-      rim.position.x = 4.5 * Math.cos(q);
-      rim.intensity = 2.3 + s.burn * 5;
+      illuminateFrame(key, rim, s);
       renderer.render(scene, camera);
     },
     dispose() {
