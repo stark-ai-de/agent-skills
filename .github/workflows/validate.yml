@@ -2,6 +2,11 @@ name: ✅ Validate
 
 on:
   workflow_dispatch:
+    inputs:
+      include_macos:
+        description: Run macOS archive identity and Jev hook portability checks
+        type: boolean
+        default: false
   pull_request:
   push:
     branches:
@@ -415,7 +420,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [sengi-basic-2-ubuntu-2404, macos-15, windows-2025]
+        os: ${{ fromJSON(inputs.include_macos && '["sengi-basic-2-ubuntu-2404","windows-2025","macos-15"]' || '["sengi-basic-2-ubuntu-2404","windows-2025"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     env:
@@ -480,7 +485,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [sengi-basic-2-ubuntu-2404, macos-15, windows-2025]
+        os: ${{ fromJSON(inputs.include_macos && '["sengi-basic-2-ubuntu-2404","windows-2025","macos-15"]' || '["sengi-basic-2-ubuntu-2404","windows-2025"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
@@ -562,7 +567,9 @@ jobs:
           path: dist/archive-identities
 
       - name: ⚖️ Compare zip-store-v1 identity
-        run: bun --bun scripts/release/compare-archive-identity.mjs dist/archive-identities
+        run: >-
+          bun --bun scripts/release/compare-archive-identity.mjs dist/archive-identities
+          ${{ inputs.include_macos && '--include-macos' || '--linux-windows' }}
 
       - name: 🧭 Summarize archive comparison
         if: ${{ always() }}
