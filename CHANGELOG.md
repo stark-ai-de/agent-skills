@@ -12,6 +12,15 @@
 
 ### Removed
 
+## 0.43.0 (2026-12-28)
+
+## What's Changed
+* feat(site): refresh social previews and agent discovery by @servrox in https://github.com/stark-ai-de/agent-skills/pull/275
+* docs: show the Connector gateway’s current OAuth dependency by @servrox in https://github.com/stark-ai-de/agent-skills/pull/281
+
+
+**Full Changelog**: https://github.com/stark-ai-de/agent-skills/compare/v0.42.0...v0.43.0
+
 ## 0.42.0 (2026-12-28)
 
 ## What's Changed
