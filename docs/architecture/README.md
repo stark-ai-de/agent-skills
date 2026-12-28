@@ -92,6 +92,7 @@ flowchart LR
   n_sdk-ui -->|Runtime| n_gateway
   n_postgres -->|Runtime| n_gateway
   n_oidc -->|Runtime| n_gateway
+  n_old-oauth -->|Runtime| n_gateway
   n_quality -.->|Build / CI| n_gateway
   n_oauth -.->|Planned| n_gateway
   n_ui -.->|Planned| n_gateway
@@ -142,6 +143,7 @@ The matrix includes dependencies reached through a bundled skill or service. Whe
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | agent-skills | Source | Source | Source | Source |  | Source | Source | Build / CI |
 | @servrox/code-quality | Build / CI, Reference | Build / CI, Reference | Build / CI | Build / CI | Build / CI | Build / CI, Reference | Build / CI, Reference | Build / CI |
+| @servrox/mcp-oauth |  |  |  |  | Runtime |  |  |  |
 | @stark-ai-de/mcp-oauth |  |  | Planned |  | Planned |  |  |  |
 | @stark-ai-de/mcp-ui |  |  | Planned | Planned | Planned |  |  |  |
 | @stark-ai-de/bionic-reading |  |  |  | Runtime, Optional |  |  | Optional | Planned |
