@@ -194,14 +194,24 @@
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   align-items: center;
-  padding-block: clamp(32px, 4vw, 64px) clamp(36px, 4.5vw, 72px);
+  padding-block: clamp(24px, 3vw, 48px) clamp(28px, 3.5vw, 56px);
 }
 .catalog-copy {
   grid-column: span 7;
 }
-.catalog-intro .knot,
-.catalog-intro noscript {
+.catalog-intro stark-helmet {
   grid-column: span 5;
+  justify-self: center;
+  max-width: clamp(320px, 52svh, 476px);
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .catalog-intro {
+    grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+  }
+  .catalog-copy,
+  .catalog-intro stark-helmet {
+    grid-column: auto;
+  }
 }
 .product-shell .catalog-copy h1 {
   font: 740 clamp(56px, 6.35vw, 84px)/1.04 var(--signal-type);
@@ -217,74 +227,6 @@
 .catalog-copy .button {
   border-radius: var(--control-radius);
 }
-.catalog-intro .knot {
-  width: min(100%, clamp(304px, 27vw, 362px));
-}
-.knot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-width: 0;
-}
-.knot canvas {
-  width: 100%;
-  aspect-ratio: 1;
-  color: var(--primary);
-  height: auto;
-}
-.knot button {
-  position: absolute;
-  bottom: 5%;
-  right: 0;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 0;
-}
-.knot button svg {
-  display: block;
-  margin: auto;
-}
-.knot button:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-@media (scripting: none) {
-  .knot {
-    display: none;
-  }
-}
-.knot {
-  max-width: 460px;
-  width: 100%;
-  justify-self: center;
-}
-.stack-art {
-  position: relative;
-  isolation: isolate;
-}
-.stack-art::before {
-  position: absolute;
-  inset: -16% -20%;
-  content: "";
-  z-index: -1;
-  background: radial-gradient(
-      circle,
-      color-mix(in srgb, var(--primary) 28%, transparent) 1px,
-      transparent 1.2px
-    )
-    center / 18px 18px;
-  mask-image: radial-gradient(ellipse, black 28%, transparent 72%);
-}
-.stack-art img {
-  width: 100%;
-  mask-image: linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
-}
-
 .host-bar {
   border-top: 1px solid var(--border);
   display: flex;
@@ -444,9 +386,6 @@
   .catalog-resources {
     grid-template-columns: minmax(0, 1fr);
   }
-  .knot {
-    width: min(80%, 290px);
-  }
   .product-shell .catalog-copy h1 {
     font-size: clamp(42px, 12vw, 68px);
   }
@@ -462,10 +401,6 @@
     min-height: 2.85rem;
     font-size: 0.86rem;
     gap: 0.45rem;
-  }
-  .stack-art {
-    width: min(96%, 23rem);
-    justify-self: center;
   }
   .host-bar {
     display: block;
@@ -496,19 +431,16 @@
 }
 @media (max-width: 760px) {
   .catalog-copy,
-  .catalog-intro .knot,
-  .catalog-intro noscript {
+  .catalog-intro stark-helmet {
     grid-column: 1/-1;
   }
   .catalog-intro {
-    gap: 22px;
-    padding: 40px 0 30px;
+    gap: clamp(10px, 2svh, 20px);
+    padding: clamp(12px, 3.5svh - 6px, 32px) 0 24px;
   }
-  .catalog-intro .knot {
-    width: min(45vw, 192px);
-  }
-  .catalog-intro .knot button {
-    right: -12px;
+  .catalog-intro stark-helmet {
+    max-width: min(84vw, clamp(218px, 40svh, 380px));
+    --helmet-control-inset: max(-24px, 50% - 44vw);
   }
   .catalog-copy .hero-actions {
     flex-wrap: wrap;
@@ -518,6 +450,6 @@
     margin-bottom: 22px;
   }
   .catalog-copy .button {
-    padding-inline: 10px;
+    padding-inline: clamp(6px, 10vw - 26px, 10px);
   }
 }

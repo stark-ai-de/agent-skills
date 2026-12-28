@@ -1,0 +1,235 @@
+---
+import type { HelmetOptions } from "../lib/helmet/motion";
+import { withBase } from "../lib/site";
+
+type Props = HelmetOptions;
+
+const { background = "boxed" } = Astro.props;
+const poster = background === "boxed" ? "helmet.webp" : "helmet-clear.webp";
+---
+
+<stark-helmet data-background={background} data-options={JSON.stringify(Astro.props)}>
+  <img
+    src={withBase(`/catalog/${poster}`)}
+    width="768"
+    height="768"
+    alt=""
+    draggable="false"
+    decoding="async"
+    fetchpriority="high"
+  />
+  <div data-orbit></div>
+  <div class="toolbar">
+    <span data-hint aria-hidden="true" hidden>
+      <svg width="18" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M2 7h16M6 3 2 7l4 4m8-8 4 4-4 4" />
+      </svg>
+      Drag to rotate
+    </span>
+    <button data-playback type="button" aria-label="Play animation" hidden>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path class="play" d="M7 5l11 7-11 7Z" />
+        <path class="pause" d="M8 5v14m8-14v14" />
+      </svg>
+    </button>
+    <button data-sound type="button" aria-label="Hard techno and helmet effects" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3z" />
+        <path class="muted" d="m16.5 9.5 5 5m0-5-5 5" />
+        <path class="waves" d="M16 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13" />
+      </svg>
+    </button>
+  </div>
+</stark-helmet>
+
+<script>
+  import { HelmetPlayer } from "../lib/helmet/player";
+  import type { HelmetOptions } from "../lib/helmet/motion";
+
+  class InteractiveHelmet extends HTMLElement {
+    private player?: HelmetPlayer;
+
+    connectedCallback(): void {
+      const options: unknown = JSON.parse(this.dataset.options ?? "{}");
+
+      if (options instanceof Object && !Array.isArray(options)) {
+        // SAFETY: Astro serializes typed props; createMotion checks each option before use.
+        this.player = new HelmetPlayer(this, options as HelmetOptions);
+      }
+    }
+
+    disconnectedCallback(): void {
+      this.player?.dispose();
+      this.player = undefined;
+    }
+  }
+
+  if (!customElements.get("stark-helmet")) {
+    customElements.define("stark-helmet", InteractiveHelmet);
+  }
+</script>
+
+<style>
+  /* The body forms an isolated stacking context. Keep the high-contrast field
+     strongest behind the model and temper flashes under catalog text in either theme. */
+  :global(body > [data-helmet-backdrop]) {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+    mask-image: radial-gradient(ellipse 42% 52% at 75% 38%, black 0%, #000b 33%, #0002 84%);
+  }
+  @media (max-width: 760px) {
+    :global(body > [data-helmet-backdrop]) {
+      mask-image: radial-gradient(ellipse 71% 28% at 50% 64%, black 0%, #0002 98%);
+    }
+  }
+  /* The shader field is tuned for the dark canvas. On light pages it otherwise
+     washes to a grainy gray under the catalog, so keep it as a soft halo around
+     the artwork and leave reading text on the clean page surface. */
+  @media (min-width: 761px) {
+    :global(html[data-theme="light"] body > [data-helmet-backdrop]) {
+      opacity: 0.42;
+      filter: saturate(1.15);
+      mask-image: radial-gradient(
+        ellipse 33% 43% at 77% 34%,
+        black 0%,
+        rgb(0 0 0 / 70%) 30%,
+        transparent 68%
+      );
+    }
+  }
+  stark-helmet {
+    position: relative;
+    display: block;
+    isolation: isolate;
+    container-type: inline-size;
+    width: 100%;
+    aspect-ratio: 1;
+    color: var(--muted);
+  }
+  stark-helmet[data-background="boxed"] {
+    border-radius: var(--panel-radius);
+    color: #c4cfdf;
+    background: radial-gradient(#101720, #080b10 75%);
+  }
+  img,
+  [data-orbit],
+  [data-orbit] :global(canvas) {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+  }
+  img,
+  [data-orbit] :global(canvas) {
+    pointer-events: none;
+  }
+  /* Feather after refraction, including the poster and any replacement canvas.
+     The camera keeps solid armor inside the opaque middle 86%. */
+  stark-helmet:not([data-background="boxed"]) img,
+  stark-helmet:not([data-background="boxed"]) [data-orbit] :global(canvas) {
+    --edge-fade: transparent 1%, #0003 3%, #000c 5%, black 7% 93%, #000c 95%, #0003 97%, transparent 99%;
+    mask-image: linear-gradient(to right, var(--edge-fade)), linear-gradient(to bottom, var(--edge-fade));
+    mask-composite: intersect;
+  }
+  /* Keep the fallback until a complete frame exists, including on context loss. */
+  stark-helmet:has([data-renderer]) img {
+    opacity: 0;
+  }
+  [data-orbit][tabindex] {
+    cursor: grab;
+    touch-action: pinch-zoom;
+    user-select: none;
+  }
+  [data-orbit][data-dragging] {
+    cursor: grabbing;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    stark-helmet:has([data-renderer][data-playing]) img {
+      transition: opacity 180ms ease-out;
+    }
+    [data-renderer]::after {
+      content: "";
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      border-radius: inherit;
+      background: linear-gradient(0deg, transparent 47%, #3ad9fe24 49%, #bbfbffac 50%, transparent 50.6%);
+      mask-image: linear-gradient(to right, transparent, black 35% 65%, transparent);
+      animation: sweep 360ms ease-out;
+    }
+    [data-orbit]:not([data-playing])::after,
+    [data-orbit][data-dragging]::after { animation-play-state: paused; visibility: hidden; }
+    @keyframes sweep {
+      0% { opacity: 0; transform: translateY(-42%); }
+      42% { opacity: 0.9; }
+      100% { opacity: 0; transform: translateY(42%); }
+    }
+  }
+  [data-orbit]:focus-visible,
+  button:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
+  }
+  .toolbar {
+    position: absolute;
+    inset: auto var(--helmet-control-inset, 8px) 8px 8px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    pointer-events: none;
+  }
+  span {
+    margin-right: auto;
+    font: 500 12px/1.3 var(--font-body);
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    padding: 6px 8px;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--control-radius);
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  button[aria-pressed="true"] {
+    color: var(--secondary);
+  }
+  button:hover,
+  button:focus-visible {
+    color: var(--primary);
+  }
+  stark-helmet[data-background="boxed"] button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+    color: #84f0ff;
+  }
+  button svg {
+    display: block;
+    margin: auto;
+  }
+  [hidden],
+  [data-playing] .play,
+  [data-playback]:not([data-playing]) .pause,
+  [aria-pressed="true"] .muted,
+  [aria-pressed="false"] .waves {
+    display: none;
+  }
+  @container (max-width: 235px) {
+    span svg { display: none; }
+    span { font-size: 11px; }
+  }
+</style>

@@ -37,6 +37,9 @@ allowBuilds:
   # Its postinstall only warns about dependent version syntax.
   protobufjs: false
   sharp: true
+  # The helmet uses browser WebGPU. Skip the native Node adapter's Dawn download and macOS setup.
+  "@vgpu/adapter-node": false
+  webgpu: false
 
 # Dependency Cruiser needs the JavaScript compiler API. The site keeps its own TypeScript.
 packageExtensions:

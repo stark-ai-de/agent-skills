@@ -7,6 +7,14 @@
 
 # Agent Skills & Plugins by stark AI
 
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/helmet/15b2d558-helmet-transparent-poster.png" />
+    <source media="(prefers-reduced-motion: no-preference)" srcset="docs/media/helmet/15b2d558-helmet-transparent.gif" />
+    <img src="docs/media/helmet/15b2d558-helmet-transparent-poster.png" alt="A colorful futuristic agent helmet rotating with animated optical effects" width="384" height="384" />
+  </picture>
+</p>
+
 Reusable skills and plugins for development workflows, focused reading and OpenAI Ads operations. Choose a plugin for a complete workflow, or install an individual skill in a compatible coding agent.
 
 [Explore plugins](https://stark-ai-de.github.io/agent-skills/plugins/) · [Browse skills](https://stark-ai-de.github.io/agent-skills/skills/) · [Explore the ecosystem](docs/architecture/README.md) · [Releases](https://github.com/stark-ai-de/agent-skills/releases)

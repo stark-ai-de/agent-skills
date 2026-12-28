@@ -1,12 +1,12 @@
 ---
-import MemoryIcon from "../components/memory-icon.astro";
-import SkillKnot from "../components/skill-knot.astro";
-import HeroLogo from "../components/hero-logo.astro";
 import Announcement from "../components/announcement.astro";
-import SkillTable from "../components/skill-table.astro";
 import HostChoices from "../components/host-choices.astro";
+import InteractiveHelmet from "../components/interactive-helmet.astro";
+import MemoryIcon from "../components/memory-icon.astro";
 import ProductChoices from "../components/product-choices.astro";
+import SkillTable from "../components/skill-table.astro";
 import ProductLayout from "../layouts/product-layout.astro";
+import { duration, loopSeconds } from "../lib/helmet/phrase";
 import { withBase } from "../lib/site";
 import { siteContent } from "../lib/site-content";
 import { getPublicSkills, groupByCategory } from "../lib/skills";
@@ -23,7 +23,10 @@ const groups = groupByCategory(await getPublicSkills());
   <section class="catalog-intro">
     <div class="catalog-copy">
       <h1>Agent Skills</h1>
-      <p>Open-source skills and plugins for coding, focused reading and managing ad campaigns.</p>
+      <p>
+        Open-source skills and plugins for coding, focused reading and managing
+        ad campaigns.
+      </p>
       <div class="hero-actions">
         <a class="button button--primary" href="#skills">
           Browse skills <span aria-hidden="true">↓</span>
@@ -33,10 +36,13 @@ const groups = groupByCategory(await getPublicSkills());
         </a>
       </div>
     </div>
-    <SkillKnot />
-    <noscript>
-      <HeroLogo />
-    </noscript>
+    <InteractiveHelmet
+      background="none"
+      effectSpeed={duration / loopSeconds}
+      rotationPeriod={loopSeconds}
+      sound
+      controls={{ drag: true, dragHint: false, playback: true, sound: true }}
+    />
   </section>
   <ProductChoices compact />
   <SkillTable {groups} title="Skills" />

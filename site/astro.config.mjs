@@ -1,4 +1,6 @@
 import sitemap from "@astrojs/sitemap";
+import { helmetOptics } from "./scripts/helmet-optics.mjs";
+import { wgslVitePlugin } from "@vgpu/wgsl/loader-vite";
 import { defineConfig } from "astro/config";
 import { readFile, writeFile } from "node:fs/promises";
 import {
@@ -74,4 +76,5 @@ export default defineConfig({
   output: "static",
   trailingSlash: "always",
   integrations: [siteIntegration()],
+  vite: { plugins: [helmetOptics, wgslVitePlugin()] },
 });
