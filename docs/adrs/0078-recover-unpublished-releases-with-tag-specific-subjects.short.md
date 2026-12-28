@@ -2,7 +2,7 @@
 
 ID: ADR-0078
 Title: Recover unpublished releases with tag-specific subjects
-Status: Accepted
+Status: Superseded
 Date: 2026-10-28
 Owner: stark-ai-de
 Scope: repository
@@ -13,7 +13,7 @@ Adoptable: false
 Variant: Short
 Canonical variant: Long
 Supersedes: ADR-0062
-Superseded by: None
+Superseded by: ADR-0093
 Guide verified: 2026-10-28
 Gist: Recovery proves byte identity for the exact archive set and subject schema selected by the target release tag.
 

@@ -1,4 +1,8 @@
-import { checkRecoveryOrigin, checkImmutableFiles } from "./release-recovery-evidence.mjs";
+import {
+  checkRecoveryOrigin,
+  checkImmutableFiles,
+  checkTargetAbsence,
+} from "./release-recovery-evidence.mjs";
 import { mainCandidateContainmentErrors } from "./release-approval.mjs";
 import { isReleaseEvidenceString, successfulMainValidateRun } from "./release-validation-runs.mjs";
 
@@ -28,6 +32,25 @@ export const PRE_PUBLICATION_RECOVERY_PATHS = Object.freeze([
   "scripts/validation/test-release-reconciler.mjs",
 ]);
 
+const MACOS_RECOVERY_PATHS = [
+  ".github/workflows/validate.yml",
+  "docs/adrs/0078-recover-unpublished-releases-with-tag-specific-subjects.guide.md",
+  "docs/adrs/0078-recover-unpublished-releases-with-tag-specific-subjects.long.md",
+  "docs/adrs/0078-recover-unpublished-releases-with-tag-specific-subjects.short.md",
+  "docs/adrs/0092-run-macos-release-validation-on-demand.guide.md",
+  "docs/adrs/0092-run-macos-release-validation-on-demand.long.md",
+  "docs/adrs/0092-run-macos-release-validation-on-demand.short.md",
+  "docs/adrs/0093-recover-v0420-after-macos-runner-cancellation.guide.md",
+  "docs/adrs/0093-recover-v0420-after-macos-runner-cancellation.long.md",
+  "docs/adrs/0093-recover-v0420-after-macos-runner-cancellation.short.md",
+  "scripts/lib/archive-identity.mjs",
+  "scripts/lib/release-recovery-evidence.mjs",
+  "scripts/release/compare-archive-identity.mjs",
+  "scripts/release/v0420-recovery-validation.mjs",
+  "scripts/validation/test-mcp-projections.mjs",
+  "scripts/validation/test-v0420-recovery.mjs",
+];
+
 export const PRE_PUBLICATION_RECOVERY_IMMUTABLE_PATHS = Object.freeze([
   ".release-please-manifest.json",
   "CHANGELOG.md",
@@ -52,14 +75,13 @@ const checkRecoveryFilePolicy = (file, filename, allowed, errors) => {
   }
 };
 
-const checkRecoveryFiles = (files, errors) => {
-  if (files.length < 1 || files.length > PRE_PUBLICATION_RECOVERY_PATHS.length) {
+const checkRecoveryFiles = (files, allowed, errors) => {
+  if (files.length < 1 || files.length > allowed.size) {
     errors.push("recovery file response is missing or exceeds the reviewed bound");
 
     return;
   }
 
-  const allowed = new Set(PRE_PUBLICATION_RECOVERY_PATHS);
   const observed = new Set();
 
   for (const file of files) {
@@ -127,6 +149,7 @@ export const releaseRecoveryComparisonErrors = function releaseRecoveryCompariso
   releaseOriginSha,
   candidateSha,
   comparison,
+  macosRecovery,
 } = {}) {
   const errors = [];
 
@@ -149,7 +172,12 @@ export const releaseRecoveryComparisonErrors = function releaseRecoveryCompariso
   checkRecoveryDistance({ status, behind, ahead, total }, errors);
   checkRecoveryHead(commits, { total, candidateSha }, errors);
 
-  checkRecoveryFiles(files, errors);
+  const allowed = new Set([
+    ...PRE_PUBLICATION_RECOVERY_PATHS,
+    ...(macosRecovery ? MACOS_RECOVERY_PATHS : []),
+  ]);
+
+  checkRecoveryFiles(files, allowed, errors);
 
   return errors;
 };
@@ -189,6 +217,7 @@ export const prePublicationRecoveryErrors = function prePublicationRecoveryError
   candidateContainmentComparison,
   allowContainedCandidate = false,
   validateRuns,
+  macosRecovery,
   releasePullRequest,
   releasePullRequestFiles,
   releasePullRequestValidateRuns,
@@ -203,9 +232,16 @@ export const prePublicationRecoveryErrors = function prePublicationRecoveryError
     errors,
   );
 
-  errors.push(...releaseRecoveryComparisonErrors({ releaseOriginSha, candidateSha, comparison }));
+  errors.push(
+    ...releaseRecoveryComparisonErrors({
+      releaseOriginSha,
+      candidateSha,
+      comparison,
+      macosRecovery,
+    }),
+  );
 
-  if (!successfulMainValidateRun(validateRuns, releaseOriginSha)) {
+  if (!macosRecovery && !successfulMainValidateRun(validateRuns, releaseOriginSha)) {
     errors.push("release origin has no successful hosted Validate push run on main");
   }
 
@@ -215,18 +251,13 @@ export const prePublicationRecoveryErrors = function prePublicationRecoveryError
       releasePullRequest,
       releasePullRequestFiles,
       releasePullRequestValidateRuns,
+      macosRecovery,
     },
     errors,
   );
   checkImmutableFiles(immutableFiles, immutablePaths, errors);
 
-  if (releaseExists !== false) {
-    errors.push("target-version GitHub Release is not proven absent");
-  }
-
-  if (tagExists !== false) {
-    errors.push("target tag is not proven absent");
-  }
+  checkTargetAbsence({ releaseExists, tagExists }, errors);
 
   return [...new Set(errors)];
 };

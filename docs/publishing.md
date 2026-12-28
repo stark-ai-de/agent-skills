@@ -351,6 +351,11 @@ contracts and runs root release validation only for the generated release PR.
 
 GitHub Actions job summaries name the next operator follow-up after each run.
 
+Validate automatically runs archive identity and Jev hook portability on Linux
+and Windows. For macOS evidence, manually dispatch Validate with
+`include_macos: true` and check both macOS jobs and the three-platform archive
+comparison. See [ADR-0092](adrs/0092-run-macos-release-validation-on-demand.short.md) ([Long, canonical](adrs/0092-run-macos-release-validation-on-demand.long.md) · [Guide](adrs/0092-run-macos-release-validation-on-demand.guide.md)).
+
 ### GitHub Actions workflows
 
 The maintained workflows shown in Actions are:

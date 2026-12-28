@@ -1,3 +1,4 @@
+import "./test-v0420-recovery.mjs";
 import "./test-release-impact-fixtures.mjs";
 import { assertSelectionDependencyInstall } from "./release-workflow-fixtures.mjs";
 import { releaseFailureCaseRunner } from "./lib/release-fixture-files.mjs";
@@ -790,12 +791,6 @@ const recoveryInput = (overrides = {}) => ({
 assert.equal(PRE_PUBLICATION_RECOVERY_MAX_COMMITS, 4);
 
 assert.equal(new Set(PRE_PUBLICATION_RECOVERY_PATHS).size, PRE_PUBLICATION_RECOVERY_PATHS.length);
-
-assert.deepEqual(
-  PRE_PUBLICATION_RECOVERY_PATHS.filter((filename) => filename.startsWith("docs/adrs/0078-")),
-  [],
-  "ADR-0078 must not expand the fixed recovery allowlist",
-);
 
 assert.deepEqual(
   successfulMainValidateRun([recoveryValidationRun], recoveryOriginSha),
