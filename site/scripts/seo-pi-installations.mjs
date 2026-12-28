@@ -1,4 +1,5 @@
 import path from "node:path";
+import { SITE_BUILD } from "../src/lib/site-build.mjs";
 import { assert, distRoot } from "./seo-validation-context.mjs";
 import { getTags, readCached } from "./seo-html.mjs";
 import { piSkillRoutes } from "../../scripts/lib/agent-memory.mjs";
@@ -22,6 +23,18 @@ const validateSkillAnchors = (names) => {
           getTags(piPage, "a").some(({ href }) => href === `#${name}`),
       ),
     "install/pi/: each Pi skill needs one installation section and an in-page navigation link",
+  );
+};
+
+const validatePiMarkdown = (route, command) => {
+  const body = readCached(path.join(distRoot, "markdown", `${route}.md`));
+  const instructions = command ? body.split(command)[0] : body;
+  assert(
+    (!command || body.includes(command)) &&
+      instructions.includes("Linux or WSL") &&
+      instructions.includes("**Project**") &&
+      instructions.includes("`.pi/skills/`"),
+    `${route}: Markdown must explain the Pi project destination before installation`,
   );
 };
 
@@ -67,6 +80,14 @@ export const validatePiInstallations = () => {
 
   checkCommands("install/pi", names);
   checkCommands("collections/agent-memory", [names.join(" ")]);
+
+  if (!SITE_BUILD.isPreview) {
+    validatePiMarkdown("install/pi");
+
+    for (const name of names) {
+      validatePiMarkdown(`skills/${name}`, expected(name));
+    }
+  }
 
   for (const name of names) {
     checkCommands(`skills/${name}`, [name]);

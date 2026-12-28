@@ -34,9 +34,13 @@ const productDocument = function productDocument(product: Product, entry: Discov
   );
 };
 
+const piInstructions =
+  "From a trusted Linux or WSL project root, check for duplicate skills and save local edits. Choose **Project** and confirm the destination is `.pi/skills/`. Restart Pi and verify the loaded paths.";
+
 const skillDocument = function skillDocument(skill: CatalogSkill, entry: DiscoveryEntry) {
   const commands = skill.installCommands.map(({ host, command, globalCommand }) => {
-    const block = `### ${installHosts[host]}\n\n    ${command}`;
+    const note = host === "pi" ? `${piInstructions}\n\n` : "";
+    const block = `### ${installHosts[host]}\n\n${note}    ${command}`;
 
     return globalCommand !== undefined && globalCommand !== ""
       ? `${block}\n\nGlobal installation\n\n    ${globalCommand}`
@@ -66,7 +70,12 @@ const hostDocuments = (entries: DiscoveryEntry[]) =>
 
     return {
       slug: `install/${id}`,
-      body: markdown(`Install with ${name}`, url, links.join("\n")),
+      body: markdown(
+        `Install with ${name}`,
+        url,
+        ...(id === "pi" ? [piInstructions] : []),
+        links.join("\n"),
+      ),
     };
   });
 

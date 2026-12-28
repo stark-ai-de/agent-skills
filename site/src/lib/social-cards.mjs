@@ -38,7 +38,7 @@ const cards = new Map([
     "stark-ai-ads",
     {
       path: "/og/ads.png",
-      alt: "stark AI Ads API, with the white Ads API listing logo for campaign workflows.",
+      alt: "Ads API by stark AI, with the white Ads API listing logo for campaign workflows.",
     },
   ],
 ]);

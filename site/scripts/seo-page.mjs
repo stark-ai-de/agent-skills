@@ -65,7 +65,7 @@ const validatePageIdentity = function validatePageIdentity({ title, relativePath
   }
 };
 
-const validateProductObservation = (html, relativePath, families) => {
+const validateProductObservation = (html, relativePath, families, metaTags) => {
   const identity = families
     .flatMap(({ identities }) => identities)
     .find(({ pluginId }) => relativePath === `plugins/${pluginId}/index.html`);
@@ -74,7 +74,11 @@ const validateProductObservation = (html, relativePath, families) => {
     return;
   }
 
-  const { pluginId, availability } = identity;
+  const { pluginId, availability, displayName } = identity;
+  assert(
+    getMetaContent(metaTags, "property", "og:image:alt")?.startsWith(`${displayName},`),
+    `${pluginId}: social card must use the listing name ${displayName}`,
+  );
 
   if (availability.outcome === "unknown") {
     assert(html.includes("Listing status unavailable"), `${pluginId}: missing listing status`);
@@ -117,6 +121,6 @@ export const validateHtmlPage = function validateHtmlPage(filePath, families) {
 
   validatePageGraph(jsonLdBlocks, relativePath, html);
   validateRenderedMarkdown(html, relativePath);
-  validateProductObservation(html, relativePath, families);
+  validateProductObservation(html, relativePath, families, metaTags);
   validateLocalReferences(filePath, html, linkTags, metaTags);
 };

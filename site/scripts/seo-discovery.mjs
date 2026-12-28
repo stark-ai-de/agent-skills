@@ -1,5 +1,6 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { marked } from "marked";
 import { SITE_BASE_PATH, SITE_BUILD, SITE_ORIGIN } from "../src/lib/site-build.mjs";
 import { markdownPath } from "../src/lib/discovery-routes.mjs";
 import { assert, distRoot, normalizeRelativePath } from "./seo-validation-context.mjs";
@@ -43,6 +44,22 @@ const validateCatalog = function validateCatalog(canonicalRoutes) {
   );
 
   validateInstallRoutes(entries);
+};
+
+const validateDiscoveryLinks = (file) => {
+  const relative = normalizeRelativePath(file);
+  marked.walkTokens(marked.lexer(readCached(file)), (token) => {
+    if (token.type !== "link" && token.type !== "image") {
+      return;
+    }
+
+    const url = new URL(token.href, `${prefix}/${relative}`);
+    assert(
+      !url.href.startsWith(`${prefix}/incubator/`),
+      `${relative}: discovery links must exclude incubator pages`,
+    );
+    validateSiteReference(token.href, file, relative);
+  });
 };
 
 const validateMarkdown = (route, { alternate, relative, expectedMarkdown }) => {
@@ -134,6 +151,7 @@ export const validateDiscovery = function validateDiscovery(files) {
     .map((entry) => path.join(entry.parentPath, entry.name));
 
   const index = readCached(llmsPath);
+  validateDiscoveryLinks(llmsPath);
 
   assert(
     generated.length === expectedMarkdown.size &&
@@ -142,6 +160,7 @@ export const validateDiscovery = function validateDiscovery(files) {
   );
 
   for (const file of generated) {
+    validateDiscoveryLinks(file);
     assert(
       index.includes(`(${prefix}/${normalizeRelativePath(file)})`),
       `llms.txt is missing ${normalizeRelativePath(file)}`,
