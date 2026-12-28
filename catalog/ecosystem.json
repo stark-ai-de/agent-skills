@@ -227,7 +227,7 @@
     "status": "Integration",
     "description": "Manages approved tools and connection grants.",
     "uses": {
-      "runtime": ["sdk", "sdk-ui", "postgres", "oidc"],
+      "runtime": ["sdk", "sdk-ui", "postgres", "oidc", "old-oauth"],
       "build": ["quality"],
       "planned": ["oauth", "ui"]
     }
