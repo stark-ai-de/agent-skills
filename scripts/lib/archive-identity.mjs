@@ -1,5 +1,6 @@
 const REQUIRED_ARCHIVES = ["portable", "openai", "openaiSkillsOnly", "claude"];
-const REQUIRED_PLATFORMS = ["linux", "darwin", "win32"];
+const ALL_PLATFORMS = ["linux", "darwin", "win32"];
+const DEFAULT_CI_PLATFORMS = ["linux", "win32"];
 
 const checkArchiveEntries = (os, report, errors) => {
   for (const name of REQUIRED_ARCHIVES) {
@@ -16,9 +17,9 @@ const checkArchiveEntries = (os, report, errors) => {
   }
 };
 
-const checkReports = (identities, errors) => {
+const checkReports = (identities, platforms, errors) => {
   for (const { os, report } of identities) {
-    if (!REQUIRED_PLATFORMS.includes(report.os) || report.archiveProfile !== "zip-store-v1") {
+    if (!platforms.includes(report.os) || report.archiveProfile !== "zip-store-v1") {
       errors.push(`${os}: unsupported platform or archive profile`);
     }
 
@@ -46,16 +47,20 @@ const compareReports = (identities, errors) => {
   }
 };
 
-export const archiveIdentityErrors = function archiveIdentityErrors(identities) {
+export const archiveIdentityErrors = function archiveIdentityErrors(
+  identities,
+  { includeMacos = true } = {},
+) {
+  const platforms = includeMacos ? ALL_PLATFORMS : DEFAULT_CI_PLATFORMS;
   const errors = [];
 
-  for (const os of REQUIRED_PLATFORMS) {
+  for (const os of platforms) {
     if (identities.filter(({ report }) => report.os === os).length !== 1) {
       errors.push(`need exactly one ${os} archive identity report`);
     }
   }
 
-  checkReports(identities, errors);
+  checkReports(identities, platforms, errors);
 
   compareReports(identities, errors);
 

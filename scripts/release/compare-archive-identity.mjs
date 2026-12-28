@@ -5,6 +5,11 @@ import process from "node:process";
 
 import { archiveIdentityErrors } from "../lib/archive-identity.mjs";
 
+const platformMode = process.argv[3];
+if (platformMode && !["--include-macos", "--linux-windows"].includes(platformMode)) {
+  throw new Error(`Unknown archive identity platform mode: ${platformMode}`);
+}
+
 const root = process.argv[2] ? path.resolve(process.argv[2]) : process.cwd();
 
 const identities = fs
@@ -20,7 +25,9 @@ const identities = fs
     return { os: entry.name, report: JSON.parse(fs.readFileSync(file, "utf-8")) };
   });
 
-const errors = archiveIdentityErrors(identities);
+const errors = archiveIdentityErrors(identities, {
+  includeMacos: platformMode !== "--linux-windows",
+});
 
 if (errors.length > 0) {
   console.error("Cross-platform zip-store-v1 identity failed:");

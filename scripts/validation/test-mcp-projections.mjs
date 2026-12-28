@@ -252,6 +252,10 @@ try {
     }));
 
     assert.deepEqual(archiveIdentityErrors(reports), []);
+    const baseline = reports.filter(({ report }) => report.os !== "darwin");
+    assert.deepEqual(archiveIdentityErrors(baseline, { includeMacos: false }), []);
+    assert.ok(archiveIdentityErrors(baseline).some((error) => /exactly one darwin/u.test(error)));
+    assert.ok(archiveIdentityErrors(reports, { includeMacos: false }).length);
     const missingAll = structuredClone(reports);
 
     for (const item of missingAll) {
