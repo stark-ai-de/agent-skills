@@ -26,12 +26,19 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ssh-qualification-${{ github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 }}
 jobs:
   native:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15, windows-latest]
+        # Keep all three archive identities. Avoid the arm64 queue on ordinary PRs.
+        os:
+          - ubuntu-latest
+          - ${{ github.event_name == 'pull_request' && 'macos-15-intel' || 'macos-15' }}
+          - windows-latest
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:

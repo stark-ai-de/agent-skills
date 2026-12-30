@@ -5,6 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
 
+import { sharedQualityContractErrors } from "./shared-quality-contract.mjs";
+
 const source = process.cwd();
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), "shared-quality-governance-"));
 const skill = "skills/engineering-workflows/architecture-compass";
@@ -89,13 +91,30 @@ test("historical reference coverage cannot target a superseded Long decision", (
   );
 });
 
-for (const selector of ["0.2.0", "^0.2.0", "0.2.0-rc.1", "github:servrox/code-quality#main"]) {
+const pinSelector = (text, selector) =>
+  text.replace(/(?<prefix>"@servrox\/code-quality":\s*")[^"]+/u, `$<prefix>${selector}`);
+
+test("the CLI rejects an exact version in the adoption guide", () => {
+  rejects(
+    guide,
+    (text) => pinSelector(text, "0.2.0"),
+    /use npm latest in the manifest and the qualified release in the lockfile/u,
+  );
+});
+
+// The CLI checks on each input exercise file discovery and error propagation.
+// Exercise the other invalid values without validating every ADR again.
+for (const selector of ["^0.2.0", "0.2.0-rc.1", "github:servrox/code-quality#main"]) {
   test(`installation guidance rejects the manifest selector ${selector}`, () => {
-    rejects(
-      guide,
-      (text) =>
-        text.replace(/(?<prefix>"@servrox\/code-quality":\s*")[^"]+/u, `$<prefix>${selector}`),
-      /use npm latest in the manifest and the qualified release in the lockfile/u,
+    const original = fs.readFileSync(path.join(source, guide), "utf-8");
+    const text = pinSelector(original, selector);
+    assert.notEqual(text, original);
+    assert.deepEqual(
+      sharedQualityContractErrors(
+        { file: guide, text },
+        { file: qualitySkill, text: fs.readFileSync(path.join(source, qualitySkill), "utf-8") },
+      ),
+      [`${guide}: use npm latest in the manifest and the qualified release in the lockfile`],
     );
   });
 }
