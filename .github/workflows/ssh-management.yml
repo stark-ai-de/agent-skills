@@ -26,19 +26,39 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ssh-qualification-${{ github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 }}
 jobs:
   native:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15, windows-latest]
+        # Keep all three archive identities. Avoid the arm64 queue on ordinary PRs.
+        os:
+          - ubuntu-latest
+          - ${{ github.event_name == 'pull_request' && 'macos-15-intel' || 'macos-15' }}
+          - windows-latest
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - &ssh-checkout
         name: 📥 Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # pnpm 11 has no standalone Intel macOS binary. Use its Node distribution.
+      - name: Set up Node.js on Intel macOS
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.18.0"
+          package-manager-cache: false
+      - name: Set up pnpm from packageManager on Intel macOS
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          standalone: false
       - &ssh-pnpm
+        if: runner.os != 'macOS' || runner.arch != 'X64'
         name: ⚙️ Set up pnpm
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
