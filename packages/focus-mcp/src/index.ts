@@ -18,3 +18,9 @@ export const buildMcpServer = async (): Promise<McpServer> => {
 
   return createServer();
 };
+
+export const shutdownFormatterPool = async (): Promise<void> => {
+  const { shutdownFormatterPool: shutdown } = await import("./worker-pool.js");
+
+  await shutdown();
+};

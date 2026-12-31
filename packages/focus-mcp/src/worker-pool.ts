@@ -26,6 +26,7 @@ class FormatterWorkerPool {
   private readonly queue: Job[] = [];
   private readonly slots: Slot[] = [];
   private readonly maxQueued: number;
+  private closed = false;
 
   constructor(size = 2, maxQueued = 8) {
     this.maxQueued = maxQueued;
@@ -36,6 +37,10 @@ class FormatterWorkerPool {
   }
 
   readonly format: Formatter = async (markdown, options, signal) => {
+    if (this.closed) {
+      throw new ReaderContractError("unavailable", "Reader is unavailable.");
+    }
+
     if (signal?.aborted === true) {
       throw new ReaderContractError("unavailable", "Request was cancelled.");
     }
@@ -93,6 +98,38 @@ class FormatterWorkerPool {
 
     return await promise;
   };
+  async close(): Promise<void> {
+    if (this.closed) {
+      return;
+    }
+
+    this.closed = true;
+
+    const slots = this.slots.splice(0);
+    const queued = this.queue.splice(0);
+
+    for (const slot of slots) {
+      const { job } = slot;
+      FormatterWorkerPool.clear(slot);
+      job?.reject(new ReaderContractError("unavailable", "Reader is unavailable."));
+    }
+
+    for (const job of queued) {
+      if (job.queueTimer) {
+        clearTimeout(job.queueTimer);
+      }
+
+      job.queueTimer = undefined;
+
+      if (job.signal && job.abort) {
+        job.signal.removeEventListener("abort", job.abort);
+      }
+
+      job.reject(new ReaderContractError("unavailable", "Reader is unavailable."));
+    }
+
+    await Promise.all(slots.map((slot) => slot.worker.terminate()));
+  }
   private createSlot(): Slot {
     const worker = new Worker(new URL("format-worker.js", import.meta.url));
     const slot: Slot = { worker, job: undefined, timer: undefined };
@@ -212,5 +249,33 @@ class FormatterWorkerPool {
   }
 }
 
-const sharedPool = new FormatterWorkerPool();
-export const pooledFormatMarkdown = sharedPool.format;
+let sharedPool: FormatterWorkerPool | undefined;
+let closingPool: Promise<void> | undefined;
+
+export const pooledFormatMarkdown: Formatter = async (markdown, options, signal) => {
+  sharedPool ??= new FormatterWorkerPool();
+
+  return await sharedPool.format(markdown, options, signal);
+};
+
+export const shutdownFormatterPool = async (): Promise<void> => {
+  const pool = sharedPool;
+
+  if (!pool) {
+    await closingPool;
+
+    return;
+  }
+
+  sharedPool = undefined;
+  const closing = pool.close();
+  closingPool = closing;
+
+  try {
+    await closing;
+  } finally {
+    if (closingPool === closing) {
+      closingPool = undefined;
+    }
+  }
+};
