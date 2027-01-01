@@ -10,6 +10,12 @@ List public skills:
 pnpm run list
 ```
 
+Use `pnpm run list -- --json` for a deterministic JSON array with `catalog`,
+`category`, `description`, `name`, `path` and `version` fields. Combine it with
+`--category <category>` and `--query <terms>` to narrow the catalog; query terms
+are case-insensitive and must all match the name, description or category.
+Without `--json`, the existing tab-separated output remains unchanged.
+
 List incubator skills:
 
 ```bash
