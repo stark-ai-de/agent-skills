@@ -4,7 +4,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { load } from "js-yaml";
+import Ajv2020 from "ajv/dist/2020.js";
 
+const ajv = new Ajv2020();
+const isMapping = ajv.compile({ type: "object" });
+const isText = ajv.compile({ type: "string" });
+const isNumber = ajv.compile({ type: "number" });
+const isBoolean = ajv.compile({ type: "boolean" });
 const frontmatterPattern = /^---\r?\n(?<yaml>[\s\S]*?)\r?\n---(?:\r?\n|$)/u;
 
 const parseFrontmatter = function parseFrontmatter(file) {
@@ -23,15 +29,15 @@ const parseFrontmatter = function parseFrontmatter(file) {
     return {};
   }
 
-  return data !== null && typeof data === "object" && !Array.isArray(data) ? data : {};
+  return isMapping(data) ? data : {};
 };
 
 const textValue = function textValue(value, fallback) {
-  if (typeof value === "string" && value.trim() !== "") {
+  if (isText(value) && value.trim() !== "") {
     return value;
   }
 
-  if (typeof value === "number" || typeof value === "boolean") {
+  if (isNumber(value) || isBoolean(value)) {
     return String(value);
   }
 
@@ -57,6 +63,35 @@ export const parseOptions = function parseOptions(argv) {
   };
 };
 
+const toRecord = function toRecord(file, { catalog, root, skillsDir }) {
+  const fm = parseFrontmatter(file);
+  const relativePath = path.relative(root, file).split(path.sep).join("/");
+  const category = path.relative(skillsDir, file).split(path.sep)[0] ?? "";
+
+  return {
+    catalog,
+    category,
+    description: textValue(fm.description, "(missing description)"),
+    name: textValue(fm.name, "(missing name)"),
+    path: relativePath,
+    version: textValue(fm.metadata?.version, null),
+  };
+};
+
+const matchesFilters = function matchesFilters(record, categoryFilter, queryTerms) {
+  if (categoryFilter && record.category.toLowerCase() !== categoryFilter) {
+    return false;
+  }
+
+  if (queryTerms.length === 0) {
+    return true;
+  }
+
+  const searchable = `${record.name} ${record.description} ${record.category}`.toLowerCase();
+
+  return queryTerms.every((term) => searchable.includes(term));
+};
+
 export const listSkills = function listSkills({
   root = process.cwd(),
   incubator = false,
@@ -67,38 +102,12 @@ export const listSkills = function listSkills({
   const catalog = incubator ? "incubator" : "public";
   const categoryFilter = category.trim().toLowerCase();
   const queryTerms = query.trim().toLowerCase().split(/\s+/u).filter(Boolean);
-  const records = [];
+  const context = { catalog, root, skillsDir };
 
-  for (const file of walkFiles(
-    skillsDir,
-    (candidate) => path.basename(candidate) === "SKILL.md",
-  ).toSorted()) {
-    const fm = parseFrontmatter(file);
-    const rel = path.relative(root, file).split(path.sep).join("/");
-    const skillCategory = path.relative(skillsDir, file).split(path.sep)[0] ?? "";
-    const record = {
-      catalog,
-      category: skillCategory,
-      description: textValue(fm.description, "(missing description)"),
-      name: textValue(fm.name, "(missing name)"),
-      path: rel,
-      version: fm.metadata?.version == null ? null : textValue(fm.metadata.version, null),
-    };
-
-    if (categoryFilter && record.category.toLowerCase() !== categoryFilter) {
-      continue;
-    }
-
-    const searchable = `${record.name} ${record.description} ${record.category}`.toLowerCase();
-
-    if (queryTerms.length && !queryTerms.every((term) => searchable.includes(term))) {
-      continue;
-    }
-
-    records.push(record);
-  }
-
-  return records;
+  return walkFiles(skillsDir, (candidate) => path.basename(candidate) === "SKILL.md")
+    .toSorted()
+    .map((file) => toRecord(file, context))
+    .filter((record) => matchesFilters(record, categoryFilter, queryTerms));
 };
 
 export const renderSkills = function renderSkills(records, json) {

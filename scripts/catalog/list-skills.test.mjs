@@ -12,13 +12,17 @@ const writeSkill = async (root, relativePath, frontmatter) => {
   await writeFile(file, `---\n${frontmatter}\n---\n\n# Example\n`, "utf-8");
 };
 
-test("JSON listing parses real YAML and filters by category and query", async (t) => {
-  const root = await mkdtemp(path.join(tmpdir(), "list-skills-"));
+const makeRoot = async (t, prefix) => {
+  const root = await mkdtemp(path.join(tmpdir(), prefix));
 
   t.after(async () => {
     await rm(root, { recursive: true, force: true });
   });
 
+  return root;
+};
+
+const writeExampleCatalog = async (root) => {
   await writeSkill(
     root,
     "skills/alpha/example-skill/SKILL.md",
@@ -55,6 +59,12 @@ test("JSON listing parses real YAML and filters by category and query", async (t
       '  version: "0.2.0"',
     ].join("\n"),
   );
+};
+
+test("JSON listing parses real YAML frontmatter", async (t) => {
+  const root = await makeRoot(t, "list-skills-");
+
+  await writeExampleCatalog(root);
 
   const listed = listSkills({ root });
 
@@ -77,6 +87,12 @@ test("JSON listing parses real YAML and filters by category and query", async (t
     },
   ]);
   assert.equal(JSON.parse(renderSkills(listed, true)).length, 2);
+});
+
+test("listing filters by category and query and includes incubator skills", async (t) => {
+  const root = await makeRoot(t, "list-skills-filters-");
+
+  await writeExampleCatalog(root);
 
   assert.deepEqual(
     listSkills({ root, category: "alpha", query: "EXACT evidence" }).map(({ name }) => name),
@@ -97,11 +113,7 @@ test("JSON listing parses real YAML and filters by category and query", async (t
 });
 
 test("default TSV output stays stable and unknown options fail", async (t) => {
-  const root = await mkdtemp(path.join(tmpdir(), "list-skills-tsv-"));
-
-  t.after(async () => {
-    await rm(root, { recursive: true, force: true });
-  });
+  const root = await makeRoot(t, "list-skills-tsv-");
 
   await writeSkill(
     root,
