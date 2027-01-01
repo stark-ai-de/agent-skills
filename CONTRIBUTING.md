@@ -63,6 +63,7 @@ Select checks from changed contracts and owning boundaries as required by [ADR-0
 ```bash
 pnpm run validate
 pnpm run list
+pnpm run list -- --json --category skill-maintenance --query "review"
 pnpm run list:incubator
 pnpm run smoke:fingerprint
 pnpm run smoke:install
