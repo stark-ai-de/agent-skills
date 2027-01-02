@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { canSkipStructuralReparse } from "../dist/core/markdown-fast-path.js";
+import { collectSourceEdits, parser } from "../dist/core/markdown-ast.js";
+import { applyEdits, isStructurallySafe } from "../dist/core/markdown-safety.js";
 import { DEFAULT_BIONIC_OPTIONS, MAX_MARKDOWN_BYTES, transformMarkdown } from "../dist/index.js";
 
 const complete = { isStreaming: false };
@@ -165,4 +168,30 @@ test("transformed output retains visible source text", () => {
   const input = "Übermäßig café reading 👨‍👩‍👧‍👦.";
   const output = transformMarkdown(input, DEFAULT_BIONIC_OPTIONS, complete).markdown;
   assert.equal(output.replaceAll("**", ""), input);
+});
+
+test("large plain blocks bypass the candidate reparse only when lexical checks are sufficient", () => {
+  const plain = "Reading focus and calm attention with deterministic rendering. ".repeat(500);
+  const original = parser.parse(plain);
+  const edits = collectSourceEdits(original, plain, DEFAULT_BIONIC_OPTIONS);
+  assert.ok(edits.length > 1000);
+  assert.equal(canSkipStructuralReparse(original, plain, edits), true);
+
+  const { candidate, spans } = applyEdits(plain, edits);
+  assert.equal(isStructurallySafe(original, parser.parse(candidate), spans), true);
+  const result = transformMarkdown(plain, DEFAULT_BIONIC_OPTIONS, complete);
+  assert.equal(result.markdown, candidate);
+
+  for (const [input, expected] of [
+    ["Reading focus with $math$ and calm attention.", false],
+    ["Reading focus with ![image](https://example.test/a.png) and calm attention.", false],
+    ["Reading focus with a_b and calm attention.", false],
+    ["Reading focus with a*b and calm attention.", false],
+    ["Reading focus with `code` and calm attention.", true],
+    ["Reading focus with [a](https://example.test) and calm attention.", true],
+  ]) {
+    const tree = parser.parse(input);
+    const inlineEdits = collectSourceEdits(tree, input, DEFAULT_BIONIC_OPTIONS);
+    assert.equal(canSkipStructuralReparse(tree, input, inlineEdits), expected, input);
+  }
 });
