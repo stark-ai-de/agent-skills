@@ -27,6 +27,14 @@ const capture = (argv: string[]) => {
   return { code: result.status, value: JSON.parse(result.stdout) };
 };
 
+const runInput = (argv: string[], input: string) => {
+  const entrypoint = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
+  const result = spawnSync(process.execPath, [entrypoint, ...argv], { encoding: "utf-8", input });
+  assert.ifError(result.error);
+
+  return result;
+};
+
 const probeVersion = (root: string) =>
   run(["doctor", "--agent", "codex", "--config-root", path.join(root, "profile"), "--json"], {
     ...process.env,
@@ -41,6 +49,67 @@ test("prompt JSON is one structured document", () => {
     prefixRatio: 0.6,
     minWordLength: 4,
   });
+});
+
+test("format renders stdin and file input without changing unrelated bytes", async () => {
+  const stdin = runInput(["format"], "Reading helps");
+  assert.equal(stdin.status, 0);
+  assert.equal(stdin.stdout, "**Read**ing **hel**ps");
+
+  const directory = await mkdtemp(path.join(tmpdir(), "bionic-format-"));
+
+  try {
+    const input = path.join(directory, "input.md");
+    await writeFile(input, "Reading helps\n");
+    const file = run(["format", input, "--prefix-ratio", "0.6"]);
+    assert.equal(file.status, 0);
+    assert.equal(file.stdout, "**Readi**ng **hel**ps\n");
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("format JSON reports the transform receipt and conservative skips", () => {
+  const input = "Reading helps";
+  const output = "**Read**ing **hel**ps";
+  const formatted = runInput(["format", "--json"], input);
+
+  assert.equal(formatted.status, 0);
+  assert.deepEqual(JSON.parse(formatted.stdout), {
+    schemaVersion: 1,
+    operation: "format",
+    status: "formatted",
+    options: { prefixRatio: 0.5, minWordLength: 3 },
+    changed: true,
+    inputBytes: Buffer.byteLength(input, "utf-8"),
+    outputBytes: Buffer.byteLength(output, "utf-8"),
+    markdown: output,
+  });
+
+  const unsafeInput = "Reading \\(x + y\\)";
+  const skipped = runInput(["format", "--json"], unsafeInput);
+  const receipt = JSON.parse(skipped.stdout);
+
+  assert.equal(skipped.status, 0);
+  assert.equal(receipt.status, "skipped");
+  assert.equal(receipt.skippedReason, "unsafe-markdown");
+  assert.equal(receipt.changed, false);
+  assert.equal(receipt.markdown, unsafeInput);
+});
+
+test("format rejects missing files, extra positional arguments and workflow options", () => {
+  const missing = capture(["format", "missing-file.md", "--json"]);
+  assert.equal(missing.code, 2);
+  assert.equal(missing.value.operation, "format");
+  assert.equal(missing.value.status, "invalid-input");
+
+  const extra = run(["format", "first.md", "second.md"]);
+  assert.equal(extra.status, 2);
+  assert.match(extra.stdout, /Unexpected positional argument/u);
+
+  const workflowOption = capture(["format", "--agent", "codex", "--json"]);
+  assert.equal(workflowOption.code, 2);
+  assert.equal(workflowOption.value.status, "invalid-input");
 });
 
 test("a local workflow without an explicit agent requires target selection", () => {

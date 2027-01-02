@@ -8,6 +8,7 @@ export interface Parsed {
   command: string | null;
   json: boolean;
   dryRun: boolean;
+  input?: string;
   agent?: string;
   scope?: string;
   configRoot?: string;
@@ -124,6 +125,27 @@ const flagHandlers = (argv: string[], parsed: Parsed): Map<string, FlagHandler> 
     ...optionHandlers(argv, parsed),
   ]);
 
+const parseFlag = (parsed: Parsed, handlers: Map<string, FlagHandler>, flag: string): void => {
+  if (parsed.command === "format" && (flag === "-" || !flag.startsWith("-"))) {
+    if (parsed.input !== undefined) {
+      throw new Error(`Unexpected positional argument: ${flag}`);
+    }
+
+    parsed.input = flag;
+
+    return;
+  }
+
+  const handler = handlers.get(flag);
+
+  if (!handler) {
+    throw new Error(`Unrecognized or repeated argument: ${flag}`);
+  }
+
+  handler();
+  handlers.delete(flag);
+};
+
 export const parseArguments = (input: readonly string[]): Parsed => {
   const argv = [...input];
 
@@ -136,14 +158,7 @@ export const parseArguments = (input: readonly string[]): Parsed => {
   const handlers = flagHandlers(argv, parsed);
 
   for (let flag = argv.shift(); flag !== undefined && flag !== ""; flag = argv.shift()) {
-    const handler = handlers.get(flag);
-
-    if (!handler) {
-      throw new Error(`Unrecognized or repeated argument: ${flag}`);
-    }
-
-    handler();
-    handlers.delete(flag);
+    parseFlag(parsed, handlers, flag);
   }
 
   return parsed;
