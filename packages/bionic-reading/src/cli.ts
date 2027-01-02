@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { conflictStatus, nextActions } from "./install/receipt.js";
+import { runFormatCommand } from "./format-command.js";
 import { isProjectProfile, resolveTarget } from "./hosts/resolve.js";
 import { localAgents, parseArguments } from "./cli-arguments.js";
 import { manualHandoff } from "./manual-handoff.js";
@@ -16,14 +17,6 @@ import { createFallbackPrompt, DEFAULT_FORMATTING_OPTIONS } from "./prompt.js";
 import { print } from "./cli-output.js";
 import type { HumanOutput } from "./cli-output.js";
 
-interface InputError extends HumanOutput {
-  schemaVersion: 1;
-  operation: string | null;
-  status: "invalid-input";
-  message: string;
-  nextActions: readonly string[];
-}
-
 type Target = Awaited<ReturnType<typeof resolveTarget>>;
 
 type PreparedPlan = Awaited<ReturnType<typeof planInstallation>>;
@@ -35,9 +28,9 @@ const inputError = (command: string | null, message: string) =>
     status: "invalid-input",
     message,
     nextActions: [
-      "Run bionic-reading with setup, update, doctor, uninstall, or prompt and supported options.",
+      "Run bionic-reading with setup, update, doctor, uninstall, prompt, or format and supported options.",
     ],
-  }) satisfies InputError;
+  }) satisfies HumanOutput;
 
 const cli = {
   exitFor: (receipt: OperationReceipt): number => {
@@ -125,7 +118,7 @@ const cli = {
     return 3;
   },
 
-  invalidWorkflowOptions: (parsed: Parsed): InputError | null => {
+  invalidWorkflowOptions: (parsed: Parsed): HumanOutput | null => {
     const hasFormattingOptions = Object.keys(parsed.options).length > 0;
 
     if (
@@ -257,6 +250,10 @@ const cli = {
 
     if (parsed.command === "prompt") {
       return cli.promptCommand(parsed);
+    }
+
+    if (parsed.command === "format") {
+      return await runFormatCommand(parsed, print, inputError);
     }
 
     if (!cli.supportedWorkflow(parsed.command)) {

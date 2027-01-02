@@ -12,6 +12,16 @@ node dist/cli.js setup --agent codex --scope user --dry-run --json
 node dist/cli.js doctor --agent codex --scope user --json
 ```
 
+The read-only `format` command applies the same pure formatter to standard input or one Markdown file and writes the result to standard output. Pass `--json` for a structured receipt with the transformed document, options, byte counts, `changed` and any `skippedReason`.
+
+```console
+printf 'Reading helps\n' | node dist/cli.js format
+node dist/cli.js format input.md --prefix-ratio 0.6 --min-word-length 4
+node dist/cli.js format input.md --json
+```
+
+The 256 KiB formatter limit and conservative Markdown safety checks apply unchanged; skipped documents are returned byte-for-byte.
+
 Receipts distinguish configuration changes, host loading and observed output. The [compatibility matrix](compatibility.json) records bounded developer trials on NixOS WSL/Linux x64. Pi 1.7.0 covered assistant display. Codex CLI 0.172.0, Claude Code 2.1.334 and OpenCode 2.4.2 covered personal prompt configuration. Windows-native, macOS and other host versions await qualification. The measured Pi synchronous cutoff is 2 KiB. The general formatter retains its 256 KiB input cap. The existing measurements and candidate revisions do not establish benchmark or native qualification for a future release tarball.
 
 ## Prepare a component release

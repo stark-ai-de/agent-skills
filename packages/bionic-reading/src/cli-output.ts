@@ -7,6 +7,11 @@ export interface HumanOutput {
   operation?: string | null;
   status?: string;
   prompt?: string;
+  markdown?: string;
+  changed?: boolean;
+  skippedReason?: string;
+  inputBytes?: number;
+  outputBytes?: number;
   message?: string;
   target?: Target | null;
   strategy?: string;
