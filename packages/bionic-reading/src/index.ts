@@ -1,6 +1,7 @@
 import type { BionicOptions, RenderContext, TransformResult } from "./core/options.js";
 import { MAX_MARKDOWN_BYTES } from "./core/options.js";
 import { collectSourceEdits, containsAmbiguousText, parser } from "./core/markdown-ast.js";
+import { canSkipStructuralReparse } from "./core/markdown-fast-path.js";
 import { applyEdits, isStructurallySafe } from "./core/markdown-safety.js";
 import { areValidOptions } from "./core/validate-options.js";
 
@@ -62,6 +63,11 @@ export const transformMarkdown = (
     }
 
     const { candidate, spans } = applyEdits(markdown, edits);
+
+    if (canSkipStructuralReparse(original, markdown, edits)) {
+      return { markdown: candidate, changed: true };
+    }
+
     const reparsed = parser.parse(candidate);
 
     return isStructurallySafe(original, reparsed, spans)
